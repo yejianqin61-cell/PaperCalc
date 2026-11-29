@@ -1,7 +1,6 @@
 {
-  "generated_from_commit": "ff6c21e",
   "schema": "papercalc.input-order-executable/0",
-  "generated_from_commit": "4da554e",
+  "generated_from_commit": "0f7f5fe",
   "supported_keys": [
     "(",
     ")",
@@ -45,8 +44,8 @@
     "IO-003",
     "IO-004",
     "IO-005",
-    "IO-007",
     "IO-006",
+    "IO-007",
     "IO-036",
     "IO-037",
     "IO-038",
@@ -69,9 +68,6 @@
     "IO-076"
   ],
   "blocked": {
-    "IO-007": [
-      "keys"
-    ],
     "IO-008": [
       "keys"
     ],
@@ -156,18 +152,6 @@
     "IO-035": [
       "keys"
     ],
-    "IO-042": [
-      "keys"
-    ],
-    "IO-043": [
-      "keys"
-    ],
-    "IO-044": [
-      "keys"
-    ],
-    "IO-045": [
-      "keys"
-    ],
     "IO-047": [
       "keys"
     ],
@@ -189,7 +173,6 @@
       "selection"
     ],
     "IO-053": [
-      "keys",
       "selection"
     ],
     "IO-054": [
@@ -202,9 +185,6 @@
       "keys"
     ],
     "IO-058": [
-      "keys"
-    ],
-    "IO-061": [
       "keys"
     ],
     "IO-062": [
@@ -239,21 +219,6 @@
     "IO-071": [
       "keys"
     ],
-    "IO-072": [
-      "keys"
-    ],
-    "IO-073": [
-      "keys"
-    ],
-    "IO-074": [
-      "keys"
-    ],
-    "IO-075": [
-      "keys"
-    ],
-    "IO-076": [
-      "keys"
-    ],
     "IO-077": [
       "keys"
     ],
@@ -272,7 +237,6 @@
   },
   "blocked_reason_cases": {
     "keys": [
-      "IO-007",
       "IO-008",
       "IO-009",
       "IO-010",
@@ -301,20 +265,14 @@
       "IO-033",
       "IO-034",
       "IO-035",
-      "IO-042",
-      "IO-043",
-      "IO-044",
-      "IO-045",
       "IO-047",
       "IO-048",
       "IO-049",
       "IO-051",
       "IO-052",
-      "IO-053",
       "IO-056",
       "IO-057",
       "IO-058",
-      "IO-061",
       "IO-062",
       "IO-063",
       "IO-064",
@@ -325,11 +283,6 @@
       "IO-069",
       "IO-070",
       "IO-071",
-      "IO-072",
-      "IO-073",
-      "IO-074",
-      "IO-075",
-      "IO-076",
       "IO-077",
       "IO-078",
       "IO-079",
@@ -350,8 +303,6 @@
   },
   "blocked_reason_counts": {
     "keys": 51,
-    "nested": 4,
-    "keys": 63,
     "selection": 5,
     "settings": 2
   }
