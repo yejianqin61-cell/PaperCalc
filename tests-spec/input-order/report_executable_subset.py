@@ -28,7 +28,8 @@ OUT = os.path.join(HERE, "executable-subset.json")
 SUPPORTED_KEYS = set("0123456789.")
 SUPPORTED_KEYS |= set("x y a b c k n".split())
 SUPPORTED_KEYS |= set("+ - * / =".split())
-SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", ")"}
+SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", "(", ")"}
+SUPPORTED_KEYS |= {"left", "right"}
 
 # Nested cell editing landed in 355db20 (recursive cell lookup + replacement).
 # Only record "nested" when the core regresses to root-cell-only editing.
