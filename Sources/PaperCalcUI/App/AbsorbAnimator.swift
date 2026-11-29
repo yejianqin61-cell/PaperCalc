@@ -1,0 +1,250 @@
+import Foundation
+import MathEditorCore
+
+public struct AbsorbTransition: Equatable, Sendable {
+    public let beforeSnapshot: EditorSnapshot
+    public let afterSnapshot: EditorSnapshot
+    public let parentCellPath: [CursorPath]
+    public let absorbedRange: Range<Int>
+    public let fractionAtomIndex: Int
+    public let absorbedDisplayText: String
+
+    public var numeratorCellPath: [CursorPath] {
+        parentCellPath + [CursorPath(atom: fractionAtomIndex, slot: .numerator)]
+    }
+
+    /// Detects fraction absorption strictly by comparing `before` and `after` snapshots,
+    /// without re-implementing any input rule in the UI layer.
+    public static func detect(before: EditorSnapshot, after: EditorSnapshot) -> AbsorbTransition? {
+        let parentPath = before.cursor.path
+        let beforeOffset = before.cursor.position
+        guard beforeOffset > 0,
+              after.cursor.path.count == parentPath.count + 1,
+              Array(after.cursor.path.dropLast()) == parentPath,
+              let lastStep = after.cursor.path.last,
+              lastStep.slot == .denominator,
+              let beforeNodes = nodes(in: before.expression, at: parentPath),
+              let afterNodes = nodes(in: after.expression, at: parentPath),
+              afterNodes.indices.contains(lastStep.atom),
+              case let .fraction(numeratorNodes, denominatorNodes) = afterNodes[lastStep.atom],
+              !numeratorNodes.isEmpty,
+              denominatorNodes.isEmpty,
+              lastStep.atom < beforeOffset,
+              beforeOffset <= beforeNodes.count else {
+            return nil
+        }
+
+        let absorbedSlice = Array(beforeNodes[lastStep.atom..<beforeOffset])
+        guard absorbedSlice == numeratorNodes else { return nil }
+
+        return AbsorbTransition(
+            beforeSnapshot: before,
+            afterSnapshot: after,
+            parentCellPath: parentPath,
+            absorbedRange: lastStep.atom..<beforeOffset,
+            fractionAtomIndex: lastStep.atom,
+            absorbedDisplayText: plainText(for: numeratorNodes)
+        )
+    }
+
+    private static func nodes(in root: [FormulaNode], at path: [CursorPath]) -> [FormulaNode]? {
+        var current = root
+        for step in path {
+            guard current.indices.contains(step.atom) else { return nil }
+            switch (current[step.atom], step.slot) {
+            case let (.fraction(num, _), .numerator): current = num
+            case let (.fraction(_, den), .denominator): current = den
+            case let (.function(_, arg, _), .argument): current = arg
+            case let (.paren(content, _), .content): current = content
+            default: return nil
+            }
+        }
+        return current
+    }
+
+    private static func plainText(for nodes: [FormulaNode]) -> String {
+        nodes.map { node in
+            switch node {
+            case let .number(t), let .variable(t), let .operatorSymbol(t): return t
+            case let .fraction(n, d): return "\(plainText(for: n))/\(plainText(for: d))"
+            case let .function(fn, a, _): return "\(fn)(\(plainText(for: a)))"
+            case let .paren(content, _): return "(\(plainText(for: content)))"
+            }
+        }.joined()
+    }
+}
+
+public enum AbsorbAnimationStage: Equatable, Sendable {
+    case idle
+    case flash(AbsorbTransition)
+    case fly(AbsorbTransition, progress: Double)
+}
+
+@MainActor
+public final class AbsorbAnimator {
+    public let flashDurationMs: Int = 50
+    public let flyDurationMs: Int = 100
+    public var totalDurationMs: Int { flashDurationMs + flyDurationMs }
+
+    public private(set) var stage: AbsorbAnimationStage = .idle
+    public private(set) var queuedKeys: [String] = []
+
+    public var isAnimating: Bool {
+        if case .idle = stage { return false }
+        return true
+    }
+
+    private var animationTask: Task<Void, Never>?
+    public var onStageChange: (() -> Void)?
+
+    public init() {}
+
+    public func enqueue(_ key: String) {
+        queuedKeys.append(key)
+    }
+
+    public func start(
+        transition: AbsorbTransition,
+        reduceMotion: Bool = false,
+        onDrainQueue: @escaping @MainActor ([String]) -> Void
+    ) {
+        animationTask?.cancel()
+        stage = .flash(transition)
+        onStageChange?()
+
+        animationTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let clock = ContinuousClock()
+            let startInstant = clock.now
+            let flashDeadline = startInstant.advanced(by: .milliseconds(self.flashDurationMs))
+            let totalDeadline = startInstant.advanced(by: .milliseconds(self.totalDurationMs))
+
+            // 0 -> 50ms: amber flash on absorbed preceding term
+            let flashRemaining = clock.now.duration(to: flashDeadline)
+            if flashRemaining > .zero {
+                try? await Task.sleep(for: flashRemaining, tolerance: .milliseconds(2))
+            }
+            guard !Task.isCancelled else { return }
+
+            if reduceMotion {
+                let remaining = clock.now.duration(to: totalDeadline)
+                if remaining > .zero {
+                    try? await Task.sleep(for: remaining, tolerance: .milliseconds(2))
+                }
+                guard !Task.isCancelled else { return }
+            } else {
+                // 50 -> 150ms: deadline-bounded ease-out fly-in without cumulative sleep drift
+                while clock.now < totalDeadline {
+                    let elapsedAfterFlash = flashDeadline.duration(to: clock.now)
+                    let flySec = Double(elapsedAfterFlash.components.seconds)
+                        + Double(elapsedAfterFlash.components.attoseconds) * 1e-18
+                    let linear = min(1.0, max(0.0, flySec / (Double(self.flyDurationMs) / 1000.0)))
+                    let eased = 1.0 - (1.0 - linear) * (1.0 - linear)
+                    self.stage = .fly(transition, progress: eased)
+                    self.onStageChange?()
+
+                    let rem = clock.now.duration(to: totalDeadline)
+                    if rem <= .zero { break }
+                    let stepSleep = rem < .milliseconds(16) ? rem : .milliseconds(16)
+                    try? await Task.sleep(for: stepSleep, tolerance: .milliseconds(2))
+                    guard !Task.isCancelled else { return }
+                }
+            }
+
+            self.stage = .idle
+            let drained = self.queuedKeys
+            self.queuedKeys.removeAll()
+            self.onStageChange?()
+            if !drained.isEmpty {
+                onDrainQueue(drained)
+            }
+        }
+    }
+
+    public func waitForCompletion() async {
+        await animationTask?.value
+    }
+
+    public func cancel() {
+        animationTask?.cancel()
+        animationTask = nil
+        stage = .idle
+        queuedKeys.removeAll()
+        onStageChange?()
+    }
+}
+
+public enum AngleUnit: String, Equatable, Sendable {
+    case deg = "DEG"
+    case rad = "RAD"
+
+    public mutating func toggle() {
+        self = (self == .deg) ? .rad : .deg
+    }
+}
+
+@MainActor
+public final class CalculatorScreenModel {
+    public private(set) var editor = MathEditor()
+    public let animator = AbsorbAnimator()
+    public var enableAnimation: Bool
+    public var reduceMotion: Bool
+    public var angleUnit: AngleUnit = .deg {
+        didSet { onStateChange?() }
+    }
+    public var onStateChange: (() -> Void)?
+
+    public var snapshot: EditorSnapshot {
+        editor.snapshot
+    }
+
+    public init(enableAnimation: Bool = true, reduceMotion: Bool = false) {
+        self.enableAnimation = enableAnimation
+        self.reduceMotion = reduceMotion
+        self.animator.onStageChange = { [weak self] in
+            self?.onStateChange?()
+        }
+    }
+
+    public func toggleAngleUnit() {
+        angleUnit.toggle()
+    }
+
+    public func sendKey(_ uiLabel: String) {
+        if animator.isAnimating {
+            animator.enqueue(uiLabel)
+            onStateChange?()
+            return
+        }
+        applyImmediate(uiLabel, allowStartingAnimation: enableAnimation)
+    }
+
+    private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
+        let mapped = KeyMap.editorKey(for: uiLabel)
+        if mapped == "ac" {
+            animator.cancel()
+            editor = MathEditor()
+            onStateChange?()
+            return
+        }
+
+        guard KeyMap.isSupportedByPhase1Core(mapped) else {
+            return
+        }
+
+        let before = editor.snapshot
+        editor.input(mapped)
+        let after = editor.snapshot
+        onStateChange?()
+
+        if allowStartingAnimation,
+           let transition = AbsorbTransition.detect(before: before, after: after) {
+            animator.start(transition: transition, reduceMotion: reduceMotion) { [weak self] queued in
+                guard let self else { return }
+                for pending in queued {
+                    self.applyImmediate(pending, allowStartingAnimation: false)
+                }
+            }
+        }
+    }
+}

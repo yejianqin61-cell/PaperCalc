@@ -1,0 +1,190 @@
+#if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import SwiftUI
+import MathEditorCore
+import SwiftMath
+
+@MainActor
+public final class MathLabelHolder {
+    public weak var label: MTMathUILabel?
+    public init() {}
+}
+
+#if canImport(UIKit)
+import UIKit
+
+@MainActor
+struct MathUILabelRepresentable: UIViewRepresentable {
+    let snapshot: EditorSnapshot
+    let fontSize: CGFloat
+    let formulaOpacity: Double
+    let holder: MathLabelHolder
+    let onOverlayResolved: (CellOverlayModel) -> Void
+
+    func makeUIView(context: Context) -> MTMathUILabel {
+        let label = MTMathUILabel()
+        label.backgroundColor = .clear
+        label.fontSize = fontSize
+        label.labelMode = .display
+        label.textAlignment = .left
+        label.contentInsets = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+        holder.label = label
+        return label
+    }
+
+    func updateUIView(_ label: MTMathUILabel, context: Context) {
+        holder.label = label
+        label.fontSize = fontSize
+        label.alpha = formulaOpacity
+        label.textColor = SemanticColors.mtColor("ink")
+        let converted = SnapshotToMathList.convert(snapshot)
+        label.mathList = converted.mathList
+        label.layoutIfNeeded()
+        label.ensureDisplayLayout()
+        let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
+        label.setNeedsDisplay()
+        DispatchQueue.main.async {
+            onOverlayResolved(overlay)
+        }
+    }
+}
+#elseif canImport(AppKit)
+import AppKit
+
+@MainActor
+struct MathUILabelRepresentable: NSViewRepresentable {
+    let snapshot: EditorSnapshot
+    let fontSize: CGFloat
+    let formulaOpacity: Double
+    let holder: MathLabelHolder
+    let onOverlayResolved: (CellOverlayModel) -> Void
+
+    func makeNSView(context: Context) -> MTMathUILabel {
+        let label = MTMathUILabel()
+        label.fontSize = fontSize
+        label.labelMode = .display
+        label.textAlignment = .left
+        label.contentInsets = NSEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+        holder.label = label
+        return label
+    }
+
+    func updateNSView(_ label: MTMathUILabel, context: Context) {
+        holder.label = label
+        label.fontSize = fontSize
+        label.alphaValue = formulaOpacity
+        label.textColor = SemanticColors.mtColor("ink")
+        let converted = SnapshotToMathList.convert(snapshot)
+        label.mathList = converted.mathList
+        label.ensureDisplayLayout()
+        let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
+        DispatchQueue.main.async {
+            onOverlayResolved(overlay)
+        }
+    }
+}
+#endif
+
+public struct MathEditorView: View {
+    public let snapshot: EditorSnapshot
+    public let fontSize: CGFloat
+    public let formulaOpacity: Double
+    public let absorbOverlay: AbsorbVisualOverlay?
+    public let labelHolder: MathLabelHolder?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var overlayModel = CellOverlayModel()
+    @State private var lastEditDate = Date()
+    @State private var internalHolder = MathLabelHolder()
+
+    public init(
+        snapshot: EditorSnapshot,
+        fontSize: CGFloat = 34,
+        formulaOpacity: Double = 1.0,
+        absorbOverlay: AbsorbVisualOverlay? = nil,
+        labelHolder: MathLabelHolder? = nil
+    ) {
+        self.snapshot = snapshot
+        self.fontSize = fontSize
+        self.formulaOpacity = formulaOpacity
+        self.absorbOverlay = absorbOverlay
+        self.labelHolder = labelHolder
+    }
+
+    public var body: some View {
+        GeometryReader { proxy in
+            TimelineView(.periodic(from: lastEditDate, by: 0.5)) { timeline in
+                let cursorOn = isCursorVisible(at: timeline.date)
+                ZStack(alignment: .topLeading) {
+                    MathUILabelRepresentable(
+                        snapshot: snapshot,
+                        fontSize: fontSize,
+                        formulaOpacity: formulaOpacity,
+                        holder: labelHolder ?? internalHolder
+                    ) { resolved in
+                        if resolved != overlayModel {
+                            overlayModel = resolved
+                        }
+                    }
+                    .id(colorScheme)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+
+                    CellOverlay(
+                        model: overlayModel,
+                        cursorVisible: cursorOn,
+                        absorbOverlay: absorbOverlay
+                    )
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+            }
+            .onChange(of: snapshot) { _, _ in
+                lastEditDate = Date()
+            }
+        }
+        .frame(minHeight: 140)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(SemanticColors.editorBg)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("math-editor-view")
+    }
+
+    private func isCursorVisible(at now: Date) -> Bool {
+        if reduceMotion { return true }
+        let elapsed = max(0, now.timeIntervalSince(lastEditDate))
+        return Int(elapsed * 2.0) % 2 == 0
+    }
+}
+
+#Preview("Empty Editor") {
+    MathEditorView(snapshot: EditorSnapshot(expression: [], cursor: Cursor()))
+        .frame(width: 373, height: 150)
+        .padding()
+        .background(SemanticColors.screenBg)
+}
+
+#Preview("3 with Cursor") {
+    MathEditorView(
+        snapshot: EditorSnapshot(
+            expression: [.number("3")],
+            cursor: Cursor(path: [], position: 1)
+        )
+    )
+    .frame(width: 373, height: 150)
+    .padding()
+    .background(SemanticColors.screenBg)
+}
+
+#Preview("3 over Empty Denominator") {
+    MathEditorView(
+        snapshot: EditorSnapshot(
+            expression: [.fraction([.number("3")], [])],
+            cursor: Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0)
+        )
+    )
+    .frame(width: 373, height: 150)
+    .padding()
+    .background(SemanticColors.screenBg)
+}
+#endif

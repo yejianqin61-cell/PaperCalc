@@ -1,6 +1,6 @@
 # PaperCalc 输入顺序用例执行与 PRD §5.1 覆盖报告
 
-基线：可执行清单生成于 `0f7f5fe`；用例总数 **81**。
+基线：可执行清单生成于 `c6b2c03`；用例总数 **81**。
 
 ## 1. 结论
 
@@ -19,7 +19,7 @@ PRD §5.1 共 19 项规则：**3 项已通过，4 项部分验证，12 项未执
 | 可执行清单 | `tests-spec/input-order/executable-subset.json`（27 条） |
 | 逐条 manifest | `tests-spec/input-order/replay-results.json`（27 条，pass 27 / fail 0） |
 | `swift test` 退出码 | `0` |
-| `swift test` 摘要 | `Executed 8 tests, with 0 failures` |
+| `swift test` 摘要 | `Executed 19 tests, with 0 failures` |
 | 测试日志 | `.build/input-order-replay.log` |
 
 复现命令：
