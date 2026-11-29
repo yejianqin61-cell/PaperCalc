@@ -76,6 +76,9 @@ final class MathEditorCoreTests: XCTestCase {
         case "function":
             let argument = try XCTUnwrap(object["argument"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .function(try XCTUnwrap(object["name"] as? String), try argument.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
+        case "paren":
+            let content = try XCTUnwrap(object["content"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .paren(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
         default: throw NSError(domain: "InputOrderCase", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unsupported fixture node: \(kind)"])
         }
     }

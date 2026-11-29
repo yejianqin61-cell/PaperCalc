@@ -3,7 +3,7 @@
   "missing" : [
 
   ],
-  "passed" : 16,
+  "passed" : 27,
   "results" : [
     {
       "cursor_match" : true,
@@ -38,6 +38,12 @@
     {
       "cursor_match" : true,
       "id" : "IO-006",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-007",
       "status" : "pass",
       "tree_match" : true
     },
@@ -79,6 +85,30 @@
     },
     {
       "cursor_match" : true,
+      "id" : "IO-042",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-043",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-044",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-045",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
       "id" : "IO-046",
       "status" : "pass",
       "tree_match" : true
@@ -100,10 +130,46 @@
       "id" : "IO-060",
       "status" : "pass",
       "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-061",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-072",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-073",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-074",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-075",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-076",
+      "status" : "pass",
+      "tree_match" : true
     }
   ],
   "runner" : "MathEditorCoreTests.InputOrderReplayManifestTests",
   "schema" : "papercalc.input-order-replay\/0",
   "source" : "tests-spec\/input-order\/cases.json + executable-subset.json",
-  "total" : 16
+  "total" : 27
 }
