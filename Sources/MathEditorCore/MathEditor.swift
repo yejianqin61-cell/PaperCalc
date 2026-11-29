@@ -85,6 +85,7 @@ public struct MathEditor {
 
     public mutating func input(_ key: String) {
         guard !key.isEmpty else { return }
+        if key == "left" { moveCursorLeft(); return }
         if key == "fraction" { insertFraction(); return }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == "(" { insertParen(); return }
@@ -142,6 +143,40 @@ public struct MathEditor {
         list.insert(node, at: min(cursor.position, list.count))
         if cursor.path.isEmpty { expression = list } else { replaceCell(at: cursor.path, with: list) }
         cursor.position = position + 1
+    }
+
+    private mutating func moveCursorLeft() {
+        if cursor.path.count == 1, let step = cursor.path.last,
+           step.slot == .numerator,
+           let parent = cell(at: []), parent.indices.contains(step.atom),
+           case let .fraction(numerator, _) = parent[step.atom],
+           cursor.position == numerator.count {
+            cursor.path = []
+            cursor.position = step.atom
+            return
+        }
+        if cursor.position > 0 {
+            cursor.position -= 1
+            return
+        }
+        guard cursor.path.count == 1, let step = cursor.path.last,
+              let parent = cell(at: []), parent.indices.contains(step.atom) else { return }
+        switch parent[step.atom] {
+        case let .fraction(numerator, _) where step.slot == .denominator:
+            cursor.path[0].slot = .numerator
+            cursor.position = numerator.count
+        case .fraction(_, _) where step.slot == .numerator:
+            cursor.path = []
+            cursor.position = step.atom
+        case .function where step.slot == .argument:
+            cursor.path = []
+            cursor.position = step.atom
+        case .paren where step.slot == .content:
+            cursor.path = []
+            cursor.position = step.atom
+        default:
+            break
+        }
     }
 
     private mutating func replaceGhostClose() -> Bool {
