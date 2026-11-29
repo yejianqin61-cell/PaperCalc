@@ -89,7 +89,7 @@ private func runCase3OnMainActor() async throws -> Case3Result {
     model.sendKey("x")
     let initialQueue = model.animator.queuedKeys
 
-    try await Task.sleep(nanoseconds: 220_000_000)
+    await model.animator.waitForCompletion()
 
     return Case3Result(
         wasAnimatingInitially: wasAnimatingInitially,

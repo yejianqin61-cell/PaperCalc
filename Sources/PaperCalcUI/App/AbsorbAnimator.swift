@@ -112,23 +112,39 @@ public final class AbsorbAnimator {
 
         animationTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            let clock = ContinuousClock()
+            let startInstant = clock.now
+            let flashDeadline = startInstant.advanced(by: .milliseconds(self.flashDurationMs))
+            let totalDeadline = startInstant.advanced(by: .milliseconds(self.totalDurationMs))
+
             // 0 -> 50ms: amber flash on absorbed preceding term
-            try? await Task.sleep(nanoseconds: UInt64(self.flashDurationMs) * 1_000_000)
+            let flashRemaining = clock.now.duration(to: flashDeadline)
+            if flashRemaining > .zero {
+                try? await Task.sleep(for: flashRemaining, tolerance: .milliseconds(2))
+            }
             guard !Task.isCancelled else { return }
 
             if reduceMotion {
-                try? await Task.sleep(nanoseconds: UInt64(self.flyDurationMs) * 1_000_000)
+                let remaining = clock.now.duration(to: totalDeadline)
+                if remaining > .zero {
+                    try? await Task.sleep(for: remaining, tolerance: .milliseconds(2))
+                }
                 guard !Task.isCancelled else { return }
             } else {
-                // 50 -> 150ms: 5 steps of 20ms ease-out fly-in
-                let steps = 5
-                let stepNs = UInt64(self.flyDurationMs / steps) * 1_000_000
-                for step in 1...steps {
-                    let linear = Double(step) / Double(steps)
+                // 50 -> 150ms: deadline-bounded ease-out fly-in without cumulative sleep drift
+                while clock.now < totalDeadline {
+                    let elapsedAfterFlash = flashDeadline.duration(to: clock.now)
+                    let flySec = Double(elapsedAfterFlash.components.seconds)
+                        + Double(elapsedAfterFlash.components.attoseconds) * 1e-18
+                    let linear = min(1.0, max(0.0, flySec / (Double(self.flyDurationMs) / 1000.0)))
                     let eased = 1.0 - (1.0 - linear) * (1.0 - linear)
                     self.stage = .fly(transition, progress: eased)
                     self.onStageChange?()
-                    try? await Task.sleep(nanoseconds: stepNs)
+
+                    let rem = clock.now.duration(to: totalDeadline)
+                    if rem <= .zero { break }
+                    let stepSleep = rem < .milliseconds(16) ? rem : .milliseconds(16)
+                    try? await Task.sleep(for: stepSleep, tolerance: .milliseconds(2))
                     guard !Task.isCancelled else { return }
                 }
             }
@@ -141,6 +157,10 @@ public final class AbsorbAnimator {
                 onDrainQueue(drained)
             }
         }
+    }
+
+    public func waitForCompletion() async {
+        await animationTask?.value
     }
 
     public func cancel() {
