@@ -12,7 +12,7 @@
       "graph": 5
     },
     "notes": [
-      "Every expected value is derived by hand from factorization, substitution, derivatives or limits, then re-checked with sympy.",
+      "Exact values are derived from factorization, substitution, derivatives or limits; the numeric cubic root is computed with sympy nroots at 60 digits. Every value is re-checked against fresh sympy results.",
       "Equations are labelled exact, numeric or no-real-root; a numeric decimal is never labelled exact.",
       "Graphs cover roots, extrema, discontinuities and intersections in the stored view."
     ]
