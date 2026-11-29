@@ -101,9 +101,11 @@ public struct MathEditor {
     private mutating func replaceGhostClose() -> Bool {
         guard let last = cursor.path.last, last == .argument,
               let list = cell(last), !list.contains(where: { if case .empty = $0 { true } else { false } }) else { return false }
-        // The explicit close consumes the synthetic close; the function remains structurally complete.
+        guard let index = expression.indices.last,
+              case let .function(name, argument, _) = expression[index] else { return false }
+        expression[index] = .function(name, argument, ghostClose: false)
         cursor.path.removeLast()
-        cursor.position = (cell(cursor.path.last)?.count ?? expression.count)
+        cursor.position = expression.count
         return true
     }
 
@@ -137,3 +139,4 @@ public struct MathEditor {
         }
     }
 }
+
