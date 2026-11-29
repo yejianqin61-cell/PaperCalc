@@ -4,7 +4,7 @@
 
 ## 1. 结论
 
-**公式树、IR 草案和首批编辑操作已写入；Windows Swift 环境尚未通过构建，行为暂未验证。**本轮完成 3 份任务简报和 3 个实现/测试提交。Swift 6.4.3 可启动，但 `swift build` 未找到标准库。
+**公式树、IR 草案和首批编辑操作已写入；Windows Swift 环境仍无法构建，行为暂未验证。**本轮完成 3 份任务简报和 3 个实现/测试提交。Swift 6.4.3 和官方 VS 2022 依赖已安装；`swift build` 仍报无法加载标准库。
 
 | # | 变化 | 位置 | 类型 | 状态 | 对读者的意义 |
 |---|---|---|---|---|---|
@@ -21,11 +21,12 @@
 
 ## 3. 尚未完成
 
-- Swift 依赖安装仍在运行；完成后需要重新运行 `swift build` 和 `swift test`，否则包是否可编译仍未知。
+- `swift build` 报错：`unable to load standard library for target 'x86_64-unknown-windows-msvc'`。因此 `swift test` 未能运行，行为尚未验证。
 - `tests-spec/input-order/` 当前没有输入顺序规范文件，因此尚未与 Test bot 的用例对照。
 - 本地改动 `design/` 和 `docs/swiftmath-feasibility.md` 是其他并行工作留下的未提交内容，本轮未触碰。
 
 ## 变更记录
 
 - 2026-11-29 v0.1：记录 Phase 1 首轮实现与验证状态。
+
 
