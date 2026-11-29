@@ -86,5 +86,34 @@ final class MathEditorViewTests: XCTestCase {
         XCTAssertFalse(numCell.drawsSolidBorder)
         XCTAssertFalse(numCell.drawsActiveBackground)
     }
+
+    // F5 Case 5: Empty ghost parenthesis renders content cell as empty + active and tracks ghost close paren
+    func testCase5_EmptyGhostParenthesisResolvesContentCellAndGhostParen() async {
+        let contentPath = [CursorPath(atom: 0, slot: .content)]
+
+        let (ghostCount, overlay) = await MainActor.run {
+            let snapshot = EditorSnapshot(
+                expression: [.paren([], close: .ghost)],
+                cursor: Cursor(path: contentPath, position: 0)
+            )
+            let converted = SnapshotToMathList.convert(snapshot)
+            let label = MTMathUILabel(frame: CGRect(x: 0, y: 0, width: 360, height: 150))
+            label.fontSize = 34
+            label.mathList = converted.mathList
+            label.ensureDisplayLayout()
+            let resolved = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
+            return (converted.ghostParens.count, resolved)
+        }
+
+        XCTAssertEqual(ghostCount, 1)
+        guard let contentCell = overlay.cell(at: contentPath) else {
+            XCTFail("Expected resolved parenthesis content cell")
+            return
+        }
+        XCTAssertTrue(contentCell.isEmpty)
+        XCTAssertTrue(contentCell.isActive)
+        XCTAssertTrue(contentCell.drawsDashedBorder)
+        XCTAssertTrue(contentCell.drawsActiveBackground)
+    }
 }
 #endif

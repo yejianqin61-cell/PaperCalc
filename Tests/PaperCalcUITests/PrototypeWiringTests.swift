@@ -66,6 +66,81 @@ final class PrototypeWiringTests: XCTestCase {
             Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 1)
         )
     }
+
+    // F5 Case 1 & 2: Parenthesis input and absorbing whole parenthesized expression into fraction numerator
+    func testParenthesisInputAndWholeGroupAbsorption() async {
+        let (closedSnap, transition, afterFracSnap) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["(", "2", "+", "3", ")"] {
+                model.sendKey(key)
+            }
+            let closed = model.snapshot
+            model.sendKey("▭/▭")
+            let afterFrac = model.snapshot
+            let detected = AbsorbTransition.detect(before: closed, after: afterFrac)
+            return (closed, detected, afterFrac)
+        }
+
+        let expectedParen = FormulaNode.paren(
+            [.number("2"), .operatorSymbol("+"), .number("3")],
+            close: .real
+        )
+        XCTAssertEqual(closedSnap.expression, [expectedParen])
+        XCTAssertEqual(closedSnap.cursor, Cursor(path: [], position: 1))
+
+        XCTAssertNotNil(transition)
+        XCTAssertEqual(transition?.absorbedDisplayText, "(2+3)")
+        XCTAssertEqual(afterFracSnap.expression, [.fraction([expectedParen], [])])
+        XCTAssertEqual(
+            afterFracSnap.cursor,
+            Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0)
+        )
+    }
+
+    // F5 Case 3: Fraction absorption inside an open parenthesis content cell
+    func testFractionAbsorptionInsideParenthesisContentCell() async {
+        let (transition, afterSnap) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["(", "2", "+", "3"] {
+                model.sendKey(key)
+            }
+            let before = model.snapshot
+            model.sendKey("▭/▭")
+            let after = model.snapshot
+            return (AbsorbTransition.detect(before: before, after: after), after)
+        }
+
+        XCTAssertNotNil(transition)
+        XCTAssertEqual(transition?.parentCellPath, [CursorPath(atom: 0, slot: .content)])
+        XCTAssertEqual(transition?.absorbedDisplayText, "3")
+        XCTAssertEqual(
+            afterSnap.cursor,
+            Cursor(
+                path: [
+                    CursorPath(atom: 0, slot: .content),
+                    CursorPath(atom: 2, slot: .denominator)
+                ],
+                position: 0
+            )
+        )
+    }
+
+    // F5 Case 4: Left and right cursor navigation keys wired through KeyMap
+    func testLeftAndRightCursorKeysNavigateAcrossFraction() async {
+        let (afterRight, afterLeft) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "▭/▭", "x", "→"] {
+                model.sendKey(key)
+            }
+            let rightSnap = model.snapshot
+            model.sendKey("←")
+            let leftSnap = model.snapshot
+            return (rightSnap, leftSnap)
+        }
+
+        XCTAssertEqual(afterRight.cursor, Cursor(path: [], position: 1))
+        XCTAssertEqual(afterLeft.cursor, Cursor(path: [], position: 0))
+    }
 }
 
 private struct Case3Result: Sendable {
