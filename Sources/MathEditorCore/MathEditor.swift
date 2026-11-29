@@ -53,6 +53,28 @@ public enum MathIR: Codable, Equatable, Sendable {
     case hole
 }
 
+public extension FormulaNode {
+    var ir: MathIR {
+        return switch self {
+        case let .number(text): .literal(text)
+        case let .variable(name), let .operatorSymbol(name): .symbol(name)
+        case let .fraction(numerator, denominator):
+            .fraction(MathIR.cell(numerator), MathIR.cell(denominator))
+        case let .function(name, argument, _): .call(name, [MathIR.cell(argument)])
+        }
+    }
+}
+
+private extension MathIR {
+    static func cell(_ nodes: [FormulaNode]) -> MathIR {
+        return switch nodes.count {
+        case 0: .hole
+        case 1: nodes[0].ir
+        default: .sequence(nodes.map(\.ir))
+        }
+    }
+}
+
 public struct MathEditor {
     public private(set) var expression: [FormulaNode] = []
     public private(set) var cursor = Cursor()
@@ -148,8 +170,8 @@ public struct MathEditor {
     private mutating func replaceCell(_ cell: Cell, with value: [FormulaNode]) {
         guard let index = expression.indices.last else { return }
         switch (expression[index], cell) {
-        case let (.fraction(_, d), .denominator): expression[index] = .fraction(expression[index].numerator, value)
-        case let (.fraction(n, _), .numerator): expression[index] = .fraction(value, expression[index].denominator)
+        case let (.fraction(n, _), .denominator): expression[index] = .fraction(n, value)
+        case let (.fraction(_, d), .numerator): expression[index] = .fraction(value, d)
         case let (.function(name, _, close), .argument): expression[index] = .function(name, value, close: close)
         default: break
         }
