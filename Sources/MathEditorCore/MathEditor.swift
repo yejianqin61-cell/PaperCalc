@@ -4,13 +4,26 @@ public enum Cell: String, Codable, Equatable, Sendable {
     case numerator, denominator, argument
 }
 
+public struct CursorPath: Codable, Equatable, Sendable {
+    public var atom: Int
+    public var slot: Cell
+    public init(atom: Int, slot: Cell) {
+        self.atom = atom
+        self.slot = slot
+    }
+}
+
 public struct Cursor: Codable, Equatable, Sendable {
-    public var path: [Cell]
+    public var path: [CursorPath]
     public var position: Int
-    public init(path: [Cell] = [], position: Int = 0) {
+    public init(path: [CursorPath] = [], position: Int = 0) {
         self.path = path
         self.position = position
     }
+}
+
+public enum CloseState: String, Codable, Equatable, Sendable {
+    case ghost, real
 }
 
 public indirect enum FormulaNode: Codable, Equatable, Sendable {
@@ -18,8 +31,7 @@ public indirect enum FormulaNode: Codable, Equatable, Sendable {
     case variable(String)
     case operatorSymbol(String)
     case fraction([FormulaNode], [FormulaNode])
-    case function(String, [FormulaNode], ghostClose: Bool)
-    case empty
+    case function(String, [FormulaNode], close: CloseState)
 }
 
 public struct EditorSnapshot: Codable, Equatable, Sendable {
@@ -53,7 +65,10 @@ public struct MathEditor {
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == ")", replaceGhostClose() { return }
         let node: FormulaNode
-        if key.allSatisfy(\.isNumber) { node = .number(key) }
+        if key.allSatisfy(\.isNumber) || key == "." {
+            if appendToPreviousNumber(key) { return }
+            node = .number(key)
+        }
         else if key.allSatisfy({ $0.isLetter }) { node = .variable(key) }
         else { node = .operatorSymbol(key) }
         insert(node)
@@ -62,7 +77,7 @@ public struct MathEditor {
     public var snapshot: EditorSnapshot { EditorSnapshot(expression: expression, cursor: cursor) }
 
     private mutating func insertFraction() {
-        let target = cursor.path.isEmpty ? nil : cursor.path.last
+        let target = cursor.path.last?.slot
         let offset = cursor.position
         var numerator: [FormulaNode] = []
         if let target, target != .numerator, let source = cell(target), offset > 0 {
@@ -76,34 +91,35 @@ public struct MathEditor {
             expression = Array(expression[..<start]) + Array(expression[offset...])
             cursor.position = start
         }
-        insert(.fraction(numerator.isEmpty ? [.empty] : numerator, [.empty]))
-        cursor.path.append(numerator.isEmpty ? .numerator : .denominator)
+        let atom = cursor.position
+        insert(.fraction(numerator, []))
+        cursor.path.append(CursorPath(atom: atom, slot: numerator.isEmpty ? .numerator : .denominator))
         cursor.position = 0
     }
 
     private mutating func insertFunction(_ name: String) {
-        insert(.function(name, [.empty], ghostClose: true))
-        cursor.path.append(.argument)
+        let atom = cursor.position
+        insert(.function(name, [], close: .ghost))
+        cursor.path.append(CursorPath(atom: atom, slot: .argument))
         cursor.position = 0
     }
 
     private mutating func insert(_ node: FormulaNode) {
-        var target = cell(cursor.path.last)
+        var target = cell(cursor.path.last?.slot)
         if cursor.path.isEmpty { target = expression }
         guard var list = target else { return }
         let position = min(cursor.position, list.count)
-        if list == [.empty] { list.removeAll(); cursor.position = 0 }
         list.insert(node, at: min(cursor.position, list.count))
         if cursor.path.isEmpty { expression = list } else { replaceCell(cursor.path.last!, with: list) }
         cursor.position = position + 1
     }
 
     private mutating func replaceGhostClose() -> Bool {
-        guard let last = cursor.path.last, last == .argument,
-              let list = cell(last), !list.contains(where: { if case .empty = $0 { true } else { false } }) else { return false }
+        guard let last = cursor.path.last, last.slot == .argument,
+              let list = cell(last.slot), !list.isEmpty else { return false }
         guard let index = expression.indices.last,
               case let .function(name, argument, _) = expression[index] else { return false }
-        expression[index] = .function(name, argument, ghostClose: false)
+        expression[index] = .function(name, argument, close: .real)
         cursor.path.removeLast()
         cursor.position = expression.count
         return true
@@ -134,9 +150,21 @@ public struct MathEditor {
         switch (expression[index], cell) {
         case let (.fraction(_, d), .denominator): expression[index] = .fraction(expression[index].numerator, value)
         case let (.fraction(n, _), .numerator): expression[index] = .fraction(value, expression[index].denominator)
-        case let (.function(name, _, ghost), .argument): expression[index] = .function(name, value, ghostClose: ghost)
+        case let (.function(name, _, close), .argument): expression[index] = .function(name, value, close: close)
         default: break
         }
+    }
+
+    private mutating func appendToPreviousNumber(_ text: String) -> Bool {
+        let target = cursor.path.last?.slot
+        let list = cell(target) ?? []
+        guard cursor.position > 0, cursor.position <= list.count,
+              case let .number(previous) = list[cursor.position - 1],
+              text != "." || !previous.contains(".") else { return false }
+        var changed = list
+        changed[cursor.position - 1] = .number(previous + text)
+        if let target { replaceCell(target, with: changed) } else { expression = changed }
+        return true
     }
 }
 
