@@ -19,6 +19,7 @@
 **已定**
 
 - 用 SymEngine 的真实 iOS 构建验证；不得用手写二次公式冒充库集成。来源：技术选型 §4、计划 R-5。
+- 桥接选用 SymEngine 已提供的 C 接口 `basic_solve_poly`，通过 CMake 编译静态库供 iOS target 链接；使用 `INTEGER_CLASS=boostmp` 并关闭 FLINT、ARB、MPFR。来源：SymEngine `CMakeLists.txt`、`symengine/cwrapper.h` 和技术选型 §4。
 - Phase A 只做固定代表题的真实库调用，不接编辑器，也不声称支持任意方程。来源：计划 Phase A。
 - 保持本机 Ye Jianqin 的 git 身份，不设置作者覆盖。来源：团队约定。
 
@@ -35,13 +36,13 @@
 **未知与停点**
 
 - 先核对 SymEngine 仓库 LICENSE、整数后端和传递依赖；若无法满足闭源许可，停止集成并上报。
-- 若 iOS 构建或桥接不可行，保留最小失败复现和尺寸/报错，不换成自研求解器。
+- 若 CMake 的 iOS 交叉编译或 C 接口桥接失败，先提交最小失败复现、配置和完整报错；不能仅因仓库没有 `Package.swift` 就停止，也不换成自研求解器。
 
 ## 3. 执行
 
 1. 阅读第 2 节，复述本任务只验证真实库求解。
 2. 用已知题写公开入口的失败测试，记录依赖与预期来源。
-3. 最小化引入和桥接 SymEngine，让测试转绿。
+3. 用 CMake 的 `boostmp` 整数后端构建 SymEngine，调用已有 C 接口，让测试转绿。
 4. 加入无实根和重根用例，逐例先红后绿。
 5. 在 iOS 模拟器构建并调用，记录许可证、包尺寸与耗时。
 6. 提交一个意图明确的 commit，开 PR，附测试与构建证据。
