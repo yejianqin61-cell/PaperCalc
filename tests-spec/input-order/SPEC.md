@@ -136,7 +136,7 @@
   "schema": "papercalc.input-order-cases/0",
   "formula_tree_schema": "papercalc.formula-tree/0",
   "generated_by": "gen_input_order_cases.py",
-  "count": 79,
+  "count": 81,
   "cases": [
     {
       "id": "IO-001",
@@ -197,18 +197,18 @@
 
 1. ~~草案 `Cursor.path` 没有原子下标~~ 已解决：`0a74747` 起 `CursorPath` 含 `atom` 与 `slot`，嵌套路径可逐级直接映射。
 
-2. 草案只实现了 `fraction` 和函数键 `sin`/`cos`/`tan`/`log`/`ln`；`pow`、`sq`、`sqrt`、`nthroot`、`integral`、`sum`、`derivative`、`paren`、`abs` 以及选择区、`settings`、嵌套格子编辑属 Phase 3，本用例集提前把契约写死。
+2. 草案只实现了 `fraction` 和函数键 `sin`/`cos`/`tan`/`log`/`ln`；`pow`、`sq`、`sqrt`、`nthroot`、`integral`、`sum`、`derivative`、`paren`、`abs` 以及选择区、`settings` 属 Phase 3，本用例集提前把契约写死。嵌套格子编辑已于 `355db20` 实现，不再算差距。
 3. 草案 `input` 的键名是 `"fraction"`；本约定已改用同名键。其余键（`pow`、`sqrt` 等）由 Backend 在 Phase 3 增加。
 4. 草案的 `.empty` 哨兵与空数组混用会产生两种"空"；序列化适配层统一成空 cell，避免测试双重标准。
 
-## 9. 执行现状（2026-11-29，核心 `29c1097`）
+## 9. 执行现状（2026-11-29，核心 `4da554e`，含 `355db20` 嵌套修复）
 
-`MathEditorCore` 当前实现的按键：数字与 `.`、变量、`+ - * / =`、`fraction`、`sin`/`cos`/`tan`/`log`/`ln`、`)`。没有选择区、没有 `settings`、也没有嵌套格子编辑。
+`MathEditorCore` 当前实现的按键：数字与 `.`、变量、`+ - * / =`、`fraction`、`sin`/`cos`/`tan`/`log`/`ln`、`)`。没有选择区、没有 `settings`；嵌套格子（二级分母等）已可编辑。
 
-按这三条过滤，81 条里现在能直接重放 **15 条**：
+按这些能力过滤，81 条里现在能直接重放 **16 条**：
 
-`IO-001`–`IO-005`、`IO-036`–`IO-041`、`IO-046`、`IO-055`、`IO-059`、`IO-060`
+`IO-001`–`IO-006`、`IO-036`–`IO-041`、`IO-046`、`IO-055`、`IO-059`、`IO-060`
 
-其余 66 条的阻塞原因（一条用例可有多条）：按键未实现 63 条、选择区 5 条、嵌套光标 4 条、`settings` 2 条。
+其余 65 条的阻塞原因（一条用例可有多条）：按键未实现 63 条、选择区 5 条、`settings` 2 条、嵌套 0 条。`IO-006`（分母里再按分数）此前被 `nested` 挡住，`355db20` 修复后已实测通过，因此从 15 条校正为 16 条。
 
-这份清单由同目录 `report_executable_subset.py` 生成（输出 `executable-subset.json`）。核心每增加一个键或一种编辑能力，改脚本里的 `SUPPORTED_KEYS` / 能力开关后重跑即可，不要手工改名单。
+这份清单由同目录 `report_executable_subset.py` 生成（输出 `executable-subset.json`，含逐条 `blocked` 原因）。核心每增加一个键或一种编辑能力，改脚本里的 `SUPPORTED_KEYS` / `NESTED_EDITING` 后重跑即可，不要手工改名单。
