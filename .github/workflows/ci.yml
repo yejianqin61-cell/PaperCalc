@@ -47,8 +47,9 @@ jobs:
       - name: Build and test PaperCalcUI on iOS Simulator
         run: |
           xcodebuild -scheme MathEditorCore -destination 'generic/platform=iOS Simulator' build
+          xcodebuild -scheme PaperCalcUI -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" build
           xcodebuild test \
-            -scheme PaperCalcUI \
+            -scheme MathEditorCore-Package \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
 
       - name: Generate Xcode project and run Simulator vertical slice with recording
