@@ -1,0 +1,64 @@
+import Foundation
+
+/// Single mapping table translating keyboard surface labels to canonical `MathEditor` / `SPEC.md` §3 keys.
+public enum KeyMap {
+    public static let table: [String: String] = [
+        "▭/▭": "fraction",
+        "xⁿ": "pow",
+        "x²": "sq",
+        "√": "sqrt",
+        "ⁿ√": "nthroot",
+        "|x|": "abs",
+        "π": "pi",
+        "e": "e",
+        "%": "%",
+        "(−)": "-",
+        "−": "-",
+        "×": "*",
+        "÷": "/",
+        "←": "left",
+        "→": "right",
+        "⌫": "backspace",
+        "AC": "ac",
+        "ANS": "ans",
+        "=": "=",
+        "(": "(",
+        ")": ")",
+        "+": "+",
+        ".": ".",
+        "sin": "sin",
+        "cos": "cos",
+        "tan": "tan",
+        "log": "log",
+        "ln": "ln",
+        "logₐ": "log_a",
+        "∫": "integral",
+        "∫ₐᵇ": "integral",
+        "Σ": "sum",
+        "d/dx": "derivative"
+    ]
+
+    /// Keys supported by `MathEditorCore.MathEditor.input(_:)` on current Phase 1 `main`.
+    public static let phase1CoreFunctions: Set<String> = ["sin", "cos", "tan", "log", "ln"]
+    public static let phase1CoreOperators: Set<String> = ["+", "-", "*", "/", ")"]
+
+    public static func editorKey(for uiLabel: String) -> String {
+        if let mapped = table[uiLabel] {
+            return mapped
+        }
+        return uiLabel
+    }
+
+    public static func isSupportedByPhase1Core(_ mappedKey: String) -> Bool {
+        if mappedKey == "fraction" { return true }
+        if phase1CoreFunctions.contains(mappedKey) { return true }
+        if phase1CoreOperators.contains(mappedKey) { return true }
+        if mappedKey == "." || (!mappedKey.isEmpty && mappedKey.allSatisfy(\.isNumber)) {
+            return true
+        }
+        if mappedKey.count == 1, let ch = mappedKey.first, ch.isLetter {
+            return true
+        }
+        return false
+    }
+}
