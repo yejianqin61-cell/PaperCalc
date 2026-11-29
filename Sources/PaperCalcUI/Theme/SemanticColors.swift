@@ -3,8 +3,10 @@ import SwiftUI
 
 #if canImport(UIKit)
 import UIKit
+import SwiftMath
 #elseif canImport(AppKit)
 import AppKit
+import SwiftMath
 #endif
 
 public enum SemanticColors {
@@ -32,11 +34,11 @@ public enum SemanticColors {
     public static let keyBorder = Color("keyBorder", bundle: .module)
 
     #if canImport(UIKit)
-    public static func uiColor(_ name: String) -> UIColor {
+    public static func mtColor(_ name: String) -> MTColor {
         UIColor(named: name, in: .module, compatibleWith: nil) ?? .label
     }
     #elseif canImport(AppKit)
-    public static func nsColor(_ name: String) -> NSColor {
+    public static func mtColor(_ name: String) -> MTColor {
         NSColor(named: NSColor.Name(name), bundle: .module) ?? .labelColor
     }
     #endif
