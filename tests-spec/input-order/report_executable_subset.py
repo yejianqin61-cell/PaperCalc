@@ -9,7 +9,7 @@ Blocked reasons (a case may have several):
   keys        uses a key MathEditor.input(_:) does not implement
   selection   needs a selection range, the core has none
   settings    needs a non-default editor setting, the core has none
-  nested      cursor sits in a nested cell, the core edits only the root cell
+  nested      cursor sits in a nested cell and the core cannot edit that depth
 """
 from __future__ import annotations
 
@@ -31,6 +31,10 @@ SUPPORTED_KEYS |= set("+ - * / =".split())
 SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", "(", ")"}
 SUPPORTED_KEYS |= {"left", "right"}
 
+# Nested cell editing landed in 355db20 (recursive cell lookup + replacement).
+# Only record "nested" when the core regresses to root-cell-only editing.
+NESTED_EDITING = True
+
 
 def commit_id():
     try:
@@ -46,6 +50,7 @@ def main():
         cases = json.load(f)["cases"]
 
     runnable, blocked = [], {}
+    blocked_by_case = {}
     for case in cases:
         reasons = []
         if not set(case["keys"]) <= SUPPORTED_KEYS:
@@ -54,19 +59,24 @@ def main():
             reasons.append("selection")
         if case.get("settings"):
             reasons.append("settings")
-        if len(case["expected_cursor"]["path"]) > 1:
+        if not NESTED_EDITING and len(case["expected_cursor"]["path"]) > 1:
             reasons.append("nested")
         if reasons:
+            blocked_by_case[case["id"]] = reasons
             for reason in reasons:
                 blocked.setdefault(reason, []).append(case["id"])
         else:
             runnable.append(case["id"])
 
     report = {
+        "schema": "papercalc.input-order-executable/0",
         "generated_from_commit": commit_id(),
         "supported_keys": sorted(SUPPORTED_KEYS),
+        "nested_editing": NESTED_EDITING,
         "total": len(cases),
         "runnable": runnable,
+        "blocked": blocked_by_case,
+        "blocked_reason_cases": blocked,
         "blocked_reason_counts": {k: len(v) for k, v in sorted(blocked.items())},
     }
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
