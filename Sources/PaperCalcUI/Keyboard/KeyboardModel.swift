@@ -1,0 +1,184 @@
+import Foundation
+
+public enum KeyCategory: String, Codable, Equatable, Hashable, Sendable {
+    case num
+    case op
+    case structKey = "struct"
+    case fn
+    case variable = "var"
+    case ctl
+    case eq
+    case lock
+    case empty
+}
+
+public struct KeyDef: Equatable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let label: String
+    public let category: KeyCategory
+    public let variants: [String]
+    public let repeatsOnHold: Bool
+
+    public init(
+        id: String? = nil,
+        label: String,
+        category: KeyCategory = .fn,
+        variants: [String] = [],
+        repeatsOnHold: Bool = false
+    ) {
+        self.id = id ?? "\(category.rawValue):\(label)"
+        self.label = label
+        self.category = category
+        self.variants = variants
+        self.repeatsOnHold = repeatsOnHold
+    }
+}
+
+public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, Identifiable {
+    case basic = "基础"
+    case functions = "函数"
+    case calculus = "微积分"
+    case matrixStats = "矩阵·统计"
+    case variables = "变量"
+
+    public static let autoReturnToBasicByDefault = true
+
+    public var id: String { rawValue }
+    public var title: String { rawValue }
+    public var isLockedInM1: Bool { self == .matrixStats }
+
+    private static func k(
+        _ label: String,
+        _ category: KeyCategory = .fn,
+        variants: [String] = [],
+        repeatsOnHold: Bool = false,
+        slot: String? = nil
+    ) -> KeyDef {
+        KeyDef(
+            id: slot.map { "\($0):\(label)" },
+            label: label,
+            category: category,
+            variants: variants,
+            repeatsOnHold: repeatsOnHold
+        )
+    }
+
+    private static func emptyRow(_ page: String, _ row: Int) -> [KeyDef] {
+        (0..<6).map { col in
+            KeyDef(id: "\(page)-empty-\(row)-\(col)", label: "", category: .empty)
+        }
+    }
+
+    public static let operatorRow: [KeyDef] = [
+        k("(", .op), k(")", .op), k("+", .op), k("−", .op), k("×", .op), k("÷", .op)
+    ]
+
+    public static let persistentRow: [KeyDef] = [
+        k("←", .ctl), k("→", .ctl), k("ANS", .ctl),
+        k("⌫", .ctl, repeatsOnHold: true), k("AC", .ctl), k("=", .eq)
+    ]
+
+    public var pageRows: [[KeyDef]] {
+        switch self {
+        case .basic:
+            return [
+                [Self.k("▭/▭", .structKey), Self.k("xⁿ", .structKey), Self.k("x²", .structKey), Self.k("7", .num), Self.k("8", .num), Self.k("9", .num)],
+                [Self.k("√", .structKey), Self.k("ⁿ√", .structKey), Self.k("|x|", .structKey), Self.k("4", .num), Self.k("5", .num), Self.k("6", .num)],
+                [Self.k("π", .fn), Self.k("e", .fn), Self.k("%", .fn), Self.k("1", .num), Self.k("2", .num), Self.k("3", .num)],
+                [Self.k("×10ⁿ", .fn), Self.k("x⁻¹", .fn), Self.k("n!", .fn), Self.k("0", .num), Self.k(".", .num), Self.k("(−)", .num)]
+            ]
+        case .functions:
+            return [
+                [
+                    Self.k("sin", .fn, variants: ["sin⁻¹", "sinh", "sinh⁻¹"]),
+                    Self.k("cos", .fn, variants: ["cos⁻¹", "cosh", "cosh⁻¹"]),
+                    Self.k("tan", .fn, variants: ["tan⁻¹", "tanh", "tanh⁻¹"]),
+                    Self.k("log", .fn, variants: ["ln", "logₐ", "log₂"]),
+                    Self.k("logₐ", .structKey),
+                    Self.k("eˣ", .fn)
+                ],
+                [Self.k("10ˣ", .fn), Self.k("nPr", .fn), Self.k("nCr", .fn), Self.k("mod", .fn), Self.k("|x|", .structKey), Self.k("n!", .fn)],
+                [Self.k("π", .fn), Self.k("e", .fn), Self.k("%", .fn), Self.k("x⁻¹", .fn), Self.k("×10ⁿ", .fn), Self.k("Rand", .lock)],
+                [
+                    Self.k("⌊x⌋", .lock),
+                    Self.k("⌈x⌉", .lock),
+                    Self.k("gcd", .lock),
+                    Self.k("lcm", .lock),
+                    KeyDef(id: "fn-empty-3-4", label: "", category: .empty),
+                    KeyDef(id: "fn-empty-3-5", label: "", category: .empty)
+                ]
+            ]
+        case .calculus:
+            return [
+                [Self.k("∫ₐᵇ", .structKey), Self.k("∫", .structKey), Self.k("Σ", .structKey), Self.k("d/dx", .structKey), Self.k("lim", .lock), Self.k("∞", .fn)],
+                [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("t", .variable), Self.k("θ", .variable), Self.k("dx", .fn)],
+                Self.emptyRow("calc", 2),
+                Self.emptyRow("calc", 3)
+            ]
+        case .matrixStats:
+            return [
+                [Self.k("[ ]", .lock), Self.k("det", .lock), Self.k("Aᵀ", .lock), Self.k("x̄", .lock), Self.k("σ", .lock), Self.k("n", .lock)],
+                Self.emptyRow("mat", 1),
+                Self.emptyRow("mat", 2),
+                Self.emptyRow("mat", 3)
+            ]
+        case .variables:
+            return [
+                [Self.k("A", .variable), Self.k("B", .variable), Self.k("C", .variable), Self.k("D", .variable), Self.k("E", .variable), Self.k("F", .variable)],
+                [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("STO→", .ctl), Self.k("RCL", .ctl), Self.k("Clr", .ctl)],
+                Self.emptyRow("var", 2),
+                Self.emptyRow("var", 3)
+            ]
+        }
+    }
+
+    public var allRows: [[KeyDef]] {
+        pageRows + [Self.operatorRow, Self.persistentRow]
+    }
+}
+
+public struct KeyboardInteractionState: Equatable, Sendable {
+    public var selectedPage: KeyboardPage
+    public var isPagePinned: Bool
+    public var autoReturnToBasic: Bool
+
+    public init(
+        selectedPage: KeyboardPage = .basic,
+        isPagePinned: Bool = false,
+        autoReturnToBasic: Bool = KeyboardPage.autoReturnToBasicByDefault
+    ) {
+        self.selectedPage = selectedPage
+        self.isPagePinned = isPagePinned
+        self.autoReturnToBasic = autoReturnToBasic
+    }
+
+    public mutating func selectTab(_ page: KeyboardPage) {
+        guard !page.isLockedInM1 else { return }
+        if selectedPage != page {
+            selectedPage = page
+            isPagePinned = false
+        }
+    }
+
+    public mutating func togglePin(on page: KeyboardPage) {
+        guard !page.isLockedInM1 else { return }
+        selectedPage = page
+        isPagePinned.toggle()
+    }
+
+    public mutating func activateKey(_ key: KeyDef, onKey: (String) -> Void) {
+        guard key.category != .empty, key.category != .lock else { return }
+        onKey(key.label)
+        let isPersistentOrOp = KeyboardPage.operatorRow.contains(key) || KeyboardPage.persistentRow.contains(key)
+        if autoReturnToBasic && !isPagePinned && selectedPage != .basic && !isPersistentOrOp {
+            selectedPage = .basic
+        }
+    }
+
+    public mutating func activateVariant(_ variantLabel: String, onKey: (String) -> Void) {
+        onKey(variantLabel)
+        if autoReturnToBasic && !isPagePinned && selectedPage != .basic {
+            selectedPage = .basic
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "originHash" : "0a4e66cdd626a5aaf3a4b879cab8865f81cc354a040a30fafa04a5285ada40af",
+  "pins" : [
+    {
+      "identity" : "swiftmath",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/yejianqin61-cell/SwiftMath.git",
+      "state" : {
+        "revision" : "8772da827f8a96a0224ec6e839a50602c70a4f6f"
+      }
+    }
+  ],
+  "version" : 3
+}
