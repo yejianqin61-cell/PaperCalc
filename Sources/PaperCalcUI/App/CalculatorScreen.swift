@@ -4,16 +4,18 @@ import MathEditorCore
 import SwiftMath
 
 public struct CalculatorScreen: View {
-    @StateObject private var model: CalculatorScreenModel
+    @State private var model: CalculatorScreenModel
+    @State private var revision: Int = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var labelHolder = MathLabelHolder()
     @State private var cachedBeforeRect: CGRect = .zero
 
     public init(enableAnimation: Bool = true) {
-        self._model = StateObject(wrappedValue: CalculatorScreenModel(enableAnimation: enableAnimation))
+        self._model = State(initialValue: CalculatorScreenModel(enableAnimation: enableAnimation))
     }
 
     public var body: some View {
+        let _ = revision
         GeometryReader { proxy in
             VStack(spacing: 0) {
                 topToolbar
@@ -36,11 +38,17 @@ public struct CalculatorScreen: View {
                         capturePreAbsorbRectIfNeeded()
                     }
                     model.sendKey(keyLabel)
+                    revision &+= 1
                 }
                 .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(SemanticColors.screenBg.ignoresSafeArea())
+        }
+        .onAppear {
+            model.onStateChange = {
+                revision &+= 1
+            }
         }
     }
 

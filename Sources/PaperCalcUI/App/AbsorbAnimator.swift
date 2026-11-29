@@ -1,8 +1,5 @@
 import Foundation
 import MathEditorCore
-#if canImport(Combine)
-import Combine
-#endif
 
 public struct AbsorbTransition: Equatable, Sendable {
     public let beforeSnapshot: EditorSnapshot
@@ -171,12 +168,9 @@ public final class CalculatorScreenModel {
     public var enableAnimation: Bool
     public var reduceMotion: Bool
     public var angleUnit: AngleUnit = .deg {
-        didSet { notifyChange() }
+        didSet { onStateChange?() }
     }
-
-    #if canImport(Combine)
-    public nonisolated let objectWillChange = ObservableObjectPublisher()
-    #endif
+    public var onStateChange: (() -> Void)?
 
     public var snapshot: EditorSnapshot {
         editor.snapshot
@@ -186,7 +180,7 @@ public final class CalculatorScreenModel {
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
-            self?.notifyChange()
+            self?.onStateChange?()
         }
     }
 
@@ -197,7 +191,7 @@ public final class CalculatorScreenModel {
     public func sendKey(_ uiLabel: String) {
         if animator.isAnimating {
             animator.enqueue(uiLabel)
-            notifyChange()
+            onStateChange?()
             return
         }
         applyImmediate(uiLabel, allowStartingAnimation: enableAnimation)
@@ -208,7 +202,7 @@ public final class CalculatorScreenModel {
         if mapped == "ac" {
             animator.cancel()
             editor = MathEditor()
-            notifyChange()
+            onStateChange?()
             return
         }
 
@@ -219,7 +213,7 @@ public final class CalculatorScreenModel {
         let before = editor.snapshot
         editor.input(mapped)
         let after = editor.snapshot
-        notifyChange()
+        onStateChange?()
 
         if allowStartingAnimation,
            let transition = AbsorbTransition.detect(before: before, after: after) {
@@ -231,14 +225,4 @@ public final class CalculatorScreenModel {
             }
         }
     }
-
-    private func notifyChange() {
-        #if canImport(Combine)
-        objectWillChange.send()
-        #endif
-    }
 }
-
-#if canImport(Combine)
-extension CalculatorScreenModel: ObservableObject {}
-#endif
