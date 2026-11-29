@@ -1,8 +1,8 @@
-# CAS 题库 300 题
+# CAS 题库 300 题 + M2 方程/图像参考用例 9 条
 
-> 需求：PRD R-13 / 技术选型 §5；开发计划 Phase 2。
-> 构成：化简 80、求导 60、积分 100、解方程 60。
-> 每道答案由 sympy 求出并二次校验；校验失败的候选题被丢弃，不手写补答案。
+> 需求：PRD R-13 / 技术选型 §5；开发计划 Phase 2；M2 计划 R-1 / R-2。
+> 构成：化简 80、求导 60、积分 100、解方程 60；M2 方程 4、图像 5。
+> 每道答案由 sympy 求出并二次校验；M2 用例由因式分解、代入、导数与极限手工推导，再由 sympy 独立复核。
 
 ## 文件
 
@@ -11,8 +11,10 @@
 | `gen_cas_bank.py` | 生成 300 题，断言分类配额，写 `cas_cases.json` / `meta.json` |
 | `cas_cases.json` | 题库（Backend 用它跑 SymEngine + Eigenmath） |
 | `meta.json` | 分类计数、判题规则、用例 SHA256 |
-| `verify_cas.py` | 独立重算 300 题，写 `verification_report.json` |
-| `verification_report.json` | 最近一次校验结果 |
+| `m2_cases.json` | M2 方程与函数图像参考用例（9 条），字段沿用 CAS 题库约定 |
+| `verify_cas.py` | 独立重算 300 题与 9 条 M2 用例，写两份校验报告 |
+| `verification_report.json` | CAS 题库最近一次校验结果 |
+| `m2_verification_report.json` | M2 用例最近一次校验结果，含 9 条错误 mutation 的拒绝记录 |
 
 ## 分类与覆盖
 
@@ -24,31 +26,58 @@
 | solve | 60 | 一元一次、二次（有理/无理根）、三次、四次、分式、根式、指数、对数、绝对值 |
 | **合计** | **300** | 单变量 `x`，实数解 |
 
-## 字段
+## M2 参考用例
+
+| 分类 | 条数 | 覆盖 |
+|---|---:|---|
+| equation | 4 | 两个精确实根、重根（二重）、无实根（复数 ±i）、仅数值解的三次方程 |
+| graph | 5 | 抛物线根/极小值、`1/x` 的极点断线、三次曲线的三个根与极大/极小、两曲线交点、可去间断点 |
+| **合计** | **9** | 直角坐标、实数域、每个图像带固定 `view` |
+
+### 方程字段
 
 ```json
 {
-  "id": "CAS-SIM-001",
-  "category": "simplify",
-  "input": "(x^2-4)/(x-2)",
-  "sympy_input": "(x**2-4)/(x-2)",
-  "expected": "x + 2",
-  "expected_display": "x + 2",
-  "variable": "x",
-  "check": "equivalent",
-  "domain": "real",
-  "domain_exclusions": [2],
-  "verification": {"method": "symbolic", "numeric_points": 5}
+  "id": "M2-EQ-002",
+  "category": "equation",
+  "input": "x^2-2*x+1=0",
+  "sympy_input": "x**2 - 2*x + 1",
+  "equation": "x**2 - 2*x + 1",
+  "solution_kind": "exact",
+  "expected": ["1"],
+  "root_multiplicity": [2],
+  "expected_display": "{1} (double root)",
+  "verification": {"method": "perfect-square+substitution", "discriminant": "0"}
 }
 ```
 
-- `input`：题面，`^` 表示幂，乘法显式写 `*`。
-- `sympy_input`：同式的 sympy 语法，用于复现答案。
-- `expected`：标准答案（sympy 字符串）。积分不含积分常数。
-- `expected_display`：把 `**` 换回 `^` 的展示形式。
-- `check`：判题方式，见下。
-- `domain_exclusions`：原式无定义的点（约分/分式题），判题时避开。
-- 解方程题另有 `equation`（`lhs-rhs` 字符串）和 `expected`（根列表）。
+- `solution_kind`：`exact`（精确实根）、`numeric`（仅数值解）、`no-real-root`（实数域无解）。
+- `expected`：根列表，`sympy` 可解析字符串；`root_multiplicity` 与之一一对应。
+- `no-real-root` 用 `complex_roots` 存复数根，`expected` 必须为空。
+- 数值解只允许一个根，且 `verification.tolerance` 给出代入残差上限。
+
+### 图像字段
+
+```json
+{
+  "id": "M2-GR-002",
+  "category": "graph",
+  "input": "y=1/x",
+  "sympy_input": "1/x",
+  "view": {"xmin": "-2", "xmax": "2", "ymin": "-4", "ymax": "4"},
+  "roots": [],
+  "extrema": [],
+  "discontinuities": [
+    {"x": "0", "kind": "pole", "left_limit": "-infinity", "right_limit": "+infinity", "defined": false}
+  ],
+  "intersections": []
+}
+```
+
+- 坐标均为 `sympy` 可解析字符串；`roots` / `extrema` / `intersections` 必须落在 `view` 内。
+- `extrema.kind` 只允许 `minimum` / `maximum`。
+- `discontinuities.kind`：`pole`（单侧或双侧极限发散）或 `removable`（两侧有限且相等，但该点无定义）。
+- 两曲线交点用 `second_sympy_input` 给出第二条曲线。
 
 ## 判题规则
 
@@ -58,6 +87,10 @@
 | derivative | `simplify(engine - expected) == 0`，或 5 点数值微分比对 |
 | integral | `simplify(diff(engine) - input) == 0`；积分常数忽略 |
 | solve | 根集合与 `expected` 相等（数值容差 `1e-30`），且每根代入原方程为 0 |
+| M2 equation / exact | 每根代入为 0；`root_multiplicity` 用各阶导数验证；与新鲜 `solveset(..., Reals)` 根集一致；多项式重数之和等于次数 |
+| M2 equation / numeric | 50 位精度代入残差不超过 `tolerance`；新鲜 `nroots` 的实根数与值一致；不得标成 `exact` |
+| M2 equation / no-real-root | 实数根集为空；二次式判别式为负；存储的复数根代入为 0 |
+| M2 graph | 根、极值、断点、交点分别用 `f=0`、`f'=0` 与 `f''` 符号、`singularities` 与单侧极限、`f=g` 复核；数量与 `view` 内的新鲜结果一致 |
 
 引擎输出格式不统一时，先转成 sympy 可解析文本，再按上表判。不要按字符串比对。
 
@@ -67,12 +100,15 @@
 2. **求导**：与 `diff(input)` 符号比较，并用 mpmath 数值微分在 5 个点复核。
 3. **积分**：对答案求导应回到被积式；另用 mpmath 数值积分在区间上比对 `F(b)-F(a)`。
 4. **解方程**：每个根代入原式为 0；再与一次新的 `sympy.solve` 根集合比对数量和值。
-
-`verify_cas.py` 从 `cas_cases.json` 重新做一遍上述检查，不读取生成时的内存状态。
+5. **M2 参考用例**：见上表；另外 `verify_cas.py` 会生成 9 个故意写错的副本（错根、丢重数、把数值解标成精确解、错极值、漏断点、错交点、把极点当可去间断点等），每个都必须被拒绝。任何一个没有被拒绝，脚本就失败。
+6. `verify_cas.py` 从 JSON 重新做一遍上述检查，不读取生成时的内存状态。
 
 ## 已知边界
 
-- 只覆盖单变量、实数解；复数根、参数方程、方程组不在本批（M2/M3）。
+- CAS 只覆盖单变量、实数解；复数根、参数方程、方程组不在本批（M2/M3）。
+- M2 只放 4 + 5 条代表用例，不是完整函数题库；极坐标、参数图、三维图不在本批。
+- 图像用例只检查存储的 `view` 内；视口外不标注是产品行为，不是参考值缺失。
+- 数值方程只覆盖一个实根的三次方程；多实根数值解、重根数值稳定性留给后续批次。
 - 三角方程不进来：通解形式不唯一，判题会变成约定问题。
 - 积分答案允许等价形式（如 `atan(x/2)/2` 与 `atan(x/2)/2 + C`），不允许只给数值近似。
 - 部分积分 sympy 会给出复数对数形式；本批已筛掉，保留的答案都在实数域可验证。
@@ -85,4 +121,9 @@ python -I gen_cas_bank.py
 python -I verify_cas.py
 ```
 
-需要 Python 3.11、sympy 1.14.0、mpmath 1.3.0。生成结果确定性：同一版本下 `cases_sha256` 不变。
+需要 Python 3.11、sympy 1.14.0、mpmath 1.3.0。生成结果确定性：同一版本下 `cases_sha256` 不变。`verify_cas.py` 期望输出：
+
+```text
+OK: 300/300 verified; {"derivative": 60, "integral": 100, "simplify": 80, "solve": 60}
+OK: 9/9 M2 reference cases verified; {"equation": 4, "graph": 5}; mutations 9/9 rejected
+```
