@@ -81,3 +81,21 @@ final class MathEditorCoreTests: XCTestCase {
     }
 }
 
+
+// IO-040: close the nearest nested ghost function, then its parent.
+extension MathEditorCoreTests {
+    func testNestedFunctionsCloseOneGhostAtATime() {
+        var editor = MathEditor()
+        ["sin", "cos", "3", ")", ")"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.function("sin", [.function("cos", [.number("3")], close: .real)], close: .real)])
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+    }
+
+    func testUnmatchedCloseLeavesEditorUnchanged() {
+        var editor = MathEditor()
+        editor.input("3")
+        let before = editor.snapshot
+        editor.input(")")
+        XCTAssertEqual(editor.snapshot, before)
+    }
+}
