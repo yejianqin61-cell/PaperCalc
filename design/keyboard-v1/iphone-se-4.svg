@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 667" width="375" height="667" font-family="-apple-system,'PingFang SC','Segoe UI',sans-serif">
+<title>PaperCalc keyboard v1 — iPhone SE (3rd gen) — page 变量</title>
+<rect width="375" height="667" rx="28" fill="#FAFAFC" stroke="#999" stroke-width="1"/>
+<defs><clipPath id="scr"><rect width="375" height="667" rx="28"/></clipPath></defs>
+<g clip-path="url(#scr)">
+<circle cx="347" cy="607" r="525.0" fill="#FFE9A8" opacity=".35"/>
+<circle cx="347" cy="607" r="375.0" fill="#B8F0C8" opacity=".45"/>
+</g>
+<text x="187.5" y="14" font-size="11" text-anchor="middle" fill="#888">状态栏</text>
+<text x="14" y="42" font-size="12" fill="#2F6BFF" font-weight="600">DEG</text>
+<text x="361" y="42" font-size="12" text-anchor="end" fill="#666">↶ ↷ 历史</text>
+<rect x="10" y="54" width="355" height="156" rx="10" fill="#fff" stroke="#D5D8E0"/>
+<text x="187.5" y="131" font-size="13" text-anchor="middle" fill="#9AA">编辑框（MathEditorView）</text>
+<text x="357" y="232" font-size="13" text-anchor="end" fill="#9A9AA4">实时预览（灰色小字）</text>
+<rect x="0" y="338" width="375" height="329" fill="#D1D5DB" opacity=".55"/>
+<rect x="7.0" y="342.0" width="69.0" height="24" rx="8" fill="none"/>
+<text x="41.5" y="358.0" font-size="12" text-anchor="middle" fill="#555" font-weight="400">基础</text>
+<rect x="80.0" y="342.0" width="69.0" height="24" rx="8" fill="none"/>
+<text x="114.5" y="358.0" font-size="12" text-anchor="middle" fill="#555" font-weight="400">函数</text>
+<rect x="153.0" y="342.0" width="69.0" height="24" rx="8" fill="none"/>
+<text x="187.5" y="358.0" font-size="12" text-anchor="middle" fill="#555" font-weight="400">微积分</text>
+<rect x="226.0" y="342.0" width="69.0" height="24" rx="8" fill="none"/>
+<text x="260.5" y="358.0" font-size="12" text-anchor="middle" fill="#B0B0B6" font-weight="400">矩阵·统计</text>
+<rect x="299.0" y="342.0" width="69.0" height="24" rx="8" fill="#fff"/>
+<text x="333.5" y="358.0" font-size="12" text-anchor="middle" fill="#2F6BFF" font-weight="600">变量</text>
+<rect x="5.0" y="373.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="33.3" y="400.0" font-size="17" text-anchor="middle" fill="#111">A</text>
+<rect x="66.7" y="373.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="95.0" y="400.0" font-size="17" text-anchor="middle" fill="#111">B</text>
+<rect x="128.3" y="373.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="156.7" y="400.0" font-size="17" text-anchor="middle" fill="#111">C</text>
+<rect x="190.0" y="373.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="218.3" y="400.0" font-size="17" text-anchor="middle" fill="#111">D</text>
+<rect x="251.7" y="373.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="280.0" y="400.0" font-size="17" text-anchor="middle" fill="#111">E</text>
+<rect x="313.3" y="373.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="341.7" y="400.0" font-size="17" text-anchor="middle" fill="#111">F</text>
+<rect x="5.0" y="422.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="33.3" y="449.0" font-size="17" text-anchor="middle" fill="#111">x</text>
+<rect x="66.7" y="422.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="95.0" y="449.0" font-size="17" text-anchor="middle" fill="#111">y</text>
+<rect x="128.3" y="422.0" width="56.7" height="44" rx="7" fill="#F4F4F6" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="156.7" y="449.0" font-size="17" text-anchor="middle" fill="#111">z</text>
+<rect x="190.0" y="422.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="218.3" y="449.0" font-size="14" text-anchor="middle" fill="#111">STO→</text>
+<rect x="251.7" y="422.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="280.0" y="449.0" font-size="14" text-anchor="middle" fill="#111">RCL</text>
+<rect x="313.3" y="422.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="341.7" y="449.0" font-size="14" text-anchor="middle" fill="#111">Clr</text>
+<rect x="5.0" y="471.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="66.7" y="471.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="128.3" y="471.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="190.0" y="471.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="251.7" y="471.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="313.3" y="471.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="5.0" y="520.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="66.7" y="520.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="128.3" y="520.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="190.0" y="520.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="251.7" y="520.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="313.3" y="520.0" width="56.7" height="44" rx="7" fill="none" stroke="#C0C4CC" stroke-dasharray="3 3"/>
+<rect x="5.0" y="569.0" width="56.7" height="44" rx="7" fill="#E9ECF2" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="33.3" y="596.0" font-size="17" text-anchor="middle" fill="#111">(</text>
+<rect x="66.7" y="569.0" width="56.7" height="44" rx="7" fill="#E9ECF2" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="95.0" y="596.0" font-size="17" text-anchor="middle" fill="#111">)</text>
+<rect x="128.3" y="569.0" width="56.7" height="44" rx="7" fill="#E9ECF2" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="156.7" y="596.0" font-size="17" text-anchor="middle" fill="#111">+</text>
+<rect x="190.0" y="569.0" width="56.7" height="44" rx="7" fill="#E9ECF2" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="218.3" y="596.0" font-size="17" text-anchor="middle" fill="#111">−</text>
+<rect x="251.7" y="569.0" width="56.7" height="44" rx="7" fill="#E9ECF2" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="280.0" y="596.0" font-size="17" text-anchor="middle" fill="#111">×</text>
+<rect x="313.3" y="569.0" width="56.7" height="44" rx="7" fill="#E9ECF2" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="341.7" y="596.0" font-size="17" text-anchor="middle" fill="#111">÷</text>
+<rect x="5.0" y="618.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="33.3" y="645.0" font-size="17" text-anchor="middle" fill="#111">←</text>
+<rect x="66.7" y="618.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="95.0" y="645.0" font-size="17" text-anchor="middle" fill="#111">→</text>
+<rect x="128.3" y="618.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="156.7" y="645.0" font-size="14" text-anchor="middle" fill="#111">ANS</text>
+<rect x="190.0" y="618.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="218.3" y="645.0" font-size="17" text-anchor="middle" fill="#111">⌫</text>
+<circle cx="239.7" cy="625.0" r="2.2" fill="#2F6BFF"/>
+<rect x="251.7" y="618.0" width="56.7" height="44" rx="7" fill="#DDE1E9" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="280.0" y="645.0" font-size="17" text-anchor="middle" fill="#111">AC</text>
+<rect x="313.3" y="618.0" width="56.7" height="44" rx="7" fill="#2F6BFF" stroke="#B9BEC8" stroke-width=".7"/>
+<text x="341.7" y="645.0" font-size="17" text-anchor="middle" fill="#FFFFFF">=</text>
+<text x="369" y="616.0" font-size="9" text-anchor="end" fill="#2F6BFF">常驻行</text>
+<circle cx="347" cy="607" r="4" fill="#E0412F"/>
+<text x="339" y="599" font-size="9" text-anchor="end" fill="#E0412F">右手拇指支点</text>
+<text x="10" y="659" font-size="9" fill="#555">绿=轻松区(r≤1.0W) 黄=够得着(r≤1.4W) ·蓝点=有长按变体 ·灰=M1 锁定/预留</text>
+</svg>

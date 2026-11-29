@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaperCalc 编辑框视觉示意：3 → 分数 → x+1</title>
+<!-- 仅演示视觉。真实输入规则在 MathEditorCore，不在界面层。此文件的状态机只服务这一个演示。 -->
+<style>
+:root{
+  --bg:#FAFAFC; --panel:#fff; --ink:#111; --ink2:#8A8A93; --accent:#2F6BFF;
+  --cell-line:#9AA3B2; --cell-active-bg:rgba(47,107,255,.12); --cell-active-line:#2F6BFF;
+  --ghost:#B0B0B8; --err:#E0412F; --key:#fff; --key2:#E6F0FF; --kbbg:#D1D5DB;
+}
+body.dark{
+  --bg:#000; --panel:#1C1C1E; --ink:#F2F2F7; --ink2:#8E8E93; --accent:#5E8BFF;
+  --cell-line:#636366; --cell-active-bg:rgba(94,139,255,.22); --cell-active-line:#5E8BFF;
+  --ghost:#636366; --err:#FF6B5B; --key:#2C2C2E; --key2:#1F2A44; --kbbg:#000;
+}
+body{margin:0;background:#888;font-family:-apple-system,"PingFang SC",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px}
+.phone{width:393px;background:var(--bg);border-radius:28px;overflow:hidden;color:var(--ink);box-shadow:0 8px 30px #0006}
+.top{display:flex;justify-content:space-between;padding:12px 14px 4px;font-size:12px}
+.top b{color:var(--accent)} .top span{color:var(--ink2)}
+.editor{margin:6px 10px;background:var(--panel);border-radius:12px;height:150px;display:flex;align-items:center;padding:0 16px;position:relative}
+.math{display:flex;align-items:center;font-family:"STIX Two Math","Cambria Math",Georgia,serif;font-size:34px;min-height:70px;position:relative}
+.preview{margin:0 14px 8px;text-align:right;color:var(--ink2);font-size:14px;height:20px}
+.atom{padding:0 2px;white-space:pre}
+.cursor{display:inline-block;width:2px;height:1.1em;background:var(--accent);animation:blink 1s steps(1) infinite;vertical-align:middle;margin:0 1px}
+@keyframes blink{50%{opacity:0}}
+.frac{display:inline-flex;flex-direction:column;align-items:center;margin:0 4px;vertical-align:middle}
+.frac .num,.frac .den{min-width:26px;min-height:1.1em;padding:1px 4px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:28px;border:1.5px dashed transparent}
+.frac .bar{height:2px;background:var(--ink);align-self:stretch;margin:2px 0}
+/* 空格子：虚线框 */
+.cell-empty{border-color:var(--cell-line)!important}
+/* 光标所在格子：高亮 */
+.cell-active{background:var(--cell-active-bg);border:1.5px solid var(--cell-active-line)!important}
+.cell-active.cell-empty{border-style:dashed!important}
+/* 吸入前项动画 150ms：被吸入的 3 先琥珀闪 50ms，再 100ms 飞进分子（共 150ms） */
+.absorb-flash{background:rgba(255,184,0,.35);border-radius:4px;transition:background 50ms}
+.fly{animation:fly 100ms ease-out}
+@keyframes fly{from{transform:translate(-34px,18px);opacity:.6}to{transform:none;opacity:1}}
+.kb{background:var(--kbbg);padding:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.key{background:var(--key);border:0;border-radius:7px;height:48px;font-size:17px;color:var(--ink);cursor:pointer;box-shadow:0 1px 0 #0003}
+.key.s{background:var(--key2)} .key:active{filter:brightness(.9)}
+.key.eq{background:var(--accent);color:#fff}
+.hint{color:#fff;font-size:13px;max-width:393px;line-height:1.5}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+button.t{padding:6px 10px;border-radius:6px;border:0;cursor:pointer}
+</style>
+<div class="hint">演示"3 → 分数 → x+1"。点下面的键，或点"自动播放"。右上"深色"切换配色。三种视觉：空格子虚线框、光标所在格子高亮、吸入前项 150ms 动画。</div>
+<div class="steps"><button class="t" onclick="play()">▶ 自动播放</button><button class="t" onclick="reset()">重置</button><button class="t" onclick="document.body.classList.toggle('dark')">深色 / 浅色</button></div>
+<div class="phone">
+  <div class="top"><b>DEG</b><span>↶ ↷ 历史</span></div>
+  <div class="editor"><div class="math" id="math"></div></div>
+  <div class="preview" id="preview"></div>
+  <div class="kb" id="kb"></div>
+</div>
+<script>
+// ---- 极简演示状态：只支持 3 → 分数 → x + 1 → → ----
+const S = {mode:'main', main:[], num:[], den:[], absorbed:false, anim:false};
+function render(){
+  const m=document.getElementById('math'); m.innerHTML='';
+  const cur=()=>{const c=document.createElement('span');c.className='cursor';return c};
+  const atoms=(arr,flyIdx)=>arr.map((t,i)=>{const s=document.createElement('span');s.className='atom'+(flyIdx===i?' fly':'');s.textContent=t;return s});
+  if(S.mode==='main'||S.mode==='main-after'){
+    atoms(S.main).forEach(e=>m.append(e)); if(S.mode==='main')m.append(cur());
+  }
+  if(S.mode==='frac'||S.mode==='frac-out'){
+    const f=document.createElement('div');f.className='frac';
+    const n=document.createElement('div');n.className='num'+(S.num.length?'':' cell-empty');
+    const d=document.createElement('div');d.className='den'+(S.den.length?'':' cell-empty');
+    atoms(S.num,S.anim?0:-1).forEach(e=>n.append(e));
+    atoms(S.den).forEach(e=>d.append(e));
+    if(S.mode==='frac'){d.classList.add('cell-active');d.append(cur());}
+    const bar=document.createElement('div');bar.className='bar';
+    f.append(n,bar,d);m.append(f);
+    if(S.mode==='frac-out')m.append(cur());
+  }
+  document.getElementById('preview').textContent=
+    S.mode==='frac-out'?'3/(x+1)':(S.mode==='frac'&&S.den.length?'3/(x+1)'.slice(0,0)+'…':'');
+}
+function press(k){
+  if(k==='3'&&S.mode==='main'){S.main=['3'];}
+  else if(k==='分数'){
+    if(S.main.length){ // 吸入前项：先高亮 150ms，再入格
+      const m=document.getElementById('math'); const a=m.querySelector('.atom'); if(a)a.classList.add('absorb-flash');
+      setTimeout(()=>{S.num=[...S.main];S.main=[];S.mode='frac';S.anim=true;render();setTimeout(()=>{S.anim=false;},110)},50);
+      return;
+    }
+    S.mode='frac';
+  }
+  else if(S.mode==='frac'&&['x','+','1'].includes(k)){S.den.push(k);}
+  else if(k==='→'&&S.mode==='frac'){S.mode='frac-out';}
+  render();
+}
+function reset(){S.mode='main';S.main=[];S.num=[];S.den=[];render()}
+async function play(){reset();for(const k of ['3','分数','x','+','1','→']){await new Promise(r=>setTimeout(r,700));press(k)}}
+const keys=[['分数','s'],['xⁿ','s'],['x²','s'],['7'],['8'],['9'],['√','s'],['ⁿ√','s'],['|x|','s'],['4'],['5'],['6'],['π'],['e'],['%'],['1'],['2'],['3'],['x'],['+'],['−'],['0'],['.'],['→'],['AC'],['⌫'],['ANS'],['('],[')'],['=','eq']];
+const kb=document.getElementById('kb');
+keys.forEach(([k,c])=>{const b=document.createElement('button');b.className='key '+(c||'');b.textContent=k;b.onclick=()=>press(k);kb.append(b)});
+render();
+</script>
+</html>
