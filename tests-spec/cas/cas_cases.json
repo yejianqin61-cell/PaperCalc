@@ -1,0 +1,4904 @@
+{
+  "schema": "papercalc.cas-bank/1",
+  "meta": {
+    "schema": "papercalc.cas-meta/1",
+    "version": "1.0.0",
+    "total": 300,
+    "categories": {
+      "simplify": 80,
+      "derivative": 60,
+      "integral": 100,
+      "solve": 60
+    },
+    "variable": "x",
+    "grading": {
+      "simplify": "equivalent(engine, expected) or numeric equivalence at 5 points",
+      "derivative": "equivalent(engine, expected) or numeric differentiation at 5 points",
+      "integral": "d/dx engine == input (constant of integration ignored)",
+      "solve": "root sets equal within 1e-30; every root satisfies the equation"
+    },
+    "cases_sha256": "e0e3babfbb3ca7bbab91f09cf8315374bf5b3a4971632292896eaf8623f954fd",
+    "generated_by": "gen_cas_bank.py"
+  },
+  "problems": [
+    {
+      "input": "(x^2-4)/(x-2)",
+      "sympy_input": "(x**2-4)/(x-2)",
+      "expected": "x + 2",
+      "expected_display": "x + 2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        2
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-001",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2-9)/(x-3)",
+      "sympy_input": "(x**2-9)/(x-3)",
+      "expected": "x + 3",
+      "expected_display": "x + 3",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        3
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-002",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2-25)/(x-5)",
+      "sympy_input": "(x**2-25)/(x-5)",
+      "expected": "x + 5",
+      "expected_display": "x + 5",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        5
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-003",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2-49)/(x-7)",
+      "sympy_input": "(x**2-49)/(x-7)",
+      "expected": "x + 7",
+      "expected_display": "x + 7",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        7
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-004",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^3-8)/(x-2)",
+      "sympy_input": "(x**3-8)/(x-2)",
+      "expected": "x**2 + 2*x + 4",
+      "expected_display": "x^2 + 2*x + 4",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        2
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-005",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^3-27)/(x-3)",
+      "sympy_input": "(x**3-27)/(x-3)",
+      "expected": "x**2 + 3*x + 9",
+      "expected_display": "x^2 + 3*x + 9",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        3
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-006",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^3-64)/(x-4)",
+      "sympy_input": "(x**3-64)/(x-4)",
+      "expected": "x**2 + 4*x + 16",
+      "expected_display": "x^2 + 4*x + 16",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        4
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-007",
+      "category": "simplify"
+    },
+    {
+      "input": "(x+1)^2-(x-1)^2",
+      "sympy_input": "(x+1)**2-(x-1)**2",
+      "expected": "4*x",
+      "expected_display": "4*x",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-008",
+      "category": "simplify"
+    },
+    {
+      "input": "(x+2)^2-(x-2)^2",
+      "sympy_input": "(x+2)**2-(x-2)**2",
+      "expected": "8*x",
+      "expected_display": "8*x",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-009",
+      "category": "simplify"
+    },
+    {
+      "input": "(x+3)^2-(x-3)^2",
+      "sympy_input": "(x+3)**2-(x-3)**2",
+      "expected": "12*x",
+      "expected_display": "12*x",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-010",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2+5*x+6)/(x+2)",
+      "sympy_input": "(x**2+5*x+6)/(x+2)",
+      "expected": "x + 3",
+      "expected_display": "x + 3",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -2
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-011",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2+8*x+15)/(x+3)",
+      "sympy_input": "(x**2+8*x+15)/(x+3)",
+      "expected": "x + 5",
+      "expected_display": "x + 5",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -3
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-012",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2+11*x+28)/(x+4)",
+      "sympy_input": "(x**2+11*x+28)/(x+4)",
+      "expected": "x + 7",
+      "expected_display": "x + 7",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -4
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-013",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2+7*x+10)/(x+5)",
+      "sympy_input": "(x**2+7*x+10)/(x+5)",
+      "expected": "x + 2",
+      "expected_display": "x + 2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -5
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-014",
+      "category": "simplify"
+    },
+    {
+      "input": "(2*x+2)/2",
+      "sympy_input": "(2*x+2)/2",
+      "expected": "x + 1",
+      "expected_display": "x + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-015",
+      "category": "simplify"
+    },
+    {
+      "input": "(3*x+6)/3",
+      "sympy_input": "(3*x+6)/3",
+      "expected": "x + 2",
+      "expected_display": "x + 2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-016",
+      "category": "simplify"
+    },
+    {
+      "input": "(4*x+12)/4",
+      "sympy_input": "(4*x+12)/4",
+      "expected": "x + 3",
+      "expected_display": "x + 3",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-017",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(1*x)^2+cos(1*x)^2",
+      "sympy_input": "sin(1*x)**2+cos(1*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-018",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(2*x)^2+cos(2*x)^2",
+      "sympy_input": "sin(2*x)**2+cos(2*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-019",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(3*x)^2+cos(3*x)^2",
+      "sympy_input": "sin(3*x)**2+cos(3*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-020",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(4*x)^2+cos(4*x)^2",
+      "sympy_input": "sin(4*x)**2+cos(4*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-021",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(5*x)^2+cos(5*x)^2",
+      "sympy_input": "sin(5*x)**2+cos(5*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-022",
+      "category": "simplify"
+    },
+    {
+      "input": "cos(2*x)+2*sin(1*x)^2",
+      "sympy_input": "cos(2*x)+2*sin(1*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-023",
+      "category": "simplify"
+    },
+    {
+      "input": "cos(4*x)+2*sin(2*x)^2",
+      "sympy_input": "cos(4*x)+2*sin(2*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-024",
+      "category": "simplify"
+    },
+    {
+      "input": "cos(6*x)+2*sin(3*x)^2",
+      "sympy_input": "cos(6*x)+2*sin(3*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-025",
+      "category": "simplify"
+    },
+    {
+      "input": "cos(8*x)+2*sin(4*x)^2",
+      "sympy_input": "cos(8*x)+2*sin(4*x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-026",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(ln(x^2))",
+      "sympy_input": "exp(ln(x**2))",
+      "expected": "x**2",
+      "expected_display": "x^2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-027",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(ln(x^3))",
+      "sympy_input": "exp(ln(x**3))",
+      "expected": "x**3",
+      "expected_display": "x^3",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-028",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(ln(x^4))",
+      "sympy_input": "exp(ln(x**4))",
+      "expected": "x**4",
+      "expected_display": "x^4",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-029",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(ln(x^5))",
+      "sympy_input": "exp(ln(x**5))",
+      "expected": "x**5",
+      "expected_display": "x^5",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-030",
+      "category": "simplify"
+    },
+    {
+      "input": "(x+1)^3",
+      "sympy_input": "(x+1)**3",
+      "expected": "x**3 + 3*x**2 + 3*x + 1",
+      "expected_display": "x^3 + 3*x^2 + 3*x + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-031",
+      "category": "simplify"
+    },
+    {
+      "input": "(x-2)^3",
+      "sympy_input": "(x-2)**3",
+      "expected": "x**3 - 6*x**2 + 12*x - 8",
+      "expected_display": "x^3 - 6*x^2 + 12*x - 8",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-032",
+      "category": "simplify"
+    },
+    {
+      "input": "(x+1)^4",
+      "sympy_input": "(x+1)**4",
+      "expected": "x**4 + 4*x**3 + 6*x**2 + 4*x + 1",
+      "expected_display": "x^4 + 4*x^3 + 6*x^2 + 4*x + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-033",
+      "category": "simplify"
+    },
+    {
+      "input": "x^3-6*x^2+11*x-6",
+      "sympy_input": "x**3-6*x**2+11*x-6",
+      "expected": "(x - 3)*(x - 2)*(x - 1)",
+      "expected_display": "(x - 3)*(x - 2)*(x - 1)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-034",
+      "category": "simplify"
+    },
+    {
+      "input": "x^3+8",
+      "sympy_input": "x**3+8",
+      "expected": "(x + 2)*(x**2 - 2*x + 4)",
+      "expected_display": "(x + 2)*(x^2 - 2*x + 4)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-035",
+      "category": "simplify"
+    },
+    {
+      "input": "8*x^3-27",
+      "sympy_input": "8*x**3-27",
+      "expected": "(2*x - 3)*(4*x**2 + 6*x + 9)",
+      "expected_display": "(2*x - 3)*(4*x^2 + 6*x + 9)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-036",
+      "category": "simplify"
+    },
+    {
+      "input": "x^4+4",
+      "sympy_input": "x**4+4",
+      "expected": "(x**2 - 2*x + 2)*(x**2 + 2*x + 2)",
+      "expected_display": "(x^2 - 2*x + 2)*(x^2 + 2*x + 2)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-037",
+      "category": "simplify"
+    },
+    {
+      "input": "x^4-1",
+      "sympy_input": "x**4-1",
+      "expected": "(x - 1)*(x + 1)*(x**2 + 1)",
+      "expected_display": "(x - 1)*(x + 1)*(x^2 + 1)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-038",
+      "category": "simplify"
+    },
+    {
+      "input": "1/x+1/(x+1)",
+      "sympy_input": "1/x+1/(x+1)",
+      "expected": "(2*x + 1)/(x*(x + 1))",
+      "expected_display": "(2*x + 1)/(x*(x + 1))",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        0,
+        -1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-039",
+      "category": "simplify"
+    },
+    {
+      "input": "1/(x-1)-1/(x+1)",
+      "sympy_input": "1/(x-1)-1/(x+1)",
+      "expected": "2/(x**2 - 1)",
+      "expected_display": "2/(x^2 - 1)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1,
+        1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-040",
+      "category": "simplify"
+    },
+    {
+      "input": "x/(x+1)+1/(x+1)",
+      "sympy_input": "x/(x+1)+1/(x+1)",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-041",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2-4)/(x^2-4*x+4)",
+      "sympy_input": "(x**2-4)/(x**2-4*x+4)",
+      "expected": "(x + 2)/(x - 2)",
+      "expected_display": "(x + 2)/(x - 2)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        2
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-042",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2+5*x+6)/(x+3)",
+      "sympy_input": "(x**2+5*x+6)/(x+3)",
+      "expected": "x + 2",
+      "expected_display": "x + 2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -3
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-043",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^3+x^2)/(x+1)",
+      "sympy_input": "(x**3+x**2)/(x+1)",
+      "expected": "x**2",
+      "expected_display": "x^2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-044",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2-1)/(x^2+2*x+1)",
+      "sympy_input": "(x**2-1)/(x**2+2*x+1)",
+      "expected": "(x - 1)/(x + 1)",
+      "expected_display": "(x - 1)/(x + 1)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-045",
+      "category": "simplify"
+    },
+    {
+      "input": "(2*x+4)/2",
+      "sympy_input": "(2*x+4)/2",
+      "expected": "x + 2",
+      "expected_display": "x + 2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-046",
+      "category": "simplify"
+    },
+    {
+      "input": "(3*x^2-3)/3",
+      "sympy_input": "(3*x**2-3)/3",
+      "expected": "x**2 - 1",
+      "expected_display": "x^2 - 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-047",
+      "category": "simplify"
+    },
+    {
+      "input": "tan(x)*cos(x)",
+      "sympy_input": "tan(x)*cos(x)",
+      "expected": "sin(x)",
+      "expected_display": "sin(x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-048",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(2*x)/(2*sin(x))",
+      "sympy_input": "sin(2*x)/(2*sin(x))",
+      "expected": "cos(x)",
+      "expected_display": "cos(x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        0
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-049",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(x)*cos(x)",
+      "sympy_input": "sin(x)*cos(x)",
+      "expected": "sin(2*x)/2",
+      "expected_display": "sin(2*x)/2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-050",
+      "category": "simplify"
+    },
+    {
+      "input": "cos(x)^2-sin(x)^2",
+      "sympy_input": "cos(x)**2-sin(x)**2",
+      "expected": "cos(2*x)",
+      "expected_display": "cos(2*x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-051",
+      "category": "simplify"
+    },
+    {
+      "input": "1+tan(x)^2",
+      "sympy_input": "1+tan(x)**2",
+      "expected": "cos(x)**(-2)",
+      "expected_display": "cos(x)^(-2)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-052",
+      "category": "simplify"
+    },
+    {
+      "input": "sin(x)^4-cos(x)^4",
+      "sympy_input": "sin(x)**4-cos(x)**4",
+      "expected": "-cos(2*x)",
+      "expected_display": "-cos(2*x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-053",
+      "category": "simplify"
+    },
+    {
+      "input": "ln(x)+ln(1/x)",
+      "sympy_input": "ln(x)+ln(1/x)",
+      "expected": "0",
+      "expected_display": "0",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "numeric",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-054",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(ln(x))",
+      "sympy_input": "exp(ln(x))",
+      "expected": "x",
+      "expected_display": "x",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-055",
+      "category": "simplify"
+    },
+    {
+      "input": "ln(exp(x))",
+      "sympy_input": "ln(exp(x))",
+      "expected": "x",
+      "expected_display": "x",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-056",
+      "category": "simplify"
+    },
+    {
+      "input": "log(x^2)-2*log(x)",
+      "sympy_input": "log(x**2)-2*log(x)",
+      "expected": "0",
+      "expected_display": "0",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "numeric",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-057",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(2*ln(x))",
+      "sympy_input": "exp(2*ln(x))",
+      "expected": "x**2",
+      "expected_display": "x^2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-058",
+      "category": "simplify"
+    },
+    {
+      "input": "log(x)+log(x)",
+      "sympy_input": "log(x)+log(x)",
+      "expected": "2*log(x)",
+      "expected_display": "2*log(x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-059",
+      "category": "simplify"
+    },
+    {
+      "input": "sqrt(8)",
+      "sympy_input": "sqrt(8)",
+      "expected": "2*sqrt(2)",
+      "expected_display": "2*sqrt(2)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-060",
+      "category": "simplify"
+    },
+    {
+      "input": "sqrt(12)+sqrt(27)",
+      "sympy_input": "sqrt(12)+sqrt(27)",
+      "expected": "5*sqrt(3)",
+      "expected_display": "5*sqrt(3)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-061",
+      "category": "simplify"
+    },
+    {
+      "input": "sqrt(50)/sqrt(2)",
+      "sympy_input": "sqrt(50)/sqrt(2)",
+      "expected": "5",
+      "expected_display": "5",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-062",
+      "category": "simplify"
+    },
+    {
+      "input": "sqrt(x^2)",
+      "sympy_input": "sqrt(x**2)",
+      "expected": "Abs(x)",
+      "expected_display": "Abs(x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-063",
+      "category": "simplify"
+    },
+    {
+      "input": "(sqrt(x))^2",
+      "sympy_input": "(sqrt(x))**2",
+      "expected": "x",
+      "expected_display": "x",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "positive",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-064",
+      "category": "simplify"
+    },
+    {
+      "input": "cbrt(54)",
+      "sympy_input": "cbrt(54)",
+      "expected": "3*2**(1/3)",
+      "expected_display": "3*2^(1/3)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-065",
+      "category": "simplify"
+    },
+    {
+      "input": "sqrt(16*x^4)",
+      "sympy_input": "sqrt(16*x**4)",
+      "expected": "4*x**2",
+      "expected_display": "4*x^2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-066",
+      "category": "simplify"
+    },
+    {
+      "input": "abs(x)^2",
+      "sympy_input": "abs(x)**2",
+      "expected": "x**2",
+      "expected_display": "x^2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-067",
+      "category": "simplify"
+    },
+    {
+      "input": "abs(-x)",
+      "sympy_input": "abs(-x)",
+      "expected": "Abs(x)",
+      "expected_display": "Abs(x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-068",
+      "category": "simplify"
+    },
+    {
+      "input": "abs(x^2)",
+      "sympy_input": "abs(x**2)",
+      "expected": "x**2",
+      "expected_display": "x^2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-069",
+      "category": "simplify"
+    },
+    {
+      "input": "(x+1)/(x+1)",
+      "sympy_input": "(x+1)/(x+1)",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-070",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2-1)/(x-1)",
+      "sympy_input": "(x**2-1)/(x-1)",
+      "expected": "x + 1",
+      "expected_display": "x + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-071",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^3-1)/(x-1)",
+      "sympy_input": "(x**3-1)/(x-1)",
+      "expected": "x**2 + x + 1",
+      "expected_display": "x^2 + x + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-072",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^4-1)/(x^2-1)",
+      "sympy_input": "(x**4-1)/(x**2-1)",
+      "expected": "x**2 + 1",
+      "expected_display": "x^2 + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1,
+        1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-073",
+      "category": "simplify"
+    },
+    {
+      "input": "(2*x^2+4*x)/(2*x)",
+      "sympy_input": "(2*x**2+4*x)/(2*x)",
+      "expected": "x + 2",
+      "expected_display": "x + 2",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        0
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-074",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^2+2*x+1)/(x+1)",
+      "sympy_input": "(x**2+2*x+1)/(x+1)",
+      "expected": "x + 1",
+      "expected_display": "x + 1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        -1
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-075",
+      "category": "simplify"
+    },
+    {
+      "input": "cos(2*x)+2*sin(x)^2",
+      "sympy_input": "cos(2*x)+2*sin(x)**2",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-076",
+      "category": "simplify"
+    },
+    {
+      "input": "exp(x)*exp(-x)",
+      "sympy_input": "exp(x)*exp(-x)",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-077",
+      "category": "simplify"
+    },
+    {
+      "input": "ln(exp(x))+ln(exp(-x))",
+      "sympy_input": "ln(exp(x))+ln(exp(-x))",
+      "expected": "0",
+      "expected_display": "0",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-078",
+      "category": "simplify"
+    },
+    {
+      "input": "sqrt(4*x^2)",
+      "sympy_input": "sqrt(4*x**2)",
+      "expected": "2*Abs(x)",
+      "expected_display": "2*Abs(x)",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-079",
+      "category": "simplify"
+    },
+    {
+      "input": "(x^3-8)/(x-2)",
+      "sympy_input": "(x**3-8)/(x-2)",
+      "expected": "x**2 + 2*x + 4",
+      "expected_display": "x^2 + 2*x + 4",
+      "variable": "x",
+      "check": "equivalent",
+      "domain": "real",
+      "domain_exclusions": [
+        2
+      ],
+      "verification": {
+        "method": "symbolic",
+        "numeric_points": 5
+      },
+      "id": "CAS-SIM-080",
+      "category": "simplify"
+    },
+    {
+      "input": "x^1",
+      "sympy_input": "x**1",
+      "expected": "1",
+      "expected_display": "1",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-001",
+      "category": "derivative"
+    },
+    {
+      "input": "x^2",
+      "sympy_input": "x**2",
+      "expected": "2*x",
+      "expected_display": "2*x",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-002",
+      "category": "derivative"
+    },
+    {
+      "input": "x^3",
+      "sympy_input": "x**3",
+      "expected": "3*x**2",
+      "expected_display": "3*x^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-003",
+      "category": "derivative"
+    },
+    {
+      "input": "x^4",
+      "sympy_input": "x**4",
+      "expected": "4*x**3",
+      "expected_display": "4*x^3",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-004",
+      "category": "derivative"
+    },
+    {
+      "input": "x^5",
+      "sympy_input": "x**5",
+      "expected": "5*x**4",
+      "expected_display": "5*x^4",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-005",
+      "category": "derivative"
+    },
+    {
+      "input": "x^6",
+      "sympy_input": "x**6",
+      "expected": "6*x**5",
+      "expected_display": "6*x^5",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-006",
+      "category": "derivative"
+    },
+    {
+      "input": "x^7",
+      "sympy_input": "x**7",
+      "expected": "7*x**6",
+      "expected_display": "7*x^6",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-007",
+      "category": "derivative"
+    },
+    {
+      "input": "x^8",
+      "sympy_input": "x**8",
+      "expected": "8*x**7",
+      "expected_display": "8*x^7",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-008",
+      "category": "derivative"
+    },
+    {
+      "input": "x^3+2*x^2",
+      "sympy_input": "x**3+2*x**2",
+      "expected": "3*x**2 + 4*x",
+      "expected_display": "3*x^2 + 4*x",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-009",
+      "category": "derivative"
+    },
+    {
+      "input": "3*x^4-5*x^2+7",
+      "sympy_input": "3*x**4-5*x**2+7",
+      "expected": "12*x**3 - 10*x",
+      "expected_display": "12*x^3 - 10*x",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-010",
+      "category": "derivative"
+    },
+    {
+      "input": "x^5+x",
+      "sympy_input": "x**5+x",
+      "expected": "5*x**4 + 1",
+      "expected_display": "5*x^4 + 1",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-011",
+      "category": "derivative"
+    },
+    {
+      "input": "2*x^6-3*x^3+x",
+      "sympy_input": "2*x**6-3*x**3+x",
+      "expected": "12*x**5 - 9*x**2 + 1",
+      "expected_display": "12*x^5 - 9*x^2 + 1",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-012",
+      "category": "derivative"
+    },
+    {
+      "input": "x^7-4*x^2",
+      "sympy_input": "x**7-4*x**2",
+      "expected": "7*x**6 - 8*x",
+      "expected_display": "7*x^6 - 8*x",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-013",
+      "category": "derivative"
+    },
+    {
+      "input": "4*x^3+2*x",
+      "sympy_input": "4*x**3+2*x",
+      "expected": "12*x**2 + 2",
+      "expected_display": "12*x^2 + 2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-014",
+      "category": "derivative"
+    },
+    {
+      "input": "x^8-x^4",
+      "sympy_input": "x**8-x**4",
+      "expected": "8*x**7 - 4*x**3",
+      "expected_display": "8*x^7 - 4*x^3",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-015",
+      "category": "derivative"
+    },
+    {
+      "input": "5*x^2-3*x+1",
+      "sympy_input": "5*x**2-3*x+1",
+      "expected": "10*x - 3",
+      "expected_display": "10*x - 3",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-016",
+      "category": "derivative"
+    },
+    {
+      "input": "x*sin(x)",
+      "sympy_input": "x*sin(x)",
+      "expected": "x*cos(x) + sin(x)",
+      "expected_display": "x*cos(x) + sin(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-017",
+      "category": "derivative"
+    },
+    {
+      "input": "x^2*exp(x)",
+      "sympy_input": "x**2*exp(x)",
+      "expected": "x**2*exp(x) + 2*x*exp(x)",
+      "expected_display": "x^2*exp(x) + 2*x*exp(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-018",
+      "category": "derivative"
+    },
+    {
+      "input": "x*ln(x)",
+      "sympy_input": "x*ln(x)",
+      "expected": "log(x) + 1",
+      "expected_display": "log(x) + 1",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-019",
+      "category": "derivative"
+    },
+    {
+      "input": "x^3*cos(x)",
+      "sympy_input": "x**3*cos(x)",
+      "expected": "-x**3*sin(x) + 3*x**2*cos(x)",
+      "expected_display": "-x^3*sin(x) + 3*x^2*cos(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-020",
+      "category": "derivative"
+    },
+    {
+      "input": "(x^2+1)*sin(x)",
+      "sympy_input": "(x**2+1)*sin(x)",
+      "expected": "2*x*sin(x) + (x**2 + 1)*cos(x)",
+      "expected_display": "2*x*sin(x) + (x^2 + 1)*cos(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-021",
+      "category": "derivative"
+    },
+    {
+      "input": "(x+1)*exp(x)",
+      "sympy_input": "(x+1)*exp(x)",
+      "expected": "(x + 1)*exp(x) + exp(x)",
+      "expected_display": "(x + 1)*exp(x) + exp(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-022",
+      "category": "derivative"
+    },
+    {
+      "input": "x*tan(x)",
+      "sympy_input": "x*tan(x)",
+      "expected": "x*(tan(x)**2 + 1) + tan(x)",
+      "expected_display": "x*(tan(x)^2 + 1) + tan(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-023",
+      "category": "derivative"
+    },
+    {
+      "input": "x^2*ln(x)",
+      "sympy_input": "x**2*ln(x)",
+      "expected": "2*x*log(x) + x",
+      "expected_display": "2*x*log(x) + x",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-024",
+      "category": "derivative"
+    },
+    {
+      "input": "(x^3-1)*cos(x)",
+      "sympy_input": "(x**3-1)*cos(x)",
+      "expected": "3*x**2*cos(x) - (x**3 - 1)*sin(x)",
+      "expected_display": "3*x^2*cos(x) - (x^3 - 1)*sin(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-025",
+      "category": "derivative"
+    },
+    {
+      "input": "sin(x)/x",
+      "sympy_input": "sin(x)/x",
+      "expected": "cos(x)/x - sin(x)/x**2",
+      "expected_display": "cos(x)/x - sin(x)/x^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-026",
+      "category": "derivative"
+    },
+    {
+      "input": "exp(x)/x",
+      "sympy_input": "exp(x)/x",
+      "expected": "exp(x)/x - exp(x)/x**2",
+      "expected_display": "exp(x)/x - exp(x)/x^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-027",
+      "category": "derivative"
+    },
+    {
+      "input": "x/(x^2+1)",
+      "sympy_input": "x/(x**2+1)",
+      "expected": "-2*x**2/(x**2 + 1)**2 + 1/(x**2 + 1)",
+      "expected_display": "-2*x^2/(x^2 + 1)^2 + 1/(x^2 + 1)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-028",
+      "category": "derivative"
+    },
+    {
+      "input": "ln(x)/x",
+      "sympy_input": "ln(x)/x",
+      "expected": "-log(x)/x**2 + x**(-2)",
+      "expected_display": "-log(x)/x^2 + x^(-2)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-029",
+      "category": "derivative"
+    },
+    {
+      "input": "(x^2+1)/(x+1)",
+      "sympy_input": "(x**2+1)/(x+1)",
+      "expected": "2*x/(x + 1) - (x**2 + 1)/(x + 1)**2",
+      "expected_display": "2*x/(x + 1) - (x^2 + 1)/(x + 1)^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-030",
+      "category": "derivative"
+    },
+    {
+      "input": "sin(2*x)",
+      "sympy_input": "sin(2*x)",
+      "expected": "2*cos(2*x)",
+      "expected_display": "2*cos(2*x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-031",
+      "category": "derivative"
+    },
+    {
+      "input": "cos(3*x)",
+      "sympy_input": "cos(3*x)",
+      "expected": "-3*sin(3*x)",
+      "expected_display": "-3*sin(3*x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-032",
+      "category": "derivative"
+    },
+    {
+      "input": "exp(2*x)",
+      "sympy_input": "exp(2*x)",
+      "expected": "2*exp(2*x)",
+      "expected_display": "2*exp(2*x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-033",
+      "category": "derivative"
+    },
+    {
+      "input": "ln(3*x+1)",
+      "sympy_input": "ln(3*x+1)",
+      "expected": "3/(3*x + 1)",
+      "expected_display": "3/(3*x + 1)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-034",
+      "category": "derivative"
+    },
+    {
+      "input": "sqrt(2*x+1)",
+      "sympy_input": "sqrt(2*x+1)",
+      "expected": "1/sqrt(2*x + 1)",
+      "expected_display": "1/sqrt(2*x + 1)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 3
+      },
+      "id": "CAS-DIF-035",
+      "category": "derivative"
+    },
+    {
+      "input": "(x^2+1)^3",
+      "sympy_input": "(x**2+1)**3",
+      "expected": "6*x*(x**2 + 1)**2",
+      "expected_display": "6*x*(x^2 + 1)^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-036",
+      "category": "derivative"
+    },
+    {
+      "input": "sin(x^2)",
+      "sympy_input": "sin(x**2)",
+      "expected": "2*x*cos(x**2)",
+      "expected_display": "2*x*cos(x^2)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-037",
+      "category": "derivative"
+    },
+    {
+      "input": "exp(sin(x))",
+      "sympy_input": "exp(sin(x))",
+      "expected": "exp(sin(x))*cos(x)",
+      "expected_display": "exp(sin(x))*cos(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-038",
+      "category": "derivative"
+    },
+    {
+      "input": "ln(cos(x))",
+      "sympy_input": "ln(cos(x))",
+      "expected": "-sin(x)/cos(x)",
+      "expected_display": "-sin(x)/cos(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 4
+      },
+      "id": "CAS-DIF-039",
+      "category": "derivative"
+    },
+    {
+      "input": "sqrt(x^2+1)",
+      "sympy_input": "sqrt(x**2+1)",
+      "expected": "x/sqrt(x**2 + 1)",
+      "expected_display": "x/sqrt(x^2 + 1)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-040",
+      "category": "derivative"
+    },
+    {
+      "input": "tan(x)",
+      "sympy_input": "tan(x)",
+      "expected": "tan(x)**2 + 1",
+      "expected_display": "tan(x)^2 + 1",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-041",
+      "category": "derivative"
+    },
+    {
+      "input": "sin(x)^2",
+      "sympy_input": "sin(x)**2",
+      "expected": "2*sin(x)*cos(x)",
+      "expected_display": "2*sin(x)*cos(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-042",
+      "category": "derivative"
+    },
+    {
+      "input": "cos(x)^2",
+      "sympy_input": "cos(x)**2",
+      "expected": "-2*sin(x)*cos(x)",
+      "expected_display": "-2*sin(x)*cos(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-043",
+      "category": "derivative"
+    },
+    {
+      "input": "tan(x)^2",
+      "sympy_input": "tan(x)**2",
+      "expected": "(2*tan(x)**2 + 2)*tan(x)",
+      "expected_display": "(2*tan(x)^2 + 2)*tan(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-044",
+      "category": "derivative"
+    },
+    {
+      "input": "sin(x)*cos(x)",
+      "sympy_input": "sin(x)*cos(x)",
+      "expected": "-sin(x)**2 + cos(x)**2",
+      "expected_display": "-sin(x)^2 + cos(x)^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-045",
+      "category": "derivative"
+    },
+    {
+      "input": "tan(x)/x",
+      "sympy_input": "tan(x)/x",
+      "expected": "(tan(x)**2 + 1)/x - tan(x)/x**2",
+      "expected_display": "(tan(x)^2 + 1)/x - tan(x)/x^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-046",
+      "category": "derivative"
+    },
+    {
+      "input": "asin(x)",
+      "sympy_input": "asin(x)",
+      "expected": "1/sqrt(1 - x**2)",
+      "expected_display": "1/sqrt(1 - x^2)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-047",
+      "category": "derivative"
+    },
+    {
+      "input": "acos(x)",
+      "sympy_input": "acos(x)",
+      "expected": "-1/sqrt(1 - x**2)",
+      "expected_display": "-1/sqrt(1 - x^2)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-048",
+      "category": "derivative"
+    },
+    {
+      "input": "atan(x)",
+      "sympy_input": "atan(x)",
+      "expected": "1/(x**2 + 1)",
+      "expected_display": "1/(x^2 + 1)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-049",
+      "category": "derivative"
+    },
+    {
+      "input": "atan(2*x)",
+      "sympy_input": "atan(2*x)",
+      "expected": "2/(4*x**2 + 1)",
+      "expected_display": "2/(4*x^2 + 1)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-050",
+      "category": "derivative"
+    },
+    {
+      "input": "asin(x^2)",
+      "sympy_input": "asin(x**2)",
+      "expected": "2*x/sqrt(1 - x**4)",
+      "expected_display": "2*x/sqrt(1 - x^4)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-051",
+      "category": "derivative"
+    },
+    {
+      "input": "sinh(x)",
+      "sympy_input": "sinh(x)",
+      "expected": "cosh(x)",
+      "expected_display": "cosh(x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-052",
+      "category": "derivative"
+    },
+    {
+      "input": "cosh(2*x)",
+      "sympy_input": "cosh(2*x)",
+      "expected": "2*sinh(2*x)",
+      "expected_display": "2*sinh(2*x)",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-053",
+      "category": "derivative"
+    },
+    {
+      "input": "tanh(x)",
+      "sympy_input": "tanh(x)",
+      "expected": "1 - tanh(x)**2",
+      "expected_display": "1 - tanh(x)^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-054",
+      "category": "derivative"
+    },
+    {
+      "input": "sinh(x)*cosh(x)",
+      "sympy_input": "sinh(x)*cosh(x)",
+      "expected": "sinh(x)**2 + cosh(x)**2",
+      "expected_display": "sinh(x)^2 + cosh(x)^2",
+      "variable": "x",
+      "order": 1,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-055",
+      "category": "derivative"
+    },
+    {
+      "input": "x^5",
+      "sympy_input": "x**5",
+      "expected": "20*x**3",
+      "expected_display": "20*x^3",
+      "variable": "x",
+      "order": 2,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-056",
+      "category": "derivative"
+    },
+    {
+      "input": "sin(x)",
+      "sympy_input": "sin(x)",
+      "expected": "-cos(x)",
+      "expected_display": "-cos(x)",
+      "variable": "x",
+      "order": 3,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-057",
+      "category": "derivative"
+    },
+    {
+      "input": "exp(x)",
+      "sympy_input": "exp(x)",
+      "expected": "exp(x)",
+      "expected_display": "exp(x)",
+      "variable": "x",
+      "order": 4,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-058",
+      "category": "derivative"
+    },
+    {
+      "input": "ln(x)",
+      "sympy_input": "ln(x)",
+      "expected": "-1/x**2",
+      "expected_display": "-1/x^2",
+      "variable": "x",
+      "order": 2,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-059",
+      "category": "derivative"
+    },
+    {
+      "input": "x^4",
+      "sympy_input": "x**4",
+      "expected": "24*x",
+      "expected_display": "24*x",
+      "variable": "x",
+      "order": 3,
+      "check": "equivalent",
+      "verification": {
+        "method": "numeric-diff",
+        "numeric_points": 5
+      },
+      "id": "CAS-DIF-060",
+      "category": "derivative"
+    },
+    {
+      "input": "x^0",
+      "sympy_input": "x**0",
+      "expected": "x",
+      "expected_display": "x",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-001",
+      "category": "integral"
+    },
+    {
+      "input": "x^1",
+      "sympy_input": "x**1",
+      "expected": "x**2/2",
+      "expected_display": "x^2/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-002",
+      "category": "integral"
+    },
+    {
+      "input": "x^2",
+      "sympy_input": "x**2",
+      "expected": "x**3/3",
+      "expected_display": "x^3/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-003",
+      "category": "integral"
+    },
+    {
+      "input": "x^3",
+      "sympy_input": "x**3",
+      "expected": "x**4/4",
+      "expected_display": "x^4/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-004",
+      "category": "integral"
+    },
+    {
+      "input": "x^4",
+      "sympy_input": "x**4",
+      "expected": "x**5/5",
+      "expected_display": "x^5/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-005",
+      "category": "integral"
+    },
+    {
+      "input": "x^5",
+      "sympy_input": "x**5",
+      "expected": "x**6/6",
+      "expected_display": "x^6/6",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-006",
+      "category": "integral"
+    },
+    {
+      "input": "x^6",
+      "sympy_input": "x**6",
+      "expected": "x**7/7",
+      "expected_display": "x^7/7",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-007",
+      "category": "integral"
+    },
+    {
+      "input": "x^7",
+      "sympy_input": "x**7",
+      "expected": "x**8/8",
+      "expected_display": "x^8/8",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-008",
+      "category": "integral"
+    },
+    {
+      "input": "x^8",
+      "sympy_input": "x**8",
+      "expected": "x**9/9",
+      "expected_display": "x^9/9",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-009",
+      "category": "integral"
+    },
+    {
+      "input": "x^9",
+      "sympy_input": "x**9",
+      "expected": "x**10/10",
+      "expected_display": "x^10/10",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-010",
+      "category": "integral"
+    },
+    {
+      "input": "x^10",
+      "sympy_input": "x**10",
+      "expected": "x**11/11",
+      "expected_display": "x^11/11",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-011",
+      "category": "integral"
+    },
+    {
+      "input": "1/x",
+      "sympy_input": "1/x",
+      "expected": "log(x)",
+      "expected_display": "log(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-012",
+      "category": "integral"
+    },
+    {
+      "input": "1/x^2",
+      "sympy_input": "1/x**2",
+      "expected": "-1/x",
+      "expected_display": "-1/x",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-013",
+      "category": "integral"
+    },
+    {
+      "input": "1/x^3",
+      "sympy_input": "1/x**3",
+      "expected": "-1/(2*x**2)",
+      "expected_display": "-1/(2*x^2)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-014",
+      "category": "integral"
+    },
+    {
+      "input": "1/sqrt(x)",
+      "sympy_input": "1/sqrt(x)",
+      "expected": "2*sqrt(x)",
+      "expected_display": "2*sqrt(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-015",
+      "category": "integral"
+    },
+    {
+      "input": "sqrt(x)",
+      "sympy_input": "sqrt(x)",
+      "expected": "2*x**(3/2)/3",
+      "expected_display": "2*x^(3/2)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-016",
+      "category": "integral"
+    },
+    {
+      "input": "x^(3/2)",
+      "sympy_input": "x**(3/2)",
+      "expected": "2*x**(5/2)/5",
+      "expected_display": "2*x^(5/2)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-017",
+      "category": "integral"
+    },
+    {
+      "input": "exp(1*x)",
+      "sympy_input": "exp(1*x)",
+      "expected": "exp(x)",
+      "expected_display": "exp(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-018",
+      "category": "integral"
+    },
+    {
+      "input": "exp(2*x)",
+      "sympy_input": "exp(2*x)",
+      "expected": "exp(2*x)/2",
+      "expected_display": "exp(2*x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-019",
+      "category": "integral"
+    },
+    {
+      "input": "exp(3*x)",
+      "sympy_input": "exp(3*x)",
+      "expected": "exp(3*x)/3",
+      "expected_display": "exp(3*x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-020",
+      "category": "integral"
+    },
+    {
+      "input": "exp(4*x)",
+      "sympy_input": "exp(4*x)",
+      "expected": "exp(4*x)/4",
+      "expected_display": "exp(4*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-021",
+      "category": "integral"
+    },
+    {
+      "input": "exp(5*x)",
+      "sympy_input": "exp(5*x)",
+      "expected": "exp(5*x)/5",
+      "expected_display": "exp(5*x)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-022",
+      "category": "integral"
+    },
+    {
+      "input": "x*exp(1*x)",
+      "sympy_input": "x*exp(1*x)",
+      "expected": "(x - 1)*exp(x)",
+      "expected_display": "(x - 1)*exp(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-023",
+      "category": "integral"
+    },
+    {
+      "input": "x*exp(2*x)",
+      "sympy_input": "x*exp(2*x)",
+      "expected": "(2*x - 1)*exp(2*x)/4",
+      "expected_display": "(2*x - 1)*exp(2*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-024",
+      "category": "integral"
+    },
+    {
+      "input": "x*exp(3*x)",
+      "sympy_input": "x*exp(3*x)",
+      "expected": "(3*x - 1)*exp(3*x)/9",
+      "expected_display": "(3*x - 1)*exp(3*x)/9",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-025",
+      "category": "integral"
+    },
+    {
+      "input": "x^2*exp(x)",
+      "sympy_input": "x**2*exp(x)",
+      "expected": "(x**2 - 2*x + 2)*exp(x)",
+      "expected_display": "(x^2 - 2*x + 2)*exp(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-026",
+      "category": "integral"
+    },
+    {
+      "input": "x^2*exp(2*x)",
+      "sympy_input": "x**2*exp(2*x)",
+      "expected": "(2*x**2 - 2*x + 1)*exp(2*x)/4",
+      "expected_display": "(2*x^2 - 2*x + 1)*exp(2*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-027",
+      "category": "integral"
+    },
+    {
+      "input": "sin(1*x)",
+      "sympy_input": "sin(1*x)",
+      "expected": "-cos(x)",
+      "expected_display": "-cos(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-028",
+      "category": "integral"
+    },
+    {
+      "input": "sin(2*x)",
+      "sympy_input": "sin(2*x)",
+      "expected": "-cos(2*x)/2",
+      "expected_display": "-cos(2*x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-029",
+      "category": "integral"
+    },
+    {
+      "input": "sin(3*x)",
+      "sympy_input": "sin(3*x)",
+      "expected": "-cos(3*x)/3",
+      "expected_display": "-cos(3*x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-030",
+      "category": "integral"
+    },
+    {
+      "input": "sin(4*x)",
+      "sympy_input": "sin(4*x)",
+      "expected": "-cos(4*x)/4",
+      "expected_display": "-cos(4*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-031",
+      "category": "integral"
+    },
+    {
+      "input": "sin(5*x)",
+      "sympy_input": "sin(5*x)",
+      "expected": "-cos(5*x)/5",
+      "expected_display": "-cos(5*x)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-032",
+      "category": "integral"
+    },
+    {
+      "input": "cos(1*x)",
+      "sympy_input": "cos(1*x)",
+      "expected": "sin(x)",
+      "expected_display": "sin(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-033",
+      "category": "integral"
+    },
+    {
+      "input": "cos(2*x)",
+      "sympy_input": "cos(2*x)",
+      "expected": "sin(2*x)/2",
+      "expected_display": "sin(2*x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-034",
+      "category": "integral"
+    },
+    {
+      "input": "cos(3*x)",
+      "sympy_input": "cos(3*x)",
+      "expected": "sin(3*x)/3",
+      "expected_display": "sin(3*x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-035",
+      "category": "integral"
+    },
+    {
+      "input": "cos(4*x)",
+      "sympy_input": "cos(4*x)",
+      "expected": "sin(4*x)/4",
+      "expected_display": "sin(4*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-036",
+      "category": "integral"
+    },
+    {
+      "input": "cos(5*x)",
+      "sympy_input": "cos(5*x)",
+      "expected": "sin(5*x)/5",
+      "expected_display": "sin(5*x)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-037",
+      "category": "integral"
+    },
+    {
+      "input": "sin(1*x)^2",
+      "sympy_input": "sin(1*x)**2",
+      "expected": "x/2 - sin(x)*cos(x)/2",
+      "expected_display": "x/2 - sin(x)*cos(x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-038",
+      "category": "integral"
+    },
+    {
+      "input": "sin(2*x)^2",
+      "sympy_input": "sin(2*x)**2",
+      "expected": "x/2 - sin(2*x)*cos(2*x)/4",
+      "expected_display": "x/2 - sin(2*x)*cos(2*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-039",
+      "category": "integral"
+    },
+    {
+      "input": "sin(3*x)^2",
+      "sympy_input": "sin(3*x)**2",
+      "expected": "x/2 - sin(3*x)*cos(3*x)/6",
+      "expected_display": "x/2 - sin(3*x)*cos(3*x)/6",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-040",
+      "category": "integral"
+    },
+    {
+      "input": "cos(1*x)^2",
+      "sympy_input": "cos(1*x)**2",
+      "expected": "x/2 + sin(x)*cos(x)/2",
+      "expected_display": "x/2 + sin(x)*cos(x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-041",
+      "category": "integral"
+    },
+    {
+      "input": "cos(2*x)^2",
+      "sympy_input": "cos(2*x)**2",
+      "expected": "x/2 + sin(2*x)*cos(2*x)/4",
+      "expected_display": "x/2 + sin(2*x)*cos(2*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-042",
+      "category": "integral"
+    },
+    {
+      "input": "cos(3*x)^2",
+      "sympy_input": "cos(3*x)**2",
+      "expected": "x/2 + sin(3*x)*cos(3*x)/6",
+      "expected_display": "x/2 + sin(3*x)*cos(3*x)/6",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-043",
+      "category": "integral"
+    },
+    {
+      "input": "tan(x)^2",
+      "sympy_input": "tan(x)**2",
+      "expected": "-x + sin(x)/cos(x)",
+      "expected_display": "-x + sin(x)/cos(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-044",
+      "category": "integral"
+    },
+    {
+      "input": "tan(2*x)^2",
+      "sympy_input": "tan(2*x)**2",
+      "expected": "-x + sin(2*x)/(2*cos(2*x))",
+      "expected_display": "-x + sin(2*x)/(2*cos(2*x))",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-045",
+      "category": "integral"
+    },
+    {
+      "input": "1/cos(x)^2",
+      "sympy_input": "1/cos(x)**2",
+      "expected": "sin(x)/cos(x)",
+      "expected_display": "sin(x)/cos(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-046",
+      "category": "integral"
+    },
+    {
+      "input": "sin(x)*cos(x)",
+      "sympy_input": "sin(x)*cos(x)",
+      "expected": "sin(x)**2/2",
+      "expected_display": "sin(x)^2/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-047",
+      "category": "integral"
+    },
+    {
+      "input": "sin(2*x)*cos(3*x)",
+      "sympy_input": "sin(2*x)*cos(3*x)",
+      "expected": "3*sin(2*x)*sin(3*x)/5 + 2*cos(2*x)*cos(3*x)/5",
+      "expected_display": "3*sin(2*x)*sin(3*x)/5 + 2*cos(2*x)*cos(3*x)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-048",
+      "category": "integral"
+    },
+    {
+      "input": "sin(x)*sin(2*x)",
+      "sympy_input": "sin(x)*sin(2*x)",
+      "expected": "-2*sin(x)*cos(2*x)/3 + sin(2*x)*cos(x)/3",
+      "expected_display": "-2*sin(x)*cos(2*x)/3 + sin(2*x)*cos(x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-049",
+      "category": "integral"
+    },
+    {
+      "input": "cos(x)*cos(2*x)",
+      "sympy_input": "cos(x)*cos(2*x)",
+      "expected": "-sin(x)*cos(2*x)/3 + 2*sin(2*x)*cos(x)/3",
+      "expected_display": "-sin(x)*cos(2*x)/3 + 2*sin(2*x)*cos(x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-050",
+      "category": "integral"
+    },
+    {
+      "input": "x*sin(x)",
+      "sympy_input": "x*sin(x)",
+      "expected": "-x*cos(x) + sin(x)",
+      "expected_display": "-x*cos(x) + sin(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-051",
+      "category": "integral"
+    },
+    {
+      "input": "x*cos(x)",
+      "sympy_input": "x*cos(x)",
+      "expected": "x*sin(x) + cos(x)",
+      "expected_display": "x*sin(x) + cos(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-052",
+      "category": "integral"
+    },
+    {
+      "input": "x^2*sin(x)",
+      "sympy_input": "x**2*sin(x)",
+      "expected": "-x**2*cos(x) + 2*x*sin(x) + 2*cos(x)",
+      "expected_display": "-x^2*cos(x) + 2*x*sin(x) + 2*cos(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-053",
+      "category": "integral"
+    },
+    {
+      "input": "1/(1+x^2)",
+      "sympy_input": "1/(1+x**2)",
+      "expected": "atan(x)",
+      "expected_display": "atan(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-054",
+      "category": "integral"
+    },
+    {
+      "input": "1/(4+x^2)",
+      "sympy_input": "1/(4+x**2)",
+      "expected": "atan(x/2)/2",
+      "expected_display": "atan(x/2)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-055",
+      "category": "integral"
+    },
+    {
+      "input": "1/(9+x^2)",
+      "sympy_input": "1/(9+x**2)",
+      "expected": "atan(x/3)/3",
+      "expected_display": "atan(x/3)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-056",
+      "category": "integral"
+    },
+    {
+      "input": "1/sqrt(1-x^2)",
+      "sympy_input": "1/sqrt(1-x**2)",
+      "expected": "asin(x)",
+      "expected_display": "asin(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-057",
+      "category": "integral"
+    },
+    {
+      "input": "1/sqrt(4-x^2)",
+      "sympy_input": "1/sqrt(4-x**2)",
+      "expected": "asin(x/2)",
+      "expected_display": "asin(x/2)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-058",
+      "category": "integral"
+    },
+    {
+      "input": "1/sqrt(9-x^2)",
+      "sympy_input": "1/sqrt(9-x**2)",
+      "expected": "asin(x/3)",
+      "expected_display": "asin(x/3)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-059",
+      "category": "integral"
+    },
+    {
+      "input": "x/(1+x^2)",
+      "sympy_input": "x/(1+x**2)",
+      "expected": "log(x**2 + 1)/2",
+      "expected_display": "log(x^2 + 1)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-060",
+      "category": "integral"
+    },
+    {
+      "input": "x/(4+x^2)",
+      "sympy_input": "x/(4+x**2)",
+      "expected": "log(x**2 + 4)/2",
+      "expected_display": "log(x^2 + 4)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-061",
+      "category": "integral"
+    },
+    {
+      "input": "x^2/(1+x^2)",
+      "sympy_input": "x**2/(1+x**2)",
+      "expected": "x - atan(x)",
+      "expected_display": "x - atan(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-062",
+      "category": "integral"
+    },
+    {
+      "input": "ln(x)",
+      "sympy_input": "ln(x)",
+      "expected": "x*log(x) - x",
+      "expected_display": "x*log(x) - x",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-063",
+      "category": "integral"
+    },
+    {
+      "input": "x*ln(x)",
+      "sympy_input": "x*ln(x)",
+      "expected": "x**2*log(x)/2 - x**2/4",
+      "expected_display": "x^2*log(x)/2 - x^2/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-064",
+      "category": "integral"
+    },
+    {
+      "input": "x^2*ln(x)",
+      "sympy_input": "x**2*ln(x)",
+      "expected": "x**3*log(x)/3 - x**3/9",
+      "expected_display": "x^3*log(x)/3 - x^3/9",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-065",
+      "category": "integral"
+    },
+    {
+      "input": "ln(2*x)",
+      "sympy_input": "ln(2*x)",
+      "expected": "x*log(2*x) - x",
+      "expected_display": "x*log(2*x) - x",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-066",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2-1)",
+      "sympy_input": "1/(x**2-1)",
+      "expected": "log(x - 1)/2 - log(x + 1)/2",
+      "expected_display": "log(x - 1)/2 - log(x + 1)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-067",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2-4)",
+      "sympy_input": "1/(x**2-4)",
+      "expected": "log(x - 2)/4 - log(x + 2)/4",
+      "expected_display": "log(x - 2)/4 - log(x + 2)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-068",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2+2*x+1)",
+      "sympy_input": "1/(x**2+2*x+1)",
+      "expected": "-1/(x + 1)",
+      "expected_display": "-1/(x + 1)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-069",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x*(x+1))",
+      "sympy_input": "1/(x*(x+1))",
+      "expected": "log(x) - log(x + 1)",
+      "expected_display": "log(x) - log(x + 1)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-070",
+      "category": "integral"
+    },
+    {
+      "input": "(2*x+3)/(x^2+3*x+2)",
+      "sympy_input": "(2*x+3)/(x**2+3*x+2)",
+      "expected": "log(x**2 + 3*x + 2)",
+      "expected_display": "log(x^2 + 3*x + 2)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-071",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2+4*x+5)",
+      "sympy_input": "1/(x**2+4*x+5)",
+      "expected": "atan(x + 2)",
+      "expected_display": "atan(x + 2)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-072",
+      "category": "integral"
+    },
+    {
+      "input": "sqrt(1+x)",
+      "sympy_input": "sqrt(1+x)",
+      "expected": "2*(x + 1)**(3/2)/3",
+      "expected_display": "2*(x + 1)^(3/2)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-073",
+      "category": "integral"
+    },
+    {
+      "input": "sqrt(1+x^2)",
+      "sympy_input": "sqrt(1+x**2)",
+      "expected": "x*sqrt(x**2 + 1)/2 + asinh(x)/2",
+      "expected_display": "x*sqrt(x^2 + 1)/2 + asinh(x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-074",
+      "category": "integral"
+    },
+    {
+      "input": "sqrt(4-x^2)",
+      "sympy_input": "sqrt(4-x**2)",
+      "expected": "x*sqrt(4 - x**2)/2 + 2*asin(x/2)",
+      "expected_display": "x*sqrt(4 - x^2)/2 + 2*asin(x/2)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-075",
+      "category": "integral"
+    },
+    {
+      "input": "x*sqrt(1+x^2)",
+      "sympy_input": "x*sqrt(1+x**2)",
+      "expected": "x**2*sqrt(x**2 + 1)/3 + sqrt(x**2 + 1)/3",
+      "expected_display": "x^2*sqrt(x^2 + 1)/3 + sqrt(x^2 + 1)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-076",
+      "category": "integral"
+    },
+    {
+      "input": "x/sqrt(1+x^2)",
+      "sympy_input": "x/sqrt(1+x**2)",
+      "expected": "sqrt(x**2 + 1)",
+      "expected_display": "sqrt(x^2 + 1)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-077",
+      "category": "integral"
+    },
+    {
+      "input": "sinh(x)",
+      "sympy_input": "sinh(x)",
+      "expected": "cosh(x)",
+      "expected_display": "cosh(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-078",
+      "category": "integral"
+    },
+    {
+      "input": "sinh(2*x)",
+      "sympy_input": "sinh(2*x)",
+      "expected": "cosh(2*x)/2",
+      "expected_display": "cosh(2*x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-079",
+      "category": "integral"
+    },
+    {
+      "input": "sinh(3*x)",
+      "sympy_input": "sinh(3*x)",
+      "expected": "cosh(3*x)/3",
+      "expected_display": "cosh(3*x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-080",
+      "category": "integral"
+    },
+    {
+      "input": "cosh(x)",
+      "sympy_input": "cosh(x)",
+      "expected": "sinh(x)",
+      "expected_display": "sinh(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-081",
+      "category": "integral"
+    },
+    {
+      "input": "cosh(2*x)",
+      "sympy_input": "cosh(2*x)",
+      "expected": "sinh(2*x)/2",
+      "expected_display": "sinh(2*x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-082",
+      "category": "integral"
+    },
+    {
+      "input": "cosh(3*x)",
+      "sympy_input": "cosh(3*x)",
+      "expected": "sinh(3*x)/3",
+      "expected_display": "sinh(3*x)/3",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-083",
+      "category": "integral"
+    },
+    {
+      "input": "tanh(x)",
+      "sympy_input": "tanh(x)",
+      "expected": "x - log(tanh(x) + 1)",
+      "expected_display": "x - log(tanh(x) + 1)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-084",
+      "category": "integral"
+    },
+    {
+      "input": "exp(x)*sin(x)",
+      "sympy_input": "exp(x)*sin(x)",
+      "expected": "exp(x)*sin(x)/2 - exp(x)*cos(x)/2",
+      "expected_display": "exp(x)*sin(x)/2 - exp(x)*cos(x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-085",
+      "category": "integral"
+    },
+    {
+      "input": "exp(x)*cos(x)",
+      "sympy_input": "exp(x)*cos(x)",
+      "expected": "exp(x)*sin(x)/2 + exp(x)*cos(x)/2",
+      "expected_display": "exp(x)*sin(x)/2 + exp(x)*cos(x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-086",
+      "category": "integral"
+    },
+    {
+      "input": "exp(2*x)*sin(3*x)",
+      "sympy_input": "exp(2*x)*sin(3*x)",
+      "expected": "2*exp(2*x)*sin(3*x)/13 - 3*exp(2*x)*cos(3*x)/13",
+      "expected_display": "2*exp(2*x)*sin(3*x)/13 - 3*exp(2*x)*cos(3*x)/13",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-087",
+      "category": "integral"
+    },
+    {
+      "input": "x^3/(1+x^2)",
+      "sympy_input": "x**3/(1+x**2)",
+      "expected": "x**2/2 - log(x**2 + 1)/2",
+      "expected_display": "x^2/2 - log(x^2 + 1)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-088",
+      "category": "integral"
+    },
+    {
+      "input": "(x+1)/(x^2+1)",
+      "sympy_input": "(x+1)/(x**2+1)",
+      "expected": "log(x**2 + 1)/2 + atan(x)",
+      "expected_display": "log(x^2 + 1)/2 + atan(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-089",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x*ln(x))",
+      "sympy_input": "1/(x*ln(x))",
+      "expected": "log(log(x))",
+      "expected_display": "log(log(x))",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-090",
+      "category": "integral"
+    },
+    {
+      "input": "sin(3*x)*cos(2*x)",
+      "sympy_input": "sin(3*x)*cos(2*x)",
+      "expected": "-2*sin(2*x)*sin(3*x)/5 - 3*cos(2*x)*cos(3*x)/5",
+      "expected_display": "-2*sin(2*x)*sin(3*x)/5 - 3*cos(2*x)*cos(3*x)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-091",
+      "category": "integral"
+    },
+    {
+      "input": "cos(3*x)*cos(2*x)",
+      "sympy_input": "cos(3*x)*cos(2*x)",
+      "expected": "-2*sin(2*x)*cos(3*x)/5 + 3*sin(3*x)*cos(2*x)/5",
+      "expected_display": "-2*sin(2*x)*cos(3*x)/5 + 3*sin(3*x)*cos(2*x)/5",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-092",
+      "category": "integral"
+    },
+    {
+      "input": "sin(2*x)^3",
+      "sympy_input": "sin(2*x)**3",
+      "expected": "cos(2*x)**3/6 - cos(2*x)/2",
+      "expected_display": "cos(2*x)^3/6 - cos(2*x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-093",
+      "category": "integral"
+    },
+    {
+      "input": "x^3*exp(x)",
+      "sympy_input": "x**3*exp(x)",
+      "expected": "(x**3 - 3*x**2 + 6*x - 6)*exp(x)",
+      "expected_display": "(x^3 - 3*x^2 + 6*x - 6)*exp(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-094",
+      "category": "integral"
+    },
+    {
+      "input": "x^2*sin(2*x)",
+      "sympy_input": "x**2*sin(2*x)",
+      "expected": "-x**2*cos(2*x)/2 + x*sin(2*x)/2 + cos(2*x)/4",
+      "expected_display": "-x^2*cos(2*x)/2 + x*sin(2*x)/2 + cos(2*x)/4",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-095",
+      "category": "integral"
+    },
+    {
+      "input": "x^3*cos(x)",
+      "sympy_input": "x**3*cos(x)",
+      "expected": "x**3*sin(x) + 3*x**2*cos(x) - 6*x*sin(x) - 6*cos(x)",
+      "expected_display": "x^3*sin(x) + 3*x^2*cos(x) - 6*x*sin(x) - 6*cos(x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-096",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2+1)^2",
+      "sympy_input": "1/(x**2+1)**2",
+      "expected": "x/(2*x**2 + 2) + atan(x)/2",
+      "expected_display": "x/(2*x^2 + 2) + atan(x)/2",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-097",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2+4)^2",
+      "sympy_input": "1/(x**2+4)**2",
+      "expected": "x/(8*x**2 + 32) + atan(x/2)/16",
+      "expected_display": "x/(8*x^2 + 32) + atan(x/2)/16",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-098",
+      "category": "integral"
+    },
+    {
+      "input": "1/(x^2+9)^2",
+      "sympy_input": "1/(x**2+9)**2",
+      "expected": "x/(18*x**2 + 162) + atan(x/3)/54",
+      "expected_display": "x/(18*x^2 + 162) + atan(x/3)/54",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-099",
+      "category": "integral"
+    },
+    {
+      "input": "x*exp(-x)",
+      "sympy_input": "x*exp(-x)",
+      "expected": "(-x - 1)*exp(-x)",
+      "expected_display": "(-x - 1)*exp(-x)",
+      "variable": "x",
+      "check": "antiderivative",
+      "verification": {
+        "method": "differentiate-back+quadrature",
+        "numeric_checks": 1
+      },
+      "id": "CAS-INT-100",
+      "category": "integral"
+    },
+    {
+      "input": "x+1=0",
+      "sympy_input": "x+1=0",
+      "equation": "x + 1",
+      "expected": [
+        "-1"
+      ],
+      "expected_display": [
+        "-1"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-001",
+      "category": "solve"
+    },
+    {
+      "input": "x+2=0",
+      "sympy_input": "x+2=0",
+      "equation": "x + 2",
+      "expected": [
+        "-2"
+      ],
+      "expected_display": [
+        "-2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-002",
+      "category": "solve"
+    },
+    {
+      "input": "2*x+1=0",
+      "sympy_input": "2*x+1=0",
+      "equation": "2*x + 1",
+      "expected": [
+        "-1/2"
+      ],
+      "expected_display": [
+        "-1/2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-003",
+      "category": "solve"
+    },
+    {
+      "input": "2*x+3=0",
+      "sympy_input": "2*x+3=0",
+      "equation": "2*x + 3",
+      "expected": [
+        "-3/2"
+      ],
+      "expected_display": [
+        "-3/2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-004",
+      "category": "solve"
+    },
+    {
+      "input": "3*x+2=0",
+      "sympy_input": "3*x+2=0",
+      "equation": "3*x + 2",
+      "expected": [
+        "-2/3"
+      ],
+      "expected_display": [
+        "-2/3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-005",
+      "category": "solve"
+    },
+    {
+      "input": "3*x+5=0",
+      "sympy_input": "3*x+5=0",
+      "equation": "3*x + 5",
+      "expected": [
+        "-5/3"
+      ],
+      "expected_display": [
+        "-5/3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-006",
+      "category": "solve"
+    },
+    {
+      "input": "4*x+1=0",
+      "sympy_input": "4*x+1=0",
+      "equation": "4*x + 1",
+      "expected": [
+        "-1/4"
+      ],
+      "expected_display": [
+        "-1/4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-007",
+      "category": "solve"
+    },
+    {
+      "input": "4*x+3=0",
+      "sympy_input": "4*x+3=0",
+      "equation": "4*x + 3",
+      "expected": [
+        "-3/4"
+      ],
+      "expected_display": [
+        "-3/4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-008",
+      "category": "solve"
+    },
+    {
+      "input": "5*x+2=0",
+      "sympy_input": "5*x+2=0",
+      "equation": "5*x + 2",
+      "expected": [
+        "-2/5"
+      ],
+      "expected_display": [
+        "-2/5"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-009",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x-2)=0",
+      "sympy_input": "(x-1)*(x-2)=0",
+      "equation": "(x - 2)*(x - 1)",
+      "expected": [
+        "1",
+        "2"
+      ],
+      "expected_display": [
+        "1",
+        "2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-010",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x-3)=0",
+      "sympy_input": "(x-1)*(x-3)=0",
+      "equation": "(x - 3)*(x - 1)",
+      "expected": [
+        "1",
+        "3"
+      ],
+      "expected_display": [
+        "1",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-011",
+      "category": "solve"
+    },
+    {
+      "input": "(x-2)*(x-3)=0",
+      "sympy_input": "(x-2)*(x-3)=0",
+      "equation": "(x - 3)*(x - 2)",
+      "expected": [
+        "2",
+        "3"
+      ],
+      "expected_display": [
+        "2",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-012",
+      "category": "solve"
+    },
+    {
+      "input": "(x-2)*(x-5)=0",
+      "sympy_input": "(x-2)*(x-5)=0",
+      "equation": "(x - 5)*(x - 2)",
+      "expected": [
+        "2",
+        "5"
+      ],
+      "expected_display": [
+        "2",
+        "5"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-013",
+      "category": "solve"
+    },
+    {
+      "input": "(x-3)*(x-4)=0",
+      "sympy_input": "(x-3)*(x-4)=0",
+      "equation": "(x - 4)*(x - 3)",
+      "expected": [
+        "3",
+        "4"
+      ],
+      "expected_display": [
+        "3",
+        "4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-014",
+      "category": "solve"
+    },
+    {
+      "input": "(x-3)*(x-5)=0",
+      "sympy_input": "(x-3)*(x-5)=0",
+      "equation": "(x - 5)*(x - 3)",
+      "expected": [
+        "3",
+        "5"
+      ],
+      "expected_display": [
+        "3",
+        "5"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-015",
+      "category": "solve"
+    },
+    {
+      "input": "(x-4)*(x-5)=0",
+      "sympy_input": "(x-4)*(x-5)=0",
+      "equation": "(x - 5)*(x - 4)",
+      "expected": [
+        "4",
+        "5"
+      ],
+      "expected_display": [
+        "4",
+        "5"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-016",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x-4)=0",
+      "sympy_input": "(x-1)*(x-4)=0",
+      "equation": "(x - 4)*(x - 1)",
+      "expected": [
+        "1",
+        "4"
+      ],
+      "expected_display": [
+        "1",
+        "4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-017",
+      "category": "solve"
+    },
+    {
+      "input": "(x-2)*(x-7)=0",
+      "sympy_input": "(x-2)*(x-7)=0",
+      "equation": "(x - 7)*(x - 2)",
+      "expected": [
+        "2",
+        "7"
+      ],
+      "expected_display": [
+        "2",
+        "7"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-018",
+      "category": "solve"
+    },
+    {
+      "input": "(x-3)*(x-7)=0",
+      "sympy_input": "(x-3)*(x-7)=0",
+      "equation": "(x - 7)*(x - 3)",
+      "expected": [
+        "3",
+        "7"
+      ],
+      "expected_display": [
+        "3",
+        "7"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-019",
+      "category": "solve"
+    },
+    {
+      "input": "(x-4)*(x-7)=0",
+      "sympy_input": "(x-4)*(x-7)=0",
+      "equation": "(x - 7)*(x - 4)",
+      "expected": [
+        "4",
+        "7"
+      ],
+      "expected_display": [
+        "4",
+        "7"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-020",
+      "category": "solve"
+    },
+    {
+      "input": "(x-5)*(x-6)=0",
+      "sympy_input": "(x-5)*(x-6)=0",
+      "equation": "(x - 6)*(x - 5)",
+      "expected": [
+        "5",
+        "6"
+      ],
+      "expected_display": [
+        "5",
+        "6"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-021",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x-6)=0",
+      "sympy_input": "(x-1)*(x-6)=0",
+      "equation": "(x - 6)*(x - 1)",
+      "expected": [
+        "1",
+        "6"
+      ],
+      "expected_display": [
+        "1",
+        "6"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-022",
+      "category": "solve"
+    },
+    {
+      "input": "(x-2)*(x-9)=0",
+      "sympy_input": "(x-2)*(x-9)=0",
+      "equation": "(x - 9)*(x - 2)",
+      "expected": [
+        "2",
+        "9"
+      ],
+      "expected_display": [
+        "2",
+        "9"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-023",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-2=0",
+      "sympy_input": "x**2-2=0",
+      "equation": "x**2 - 2",
+      "expected": [
+        "-sqrt(2)",
+        "sqrt(2)"
+      ],
+      "expected_display": [
+        "-sqrt(2)",
+        "sqrt(2)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-024",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-3=0",
+      "sympy_input": "x**2-3=0",
+      "equation": "x**2 - 3",
+      "expected": [
+        "-sqrt(3)",
+        "sqrt(3)"
+      ],
+      "expected_display": [
+        "-sqrt(3)",
+        "sqrt(3)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-025",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-4=0",
+      "sympy_input": "x**2-4=0",
+      "equation": "x**2 - 4",
+      "expected": [
+        "-2",
+        "2"
+      ],
+      "expected_display": [
+        "-2",
+        "2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-026",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-5=0",
+      "sympy_input": "x**2-5=0",
+      "equation": "x**2 - 5",
+      "expected": [
+        "-sqrt(5)",
+        "sqrt(5)"
+      ],
+      "expected_display": [
+        "-sqrt(5)",
+        "sqrt(5)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-027",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-6=0",
+      "sympy_input": "x**2-6=0",
+      "equation": "x**2 - 6",
+      "expected": [
+        "-sqrt(6)",
+        "sqrt(6)"
+      ],
+      "expected_display": [
+        "-sqrt(6)",
+        "sqrt(6)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-028",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-7=0",
+      "sympy_input": "x**2-7=0",
+      "equation": "x**2 - 7",
+      "expected": [
+        "-sqrt(7)",
+        "sqrt(7)"
+      ],
+      "expected_display": [
+        "-sqrt(7)",
+        "sqrt(7)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-029",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-8=0",
+      "sympy_input": "x**2-8=0",
+      "equation": "x**2 - 8",
+      "expected": [
+        "-2*sqrt(2)",
+        "2*sqrt(2)"
+      ],
+      "expected_display": [
+        "-2*sqrt(2)",
+        "2*sqrt(2)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-030",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-9=0",
+      "sympy_input": "x**2-9=0",
+      "equation": "x**2 - 9",
+      "expected": [
+        "-3",
+        "3"
+      ],
+      "expected_display": [
+        "-3",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-031",
+      "category": "solve"
+    },
+    {
+      "input": "x^2-10=0",
+      "sympy_input": "x**2-10=0",
+      "equation": "x**2 - 10",
+      "expected": [
+        "-sqrt(10)",
+        "sqrt(10)"
+      ],
+      "expected_display": [
+        "-sqrt(10)",
+        "sqrt(10)"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-032",
+      "category": "solve"
+    },
+    {
+      "input": "2*x^2+3*x-5=0",
+      "sympy_input": "2*x**2+3*x-5=0",
+      "equation": "2*x**2 + 3*x - 5",
+      "expected": [
+        "-5/2",
+        "1"
+      ],
+      "expected_display": [
+        "-5/2",
+        "1"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-033",
+      "category": "solve"
+    },
+    {
+      "input": "3*x^2-5*x+2=0",
+      "sympy_input": "3*x**2-5*x+2=0",
+      "equation": "3*x**2 - 5*x + 2",
+      "expected": [
+        "2/3",
+        "1"
+      ],
+      "expected_display": [
+        "2/3",
+        "1"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-034",
+      "category": "solve"
+    },
+    {
+      "input": "4*x^2-8*x+3=0",
+      "sympy_input": "4*x**2-8*x+3=0",
+      "equation": "4*x**2 - 8*x + 3",
+      "expected": [
+        "1/2",
+        "3/2"
+      ],
+      "expected_display": [
+        "1/2",
+        "3/2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-035",
+      "category": "solve"
+    },
+    {
+      "input": "x^2+x-1=0",
+      "sympy_input": "x**2+x-1=0",
+      "equation": "x**2 + x - 1",
+      "expected": [
+        "-1/2 + sqrt(5)/2",
+        "-sqrt(5)/2 - 1/2"
+      ],
+      "expected_display": [
+        "-1/2 + sqrt(5)/2",
+        "-sqrt(5)/2 - 1/2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-036",
+      "category": "solve"
+    },
+    {
+      "input": "2*x^2-6*x+3=0",
+      "sympy_input": "2*x**2-6*x+3=0",
+      "equation": "2*x**2 - 6*x + 3",
+      "expected": [
+        "3/2 - sqrt(3)/2",
+        "sqrt(3)/2 + 3/2"
+      ],
+      "expected_display": [
+        "3/2 - sqrt(3)/2",
+        "sqrt(3)/2 + 3/2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-037",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x-2)*(x-3)=0",
+      "sympy_input": "(x-1)*(x-2)*(x-3)=0",
+      "equation": "(x - 3)*(x - 2)*(x - 1)",
+      "expected": [
+        "1",
+        "2",
+        "3"
+      ],
+      "expected_display": [
+        "1",
+        "2",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 3
+      },
+      "id": "CAS-SOL-038",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x--2)*(x-3)=0",
+      "sympy_input": "(x-1)*(x--2)*(x-3)=0",
+      "equation": "(x - 3)*(x - 1)*(x + 2)",
+      "expected": [
+        "-2",
+        "1",
+        "3"
+      ],
+      "expected_display": [
+        "-2",
+        "1",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 3
+      },
+      "id": "CAS-SOL-039",
+      "category": "solve"
+    },
+    {
+      "input": "(x-2)*(x-3)*(x-4)=0",
+      "sympy_input": "(x-2)*(x-3)*(x-4)=0",
+      "equation": "(x - 4)*(x - 3)*(x - 2)",
+      "expected": [
+        "2",
+        "3",
+        "4"
+      ],
+      "expected_display": [
+        "2",
+        "3",
+        "4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 3
+      },
+      "id": "CAS-SOL-040",
+      "category": "solve"
+    },
+    {
+      "input": "(x--1)*(x-2)*(x-5)=0",
+      "sympy_input": "(x--1)*(x-2)*(x-5)=0",
+      "equation": "(x - 5)*(x - 2)*(x + 1)",
+      "expected": [
+        "-1",
+        "2",
+        "5"
+      ],
+      "expected_display": [
+        "-1",
+        "2",
+        "5"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 3
+      },
+      "id": "CAS-SOL-041",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)*(x-2)*(x--3)=0",
+      "sympy_input": "(x-1)*(x-2)*(x--3)=0",
+      "equation": "(x - 2)*(x - 1)*(x + 3)",
+      "expected": [
+        "-3",
+        "1",
+        "2"
+      ],
+      "expected_display": [
+        "-3",
+        "1",
+        "2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 3
+      },
+      "id": "CAS-SOL-042",
+      "category": "solve"
+    },
+    {
+      "input": "(x^2-1)*(x^2-4)=0",
+      "sympy_input": "(x**2-1)*(x**2-4)=0",
+      "equation": "(x**2 - 4)*(x**2 - 1)",
+      "expected": [
+        "-2",
+        "-1",
+        "1",
+        "2"
+      ],
+      "expected_display": [
+        "-2",
+        "-1",
+        "1",
+        "2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 4
+      },
+      "id": "CAS-SOL-043",
+      "category": "solve"
+    },
+    {
+      "input": "(x^2-4)*(x^2-9)=0",
+      "sympy_input": "(x**2-4)*(x**2-9)=0",
+      "equation": "(x**2 - 9)*(x**2 - 4)",
+      "expected": [
+        "-3",
+        "-2",
+        "2",
+        "3"
+      ],
+      "expected_display": [
+        "-3",
+        "-2",
+        "2",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 4
+      },
+      "id": "CAS-SOL-044",
+      "category": "solve"
+    },
+    {
+      "input": "(x^2-9)*(x^2-16)=0",
+      "sympy_input": "(x**2-9)*(x**2-16)=0",
+      "equation": "(x**2 - 16)*(x**2 - 9)",
+      "expected": [
+        "-4",
+        "-3",
+        "3",
+        "4"
+      ],
+      "expected_display": [
+        "-4",
+        "-3",
+        "3",
+        "4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 4
+      },
+      "id": "CAS-SOL-045",
+      "category": "solve"
+    },
+    {
+      "input": "(x^2-1)*(x^2-16)=0",
+      "sympy_input": "(x**2-1)*(x**2-16)=0",
+      "equation": "(x**2 - 16)*(x**2 - 1)",
+      "expected": [
+        "-4",
+        "-1",
+        "1",
+        "4"
+      ],
+      "expected_display": [
+        "-4",
+        "-1",
+        "1",
+        "4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 4
+      },
+      "id": "CAS-SOL-046",
+      "category": "solve"
+    },
+    {
+      "input": "(x-1)/(x-2)=0",
+      "sympy_input": "(x-1)/(x-2)=0",
+      "equation": "(x - 1)/(x - 2)",
+      "expected": [
+        "1"
+      ],
+      "expected_display": [
+        "1"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-047",
+      "category": "solve"
+    },
+    {
+      "input": "(x-2)/(x-3)=0",
+      "sympy_input": "(x-2)/(x-3)=0",
+      "equation": "(x - 2)/(x - 3)",
+      "expected": [
+        "2"
+      ],
+      "expected_display": [
+        "2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-048",
+      "category": "solve"
+    },
+    {
+      "input": "(x-3)/(x-5)=0",
+      "sympy_input": "(x-3)/(x-5)=0",
+      "equation": "(x - 3)/(x - 5)",
+      "expected": [
+        "3"
+      ],
+      "expected_display": [
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-049",
+      "category": "solve"
+    },
+    {
+      "input": "sqrt(x+0)=3",
+      "sympy_input": "sqrt(x+0)=3",
+      "equation": "sqrt(x) - 3",
+      "expected": [
+        "9"
+      ],
+      "expected_display": [
+        "9"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-050",
+      "category": "solve"
+    },
+    {
+      "input": "sqrt(x+1)=2",
+      "sympy_input": "sqrt(x+1)=2",
+      "equation": "sqrt(x + 1) - 2",
+      "expected": [
+        "3"
+      ],
+      "expected_display": [
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-051",
+      "category": "solve"
+    },
+    {
+      "input": "sqrt(x+2)=4",
+      "sympy_input": "sqrt(x+2)=4",
+      "equation": "sqrt(x + 2) - 4",
+      "expected": [
+        "14"
+      ],
+      "expected_display": [
+        "14"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-052",
+      "category": "solve"
+    },
+    {
+      "input": "sqrt(x+3)=5",
+      "sympy_input": "sqrt(x+3)=5",
+      "equation": "sqrt(x + 3) - 5",
+      "expected": [
+        "22"
+      ],
+      "expected_display": [
+        "22"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-053",
+      "category": "solve"
+    },
+    {
+      "input": "2^x=8",
+      "sympy_input": "2**x=8",
+      "equation": "2**x - 8",
+      "expected": [
+        "3"
+      ],
+      "expected_display": [
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-054",
+      "category": "solve"
+    },
+    {
+      "input": "3^x=81",
+      "sympy_input": "3**x=81",
+      "equation": "3**x - 81",
+      "expected": [
+        "4"
+      ],
+      "expected_display": [
+        "4"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-055",
+      "category": "solve"
+    },
+    {
+      "input": "exp(x)=exp(2)",
+      "sympy_input": "exp(x)=exp(2)",
+      "equation": "exp(x) - exp(2)",
+      "expected": [
+        "2"
+      ],
+      "expected_display": [
+        "2"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-056",
+      "category": "solve"
+    },
+    {
+      "input": "log(x,10)=2",
+      "sympy_input": "log(x,10)=2",
+      "equation": "log(x)/log(10) - 2",
+      "expected": [
+        "100"
+      ],
+      "expected_display": [
+        "100"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-057",
+      "category": "solve"
+    },
+    {
+      "input": "ln(x)=1",
+      "sympy_input": "ln(x)=1",
+      "equation": "log(x) - 1",
+      "expected": [
+        "E"
+      ],
+      "expected_display": [
+        "E"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 1
+      },
+      "id": "CAS-SOL-058",
+      "category": "solve"
+    },
+    {
+      "input": "abs(x)=3",
+      "sympy_input": "abs(x)=3",
+      "equation": "Abs(x) - 3",
+      "expected": [
+        "-3",
+        "3"
+      ],
+      "expected_display": [
+        "-3",
+        "3"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-059",
+      "category": "solve"
+    },
+    {
+      "input": "abs(x-2)=5",
+      "sympy_input": "abs(x-2)=5",
+      "equation": "Abs(x - 2) - 5",
+      "expected": [
+        "-3",
+        "7"
+      ],
+      "expected_display": [
+        "-3",
+        "7"
+      ],
+      "variable": "x",
+      "check": "roots",
+      "verification": {
+        "method": "substitution",
+        "roots": 2
+      },
+      "id": "CAS-SOL-060",
+      "category": "solve"
+    }
+  ]
+}

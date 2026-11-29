@@ -1,0 +1,12 @@
+{
+  "schema": "papercalc.cas-verification/1",
+  "checked": 300,
+  "failures": [],
+  "categories": {
+    "simplify": 80,
+    "derivative": 60,
+    "integral": 100,
+    "solve": 60
+  },
+  "cases_sha256": "e0e3babfbb3ca7bbab91f09cf8315374bf5b3a4971632292896eaf8623f954fd"
+}

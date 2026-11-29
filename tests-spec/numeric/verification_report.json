@@ -1,0 +1,28 @@
+{
+  "schema": "papercalc.numeric-verification/1",
+  "checked": 500,
+  "passed": 500,
+  "failures": [],
+  "categories": {
+    "arithmetic": 70,
+    "power": 55,
+    "root": 45,
+    "log": 45,
+    "trig": 55,
+    "inverse_trig": 35,
+    "hyperbolic": 30,
+    "factorial": 20,
+    "combinatorics": 25,
+    "percent": 20,
+    "constants": 40,
+    "scientific_notation": 30,
+    "boundary": 30
+  },
+  "kinds": {
+    "exact_integer": 224,
+    "exact_decimal": 64,
+    "approx": 185,
+    "exact_zero": 27
+  },
+  "cases_sha256": "b07c9747c11345e4604c6bb48233efe378e575893099fbba1851e928ff44e064"
+}

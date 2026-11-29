@@ -1,0 +1,4490 @@
+{
+  "schema": "papercalc.input-order-cases/0",
+  "formula_tree_schema": "papercalc.formula-tree/0",
+  "generated_by": "gen_input_order_cases.py",
+  "count": 81,
+  "cases": [
+    {
+      "prd_ref": "§5.1 表-01 分数 a/b",
+      "rule": "fraction.absorb-front-term",
+      "description": "输入 3 后按分数键，3 被吸成分子，光标进分母",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-001"
+    },
+    {
+      "prd_ref": "§5.1 表-02 分数（无前项）",
+      "rule": "fraction.empty",
+      "description": "直接按分数键，得到空分数，光标在分子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": []
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "numerator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-002"
+    },
+    {
+      "prd_ref": "§5.1 表-01 分数 a/b",
+      "rule": "fraction.absorb-multi-digit",
+      "description": "输入 12 后按分数键，整个数字串 12 被吸入，不是只吸最后一位",
+      "confidence": "prd-explicit",
+      "keys": [
+        "1",
+        "2",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "12"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-003"
+    },
+    {
+      "prd_ref": "§5.1 表-01 分数 a/b",
+      "rule": "fraction.decimal-numerator",
+      "description": "输入 3.14 后按分数键，小数整体作为分子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        ".",
+        "1",
+        "4",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3.14"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-004"
+    },
+    {
+      "prd_ref": "§5.1 表-01 分数 a/b",
+      "rule": "fraction.fill-denominator",
+      "description": "3 被吸成分子后，分母连续输入 x+1，光标停在分母末尾",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "x",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-005"
+    },
+    {
+      "prd_ref": "§5.1 表-01 分数 a/b",
+      "rule": "fraction.nested",
+      "description": "在分母里再按分数键，分母里的 1 被吸成子分数的分子，光标进子分母",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "x",
+        "+",
+        "1",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "1"
+                        }
+                      ]
+                    },
+                    "denominator": {
+                      "kind": "cell",
+                      "items": []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          },
+          {
+            "atom": 2,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "光标路径两层，验证嵌套格子的 path 解析。",
+      "also_covers": [],
+      "id": "IO-006"
+    },
+    {
+      "prd_ref": "§5.1 表-01 分数 a/b",
+      "rule": "fraction.right-exits",
+      "description": "分母输入 x 后按 →，光标跳出分数，落在分数右侧",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "x",
+        "right"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-007"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.absorb-base",
+      "description": "输入 x 后按 xⁿ，x 成为底数，光标进指数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "pow"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-008"
+    },
+    {
+      "prd_ref": "§5.1 表-04 平方 x²",
+      "rule": "square.complete-and-move-right",
+      "description": "输入 x 后按 x²，指数直接填 2，光标落在幂的右侧",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "sq"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-009"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.operator-stays-in-exponent",
+      "description": "在指数里按 + 继续输入，默认留在指数格内（x^(2+1)）",
+      "confidence": "prd-conflict-resolved",
+      "keys": [
+        "x",
+        "pow",
+        "2",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "PRD 表行说运算符自动跳出，补充规则说默认留在格子内；按补充规则。",
+      "also_covers": [
+        "§5.1 补充-03 跳出格子"
+      ],
+      "id": "IO-010"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.right-exits",
+      "description": "指数输入 2 后按 →，光标跳出幂，落在幂的右侧",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "pow",
+        "2",
+        "right"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-011"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.exit-then-operator",
+      "description": "跳出幂后再按 +，运算符落在根格子而不是指数里",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "pow",
+        "2",
+        "right",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [
+        "§5.1 补充-03 跳出格子"
+      ],
+      "id": "IO-012"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.nested-right-assoc",
+      "description": "2 → xⁿ → 3 → xⁿ → 2，指数里的 3 再成为内层底数，形成 2^(3^2)",
+      "confidence": "prd-explicit",
+      "keys": [
+        "2",
+        "pow",
+        "3",
+        "pow",
+        "2"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "power",
+                    "base": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "3"
+                        }
+                      ]
+                    },
+                    "exponent": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          },
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "只断言书写结构，优先级/结合性由 IR 解析，属 L3 歧义用例。",
+      "also_covers": [],
+      "id": "IO-013"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.absorb-completed-structure",
+      "description": "分数写完后按 xⁿ，整个已完成分数被吸成底数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "1",
+        "fraction",
+        "2",
+        "right",
+        "pow",
+        "3"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "fraction",
+                    "numerator": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "1"
+                        }
+                      ]
+                    },
+                    "denominator": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [
+        "§5.1 补充-02 前项判定"
+      ],
+      "id": "IO-014"
+    },
+    {
+      "prd_ref": "§5.1 表-03 幂 xⁿ",
+      "rule": "power.negative-base-binds-number-only",
+      "description": "负号后输入 2 再按 xⁿ，只有 2 成为底数，负号留在幂外（-(2^2)）",
+      "confidence": "prd-explicit",
+      "keys": [
+        "-",
+        "2",
+        "pow",
+        "2"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "operator",
+              "text": "-",
+              "role": "prefix"
+            },
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 1,
+            "slot": "exponent"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "对应 PRD L3 例 −3²；输入顺序用例只断言结构。",
+      "also_covers": [],
+      "id": "IO-015"
+    },
+    {
+      "prd_ref": "§5.1 表-05 根号 √",
+      "rule": "sqrt.prefix-empty",
+      "description": "按 √ 得到空根号，光标在根号内",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sqrt"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "radical",
+              "index": null,
+              "radicand": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-016"
+    },
+    {
+      "prd_ref": "§5.1 表-05 根号 √",
+      "rule": "sqrt.fill-radicand",
+      "description": "根号内输入 2+1，光标停在根号内末尾",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sqrt",
+        "2",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "radical",
+              "index": null,
+              "radicand": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-017"
+    },
+    {
+      "prd_ref": "§5.1 表-06 n 次根",
+      "rule": "nthroot.prefix-radicand-first",
+      "description": "按 ⁿ√ 得到空根号，光标先落在被开方数，次数格为空",
+      "confidence": "prd-explicit",
+      "keys": [
+        "nthroot"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "radical",
+              "index": {
+                "kind": "cell",
+                "items": []
+              },
+              "radicand": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-018"
+    },
+    {
+      "prd_ref": "§5.1 表-06 n 次根",
+      "rule": "nthroot.enter-index-with-left",
+      "description": "被开方数输入 4 后，按两次 ← 进入次数格并输入 3",
+      "confidence": "prd-explicit",
+      "keys": [
+        "nthroot",
+        "4",
+        "left",
+        "left",
+        "3"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "radical",
+              "index": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "radicand": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "4"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "index"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "第一次 ← 到被开方数开头，第二次 ← 进入次数格。",
+      "also_covers": [],
+      "id": "IO-019"
+    },
+    {
+      "prd_ref": "§5.1 表-06 n 次根",
+      "rule": "nthroot.index-then-radicand",
+      "description": "按 ⁿ√ 后先 ← 进次数格填 3，→ 回被开方数填 4",
+      "confidence": "prd-explicit",
+      "keys": [
+        "nthroot",
+        "left",
+        "3",
+        "right",
+        "4"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "radical",
+              "index": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "radicand": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "4"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-020"
+    },
+    {
+      "prd_ref": "§5.1 表-05 根号 √",
+      "rule": "sqrt.inside-fraction-denominator",
+      "description": "分母里按 √ 再输入 2，根号成为分母里的原子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "sqrt",
+        "2"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "radical",
+                    "index": null,
+                    "radicand": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          },
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-021"
+    },
+    {
+      "prd_ref": "§5.1 表-07 对数 logₐb",
+      "rule": "log.base-first",
+      "description": "按 logₐ 得到空对数，光标先进底数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "log_a"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "log",
+              "base": {
+                "kind": "cell",
+                "items": []
+              },
+              "argument": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "base"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-022"
+    },
+    {
+      "prd_ref": "§5.1 表-07 对数 logₐb",
+      "rule": "log.base-then-argument",
+      "description": "底数填 2，按 → 进真数，再填 8",
+      "confidence": "prd-explicit",
+      "keys": [
+        "log_a",
+        "2",
+        "right",
+        "8"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "log",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              },
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "8"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "argument"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-023"
+    },
+    {
+      "prd_ref": "§5.1 表-07 对数 logₐb",
+      "rule": "log.ln-natural",
+      "description": "按 ln 得到自然对数，光标直接进真数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "ln",
+        "e"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "log",
+              "base": null,
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "constant",
+                    "name": "e"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "argument"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-024"
+    },
+    {
+      "prd_ref": "§5.1 表-07 对数 logₐb",
+      "rule": "log.multi-digit-base-and-argument",
+      "description": "底数 10、真数 1000 都是多位数整体",
+      "confidence": "prd-explicit",
+      "keys": [
+        "log_a",
+        "1",
+        "0",
+        "right",
+        "1",
+        "0",
+        "0",
+        "0"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "log",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "10"
+                  }
+                ]
+              },
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "1000"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "argument"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-025"
+    },
+    {
+      "prd_ref": "§5.1 表-08 定积分",
+      "rule": "integral.lower-first",
+      "description": "按 ∫ 得到空积分，光标先落下限",
+      "confidence": "prd-explicit",
+      "keys": [
+        "integral"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "integral",
+              "lower": {
+                "kind": "cell",
+                "items": []
+              },
+              "upper": {
+                "kind": "cell",
+                "items": []
+              },
+              "body": {
+                "kind": "cell",
+                "items": []
+              },
+              "variable": "x"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "lower"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-026"
+    },
+    {
+      "prd_ref": "§5.1 表-08 定积分",
+      "rule": "integral.lower-upper-body",
+      "description": "下限 0、→ 上限 1、→ 被积式 x，dx 由渲染层补",
+      "confidence": "prd-explicit",
+      "keys": [
+        "integral",
+        "0",
+        "right",
+        "1",
+        "right",
+        "x"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "integral",
+              "lower": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "0"
+                  }
+                ]
+              },
+              "upper": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              },
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "variable": "x"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-027"
+    },
+    {
+      "prd_ref": "§5.1 表-09 不定积分",
+      "rule": "integral.indefinite-leave-bounds-empty",
+      "description": "按 ∫ 后连按两次 → 跳过上下限，只填被积式，即不定积分",
+      "confidence": "prd-explicit",
+      "keys": [
+        "integral",
+        "right",
+        "right",
+        "x"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "integral",
+              "lower": {
+                "kind": "cell",
+                "items": []
+              },
+              "upper": {
+                "kind": "cell",
+                "items": []
+              },
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "variable": "x"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-028"
+    },
+    {
+      "prd_ref": "§5.1 表-08 定积分",
+      "rule": "integral.radical-body",
+      "description": "被积式里按 √ 再输入 2，光标进根号",
+      "confidence": "prd-explicit",
+      "keys": [
+        "integral",
+        "0",
+        "right",
+        "1",
+        "right",
+        "sqrt",
+        "2"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "integral",
+              "lower": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "0"
+                  }
+                ]
+              },
+              "upper": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              },
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "radical",
+                    "index": null,
+                    "radicand": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "variable": "x"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          },
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-029"
+    },
+    {
+      "prd_ref": "§5.1 表-10 求和 Σ",
+      "rule": "sum.lower-first",
+      "description": "按 Σ 得到空求和，光标先落下标",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sum"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "sum",
+              "lower": {
+                "kind": "cell",
+                "items": []
+              },
+              "upper": {
+                "kind": "cell",
+                "items": []
+              },
+              "body": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "lower"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-030"
+    },
+    {
+      "prd_ref": "§5.1 表-10 求和 Σ",
+      "rule": "sum.lower-upper-body",
+      "description": "下标 k=1、→ 上标 n、→ 通项 k",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sum",
+        "k",
+        "=",
+        "1",
+        "right",
+        "n",
+        "right",
+        "k"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "sum",
+              "lower": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "k"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "=",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              },
+              "upper": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "n"
+                  }
+                ]
+              },
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "k"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-031"
+    },
+    {
+      "prd_ref": "§5.1 表-10 求和 Σ",
+      "rule": "sum.body-square",
+      "description": "通项 k 后按 x²，通项变成 k²",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sum",
+        "k",
+        "=",
+        "1",
+        "right",
+        "n",
+        "right",
+        "k",
+        "sq"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "sum",
+              "lower": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "k"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "=",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              },
+              "upper": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "n"
+                  }
+                ]
+              },
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "power",
+                    "base": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "variable",
+                          "name": "k"
+                        }
+                      ]
+                    },
+                    "exponent": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-032"
+    },
+    {
+      "prd_ref": "§5.1 表-11 导数 d/dx",
+      "rule": "derivative.body-first",
+      "description": "按 d/dx 得到空导数，光标进表达式",
+      "confidence": "prd-explicit",
+      "keys": [
+        "derivative"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "derivative",
+              "variable": "x",
+              "body": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-033"
+    },
+    {
+      "prd_ref": "§5.1 表-11 导数 d/dx",
+      "rule": "derivative.fill-body",
+      "description": "表达式填 x²",
+      "confidence": "prd-explicit",
+      "keys": [
+        "derivative",
+        "x",
+        "sq"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "derivative",
+              "variable": "x",
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "power",
+                    "base": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "variable",
+                          "name": "x"
+                        }
+                      ]
+                    },
+                    "exponent": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-034"
+    },
+    {
+      "prd_ref": "§5.1 表-11 导数 d/dx",
+      "rule": "derivative.function-body",
+      "description": "表达式填 sin(x)，右括号为实括号",
+      "confidence": "prd-explicit",
+      "keys": [
+        "derivative",
+        "sin",
+        "x",
+        ")"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "derivative",
+              "variable": "x",
+              "body": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "function",
+                    "name": "sin",
+                    "argument": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "variable",
+                          "name": "x"
+                        }
+                      ]
+                    },
+                    "close": "real"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "body"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-035"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.ghost-paren",
+      "description": "按 sin 插入 sin(▢)，光标在参数格，右括号为幽灵",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "function",
+              "name": "sin",
+              "argument": {
+                "kind": "cell",
+                "items": []
+              },
+              "close": "ghost"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "argument"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-036"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.multi-digit-argument",
+      "description": "参数输入 30，仍保持幽灵右括号",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "3",
+        "0"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "function",
+              "name": "sin",
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "30"
+                  }
+                ]
+              },
+              "close": "ghost"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "argument"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-037"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.close-ghost",
+      "description": "输入 ) 覆盖幽灵括号，光标移到函数右侧",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "3",
+        "0",
+        ")"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "function",
+              "name": "sin",
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "30"
+                  }
+                ]
+              },
+              "close": "real"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-038"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.close-then-continue",
+      "description": "关闭函数后按 +1，运算符落在根格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "3",
+        "0",
+        ")",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "function",
+              "name": "sin",
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "30"
+                  }
+                ]
+              },
+              "close": "real"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-039"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.nested-ghost-stack",
+      "description": "sin(sin(1))：两个幽灵括号按后进先出关闭",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "sin",
+        "1",
+        ")",
+        ")"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "function",
+              "name": "sin",
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "function",
+                    "name": "sin",
+                    "argument": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "1"
+                        }
+                      ]
+                    },
+                    "close": "real"
+                  }
+                ]
+              },
+              "close": "real"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-040"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.absorbed-as-front-term",
+      "description": "关闭的 sin(30) 整体被分数吸成分子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "3",
+        "0",
+        ")",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "function",
+                    "name": "sin",
+                    "argument": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "30"
+                        }
+                      ]
+                    },
+                    "close": "real"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [
+        "§5.1 补充-02 前项判定"
+      ],
+      "id": "IO-041"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "paren.ghost",
+      "description": "按 ( 得到空括号，光标在内容格，右括号为幽灵",
+      "confidence": "prd-explicit",
+      "keys": [
+        "("
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "paren",
+              "content": {
+                "kind": "cell",
+                "items": []
+              },
+              "close": "ghost"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "content"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-042"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "paren.fill-content",
+      "description": "括号内输入 2+3，右括号仍为幽灵",
+      "confidence": "prd-explicit",
+      "keys": [
+        "(",
+        "2",
+        "+",
+        "3"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "paren",
+              "content": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "close": "ghost"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "content"
+          }
+        ],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-043"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "paren.close-ghost",
+      "description": "输入 ) 覆盖幽灵括号，不新增括号原子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "(",
+        "2",
+        "+",
+        "3",
+        ")"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "paren",
+              "content": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "close": "real"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-044"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "paren.empty-immediate-close",
+      "description": "空括号立即关闭，括号内容为空、光标在括号右侧",
+      "confidence": "prd-explicit",
+      "keys": [
+        "(",
+        ")"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "paren",
+              "content": {
+                "kind": "cell",
+                "items": []
+              },
+              "close": "real"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-045"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "paren.unmatched-close-ignored",
+      "description": "没有可匹配的幽灵括号时，) 被忽略",
+      "confidence": "derived",
+      "keys": [
+        ")"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": []
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "PRD 只说 ) 覆盖幽灵括号而不新增；无幽灵时的行为按“忽略”推导。",
+      "also_covers": [],
+      "id": "IO-046"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "abs.pair",
+      "description": "按绝对值键插入 |▢|，输入 x 后再按一次关闭",
+      "confidence": "prd-explicit",
+      "keys": [
+        "abs",
+        "x",
+        "abs"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "abs",
+              "content": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "close": "real"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-047"
+    },
+    {
+      "prd_ref": "§5.1 表-13 绝对值、括号",
+      "rule": "paren.pow-front-term",
+      "description": "关闭的括号整体被 xⁿ 吸成底数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "(",
+        "2",
+        "+",
+        "3",
+        ")",
+        "pow"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "paren",
+                    "content": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        },
+                        {
+                          "kind": "operator",
+                          "text": "+",
+                          "role": "binary"
+                        },
+                        {
+                          "kind": "number",
+                          "text": "3"
+                        }
+                      ]
+                    },
+                    "close": "real"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [
+        "§5.1 补充-02 前项判定"
+      ],
+      "id": "IO-048"
+    },
+    {
+      "prd_ref": "§5.1 表-12 函数 sin 等",
+      "rule": "function.pow-front-term",
+      "description": "关闭的 sin(30) 整体被 xⁿ 吸成底数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "3",
+        "0",
+        ")",
+        "pow",
+        "2"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "function",
+                    "name": "sin",
+                    "argument": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "30"
+                        }
+                      ]
+                    },
+                    "close": "real"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-049"
+    },
+    {
+      "prd_ref": "§5.1 补充-01 选区包裹",
+      "rule": "selection.wrap-fraction",
+      "description": "选中 2+3 后按分数键，整段被包进分子，光标进分母",
+      "confidence": "prd-explicit",
+      "keys": [
+        "2",
+        "+",
+        "3",
+        "fraction"
+      ],
+      "selection": {
+        "after_keys": 3,
+        "path": [],
+        "range": [
+          0,
+          3
+        ]
+      },
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-050"
+    },
+    {
+      "prd_ref": "§5.1 补充-01 选区包裹",
+      "rule": "selection.wrap-sqrt",
+      "description": "选中 2+3 后按 √，整段被包进根号，光标在根号内末尾",
+      "confidence": "derived",
+      "keys": [
+        "2",
+        "+",
+        "3",
+        "sqrt"
+      ],
+      "selection": {
+        "after_keys": 3,
+        "path": [],
+        "range": [
+          0,
+          3
+        ]
+      },
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "radical",
+              "index": null,
+              "radicand": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "radicand"
+          }
+        ],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "PRD 只说被包进对应格子；根号只有一个格子，光标落在内容末尾。",
+      "also_covers": [],
+      "id": "IO-051"
+    },
+    {
+      "prd_ref": "§5.1 补充-01 选区包裹",
+      "rule": "selection.wrap-power",
+      "description": "在 x+1 里选中 x 后按 xⁿ，只有 x 成为底数，+1 留在根格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "+",
+        "1",
+        "pow"
+      ],
+      "selection": {
+        "after_keys": 3,
+        "path": [],
+        "range": [
+          0,
+          1
+        ]
+      },
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": []
+              }
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "exponent"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-052"
+    },
+    {
+      "prd_ref": "§5.1 补充-01 选区包裹",
+      "rule": "selection.wrap-paren",
+      "description": "选中 2+3 后按 (，整段被包进成对括号",
+      "confidence": "derived",
+      "keys": [
+        "2",
+        "+",
+        "3",
+        "("
+      ],
+      "selection": {
+        "after_keys": 3,
+        "path": [],
+        "range": [
+          0,
+          3
+        ]
+      },
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "paren",
+              "content": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "close": "real"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "包裹已有内容视为成对括号，close=real；PRD 未明说，标注推导。",
+      "also_covers": [],
+      "id": "IO-053"
+    },
+    {
+      "prd_ref": "§5.1 补充-01 选区包裹",
+      "rule": "selection.wrap-fraction-then-fill",
+      "description": "选区包裹成分子后继续输入分母 x，光标停在分母末",
+      "confidence": "prd-explicit",
+      "keys": [
+        "2",
+        "+",
+        "3",
+        "fraction",
+        "x"
+      ],
+      "selection": {
+        "after_keys": 3,
+        "path": [],
+        "range": [
+          0,
+          3
+        ]
+      },
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-054"
+    },
+    {
+      "prd_ref": "§5.1 补充-02 前项判定",
+      "rule": "front-term.only-last-number",
+      "description": "2+3 后按分数键，只吸 3，2+ 留在根格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "2",
+        "+",
+        "3",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "2"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 2,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-055"
+    },
+    {
+      "prd_ref": "§5.1 补充-02 前项判定",
+      "rule": "front-term.square-last-number",
+      "description": "2+3 后按 x²，只把 3 平方，得到 2+3²",
+      "confidence": "prd-explicit",
+      "keys": [
+        "2",
+        "+",
+        "3",
+        "sq"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "2"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-056"
+    },
+    {
+      "prd_ref": "§5.1 补充-02 前项判定",
+      "rule": "front-term.multi-digit-number",
+      "description": "12 后按 x²，整个 12 是前项，不是 2",
+      "confidence": "prd-explicit",
+      "keys": [
+        "1",
+        "2",
+        "sq"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "12"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-057"
+    },
+    {
+      "prd_ref": "§5.1 补充-02 前项判定",
+      "rule": "front-term.completed-power",
+      "description": "2^3 写完后按分数键，整个幂被吸成分子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "2",
+        "pow",
+        "3",
+        "right",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "power",
+                    "base": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    },
+                    "exponent": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "3"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-058"
+    },
+    {
+      "prd_ref": "§5.1 补充-02 前项判定",
+      "rule": "front-term.function-after-operator",
+      "description": "sin(1)+cos(2) 后按分数键，只吸最后一个函数调用",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "1",
+        ")",
+        "+",
+        "cos",
+        "2",
+        ")",
+        "fraction"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "function",
+              "name": "sin",
+              "argument": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              },
+              "close": "real"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "function",
+                    "name": "cos",
+                    "argument": {
+                      "kind": "cell",
+                      "items": [
+                        {
+                          "kind": "number",
+                          "text": "2"
+                        }
+                      ]
+                    },
+                    "close": "real"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 2,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-059"
+    },
+    {
+      "prd_ref": "§5.1 补充-03 跳出格子",
+      "rule": "leave-cell.operator-stays-in-denominator",
+      "description": "分母里输入 2 后按 +1，运算符留在分母内",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "2",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  },
+                  {
+                    "kind": "number",
+                    "text": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-060"
+    },
+    {
+      "prd_ref": "§5.1 补充-03 跳出格子",
+      "rule": "leave-cell.right-exits-denominator",
+      "description": "分母里按 → 跳出后再按 +1，运算符落在根格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "2",
+        "right",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-061"
+    },
+    {
+      "prd_ref": "§5.1 补充-03 跳出格子",
+      "rule": "leave-cell.operator-auto-exit-setting",
+      "description": "设置 operatorAutoExit=true 时，指数里的 + 先跳出格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "pow",
+        "2",
+        "+"
+      ],
+      "selection": null,
+      "settings": {
+        "operatorAutoExit": true
+      },
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 2
+      },
+      "ui_expectations": null,
+      "notes": "PRD §9 开放问题 2 的 A/B 只改默认值，规则本身由设置开关控制。",
+      "also_covers": [],
+      "id": "IO-062"
+    },
+    {
+      "prd_ref": "§5.1 补充-03 跳出格子",
+      "rule": "leave-cell.operator-auto-exit-then-operand",
+      "description": "自动跳出后继续输入 1，得到 x²+1",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "pow",
+        "2",
+        "+",
+        "1"
+      ],
+      "selection": null,
+      "settings": {
+        "operatorAutoExit": true
+      },
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "power",
+              "base": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              "exponent": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-063"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.unwrap-empty-fraction",
+      "description": "分母为空时按删除，拆掉分数，分子 3 回到根格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "3"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "光标落回分子内容之后。",
+      "also_covers": [],
+      "id": "IO-064"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.remove-empty-function",
+      "description": "函数参数为空时按删除，整个函数消失",
+      "confidence": "prd-explicit",
+      "keys": [
+        "sin",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": []
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-065"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.normal-char-inside-fraction",
+      "description": "分母非空时按删除只删一个字符，分数结构保留",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "2",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-066"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.unwrap-empty-power",
+      "description": "指数为空时按删除，拆掉幂，底数 x 回到根格子",
+      "confidence": "derived",
+      "keys": [
+        "x",
+        "pow",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "variable",
+              "name": "x"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "PRD 只举分数和函数；按“绝不出现删掉一半结构”推导到幂。",
+      "also_covers": [],
+      "id": "IO-067"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.remove-empty-sqrt",
+      "description": "根号内为空时按删除，整个根号消失",
+      "confidence": "derived",
+      "keys": [
+        "sqrt",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": []
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-068"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.remove-empty-paren",
+      "description": "空括号里按删除，整个括号消失",
+      "confidence": "derived",
+      "keys": [
+        "(",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": []
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-069"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.keep-structure-nonempty",
+      "description": "分母 x+1 末尾删除 1，分数仍在，光标停在分母剩余内容后",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "x",
+        "+",
+        "1",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "+",
+                    "role": "binary"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "denominator"
+          }
+        ],
+        "position": 2
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-070"
+    },
+    {
+      "prd_ref": "§5.1 补充-04 删除",
+      "rule": "delete.two-step-unwrap",
+      "description": "分母 2 先删掉，再按一次删除才拆掉空分数",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "2",
+        "backspace",
+        "backspace"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "3"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-071"
+    },
+    {
+      "prd_ref": "§5.1 补充-05 光标移动",
+      "rule": "cursor.left-across-fraction-boundary",
+      "description": "分母 x 末尾连按两次 ←：先到分母开头，再到分子末尾",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "x",
+        "left",
+        "left"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [
+          {
+            "atom": 0,
+            "slot": "numerator"
+          }
+        ],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-072"
+    },
+    {
+      "prd_ref": "§5.1 补充-05 光标移动",
+      "rule": "cursor.left-out-of-fraction",
+      "description": "分母开头连按两次 ←，跳出分数到根格子最前",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "left",
+        "left"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": []
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-073"
+    },
+    {
+      "prd_ref": "§5.1 补充-05 光标移动",
+      "rule": "cursor.left-clamps-at-start",
+      "description": "根格子最前按 ←，光标夹在 0",
+      "confidence": "prd-explicit",
+      "keys": [
+        "1",
+        "left"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-074"
+    },
+    {
+      "prd_ref": "§5.1 补充-05 光标移动",
+      "rule": "cursor.left-within-root",
+      "description": "1+2 后连按两次 ←，光标从末尾退到 + 后",
+      "confidence": "prd-explicit",
+      "keys": [
+        "1",
+        "+",
+        "2",
+        "left",
+        "left"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "1"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "2"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-075"
+    },
+    {
+      "prd_ref": "§5.1 补充-05 光标移动",
+      "rule": "cursor.right-clamps-at-end",
+      "description": "分数后连按两次 →，光标夹在根格子末尾",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "2",
+        "right",
+        "right"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "fraction",
+              "numerator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "3"
+                  }
+                ]
+              },
+              "denominator": {
+                "kind": "cell",
+                "items": [
+                  {
+                    "kind": "number",
+                    "text": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-076"
+    },
+    {
+      "prd_ref": "§5.1 补充-06 撤销/重做",
+      "rule": "undo.last-key",
+      "description": "3+4 后撤销，删掉最后输入的 4",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "+",
+        "4",
+        "undo"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "3"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 2
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-077"
+    },
+    {
+      "prd_ref": "§5.1 补充-06 撤销/重做",
+      "rule": "redo.restore-key",
+      "description": "撤销后重做，4 回到式子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "+",
+        "4",
+        "undo",
+        "redo"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "3"
+            },
+            {
+              "kind": "operator",
+              "text": "+",
+              "role": "binary"
+            },
+            {
+              "kind": "number",
+              "text": "4"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 3
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-078"
+    },
+    {
+      "prd_ref": "§5.1 补充-06 撤销/重做",
+      "rule": "undo.empty-stack-noop",
+      "description": "空栈上连按两次撤销，树和光标都不变",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "undo",
+        "undo"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": []
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 0
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-079"
+    },
+    {
+      "prd_ref": "§5.1 补充-06 撤销/重做",
+      "rule": "undo.50-step-capacity",
+      "description": "连续输入 55 个 x 后撤销 50 步，至少保留 50 步，剩 5 个 x",
+      "confidence": "prd-explicit",
+      "keys": [
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "x",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo",
+        "undo"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "variable",
+              "name": "x"
+            },
+            {
+              "kind": "variable",
+              "name": "x"
+            },
+            {
+              "kind": "variable",
+              "name": "x"
+            },
+            {
+              "kind": "variable",
+              "name": "x"
+            },
+            {
+              "kind": "variable",
+              "name": "x"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 5
+      },
+      "ui_expectations": null,
+      "notes": "一次按键一个撤销步；验证至少 50 步容量。",
+      "also_covers": [],
+      "id": "IO-080"
+    },
+    {
+      "prd_ref": "§5.1 补充-06 撤销/重做",
+      "rule": "undo.structure-insertion",
+      "description": "3 后按分数再撤销，分数结构整体撤销，3 回到根格子",
+      "confidence": "prd-explicit",
+      "keys": [
+        "3",
+        "fraction",
+        "undo"
+      ],
+      "selection": null,
+      "settings": null,
+      "expected_tree": {
+        "schema": "papercalc.formula-tree/0",
+        "root": {
+          "kind": "cell",
+          "items": [
+            {
+              "kind": "number",
+              "text": "3"
+            }
+          ]
+        }
+      },
+      "expected_cursor": {
+        "path": [],
+        "position": 1
+      },
+      "ui_expectations": null,
+      "notes": "",
+      "also_covers": [],
+      "id": "IO-081"
+    }
+  ]
+}

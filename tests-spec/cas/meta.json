@@ -1,0 +1,20 @@
+{
+  "schema": "papercalc.cas-meta/1",
+  "version": "1.0.0",
+  "total": 300,
+  "categories": {
+    "simplify": 80,
+    "derivative": 60,
+    "integral": 100,
+    "solve": 60
+  },
+  "variable": "x",
+  "grading": {
+    "simplify": "equivalent(engine, expected) or numeric equivalence at 5 points",
+    "derivative": "equivalent(engine, expected) or numeric differentiation at 5 points",
+    "integral": "d/dx engine == input (constant of integration ignored)",
+    "solve": "root sets equal within 1e-30; every root satisfies the equation"
+  },
+  "cases_sha256": "e0e3babfbb3ca7bbab91f09cf8315374bf5b3a4971632292896eaf8623f954fd",
+  "generated_by": "gen_cas_bank.py"
+}
