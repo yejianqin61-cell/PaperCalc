@@ -68,12 +68,12 @@ public struct MathEditor {
         if let target, target != .numerator, let source = cell(target), offset > 0 {
             let start = precedingAtomStart(in: source, before: offset)
             numerator = Array(source[start..<offset])
-            replaceCell(target, with: Array(source[..<start] + source[offset...]))
+            replaceCell(target, with: Array(source[..<start]) + Array(source[offset...]))
             cursor.position = start
         } else if target == nil, offset > 0 {
             let start = precedingAtomStart(in: expression, before: offset)
             numerator = Array(expression[start..<offset])
-            expression = Array(expression[..<start] + expression[offset...])
+            expression = Array(expression[..<start]) + Array(expression[offset...])
             cursor.position = start
         }
         insert(.fraction(numerator.isEmpty ? [.empty] : numerator, [.empty]))
@@ -139,4 +139,5 @@ public struct MathEditor {
         }
     }
 }
+
 
