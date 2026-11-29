@@ -1,0 +1,139 @@
+﻿import Foundation
+
+public enum Cell: String, Codable, Equatable, Sendable {
+    case numerator, denominator, argument
+}
+
+public struct Cursor: Codable, Equatable, Sendable {
+    public var path: [Cell]
+    public var position: Int
+    public init(path: [Cell] = [], position: Int = 0) {
+        self.path = path
+        self.position = position
+    }
+}
+
+public indirect enum FormulaNode: Codable, Equatable, Sendable {
+    case number(String)
+    case variable(String)
+    case operatorSymbol(String)
+    case fraction([FormulaNode], [FormulaNode])
+    case function(String, [FormulaNode], ghostClose: Bool)
+    case empty
+}
+
+public struct EditorSnapshot: Codable, Equatable, Sendable {
+    public var expression: [FormulaNode]
+    public var cursor: Cursor
+    public init(expression: [FormulaNode], cursor: Cursor) {
+        self.expression = expression
+        self.cursor = cursor
+    }
+}
+
+/// IR boundary draft only; evaluation and operator semantics are intentionally deferred.
+public enum MathIR: Codable, Equatable, Sendable {
+    case literal(String)
+    case symbol(String)
+    case sequence([MathIR])
+    case fraction(MathIR, MathIR)
+    case call(String, [MathIR])
+    case hole
+}
+
+public struct MathEditor {
+    public private(set) var expression: [FormulaNode] = []
+    public private(set) var cursor = Cursor()
+
+    public init() {}
+
+    public mutating func input(_ key: String) {
+        guard !key.isEmpty else { return }
+        if key == "fraction" { insertFraction(); return }
+        if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
+        if key == ")", replaceGhostClose() { return }
+        let node: FormulaNode
+        if key.allSatisfy(\.isNumber) { node = .number(key) }
+        else if key.allSatisfy({ $0.isLetter }) { node = .variable(key) }
+        else { node = .operatorSymbol(key) }
+        insert(node)
+    }
+
+    public var snapshot: EditorSnapshot { EditorSnapshot(expression: expression, cursor: cursor) }
+
+    private mutating func insertFraction() {
+        let target = cursor.path.isEmpty ? nil : cursor.path.last
+        let offset = cursor.position
+        var numerator: [FormulaNode] = []
+        if let target, target != .numerator, let source = cell(target), offset > 0 {
+            let start = precedingAtomStart(in: source, before: offset)
+            numerator = Array(source[start..<offset])
+            replaceCell(target, with: Array(source[..<start] + source[offset...]))
+            cursor.position = start
+        } else if target == nil, offset > 0 {
+            let start = precedingAtomStart(in: expression, before: offset)
+            numerator = Array(expression[start..<offset])
+            expression = Array(expression[..<start] + expression[offset...])
+            cursor.position = start
+        }
+        insert(.fraction(numerator.isEmpty ? [.empty] : numerator, [.empty]))
+        cursor.path.append(numerator.isEmpty ? .numerator : .denominator)
+        cursor.position = 0
+    }
+
+    private mutating func insertFunction(_ name: String) {
+        insert(.function(name, [.empty], ghostClose: true))
+        cursor.path.append(.argument)
+        cursor.position = 0
+    }
+
+    private mutating func insert(_ node: FormulaNode) {
+        var target = cell(cursor.path.last)
+        if cursor.path.isEmpty { target = expression }
+        guard var list = target else { return }
+        let position = min(cursor.position, list.count)
+        if list == [.empty] { list.removeAll(); cursor.position = 0 }
+        list.insert(node, at: min(cursor.position, list.count))
+        if cursor.path.isEmpty { expression = list } else { replaceCell(cursor.path.last!, with: list) }
+        cursor.position = position + 1
+    }
+
+    private mutating func replaceGhostClose() -> Bool {
+        guard let last = cursor.path.last, last == .argument,
+              let list = cell(last), !list.contains(where: { if case .empty = $0 { true } else { false } }) else { return false }
+        // The explicit close consumes the synthetic close; the function remains structurally complete.
+        cursor.path.removeLast()
+        cursor.position = (cell(cursor.path.last)?.count ?? expression.count)
+        return true
+    }
+
+    private func precedingAtomStart(in list: [FormulaNode], before offset: Int) -> Int {
+        var start = offset
+        while start > 0 {
+            if case .operatorSymbol = list[start - 1] { break }
+            start -= 1
+        }
+        return start
+    }
+
+    private func cell(_ cell: Cell?) -> [FormulaNode]? {
+        guard let cell else { return expression }
+        guard let node = expression.last else { return nil }
+        switch (node, cell) {
+        case let (.fraction(n, _), .numerator): return n
+        case let (.fraction(_, d), .denominator): return d
+        case let (.function(_, a, _), .argument): return a
+        default: return nil
+        }
+    }
+
+    private mutating func replaceCell(_ cell: Cell, with value: [FormulaNode]) {
+        guard let index = expression.indices.last else { return }
+        switch (expression[index], cell) {
+        case let (.fraction(_, d), .denominator): expression[index] = .fraction(expression[index].numerator, value)
+        case let (.fraction(n, _), .numerator): expression[index] = .fraction(value, expression[index].denominator)
+        case let (.function(name, _, ghost), .argument): expression[index] = .function(name, value, ghostClose: ghost)
+        default: break
+        }
+    }
+}
