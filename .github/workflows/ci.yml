@@ -55,6 +55,13 @@ jobs:
             -scheme MathEditorCore-Package \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
 
+      - name: Run MathSolverCoreTests on iOS Simulator
+        run: |
+          xcodebuild test \
+            -scheme MathEditorCore-Package \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:MathSolverCoreTests
+
       - name: Generate Xcode project and run Simulator vertical slice with recording
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
