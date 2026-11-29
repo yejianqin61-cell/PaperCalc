@@ -1,7 +1,7 @@
 ﻿import Foundation
 
 public enum Cell: String, Codable, Equatable, Sendable {
-    case numerator, denominator, argument
+    case numerator, denominator, argument, content
 }
 
 public struct CursorPath: Codable, Equatable, Sendable {
@@ -32,6 +32,7 @@ public indirect enum FormulaNode: Codable, Equatable, Sendable {
     case operatorSymbol(String)
     case fraction([FormulaNode], [FormulaNode])
     case function(String, [FormulaNode], close: CloseState)
+    case paren([FormulaNode], close: CloseState)
 }
 
 public struct EditorSnapshot: Codable, Equatable, Sendable {
@@ -61,6 +62,7 @@ public extension FormulaNode {
         case let .fraction(numerator, denominator):
             .fraction(MathIR.cell(numerator), MathIR.cell(denominator))
         case let .function(name, argument, _): .call(name, [MathIR.cell(argument)])
+        case let .paren(content, _): MathIR.cell(content)
         }
     }
 }
@@ -83,8 +85,11 @@ public struct MathEditor {
 
     public mutating func input(_ key: String) {
         guard !key.isEmpty else { return }
+        if key == "left" { moveCursorLeft(); return }
+        if key == "right" { moveCursorRight(); return }
         if key == "fraction" { insertFraction(); return }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
+        if key == "(" { insertParen(); return }
         if key == ")" { _ = replaceGhostClose(); return }
         let node: FormulaNode
         if key.allSatisfy(\.isNumber) || key == "." {
@@ -126,6 +131,13 @@ public struct MathEditor {
         cursor.position = 0
     }
 
+    private mutating func insertParen() {
+        let atom = cursor.position
+        insert(.paren([], close: .ghost))
+        cursor.path.append(CursorPath(atom: atom, slot: .content))
+        cursor.position = 0
+    }
+
     private mutating func insert(_ node: FormulaNode) {
         guard var list = cell(at: cursor.path) else { return }
         let position = min(cursor.position, list.count)
@@ -134,13 +146,78 @@ public struct MathEditor {
         cursor.position = position + 1
     }
 
+    private mutating func moveCursorLeft() {
+        if cursor.path.count == 1, let step = cursor.path.last,
+           step.slot == .numerator,
+           let parent = cell(at: []), parent.indices.contains(step.atom),
+           case let .fraction(numerator, _) = parent[step.atom],
+           cursor.position == numerator.count {
+            cursor.path = []
+            cursor.position = step.atom
+            return
+        }
+        if cursor.position > 0 {
+            cursor.position -= 1
+            return
+        }
+        guard cursor.path.count == 1, let step = cursor.path.last,
+              let parent = cell(at: []), parent.indices.contains(step.atom) else { return }
+        switch parent[step.atom] {
+        case let .fraction(numerator, _) where step.slot == .denominator:
+            cursor.path[0].slot = .numerator
+            cursor.position = numerator.count
+        case .fraction(_, _) where step.slot == .numerator:
+            cursor.path = []
+            cursor.position = step.atom
+        case .function where step.slot == .argument:
+            cursor.path = []
+            cursor.position = step.atom
+        case .paren where step.slot == .content:
+            cursor.path = []
+            cursor.position = step.atom
+        default:
+            break
+        }
+    }
+
+    private mutating func moveCursorRight() {
+        guard let current = cell(at: cursor.path) else { return }
+        if cursor.position < current.count {
+            cursor.position += 1
+            return
+        }
+        guard cursor.path.count == 1, let step = cursor.path.last,
+              let parent = cell(at: []), parent.indices.contains(step.atom) else { return }
+        switch parent[step.atom] {
+        case .fraction(_, _) where step.slot == .numerator:
+            cursor.path[0].slot = .denominator
+            cursor.position = 0
+        case .fraction(_, _) where step.slot == .denominator:
+            cursor.path = []
+            cursor.position = step.atom + 1
+        case .function where step.slot == .argument:
+            cursor.path = []
+            cursor.position = step.atom + 1
+        case .paren where step.slot == .content:
+            cursor.path = []
+            cursor.position = step.atom + 1
+        default:
+            break
+        }
+    }
+
     private mutating func replaceGhostClose() -> Bool {
         for depth in cursor.path.indices.reversed() {
             let ownerPath = Array(cursor.path.prefix(depth))
             let owner = cursor.path[depth]
             guard var siblings = cell(at: ownerPath), siblings.indices.contains(owner.atom) else { continue }
-            guard case let .function(name, argument, .ghost) = siblings[owner.atom] else { continue }
-            siblings[owner.atom] = .function(name, argument, close: .real)
+            switch siblings[owner.atom] {
+            case let .function(name, argument, .ghost):
+                siblings[owner.atom] = .function(name, argument, close: .real)
+            case let .paren(content, .ghost):
+                siblings[owner.atom] = .paren(content, close: .real)
+            default: continue
+            }
             if ownerPath.isEmpty { expression = siblings }
             else { replaceCell(at: ownerPath, with: siblings) }
             cursor.path = ownerPath
@@ -176,6 +253,7 @@ public struct MathEditor {
         case let (.fraction(n, _), .numerator): return n
         case let (.fraction(_, d), .denominator): return d
         case let (.function(_, a, _), .argument): return a
+        case let (.paren(content, _), .content): return content
         default: return nil
         }
     }
@@ -189,6 +267,7 @@ public struct MathEditor {
                 case let (.fraction(_, denominator), .numerator): nodes[step.atom] = .fraction(value, denominator)
                 case let (.fraction(numerator, _), .denominator): nodes[step.atom] = .fraction(numerator, value)
                 case let (.function(name, _, close), .argument): nodes[step.atom] = .function(name, value, close: close)
+                case let (.paren(_, close), .content): nodes[step.atom] = .paren(value, close: close)
                 default: break
                 }
                 return
@@ -202,6 +281,8 @@ public struct MathEditor {
                 }
             case let .function(name, argument, close) where step.slot == .argument:
                 var child = argument; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .function(name, child, close: close)
+            case let .paren(content, close) where step.slot == .content:
+                var child = content; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .paren(child, close: close)
             default: break
             }
         }

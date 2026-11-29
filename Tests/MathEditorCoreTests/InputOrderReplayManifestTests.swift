@@ -98,6 +98,10 @@ final class InputOrderReplayManifestTests: XCTestCase {
             let argument = ((object["argument"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
             let close = CloseState(rawValue: object["close"] as? String ?? "") ?? .ghost
             return .function(object["name"] as? String ?? "", argument.map(parseNode), close: close)
+        case "paren":
+            let content = ((object["content"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let close = CloseState(rawValue: object["close"] as? String ?? "") ?? .ghost
+            return .paren(content.map(parseNode), close: close)
         default:
             return .number("<unsupported:\(kind)>")
         }
