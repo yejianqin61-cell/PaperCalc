@@ -190,12 +190,25 @@
 | `fraction.numerator/denominator` | `.fraction([FormulaNode],[FormulaNode])` | 两个数组各包成 `{"kind":"cell","items":[...]}` |
 | `function.name/argument/close` | `.function(String,[FormulaNode],ghostClose:Bool)` | `close` = `ghostClose ? "ghost" : "real"` |
 | 空 cell `{"kind":"cell","items":[]}` | `.empty` 哨兵 | `[.empty]` 与 `[]` 都序列化为空 cell；写回时省略 `.empty` |
-| `path[].atom` + `path[].slot` | `Cursor.path: [Cell]` | 当前实现的 `Cell` 只指最后一个根原子的槽位；序列化时补 `atom = expression.count - 1` |
+| `path[].atom` + `path[].slot` | `Cursor.path: [CursorPath]`（`atom: Int` + `slot: Cell`） | 同名同义，逐级直接映射 |
 | `position` | `Cursor.position` | 同名同义，直接映射 |
 
 **已知差距，不在本批用例里掩盖**：
 
-1. 草案 `Cursor.path` 没有原子下标，只能定位"最后一个根结构的槽位"；本用例集有嵌套路径（如 `IO-005`、`IO-021`、`IO-028`）和多个并列结构，Backend 需要把 `path` 扩成 `[(atom: Int, cell: Cell)]` 才能全部跑通。
-2. 草案只实现了 `fraction` 和 `function`；`pow`、`sq`、`sqrt`、`nthroot`、`log`、`integral`、`sum`、`derivative`、`paren`、`abs` 是 Phase 3 范围，本用例集提前把契约写死。
+1. ~~草案 `Cursor.path` 没有原子下标~~ 已解决：`0a74747` 起 `CursorPath` 含 `atom` 与 `slot`，嵌套路径可逐级直接映射。
+
+2. 草案只实现了 `fraction` 和函数键 `sin`/`cos`/`tan`/`log`/`ln`；`pow`、`sq`、`sqrt`、`nthroot`、`integral`、`sum`、`derivative`、`paren`、`abs` 以及选择区、`settings`、嵌套格子编辑属 Phase 3，本用例集提前把契约写死。
 3. 草案 `input` 的键名是 `"fraction"`；本约定已改用同名键。其余键（`pow`、`sqrt` 等）由 Backend 在 Phase 3 增加。
 4. 草案的 `.empty` 哨兵与空数组混用会产生两种"空"；序列化适配层统一成空 cell，避免测试双重标准。
+
+## 9. 执行现状（2026-11-29，核心 `29c1097`）
+
+`MathEditorCore` 当前实现的按键：数字与 `.`、变量、`+ - * / =`、`fraction`、`sin`/`cos`/`tan`/`log`/`ln`、`)`。没有选择区、没有 `settings`、也没有嵌套格子编辑。
+
+按这三条过滤，81 条里现在能直接重放 **15 条**：
+
+`IO-001`–`IO-005`、`IO-036`–`IO-041`、`IO-046`、`IO-055`、`IO-059`、`IO-060`
+
+其余 66 条的阻塞原因（一条用例可有多条）：按键未实现 63 条、选择区 5 条、嵌套光标 4 条、`settings` 2 条。
+
+这份清单由同目录 `report_executable_subset.py` 生成（输出 `executable-subset.json`）。核心每增加一个键或一种编辑能力，改脚本里的 `SUPPORTED_KEYS` / 能力开关后重跑即可，不要手工改名单。

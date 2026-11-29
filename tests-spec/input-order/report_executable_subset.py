@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Report which input-order cases the current MathEditorCore can replay.
+
+Reads cases.json, filters out cases the core cannot handle yet, and writes
+executable-subset.json next to it. Run with `python -I`.
+
+Blocked reasons (a case may have several):
+  keys        uses a key MathEditor.input(_:) does not implement
+  selection   needs a selection range, the core has none
+  settings    needs a non-default editor setting, the core has none
+  nested      cursor sits in a nested cell, the core edits only the root cell
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+CASES = os.path.join(HERE, "cases.json")
+OUT = os.path.join(HERE, "executable-subset.json")
+
+# Keys handled by Sources/MathEditorCore/MathEditor.swift input(_:).
+# Update this set when the core gains a key, then re-run.
+SUPPORTED_KEYS = set("0123456789.")
+SUPPORTED_KEYS |= set("x y a b c k n".split())
+SUPPORTED_KEYS |= set("+ - * / =".split())
+SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", ")"}
+
+
+def commit_id():
+    try:
+        return subprocess.check_output(
+            ["git", "-C", REPO, "rev-parse", "--short", "HEAD"], text=True
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def main():
+    with open(CASES, encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+
+    runnable, blocked = [], {}
+    for case in cases:
+        reasons = []
+        if not set(case["keys"]) <= SUPPORTED_KEYS:
+            reasons.append("keys")
+        if case.get("selection"):
+            reasons.append("selection")
+        if case.get("settings"):
+            reasons.append("settings")
+        if len(case["expected_cursor"]["path"]) > 1:
+            reasons.append("nested")
+        if reasons:
+            for reason in reasons:
+                blocked.setdefault(reason, []).append(case["id"])
+        else:
+            runnable.append(case["id"])
+
+    report = {
+        "generated_from_commit": commit_id(),
+        "supported_keys": sorted(SUPPORTED_KEYS),
+        "total": len(cases),
+        "runnable": runnable,
+        "blocked_reason_counts": {k: len(v) for k, v in sorted(blocked.items())},
+    }
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+    print("runnable %d/%d: %s" % (len(runnable), len(cases), " ".join(runnable)))
+    print("blocked: " + ", ".join("%s=%d" % (k, len(v)) for k, v in sorted(blocked.items())))
+    print("wrote " + os.path.basename(OUT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
