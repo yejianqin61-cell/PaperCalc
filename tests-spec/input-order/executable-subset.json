@@ -1,5 +1,5 @@
 {
-  "generated_from_commit": "a62b8e7",
+  "generated_from_commit": "f2eeca2",
   "supported_keys": [
     "(",
     ")",
@@ -29,6 +29,7 @@
     "ln",
     "log",
     "n",
+    "right",
     "sin",
     "tan",
     "x",
@@ -41,6 +42,7 @@
     "IO-003",
     "IO-004",
     "IO-005",
+    "IO-007",
     "IO-036",
     "IO-037",
     "IO-038",
@@ -55,13 +57,15 @@
     "IO-055",
     "IO-059",
     "IO-060",
+    "IO-061",
     "IO-072",
     "IO-073",
     "IO-074",
-    "IO-075"
+    "IO-075",
+    "IO-076"
   ],
   "blocked_reason_counts": {
-    "keys": 54,
+    "keys": 51,
     "nested": 4,
     "selection": 5,
     "settings": 2

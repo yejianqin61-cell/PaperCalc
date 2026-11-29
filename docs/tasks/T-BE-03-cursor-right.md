@@ -11,12 +11,12 @@
 **先读**
 - `Sources/MathEditorCore/MathEditor.swift` — 光标路径与格子访问。
 - `Tests/MathEditorCoreTests/MathEditorCoreTests.swift` — fixture 重放方式。
-- `tests-spec/input-order/cases.json` — IO-076 独立树和光标期望。
+- `tests-spec/input-order/cases.json` — IO-007 与 IO-076 独立期望。
 - `tests-spec/input-order/SPEC.md` — 2 和 4.6 定义 cursor 与书写顺序。
 
 **已定**
 - 根格末尾继续右移时光标停在 len，依据 SPEC §4.6。
-- 分母末尾向右回到父格分数原子之后，依据 IO-076。
+- 分母末尾向右回到父格分数原子之后，依据 IO-007 和 IO-076。
 - 不做删除、选区、嵌套多层路径或撤销。
 
 **边界**
@@ -43,5 +43,5 @@
 
 | 用例 | 输入 | 预期 | 接缝 |
 |---|---|---|---|
-| IO-076 | `3 fraction 2 right right` | 根格光标在分数之后 | `input(_:)` |
-| IO-075 | `1 + 2 right right` | 根格光标停在 position 3 | `input(_:)` |
+| IO-007 | `3 fraction x right` | 根格光标在分数之后 | `input(_:)` |
+| IO-076 | `3 fraction 2 right right` | 根格光标在分数之后并夹紧 | `input(_:)` |
