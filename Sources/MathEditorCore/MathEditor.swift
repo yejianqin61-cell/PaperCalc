@@ -99,15 +99,15 @@ public struct MathEditor {
     public var snapshot: EditorSnapshot { EditorSnapshot(expression: expression, cursor: cursor) }
 
     private mutating func insertFraction() {
-        let target = cursor.path.last?.slot
+        let path = cursor.path
         let offset = cursor.position
         var numerator: [FormulaNode] = []
-        if let target, target != .numerator, let source = cell(target), offset > 0 {
+        if let target = path.last?.slot, target != .numerator, let source = cell(at: path), offset > 0 {
             let start = precedingAtomStart(in: source, before: offset)
             numerator = Array(source[start..<offset])
-            replaceCell(target, with: Array(source[..<start]) + Array(source[offset...]))
+            replaceCell(at: path, with: Array(source[..<start]) + Array(source[offset...]))
             cursor.position = start
-        } else if target == nil, offset > 0 {
+        } else if path.isEmpty, offset > 0 {
             let start = precedingAtomStart(in: expression, before: offset)
             numerator = Array(expression[start..<offset])
             expression = Array(expression[..<start]) + Array(expression[offset...])
@@ -127,24 +127,27 @@ public struct MathEditor {
     }
 
     private mutating func insert(_ node: FormulaNode) {
-        var target = cell(cursor.path.last?.slot)
-        if cursor.path.isEmpty { target = expression }
-        guard var list = target else { return }
+        guard var list = cell(at: cursor.path) else { return }
         let position = min(cursor.position, list.count)
         list.insert(node, at: min(cursor.position, list.count))
-        if cursor.path.isEmpty { expression = list } else { replaceCell(cursor.path.last!.slot, with: list) }
+        if cursor.path.isEmpty { expression = list } else { replaceCell(at: cursor.path, with: list) }
         cursor.position = position + 1
     }
 
     private mutating func replaceGhostClose() -> Bool {
-        guard let last = cursor.path.last, last.slot == .argument,
-              let list = cell(last.slot), !list.isEmpty else { return false }
-        guard let index = expression.indices.last,
-              case let .function(name, argument, _) = expression[index] else { return false }
-        expression[index] = .function(name, argument, close: .real)
-        cursor.path.removeLast()
-        cursor.position = expression.count
-        return true
+        for depth in cursor.path.indices.reversed() {
+            let ownerPath = Array(cursor.path.prefix(depth))
+            let owner = cursor.path[depth]
+            guard var siblings = cell(at: ownerPath), siblings.indices.contains(owner.atom) else { continue }
+            guard case let .function(name, argument, .ghost) = siblings[owner.atom] else { continue }
+            siblings[owner.atom] = .function(name, argument, close: .real)
+            if ownerPath.isEmpty { expression = siblings }
+            else { replaceCell(at: ownerPath, with: siblings) }
+            cursor.path = ownerPath
+            cursor.position = owner.atom + 1
+            return true
+        }
+        return false
     }
 
     private func precedingAtomStart(in list: [FormulaNode], before offset: Int) -> Int {
@@ -156,10 +159,20 @@ public struct MathEditor {
         return start
     }
 
-    private func cell(_ cell: Cell?) -> [FormulaNode]? {
-        guard let cell else { return expression }
-        guard let node = expression.last else { return nil }
-        switch (node, cell) {
+    private func cell(at path: [CursorPath]) -> [FormulaNode]? {
+        guard let first = path.first else { return expression }
+        guard expression.indices.contains(first.atom), let child = childCell(expression[first.atom], slot: first.slot) else { return nil }
+        return cell(child, following: Array(path.dropFirst()))
+    }
+
+    private func cell(_ nodes: [FormulaNode], following path: [CursorPath]) -> [FormulaNode]? {
+        guard let next = path.first else { return nodes }
+        guard nodes.indices.contains(next.atom), let child = childCell(nodes[next.atom], slot: next.slot) else { return nil }
+        return cell(child, following: Array(path.dropFirst()))
+    }
+
+    private func childCell(_ node: FormulaNode, slot: Cell) -> [FormulaNode]? {
+        switch (node, slot) {
         case let (.fraction(n, _), .numerator): return n
         case let (.fraction(_, d), .denominator): return d
         case let (.function(_, a, _), .argument): return a
@@ -167,28 +180,48 @@ public struct MathEditor {
         }
     }
 
-    private mutating func replaceCell(_ cell: Cell, with value: [FormulaNode]) {
-        guard let index = expression.indices.last else { return }
-        switch (expression[index], cell) {
-        case let (.fraction(n, _), .denominator): expression[index] = .fraction(n, value)
-        case let (.fraction(_, d), .numerator): expression[index] = .fraction(value, d)
-        case let (.function(name, _, close), .argument): expression[index] = .function(name, value, close: close)
-        default: break
+    private mutating func replaceCell(at path: [CursorPath], with value: [FormulaNode]) {
+        guard !path.isEmpty else { expression = value; return }
+        func replacing(_ nodes: inout [FormulaNode], path: ArraySlice<CursorPath>) {
+            guard let step = path.first, nodes.indices.contains(step.atom) else { return }
+            if path.count == 1 {
+                switch (nodes[step.atom], step.slot) {
+                case let (.fraction(_, denominator), .numerator): nodes[step.atom] = .fraction(value, denominator)
+                case let (.fraction(numerator, _), .denominator): nodes[step.atom] = .fraction(numerator, value)
+                case let (.function(name, _, close), .argument): nodes[step.atom] = .function(name, value, close: close)
+                default: break
+                }
+                return
+            }
+            switch nodes[step.atom] {
+            case let .fraction(numerator, denominator):
+                if step.slot == .numerator {
+                    var child = numerator; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .fraction(child, denominator)
+                } else if step.slot == .denominator {
+                    var child = denominator; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .fraction(numerator, child)
+                }
+            case let .function(name, argument, close) where step.slot == .argument:
+                var child = argument; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .function(name, child, close: close)
+            default: break
+            }
         }
+        replacing(&expression, path: path[...])
     }
 
     private mutating func appendToPreviousNumber(_ text: String) -> Bool {
-        let target = cursor.path.last?.slot
-        let list = cell(target) ?? []
+        let path = cursor.path
+        let list = cell(at: path) ?? []
         guard cursor.position > 0, cursor.position <= list.count,
               case let .number(previous) = list[cursor.position - 1],
               text != "." || !previous.contains(".") else { return false }
         var changed = list
         changed[cursor.position - 1] = .number(previous + text)
-        if let target { replaceCell(target, with: changed) } else { expression = changed }
+        if path.isEmpty { expression = changed } else { replaceCell(at: path, with: changed) }
         return true
     }
 }
+
+
 
 
 
