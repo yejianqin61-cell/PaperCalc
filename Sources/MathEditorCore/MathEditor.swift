@@ -44,7 +44,7 @@ public struct EditorSnapshot: Codable, Equatable, Sendable {
 }
 
 /// IR boundary draft only; evaluation and operator semantics are intentionally deferred.
-public enum MathIR: Codable, Equatable, Sendable {
+public indirect enum MathIR: Codable, Equatable, Sendable {
     case literal(String)
     case symbol(String)
     case sequence([MathIR])
@@ -85,7 +85,7 @@ public struct MathEditor {
         guard !key.isEmpty else { return }
         if key == "fraction" { insertFraction(); return }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
-        if key == ")", replaceGhostClose() { return }
+        if key == ")" { _ = replaceGhostClose(); return }
         let node: FormulaNode
         if key.allSatisfy(\.isNumber) || key == "." {
             if appendToPreviousNumber(key) { return }
@@ -132,7 +132,7 @@ public struct MathEditor {
         guard var list = target else { return }
         let position = min(cursor.position, list.count)
         list.insert(node, at: min(cursor.position, list.count))
-        if cursor.path.isEmpty { expression = list } else { replaceCell(cursor.path.last!, with: list) }
+        if cursor.path.isEmpty { expression = list } else { replaceCell(cursor.path.last!.slot, with: list) }
         cursor.position = position + 1
     }
 
@@ -189,5 +189,7 @@ public struct MathEditor {
         return true
     }
 }
+
+
 
 

@@ -7,7 +7,7 @@ final class MathEditorCoreTests: XCTestCase {
         ["3", "fraction", "x", "+", "1"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.fraction([.number("3")], [.variable("x"), .operatorSymbol("+"), .number("1")])])
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 3))
-        XCTAssertEqual(editor.expression[0].ir, .fraction(.literal("3"), .sequence([.symbol("x"), .symbol("+"), .literal("1")])))
+        XCTAssertEqual(editor.expression[0].ir, .fraction(.literal("3"), .sequence([.symbol("x"), .symbol("+"), .literal("1")])) )
     }
 
     func testFractionWithoutPrecedingTermHasEmptyNumeratorAndCursorThere() {
@@ -34,4 +34,50 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.expression, [.function("sin", [.number("30")], close: .real)])
         XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
     }
+
+    func testGeneratedExecutableInputOrderCases() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let base = root.appendingPathComponent("tests-spec/input-order")
+        let casesData = try Data(contentsOf: base.appendingPathComponent("cases.json"))
+        let reportData = try Data(contentsOf: base.appendingPathComponent("executable-subset.json"))
+        let cases = try XCTUnwrap((JSONSerialization.jsonObject(with: casesData) as? [String: Any])?["cases"] as? [[String: Any]])
+        let runnable = try XCTUnwrap((JSONSerialization.jsonObject(with: reportData) as? [String: Any])?["runnable"] as? [String])
+        let selected = cases.filter { runnable.contains($0["id"] as? String ?? "") }
+        XCTAssertEqual(selected.count, runnable.count)
+        for item in selected {
+            let id = try XCTUnwrap(item["id"] as? String)
+            let keys = try XCTUnwrap(item["keys"] as? [String])
+            let tree = try XCTUnwrap(item["expected_tree"] as? [String: Any])
+            let rootCell = try XCTUnwrap(tree["root"] as? [String: Any])
+            let expectedNodes = try XCTUnwrap(rootCell["items"] as? [[String: Any]]).map(parseNode)
+            let cursorObject = try XCTUnwrap(item["expected_cursor"] as? [String: Any])
+            let path = try XCTUnwrap(cursorObject["path"] as? [[String: Any]]).map { entry -> CursorPath in
+                let slotName = try XCTUnwrap(entry["slot"] as? String)
+                return CursorPath(atom: try XCTUnwrap(entry["atom"] as? Int), slot: try XCTUnwrap(Cell(rawValue: slotName)))
+            }
+            let expectedCursor = Cursor(path: path, position: try XCTUnwrap(cursorObject["position"] as? Int))
+            var editor = MathEditor()
+            keys.forEach { editor.input($0) }
+            XCTAssertEqual(editor.expression, expectedNodes, "formula tree for \(id)")
+            XCTAssertEqual(editor.cursor, expectedCursor, "cursor for \(id)")
+        }
+    }
+
+    private func parseNode(_ object: [String: Any]) throws -> FormulaNode {
+        let kind = try XCTUnwrap(object["kind"] as? String)
+        switch kind {
+        case "number": return .number(try XCTUnwrap(object["text"] as? String))
+        case "variable": return .variable(try XCTUnwrap(object["name"] as? String))
+        case "operator": return .operatorSymbol(try XCTUnwrap(object["text"] as? String))
+        case "fraction":
+            let numerator = try XCTUnwrap(object["numerator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            let denominator = try XCTUnwrap(object["denominator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .fraction(try numerator.map(parseNode), try denominator.map(parseNode))
+        case "function":
+            let argument = try XCTUnwrap(object["argument"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .function(try XCTUnwrap(object["name"] as? String), try argument.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
+        default: throw NSError(domain: "InputOrderCase", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unsupported fixture node: \(kind)"])
+        }
+    }
 }
+
