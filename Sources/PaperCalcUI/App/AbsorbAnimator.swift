@@ -175,7 +175,7 @@ public final class CalculatorScreenModel {
     }
 
     #if canImport(Combine)
-    public let objectWillChange = ObservableObjectPublisher()
+    public nonisolated let objectWillChange = ObservableObjectPublisher()
     #endif
 
     public var snapshot: EditorSnapshot {
