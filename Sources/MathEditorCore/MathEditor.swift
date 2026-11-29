@@ -86,6 +86,7 @@ public struct MathEditor {
     public mutating func input(_ key: String) {
         guard !key.isEmpty else { return }
         if key == "left" { moveCursorLeft(); return }
+        if key == "right" { moveCursorRight(); return }
         if key == "fraction" { insertFraction(); return }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == "(" { insertParen(); return }
@@ -174,6 +175,32 @@ public struct MathEditor {
         case .paren where step.slot == .content:
             cursor.path = []
             cursor.position = step.atom
+        default:
+            break
+        }
+    }
+
+    private mutating func moveCursorRight() {
+        guard let current = cell(at: cursor.path) else { return }
+        if cursor.position < current.count {
+            cursor.position += 1
+            return
+        }
+        guard cursor.path.count == 1, let step = cursor.path.last,
+              let parent = cell(at: []), parent.indices.contains(step.atom) else { return }
+        switch parent[step.atom] {
+        case .fraction(_, _) where step.slot == .numerator:
+            cursor.path[0].slot = .denominator
+            cursor.position = 0
+        case .fraction(_, _) where step.slot == .denominator:
+            cursor.path = []
+            cursor.position = step.atom + 1
+        case .function where step.slot == .argument:
+            cursor.path = []
+            cursor.position = step.atom + 1
+        case .paren where step.slot == .content:
+            cursor.path = []
+            cursor.position = step.atom + 1
         default:
             break
         }
