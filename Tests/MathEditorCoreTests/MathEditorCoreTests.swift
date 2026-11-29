@@ -7,6 +7,7 @@ final class MathEditorCoreTests: XCTestCase {
         ["3", "fraction", "x", "+", "1"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.fraction([.number("3")], [.variable("x"), .operatorSymbol("+"), .number("1")])])
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 3))
+        XCTAssertEqual(editor.expression[0].ir, .fraction(.literal("3"), .sequence([.symbol("x"), .symbol("+"), .literal("1")])))
     }
 
     func testFractionWithoutPrecedingTermHasEmptyNumeratorAndCursorThere() {
@@ -27,9 +28,10 @@ final class MathEditorCoreTests: XCTestCase {
         var editor = MathEditor()
         editor.input("sin")
         XCTAssertEqual(editor.expression, [.function("sin", [], close: .ghost)])
-        editor.input("x")
+        editor.input("3")
+        editor.input("0")
         editor.input(")")
-        XCTAssertEqual(editor.expression, [.function("sin", [.variable("x")], close: .real)])
+        XCTAssertEqual(editor.expression, [.function("sin", [.number("30")], close: .real)])
         XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
     }
 }
