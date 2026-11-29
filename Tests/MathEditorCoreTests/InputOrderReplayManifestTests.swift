@@ -1,0 +1,105 @@
+import XCTest
+@testable import MathEditorCore
+
+/// Writes a per-case replay manifest so a report can separate "16 cases passed"
+/// from "one XCTest method passed". The fixture files stay the only source of
+/// expected trees and cursors.
+final class InputOrderReplayManifestTests: XCTestCase {
+    func testWritesPerCaseReplayManifest() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let base = root.appendingPathComponent("tests-spec/input-order")
+        let casesData = try Data(contentsOf: base.appendingPathComponent("cases.json"))
+        let subsetData = try Data(contentsOf: base.appendingPathComponent("executable-subset.json"))
+
+        let cases = try XCTUnwrap(
+            (JSONSerialization.jsonObject(with: casesData) as? [String: Any])?["cases"] as? [[String: Any]]
+        )
+        let runnable = try XCTUnwrap(
+            (JSONSerialization.jsonObject(with: subsetData) as? [String: Any])?["runnable"] as? [String]
+        )
+
+        let selected = cases.filter { runnable.contains($0["id"] as? String ?? "") }
+        let selectedIDs = selected.compactMap { $0["id"] as? String }
+        let missing = runnable.filter { !selectedIDs.contains($0) }
+
+        var results: [[String: Any]] = []
+        var failures: [String] = []
+        for item in selected {
+            let id = item["id"] as? String ?? "<missing id>"
+            let keys = item["keys"] as? [String] ?? []
+            let tree = item["expected_tree"] as? [String: Any] ?? [:]
+            let rootCell = tree["root"] as? [String: Any] ?? [:]
+            let expectedNodes = ((rootCell["items"] as? [[String: Any]]) ?? []).map(parseNode)
+            let cursorObject = item["expected_cursor"] as? [String: Any] ?? [:]
+            let path = ((cursorObject["path"] as? [[String: Any]]) ?? []).map { entry -> CursorPath in
+                let slotName = entry["slot"] as? String ?? ""
+                return CursorPath(
+                    atom: entry["atom"] as? Int ?? -1,
+                    slot: Cell(rawValue: slotName) ?? .numerator
+                )
+            }
+            let expectedCursor = Cursor(path: path, position: cursorObject["position"] as? Int ?? -1)
+
+            var editor = MathEditor()
+            keys.forEach { editor.input($0) }
+            let treeMatches = editor.expression == expectedNodes
+            let cursorMatches = editor.cursor == expectedCursor
+            let status = treeMatches && cursorMatches ? "pass" : "fail"
+            if status == "fail" {
+                failures.append("\(id): tree=\(treeMatches) cursor=\(cursorMatches)")
+            }
+            results.append([
+                "id": id,
+                "status": status,
+                "tree_match": treeMatches,
+                "cursor_match": cursorMatches,
+            ])
+        }
+
+        let passed = results.filter { ($0["status"] as? String) == "pass" }.count
+        let failed = results.count - passed
+        let manifest: [String: Any] = [
+            "schema": "papercalc.input-order-replay/0",
+            "runner": "MathEditorCoreTests.InputOrderReplayManifestTests",
+            "source": "tests-spec/input-order/cases.json + executable-subset.json",
+            "total": results.count,
+            "passed": passed,
+            "failed": failed,
+            "missing": missing,
+            "results": results,
+        ]
+        let output = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys])
+        try output.write(to: base.appendingPathComponent("replay-results.json"), options: .atomic)
+
+        XCTAssertTrue(missing.isEmpty, "runnable ids missing from cases.json: \(missing)")
+        XCTAssertEqual(Set(selectedIDs), Set(runnable), "manifest ids must equal executable-subset runnable")
+        XCTAssertEqual(selectedIDs.count, runnable.count, "runnable list has duplicates or missing cases")
+        XCTAssertEqual(results.count, runnable.count, "manifest must cover every runnable case")
+        XCTAssertTrue(failures.isEmpty, failures.joined(separator: "; "))
+    }
+
+    private func parseNode(_ object: [String: Any]) -> FormulaNode {
+        let kind = object["kind"] as? String ?? ""
+        switch kind {
+        case "number":
+            return .number(object["text"] as? String ?? "")
+        case "variable":
+            return .variable(object["name"] as? String ?? "")
+        case "operator":
+            return .operatorSymbol(object["text"] as? String ?? "")
+        case "fraction":
+            let numerator = ((object["numerator"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let denominator = ((object["denominator"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .fraction(numerator.map(parseNode), denominator.map(parseNode))
+        case "function":
+            let argument = ((object["argument"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let close = CloseState(rawValue: object["close"] as? String ?? "") ?? .ghost
+            return .function(object["name"] as? String ?? "", argument.map(parseNode), close: close)
+        default:
+            return .number("<unsupported:\(kind)>")
+        }
+    }
+}
