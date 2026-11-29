@@ -2,34 +2,39 @@ import XCTest
 import MathEditorCore
 import PaperCalcUI
 
-@MainActor
 final class PrototypeWiringTests: XCTestCase {
 
     // Case 1: Press 3 then ▭/▭ -> numerator is 3, cursor in denominator at 0
-    func testCase1_ThreeThenFractionAbsorbsIntoNumerator() {
-        let model = CalculatorScreenModel(enableAnimation: false)
-        model.sendKey("3")
-        model.sendKey("▭/▭")
+    func testCase1_ThreeThenFractionAbsorbsIntoNumerator() async {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("3")
+            model.sendKey("▭/▭")
+            return model.snapshot
+        }
 
         XCTAssertEqual(
-            model.snapshot.expression,
+            snapshot.expression,
             [.fraction([.number("3")], [])]
         )
         XCTAssertEqual(
-            model.snapshot.cursor,
+            snapshot.cursor,
             Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0)
         )
     }
 
     // Case 2: Follow with x, +, 1 -> denominator becomes x+1, cursor at denominator end (3)
-    func testCase2_ContinueWithXPlusOneFillsDenominator() {
-        let model = CalculatorScreenModel(enableAnimation: false)
-        for key in ["3", "▭/▭", "x", "+", "1"] {
-            model.sendKey(key)
+    func testCase2_ContinueWithXPlusOneFillsDenominator() async {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "▭/▭", "x", "+", "1"] {
+                model.sendKey(key)
+            }
+            return model.snapshot
         }
 
         XCTAssertEqual(
-            model.snapshot.expression,
+            snapshot.expression,
             [
                 .fraction(
                     [.number("3")],
@@ -38,36 +43,60 @@ final class PrototypeWiringTests: XCTestCase {
             ]
         )
         XCTAssertEqual(
-            model.snapshot.cursor,
+            snapshot.cursor,
             Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 3)
         )
     }
 
     // Case 3: Press 3, ▭/▭, then immediately x during 150ms animation -> x queues and enters denominator after 150ms
     func testCase3_KeyPressedDuring150msAbsorbAnimationQueuesWithoutLoss() async throws {
-        let model = CalculatorScreenModel(enableAnimation: true)
-        model.sendKey("3")
-        model.sendKey("▭/▭")
+        let result = try await runCase3OnMainActor()
 
-        XCTAssertTrue(model.animator.isAnimating)
-        XCTAssertEqual(model.animator.totalDurationMs, 150)
-
-        // Immediately press x while animation is running
-        model.sendKey("x")
-        XCTAssertEqual(model.animator.queuedKeys, ["x"])
-
-        // Wait for 150ms animation to finish and drain queued keys
-        try await Task.sleep(nanoseconds: 220_000_000)
-
-        XCTAssertFalse(model.animator.isAnimating)
-        XCTAssertTrue(model.animator.queuedKeys.isEmpty)
+        XCTAssertTrue(result.wasAnimatingInitially)
+        XCTAssertEqual(result.totalDurationMs, 150)
+        XCTAssertEqual(result.initialQueue, ["x"])
+        XCTAssertFalse(result.isAnimatingAfter)
+        XCTAssertTrue(result.finalQueue.isEmpty)
         XCTAssertEqual(
-            model.snapshot.expression,
+            result.finalSnapshot.expression,
             [.fraction([.number("3")], [.variable("x")])]
         )
         XCTAssertEqual(
-            model.snapshot.cursor,
+            result.finalSnapshot.cursor,
             Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 1)
         )
     }
+}
+
+private struct Case3Result: Sendable {
+    let wasAnimatingInitially: Bool
+    let totalDurationMs: Int
+    let initialQueue: [String]
+    let isAnimatingAfter: Bool
+    let finalQueue: [String]
+    let finalSnapshot: EditorSnapshot
+}
+
+@MainActor
+private func runCase3OnMainActor() async throws -> Case3Result {
+    let model = CalculatorScreenModel(enableAnimation: true)
+    model.sendKey("3")
+    model.sendKey("▭/▭")
+
+    let wasAnimatingInitially = model.animator.isAnimating
+    let totalDurationMs = model.animator.totalDurationMs
+
+    model.sendKey("x")
+    let initialQueue = model.animator.queuedKeys
+
+    try await Task.sleep(nanoseconds: 220_000_000)
+
+    return Case3Result(
+        wasAnimatingInitially: wasAnimatingInitially,
+        totalDurationMs: totalDurationMs,
+        initialQueue: initialQueue,
+        isAnimatingAfter: model.animator.isAnimating,
+        finalQueue: model.animator.queuedKeys,
+        finalSnapshot: model.snapshot
+    )
 }

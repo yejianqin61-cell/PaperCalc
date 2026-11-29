@@ -1,0 +1,183 @@
+#if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import SwiftUI
+import MathEditorCore
+import SwiftMath
+
+public struct CalculatorScreen: View {
+    @StateObject private var model: CalculatorScreenModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var labelHolder = MathLabelHolder()
+    @State private var cachedBeforeRect: CGRect = .zero
+
+    public init(enableAnimation: Bool = true) {
+        self._model = StateObject(wrappedValue: CalculatorScreenModel(enableAnimation: enableAnimation))
+    }
+
+    public var body: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                topToolbar
+                    .padding(.horizontal, 14)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+
+                editorCard
+                    .padding(.horizontal, 10)
+
+                previewRow
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+
+                Spacer(minLength: 4)
+
+                KeyboardView { keyLabel in
+                    model.reduceMotion = reduceMotion
+                    if keyLabel == "▭/▭" {
+                        capturePreAbsorbRectIfNeeded()
+                    }
+                    model.sendKey(keyLabel)
+                }
+                .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(SemanticColors.screenBg.ignoresSafeArea())
+        }
+    }
+
+    private var topToolbar: some View {
+        HStack {
+            Button {
+                model.toggleAngleUnit()
+            } label: {
+                Text(model.angleUnit.rawValue)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SemanticColors.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(SemanticColors.cellActiveBg)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("angle-unit-button")
+
+            Spacer()
+
+            Text("↶  ↷  历史")
+                .font(.system(size: 12))
+                .foregroundStyle(SemanticColors.inkSecondary)
+        }
+    }
+
+    private var editorCard: some View {
+        let displayed = displayedSnapshotAndOverlay()
+        return MathEditorView(
+            snapshot: displayed.snapshot,
+            fontSize: 34,
+            formulaOpacity: displayed.opacity,
+            absorbOverlay: displayed.overlay,
+            labelHolder: labelHolder
+        )
+        .frame(height: 170)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
+        )
+    }
+
+    private var previewRow: some View {
+        HStack {
+            Text(diagnosticSummary(for: model.snapshot))
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                .accessibilityIdentifier("formula-diagnostic")
+            Spacer()
+            Text(previewHint(for: model.snapshot))
+                .font(.system(size: 14))
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .accessibilityIdentifier("formula-preview")
+        }
+        .frame(height: 22)
+    }
+
+    private func capturePreAbsorbRectIfNeeded() {
+        guard let label = labelHolder.label else { return }
+        let snap = model.snapshot
+        guard snap.cursor.position > 0 else { return }
+        let converted = SnapshotToMathList.convert(snap)
+        let start = max(0, snap.cursor.position - 1)
+        if let r = CellOverlayModel.atomSliceRect(
+            inCellPath: snap.cursor.path,
+            atomRange: start..<snap.cursor.position,
+            converted: converted,
+            in: label
+        ) {
+            cachedBeforeRect = r
+        }
+    }
+
+    private func displayedSnapshotAndOverlay() -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {
+        switch model.animator.stage {
+        case .idle:
+            return (model.snapshot, 1.0, nil)
+
+        case let .flash(transition):
+            let flashRect = cachedBeforeRect == .zero
+                ? CGRect(x: 16, y: 65, width: 24, height: 34)
+                : cachedBeforeRect
+            return (transition.beforeSnapshot, 1.0, AbsorbVisualOverlay(phase: .flash(rect: flashRect)))
+
+        case let .fly(transition, progress):
+            if reduceMotion {
+                return (transition.afterSnapshot, 1.0, nil)
+            }
+            let startRect = cachedBeforeRect == .zero
+                ? CGRect(x: 16, y: 65, width: 24, height: 34)
+                : cachedBeforeRect
+            var endRect = CGRect(x: startRect.minX + 6, y: startRect.minY - 20, width: startRect.width, height: startRect.height * 0.8)
+            if let label = labelHolder.label {
+                let afterConverted = SnapshotToMathList.convert(transition.afterSnapshot)
+                let resolved = CellOverlayModel.resolve(converted: afterConverted, snapshot: transition.afterSnapshot, in: label)
+                if let numCell = resolved.cell(at: transition.numeratorCellPath) {
+                    endRect = numCell.rawRect
+                }
+            }
+            let current = CGRect(
+                x: startRect.minX + (endRect.minX - startRect.minX) * progress,
+                y: startRect.minY + (endRect.minY - startRect.minY) * progress,
+                width: startRect.width + (endRect.width - startRect.width) * progress,
+                height: startRect.height + (endRect.height - startRect.height) * progress
+            )
+            return (
+                transition.afterSnapshot,
+                max(0.25, progress),
+                AbsorbVisualOverlay(
+                    phase: .fly(
+                        currentRect: current,
+                        text: transition.absorbedDisplayText,
+                        fractionOpacity: progress
+                    )
+                )
+            )
+        }
+    }
+
+    private func diagnosticSummary(for snapshot: EditorSnapshot) -> String {
+        let latex = SnapshotToMathList.convert(snapshot).mathList
+        let str = MTMathListBuilder.mathListToString(latex)
+        let cursorDesc = snapshot.cursor.path.map { "\($0.atom):\($0.slot.rawValue)" }.joined(separator: "/")
+        return "latex=\(str)|cursor=\(cursorDesc)@\(snapshot.cursor.position)"
+    }
+
+    private func previewHint(for snapshot: EditorSnapshot) -> String {
+        guard !snapshot.expression.isEmpty else { return "" }
+        let converted = SnapshotToMathList.convert(snapshot)
+        return MTMathListBuilder.mathListToString(converted.mathList)
+    }
+}
+
+#Preview("PaperCalc Prototype") {
+    CalculatorScreen()
+}
+#endif

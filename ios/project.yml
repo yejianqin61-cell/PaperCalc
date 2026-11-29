@@ -1,0 +1,56 @@
+name: PaperCalcApp
+options:
+  bundleIdPrefix: com.papercalc
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  PaperCalcPackage:
+    path: ..
+targets:
+  PaperCalcApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: PaperCalcApp
+    dependencies:
+      - package: PaperCalcPackage
+        product: PaperCalcUI
+      - package: PaperCalcPackage
+        product: MathEditorCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+  PaperCalcAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PaperCalcAppUITests
+    dependencies:
+      - target: PaperCalcApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PaperCalcApp
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+schemes:
+  PaperCalcApp:
+    build:
+      targets:
+        PaperCalcApp: all
+        PaperCalcAppUITests: [test]
+    test:
+      targets:
+        - PaperCalcAppUITests

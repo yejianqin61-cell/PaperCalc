@@ -154,7 +154,11 @@ public struct KeyboardInteractionState: Equatable, Sendable {
 
     public mutating func selectTab(_ page: KeyboardPage) {
         guard !page.isLockedInM1 else { return }
-        if selectedPage != page {
+        if selectedPage == page {
+            if page != .basic {
+                isPagePinned.toggle()
+            }
+        } else {
             selectedPage = page
             isPagePinned = false
         }

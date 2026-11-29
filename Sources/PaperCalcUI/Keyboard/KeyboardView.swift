@@ -47,19 +47,15 @@ public struct KeyboardView: View {
             .padding(.horizontal, metrics.padding)
             .padding(.top, 4)
             .padding(.bottom, metrics.padding)
-            .frame(width: proxy.size.width, alignment: .top)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             .background(SemanticColors.kbBg)
         }
-        .frame(height: idealHeight(for: 393))
+        .frame(idealHeight: Self.totalHeight(forScreenWidth: 393))
     }
 
     public static func totalHeight(forScreenWidth width: CGFloat) -> CGFloat {
         let m = KeyboardMetrics.forWidth(width)
         return m.tabHeight + 4 + m.padding * 2 + 6 * m.keyHeight + 5 * m.gap
-    }
-
-    private func idealHeight(for width: CGFloat) -> CGFloat {
-        Self.totalHeight(forScreenWidth: width)
     }
 
     private func tabBar(metrics: KeyboardMetrics, width: CGFloat) -> some View {
@@ -89,11 +85,6 @@ public struct KeyboardView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(page.isLockedInM1)
-                .simultaneousGesture(
-                    TapGesture(count: 2).onEnded {
-                        interaction.togglePin(on: page)
-                    }
-                )
                 .accessibilityIdentifier("tab-\(page.title)")
             }
         }
