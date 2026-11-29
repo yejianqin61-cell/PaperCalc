@@ -17,17 +17,18 @@
 
 ## 2. 影响
 
-首版数据模型明确了公式格子与光标的表达方式，编辑代码也覆盖了分数吸入和幽灵括号路径。Windows 上缺 Swift 标准库，编译器无法验证实现，因此本轮不能确认目标序列已经跑通。
+首版数据模型按输入规范表达空格、光标路径、连续数字和 IR。Swift 源文件语法解析通过，但标准库缺失使类型检查与行为测试未运行。
 
 ## 3. 尚未完成
 
-- `swift build` 报错：`unable to load standard library for target 'x86_64-unknown-windows-msvc'`。因此 `swift test` 未能运行，行为尚未验证。
+- `swift build` 报错：`unable to load standard library for target 'x86_64-unknown-windows-msvc'`。因此 `swift test` 未能运行，行为尚未验证。语法解析命令通过。
 - Test bot 提供 81 条规范；本轮已对齐分数、空分数和数字 token 的相关约定，其他输入规则仍未实现。
 - Frontend 并行工作已由提交 `96cdb2a` 纳入仓库，本轮未修改其文件。
 
 ## 变更记录
 
 - 2026-11-29 v0.1：记录 Phase 1 首轮实现与验证状态。
+
 
 
 
