@@ -22,7 +22,67 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build MathEditorCore for iOS Simulator
-        run: xcodebuild -scheme MathEditorCore -destination 'generic/platform=iOS Simulator' build
-      - name: Run Swift tests
+
+      - name: Verify SwiftMath fork geometry tests
+        run: |
+          git clone --depth 1 https://github.com/yejianqin61-cell/SwiftMath.git /tmp/SwiftMath-fork
+          swift test --package-path /tmp/SwiftMath-fork --filter MTDisplayGeometryTests
+
+      - name: Run Swift package tests on macOS
         run: swift test
+
+      - name: Boot iPhone Simulator
+        id: sim
+        run: |
+          SIM_INFO=$(python3 scripts/select_ios_simulator.py)
+          SIM_UDID="${SIM_INFO%%|*}"
+          REST="${SIM_INFO#*|}"
+          SIM_NAME="${REST%%|*}"
+          echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
+          echo "name=$SIM_NAME" >> "$GITHUB_OUTPUT"
+          echo "Selected simulator: $SIM_NAME ($SIM_UDID)"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
+      - name: Build and test PaperCalcUI on iOS Simulator
+        run: |
+          xcodebuild -scheme MathEditorCore -destination 'generic/platform=iOS Simulator' build
+          xcodebuild test \
+            -scheme PaperCalcUI \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
+
+      - name: Generate Xcode project and run Simulator vertical slice with recording
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          fi
+          xcodegen generate --spec ios/project.yml --project ios
+          mkdir -p /tmp/papercalc-artifacts/simulator
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 /tmp/papercalc-artifacts/prototype-demo.mp4 </dev/null >/tmp/papercalc-artifacts/recordVideo.log 2>&1 &
+          REC_PID=$!
+          sleep 1
+          set +e
+          xcodebuild test \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
+          TEST_EXIT=$?
+          set -e
+          kill -INT "$REC_PID" 2>/dev/null || true
+          for _ in 1 2 3 4 5; do
+            kill -0 "$REC_PID" 2>/dev/null || break
+            sleep 1
+          done
+          find "$HOME/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data" -path "*/papercalc-shots/*.png" -exec cp {} /tmp/papercalc-artifacts/simulator/ \; 2>/dev/null || true
+          ls -la /tmp/papercalc-artifacts /tmp/papercalc-artifacts/simulator || true
+          exit "$TEST_EXIT"
+
+      - name: Upload Simulator screenshots and video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-evidence
+          path: |
+            /tmp/papercalc-artifacts/simulator/*.png
+            /tmp/papercalc-artifacts/prototype-demo.mp4
+            /tmp/papercalc-artifacts/recordVideo.log
