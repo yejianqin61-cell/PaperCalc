@@ -1,13 +1,13 @@
 {
   "schema": "papercalc.input-order-coverage-report/0",
   "baseline": {
-    "subset_generated_from_commit": "0f7f5fe"
+    "subset_generated_from_commit": "c6b2c03"
   },
   "inputs": {
     "cases": "tests-spec/input-order/cases.json",
     "cases_sha256": "95947ac7e288044d20531350e235e1b530b04bb6289880b45e5dedf03973212b",
     "coverage_sha256": "3c8a191b30c91c5687cbf2dc0d91358921a5a27bcd264854fa3a90e92a8659ad",
-    "subset_sha256": "5b4e30c8699f9543a4b16edc205af24e282d998a5b0c016f38b1cc4d14a467fd",
+    "subset_sha256": "32736eb9289b5c27257875bfa81733e6d11a219d2157c02ef43200bd2d54602d",
     "replay": "tests-spec/input-order/replay-results.json",
     "replay_sha256": "0f846ea7d87b2f47893263312ed47432eff69808fca19516178ff701c27e4010"
   },
@@ -33,11 +33,31 @@
     "exit_code": 0,
     "available": true,
     "path": ".build/input-order-replay.log",
-    "executed_tests": 8,
+    "executed_tests": 19,
     "failed_tests": 0,
     "test_cases": [
       {
         "name": "InputOrderReplayManifestTests.testWritesPerCaseReplayManifest",
+        "status": "passed"
+      },
+      {
+        "name": "KeyboardTests.testCase1_BasicPageLayoutMatchesSpec",
+        "status": "passed"
+      },
+      {
+        "name": "KeyboardTests.testCase2_AllPagesPersistentSixthRow",
+        "status": "passed"
+      },
+      {
+        "name": "KeyboardTests.testCase3_NoShiftOrAlphaKeysExist",
+        "status": "passed"
+      },
+      {
+        "name": "KeyboardTests.testCase4_TappingEqualsEmitsOnce",
+        "status": "passed"
+      },
+      {
+        "name": "KeyboardTests.testCase5_SinLongPressVariantsMatchPRD",
         "status": "passed"
       },
       {
@@ -66,6 +86,30 @@
       },
       {
         "name": "MathEditorCoreTests.testUnmatchedCloseLeavesEditorUnchanged",
+        "status": "passed"
+      },
+      {
+        "name": "PrototypeWiringTests.testCase1_ThreeThenFractionAbsorbsIntoNumerator",
+        "status": "passed"
+      },
+      {
+        "name": "PrototypeWiringTests.testCase2_ContinueWithXPlusOneFillsDenominator",
+        "status": "passed"
+      },
+      {
+        "name": "PrototypeWiringTests.testCase3_KeyPressedDuring150msAbsorbAnimationQueuesWithoutLoss",
+        "status": "passed"
+      },
+      {
+        "name": "PrototypeWiringTests.testFractionAbsorptionInsideParenthesisContentCell",
+        "status": "passed"
+      },
+      {
+        "name": "PrototypeWiringTests.testLeftAndRightCursorKeysNavigateAcrossFraction",
+        "status": "passed"
+      },
+      {
+        "name": "PrototypeWiringTests.testParenthesisInputAndWholeGroupAbsorption",
         "status": "passed"
       }
     ]

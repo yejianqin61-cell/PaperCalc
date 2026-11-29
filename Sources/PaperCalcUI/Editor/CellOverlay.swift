@@ -288,7 +288,7 @@ public struct CellOverlayModel: Equatable, Sendable {
                 }
                 currentDisplay = next
 
-            case .argument:
+            case .argument, .content:
                 let innerIndex = atomRange.upperBound - 1
                 guard let innerWrapper = findDisplay(coveringMTAtom: innerIndex, in: currentDisplay) as? MTMathListDisplay,
                       let argList = innerWrapper.subDisplays.compactMap({ $0 as? MTMathListDisplay }).first else {

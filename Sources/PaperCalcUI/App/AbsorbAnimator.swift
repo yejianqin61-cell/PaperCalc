@@ -55,6 +55,7 @@ public struct AbsorbTransition: Equatable, Sendable {
             case let (.fraction(num, _), .numerator): current = num
             case let (.fraction(_, den), .denominator): current = den
             case let (.function(_, arg, _), .argument): current = arg
+            case let (.paren(content, _), .content): current = content
             default: return nil
             }
         }
@@ -67,6 +68,7 @@ public struct AbsorbTransition: Equatable, Sendable {
             case let .number(t), let .variable(t), let .operatorSymbol(t): return t
             case let .fraction(n, d): return "\(plainText(for: n))/\(plainText(for: d))"
             case let .function(fn, a, _): return "\(fn)(\(plainText(for: a)))"
+            case let .paren(content, _): return "(\(plainText(for: content)))"
             }
         }.joined()
     }

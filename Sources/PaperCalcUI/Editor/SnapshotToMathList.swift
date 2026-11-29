@@ -188,6 +188,25 @@ public enum SnapshotToMathList {
             if closeState == .ghost {
                 ghostParens.append(GhostParenLocation(parentCellPath: path, innerMTAtomIndex: innerIndex))
             }
+
+        case let .paren(contentNodes, closeState):
+            let contentPath = path + [CursorPath(atom: nodeIndex, slot: .content)]
+            let contentList = buildCell(
+                nodes: contentNodes,
+                path: contentPath,
+                activeCursorPath: activeCursorPath,
+                cells: &cells,
+                ghostParens: &ghostParens
+            )
+            let inner = MTInner()
+            inner.leftBoundary = MTMathAtomFactory.boundary(forDelimiter: "(")
+            inner.innerList = contentList
+            inner.rightBoundary = MTMathAtomFactory.boundary(forDelimiter: ")")
+            let innerIndex = list.atoms.count
+            list.add(inner)
+            if closeState == .ghost {
+                ghostParens.append(GhostParenLocation(parentCellPath: path, innerMTAtomIndex: innerIndex))
+            }
         }
     }
 }
