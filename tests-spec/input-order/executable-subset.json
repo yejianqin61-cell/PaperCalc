@@ -1,6 +1,7 @@
 {
-  "generated_from_commit": "07b721a",
+  "generated_from_commit": "af74b2f",
   "supported_keys": [
+    "(",
     ")",
     "*",
     "+",
@@ -45,13 +46,17 @@
     "IO-039",
     "IO-040",
     "IO-041",
+    "IO-042",
+    "IO-043",
+    "IO-044",
+    "IO-045",
     "IO-046",
     "IO-055",
     "IO-059",
     "IO-060"
   ],
   "blocked_reason_counts": {
-    "keys": 63,
+    "keys": 58,
     "nested": 4,
     "selection": 5,
     "settings": 2
