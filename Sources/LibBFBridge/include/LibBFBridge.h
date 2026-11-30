@@ -1,0 +1,11 @@
+#ifndef PAPER_CALC_LIBBF_BRIDGE_H
+#define PAPER_CALC_LIBBF_BRIDGE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+int papercalc_libbf_power(const char *base, const char *exponent,
+                          uint32_t precision_digits, char *output,
+                          size_t output_capacity);
+
+#endif

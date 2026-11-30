@@ -7,8 +7,10 @@ let solverProducts: [Product] = [
 ]
 let solverTargets: [Target] = [
     .binaryTarget(name: "SymEngine", path: ".build/SymEngine.xcframework"),
+    .binaryTarget(name: "LibBF", path: ".build/LibBF.xcframework"),
     .target(name: "SymEngineBridge", dependencies: ["SymEngine"], publicHeadersPath: "include"),
-    .target(name: "MathSolverCore", dependencies: ["SymEngineBridge"]),
+    .target(name: "LibBFBridge", dependencies: ["LibBF"], publicHeadersPath: "include"),
+    .target(name: "MathSolverCore", dependencies: ["SymEngineBridge", "LibBFBridge"]),
     .testTarget(name: "MathSolverCoreTests", dependencies: ["MathSolverCore"])
 ]
 #else

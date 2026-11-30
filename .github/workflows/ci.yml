@@ -33,10 +33,13 @@ jobs:
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test'
 
   macos:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/a1-symengine-ios'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'feat/a1-symengine-ios') || startsWith(github.head_ref, 'feat/phase2-libbf-ios')))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Build libbf XCFramework for iOS and Simulator
+        run: bash scripts/build-libbf-xcframework.sh
 
       - name: Build SymEngine XCFramework for macOS and iOS Simulator
         run: bash scripts/build-symengine-xcframework.sh
