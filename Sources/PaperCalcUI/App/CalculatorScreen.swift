@@ -6,12 +6,15 @@ import SwiftMath
 public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
     @State private var revision: Int = 0
+    @State private var isShowingGraphDemo: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var labelHolder = MathLabelHolder()
     @State private var cachedBeforeRect: CGRect = .zero
 
-    public init(enableAnimation: Bool = true) {
+    public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false) {
         self._model = State(initialValue: CalculatorScreenModel(enableAnimation: enableAnimation))
+        self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }
 
     public var body: some View {
@@ -50,10 +53,25 @@ public struct CalculatorScreen: View {
                 revision &+= 1
             }
         }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $isShowingGraphDemo) {
+            GraphDemoSheet {
+                isShowingGraphDemo = false
+            }
+            .preferredColorScheme(colorScheme == .dark ? .dark : nil)
+        }
+        #elseif canImport(Charts)
+        .sheet(isPresented: $isShowingGraphDemo) {
+            GraphDemoSheet {
+                isShowingGraphDemo = false
+            }
+            .frame(minWidth: 420, minHeight: 560)
+        }
+        #endif
     }
 
     private var topToolbar: some View {
-        HStack {
+        HStack(spacing: 8) {
             Button {
                 model.toggleAngleUnit()
             } label: {
@@ -69,6 +87,22 @@ public struct CalculatorScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("angle-unit-button")
+
+            Button {
+                isShowingGraphDemo = true
+            } label: {
+                Text("图像验证")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(SemanticColors.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(SemanticColors.cellActiveBg)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("open-graph-demo-button")
 
             Spacer()
 

@@ -1,0 +1,198 @@
+import Foundation
+
+public enum DemoFunction: String, CaseIterable, Equatable, Sendable, Identifiable {
+    case quadratic = "quadratic"
+    case reciprocal = "reciprocal"
+
+    public var id: String { rawValue }
+
+    public var displayFormula: String {
+        switch self {
+        case .quadratic:
+            return "y = x² − 1"
+        case .reciprocal:
+            return "y = 1/x"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .quadratic:
+            return "固定函数验证 · 过 (−1, 0)、(0, −1)、(1, 0)"
+        case .reciprocal:
+            return "间断点验证 · x = 0 处无定义并自动断线"
+        }
+    }
+
+    public func value(at x: Double) -> Double {
+        switch self {
+        case .quadratic:
+            return x * x - 1.0
+        case .reciprocal:
+            guard x != 0.0 else { return .nan }
+            return 1.0 / x
+        }
+    }
+}
+
+public struct GraphViewport: Equatable, Sendable {
+    public var xMin: Double
+    public var xMax: Double
+    public var yMin: Double
+    public var yMax: Double
+
+    public static let defaultViewport = GraphViewport(
+        xMin: -2.0,
+        xMax: 2.0,
+        yMin: -3.2,
+        yMax: 3.2
+    )
+
+    public init(xMin: Double, xMax: Double, yMin: Double, yMax: Double) {
+        self.xMin = xMin
+        self.xMax = xMax
+        self.yMin = yMin
+        self.yMax = yMax
+    }
+
+    public var xDomain: ClosedRange<Double> { xMin...xMax }
+    public var yDomain: ClosedRange<Double> { yMin...yMax }
+    public var xSpan: Double { xMax - xMin }
+    public var ySpan: Double { yMax - yMin }
+
+    public var formattedSummary: String {
+        String(
+            format: "x: [%.2f, %.2f]   y: [%.2f, %.2f]",
+            locale: Locale(identifier: "en_US_POSIX"),
+            xMin,
+            xMax,
+            yMin,
+            yMax
+        )
+    }
+}
+
+public struct GraphDemoModel: Equatable, Sendable {
+    public var selectedFunction: DemoFunction
+    public var viewport: GraphViewport
+
+    public init(
+        selectedFunction: DemoFunction = .quadratic,
+        viewport: GraphViewport = .defaultViewport
+    ) {
+        self.selectedFunction = selectedFunction
+        self.viewport = viewport
+    }
+
+    public func evaluate(at x: Double) -> Double {
+        selectedFunction.value(at: x)
+    }
+
+    /// Continuous sub-domains within `viewport.xDomain` passed to Swift Charts `LinePlot`.
+    /// For `y = 1/x`, splits strictly around `x = 0` so neither endpoint touches the pole and
+    /// two branches are never connected across the vertical asymptote regardless of pan/zoom.
+    public var continuousPlotDomains: [ClosedRange<Double>] {
+        let lower = viewport.xMin
+        let upper = viewport.xMax
+        guard lower < upper else { return [] }
+
+        switch selectedFunction {
+        case .quadratic:
+            return [lower...upper]
+
+        case .reciprocal:
+            let yBound = max(abs(viewport.yMin), abs(viewport.yMax), 1.0)
+            let poleHalfGap = max(
+                1e-6,
+                min(1.0 / (yBound * 4.0), viewport.xSpan * 0.005)
+            )
+            if upper <= -poleHalfGap || lower >= poleHalfGap {
+                return [lower...upper]
+            }
+            var segments: [ClosedRange<Double>] = []
+            if lower < -poleHalfGap {
+                segments.append(lower...(-poleHalfGap))
+            }
+            if upper > poleHalfGap {
+                segments.append(poleHalfGap...upper)
+            }
+            return segments
+        }
+    }
+
+    public mutating func applyDrag(
+        from base: GraphViewport,
+        translationWidth: Double,
+        translationHeight: Double,
+        plotWidth: Double,
+        plotHeight: Double
+    ) {
+        guard plotWidth > 1.0, plotHeight > 1.0 else { return }
+        let dx = -(translationWidth / plotWidth) * base.xSpan
+        let dy = (translationHeight / plotHeight) * base.ySpan
+        viewport = GraphViewport(
+            xMin: base.xMin + dx,
+            xMax: base.xMax + dx,
+            yMin: base.yMin + dy,
+            yMax: base.yMax + dy
+        )
+    }
+
+    public mutating func applyMagnification(from base: GraphViewport, magnification: Double) {
+        let clampedMag = max(0.05, min(20.0, magnification))
+        let xCenter = (base.xMin + base.xMax) * 0.5
+        let yCenter = (base.yMin + base.yMax) * 0.5
+        let newXSpan = max(0.25, min(80.0, base.xSpan / clampedMag))
+        let newYSpan = max(0.4, min(128.0, base.ySpan / clampedMag))
+        viewport = GraphViewport(
+            xMin: xCenter - newXSpan * 0.5,
+            xMax: xCenter + newXSpan * 0.5,
+            yMin: yCenter - newYSpan * 0.5,
+            yMax: yCenter + newYSpan * 0.5
+        )
+    }
+
+    public mutating func zoomByFactor(_ factor: Double) {
+        applyMagnification(from: viewport, magnification: factor)
+    }
+
+    public mutating func resetViewport() {
+        viewport = .defaultViewport
+    }
+
+    public var diagnosticSummary: String {
+        let posix = Locale(identifier: "en_US_POSIX")
+        let domCount = continuousPlotDomains.count
+        let rangePart = String(
+            format: "fn=%@|x=[%.2f,%.2f]|y=[%.2f,%.2f]|segments=%d",
+            locale: posix,
+            selectedFunction.rawValue,
+            viewport.xMin,
+            viewport.xMax,
+            viewport.yMin,
+            viewport.yMax,
+            domCount
+        )
+        switch selectedFunction {
+        case .quadratic:
+            let samplePart = String(
+                format: "f(-1)=%.2f,f(0)=%.2f,f(1)=%.2f",
+                locale: posix,
+                evaluate(at: -1.0),
+                evaluate(at: 0.0),
+                evaluate(at: 1.0)
+            )
+            return "\(rangePart)|\(samplePart)"
+        case .reciprocal:
+            let zeroText = evaluate(at: 0.0).isNaN ? "nan" : "finite"
+            let samplePart = String(
+                format: "f(-1)=%.2f,f(0)=%@,f(1)=%.2f",
+                locale: posix,
+                evaluate(at: -1.0),
+                zeroText,
+                evaluate(at: 1.0)
+            )
+            return "\(rangePart)|\(samplePart)"
+        }
+    }
+}

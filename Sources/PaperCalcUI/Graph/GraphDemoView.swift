@@ -1,0 +1,353 @@
+#if canImport(SwiftUI) && canImport(Charts) && (canImport(UIKit) || canImport(AppKit))
+import SwiftUI
+import Charts
+
+public struct GraphDemoSheet: View {
+    private let onDismiss: () -> Void
+
+    public init(onDismiss: @escaping () -> Void) {
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
+        if #available(iOS 18.0, macOS 15.0, *) {
+            GraphDemoContentView(onDismiss: onDismiss)
+        } else {
+            GraphUnavailableFallbackView(onDismiss: onDismiss)
+        }
+    }
+}
+
+@available(iOS 18.0, macOS 15.0, *)
+private struct GraphDemoContentView: View {
+    let onDismiss: () -> Void
+
+    @State private var model = GraphDemoModel()
+    @State private var dragBaseViewport: GraphViewport?
+    @State private var magnifyBaseViewport: GraphViewport?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            headerBar
+
+            functionSelector
+
+            formulaBanner
+
+            chartCard
+
+            viewportControlBar
+
+            footnoteBar
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(SemanticColors.screenBg.ignoresSafeArea())
+    }
+
+    private var headerBar: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("M2 Phase A · 函数图像验证")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(SemanticColors.ink)
+                Text("Swift Charts LinePlot · 固定函数技术验证（未接编辑器）")
+                    .font(.system(size: 12))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+            }
+
+            Spacer()
+
+            Button {
+                onDismiss()
+            } label: {
+                Text("返回")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(SemanticColors.accent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(SemanticColors.cellActiveBg)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("close-graph-demo-button")
+        }
+    }
+
+    private var functionSelector: some View {
+        HStack(spacing: 8) {
+            ForEach(DemoFunction.allCases) { fn in
+                let isSelected = (model.selectedFunction == fn)
+                Button {
+                    dragBaseViewport = nil
+                    magnifyBaseViewport = nil
+                    model.selectedFunction = fn
+                } label: {
+                    Text(fn.displayFormula)
+                        .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? SemanticColors.accent : SemanticColors.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(isSelected ? SemanticColors.cellActiveBg : SemanticColors.editorBg)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(
+                                    isSelected ? SemanticColors.cellActiveLine : SemanticColors.keyBorder.opacity(0.6),
+                                    lineWidth: isSelected ? 1.5 : 0.8
+                                )
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("func-\(fn.rawValue)")
+            }
+        }
+    }
+
+    private var formulaBanner: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(model.selectedFunction.subtitle)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(SemanticColors.ink)
+                .accessibilityIdentifier("graph-function-subtitle")
+
+            Text(model.viewport.formattedSummary)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .accessibilityIdentifier("graph-viewport-summary")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(SemanticColors.editorBg)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
+        )
+    }
+
+    private var chartCard: some View {
+        let selectedFn = model.selectedFunction
+        let vp = model.viewport
+        let domains = model.continuousPlotDomains
+
+        return Chart {
+            if vp.xDomain.contains(0.0) {
+                RuleMark(x: .value("x0", 0.0))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.55))
+                    .lineStyle(StrokeStyle(lineWidth: 1.0))
+            }
+            if vp.yDomain.contains(0.0) {
+                RuleMark(y: .value("y0", 0.0))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.55))
+                    .lineStyle(StrokeStyle(lineWidth: 1.0))
+            }
+
+            if let firstDomain = domains.first {
+                LinePlot(x: "x", y: "y1", domain: firstDomain) { [selectedFn] x in
+                    selectedFn.value(at: x)
+                }
+                .foregroundStyle(SemanticColors.accent)
+                .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+            }
+
+            if domains.count > 1, let secondDomain = domains.dropFirst().first {
+                LinePlot(x: "x", y: "y2", domain: secondDomain) { [selectedFn] x in
+                    selectedFn.value(at: x)
+                }
+                .foregroundStyle(SemanticColors.accent)
+                .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .chartXScale(domain: vp.xMin...vp.xMax)
+        .chartYScale(domain: vp.yMin...vp.yMax)
+        .chartLegend(.hidden)
+        .chartXAxis {
+            AxisMarks(position: .bottom) { _ in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                    .foregroundStyle(SemanticColors.cellLine.opacity(0.35))
+                AxisTick(stroke: StrokeStyle(lineWidth: 0.6))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                AxisValueLabel()
+                    .foregroundStyle(SemanticColors.inkSecondary)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading) { _ in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                    .foregroundStyle(SemanticColors.cellLine.opacity(0.35))
+                AxisTick(stroke: StrokeStyle(lineWidth: 0.6))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                AxisValueLabel()
+                    .foregroundStyle(SemanticColors.inkSecondary)
+            }
+        }
+        .chartPlotStyle { plotArea in
+            plotArea
+                .background(SemanticColors.editorBg)
+                .clipped()
+        }
+        .chartOverlay { proxy in
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("函数图像交互画布")
+                .accessibilityIdentifier("graph-gesture-surface")
+                .gesture(
+                    DragGesture(minimumDistance: 2)
+                        .onChanged { value in
+                            guard magnifyBaseViewport == nil else { return }
+                            let base = dragBaseViewport ?? model.viewport
+                            if dragBaseViewport == nil {
+                                dragBaseViewport = base
+                            }
+                            model.applyDrag(
+                                from: base,
+                                translationWidth: Double(value.translation.width),
+                                translationHeight: Double(value.translation.height),
+                                plotWidth: Double(max(proxy.plotSize.width, 1)),
+                                plotHeight: Double(max(proxy.plotSize.height, 1))
+                            )
+                        }
+                        .onEnded { _ in
+                            dragBaseViewport = nil
+                        }
+                )
+                .simultaneousGesture(
+                    MagnifyGesture(minimumScaleDelta: 0.01)
+                        .onChanged { value in
+                            let base = magnifyBaseViewport ?? model.viewport
+                            if magnifyBaseViewport == nil {
+                                magnifyBaseViewport = base
+                                dragBaseViewport = nil
+                            }
+                            model.applyMagnification(
+                                from: base,
+                                magnification: Double(value.magnification)
+                            )
+                        }
+                        .onEnded { _ in
+                            magnifyBaseViewport = nil
+                        }
+                )
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(SemanticColors.editorBg)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(SemanticColors.keyBorder.opacity(0.55), lineWidth: 0.8)
+        )
+    }
+
+    private var viewportControlBar: some View {
+        HStack(spacing: 10) {
+            Button {
+                model.zoomByFactor(1.5)
+            } label: {
+                controlLabel("放大 +")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("graph-zoom-in-button")
+
+            Button {
+                model.zoomByFactor(1.0 / 1.5)
+            } label: {
+                controlLabel("缩小 −")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("graph-zoom-out-button")
+
+            Button {
+                dragBaseViewport = nil
+                magnifyBaseViewport = nil
+                model.resetViewport()
+            } label: {
+                controlLabel("重置 [-2, 2]")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("graph-reset-button")
+        }
+    }
+
+    private func controlLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(SemanticColors.ink)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(SemanticColors.keyFnBg)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(SemanticColors.keyBorder.opacity(0.6), lineWidth: 0.8)
+            )
+    }
+
+    private var footnoteBar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("单指拖动平移视口 · 双指捏合或按钮缩放视口")
+                .font(.system(size: 12))
+                .foregroundStyle(SemanticColors.inkSecondary)
+
+            Text(model.diagnosticSummary)
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityIdentifier("graph-diagnostic")
+        }
+    }
+}
+
+private struct GraphUnavailableFallbackView: View {
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("函数图像验证需 iOS 18.0 或更高系统")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(SemanticColors.ink)
+
+            Text("Swift Charts LinePlot 仅在 iOS 18+ 可用；当前 M1 最低系统版本保持 iOS 17。")
+                .font(.system(size: 13))
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .multilineTextAlignment(.center)
+
+            Button {
+                onDismiss()
+            } label: {
+                Text("返回")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(SemanticColors.accent)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(SemanticColors.cellActiveBg)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("close-graph-demo-button")
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(SemanticColors.screenBg.ignoresSafeArea())
+    }
+}
+#endif
