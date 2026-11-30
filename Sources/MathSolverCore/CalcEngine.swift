@@ -1,0 +1,38 @@
+import Foundation
+import LibBFBridge
+
+public enum CalcEngine {
+    public enum CalculationError: Error, Equatable {
+        case invalidPrecision
+        case invalidDecimal
+        case arithmeticFailure(Int32)
+        case outputBufferTooSmall
+    }
+
+    public static func power(base: String, exponent: String, precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else {
+            throw CalculationError.invalidPrecision
+        }
+
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            base.withCString { basePointer in
+                exponent.withCString { exponentPointer in
+                    papercalc_libbf_power(basePointer, exponentPointer,
+                                          UInt32(precision), buffer.baseAddress!, buffer.count)
+                }
+            }
+        }
+        guard status == 0 else {
+            switch status {
+            case -2:
+                throw CalculationError.invalidDecimal
+            case -4:
+                throw CalculationError.outputBufferTooSmall
+            default:
+                throw CalculationError.arithmeticFailure(status)
+            }
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+}

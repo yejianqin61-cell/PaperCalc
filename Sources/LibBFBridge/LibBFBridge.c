@@ -1,0 +1,94 @@
+#include "LibBFBridge.h"
+#include <libbf.h>
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum {
+    PAPERCALC_INVALID_ARGUMENT = -1,
+    PAPERCALC_INVALID_DECIMAL = -2,
+    PAPERCALC_ARITHMETIC_ERROR = -3,
+    PAPERCALC_OUTPUT_TOO_SMALL = -4,
+    PAPERCALC_MAX_PRECISION = 1000
+};
+
+static void *papercalc_realloc(void *opaque, void *pointer, size_t size) {
+    (void)opaque;
+    if (size == 0) {
+        free(pointer);
+        return NULL;
+    }
+    return realloc(pointer, size);
+}
+
+static int parse_decimal(bf_t *value, const char *text, limb_t precision) {
+    const char *end = NULL;
+    int status = bf_atof(value, text, &end, 10, precision,
+                         BF_RNDN | BF_ATOF_NO_NAN_INF);
+    if (status & (BF_ST_INVALID_OP | BF_ST_OVERFLOW | BF_ST_MEM_ERROR)) {
+        return PAPERCALC_INVALID_DECIMAL;
+    }
+    if (end == text || end == NULL || *end != '\0') {
+        return PAPERCALC_INVALID_DECIMAL;
+    }
+    return 0;
+}
+
+int papercalc_libbf_power(const char *base, const char *exponent,
+                          uint32_t precision_digits, char *output,
+                          size_t output_capacity) {
+    if (base == NULL || exponent == NULL || output == NULL ||
+        output_capacity == 0 || precision_digits == 0 ||
+        precision_digits > PAPERCALC_MAX_PRECISION) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
+    limb_t parse_precision = precision + 32;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+
+    bf_t base_value, exponent_value, result;
+    bf_init(&context, &base_value);
+    bf_init(&context, &exponent_value);
+    bf_init(&context, &result);
+
+    int status = parse_decimal(&base_value, base, parse_precision);
+    if (status == 0) {
+        status = parse_decimal(&exponent_value, exponent, parse_precision);
+    }
+    if (status == 0) {
+        int operation_status = bf_pow(&result, &base_value, &exponent_value,
+                                      precision, BF_RNDN);
+        if (operation_status & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO |
+                                BF_ST_OVERFLOW | BF_ST_UNDERFLOW |
+                                BF_ST_MEM_ERROR)) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        }
+    }
+
+    char *formatted = NULL;
+    if (status == 0) {
+        formatted = bf_ftoa(NULL, &result, 10, precision,
+                            BF_RNDN | BF_FTOA_FORMAT_FREE);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) {
+                status = PAPERCALC_OUTPUT_TOO_SMALL;
+            } else {
+                memcpy(output, formatted, length + 1);
+            }
+            bf_free(&context, formatted);
+        }
+    }
+
+    bf_delete(&result);
+    bf_delete(&exponent_value);
+    bf_delete(&base_value);
+    bf_context_end(&context);
+    return status;
+}
