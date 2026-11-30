@@ -121,7 +121,7 @@ python -I gen_cas_bank.py
 python -I verify_cas.py
 ```
 
-需要 Python 3.11、sympy 1.14.0、mpmath 1.3.0。生成结果确定性：同一版本下 `cases_sha256` 不变。`verify_cas.py` 期望输出：
+需要 Python 3.11、sympy 1.14.0、mpmath 1.3.0。生成结果确定性：同一版本下 `cases_sha256` 不变。CI 的 Linux job 固定同一组版本，并在 Swift 构建前运行 `verify_cas.py` 与输入顺序校验，所以这两组用例不再只靠本地手动跑。`verify_cas.py` 期望输出：
 
 ```text
 OK: 300/300 verified; {"derivative": 60, "integral": 100, "simplify": 80, "solve": 60}

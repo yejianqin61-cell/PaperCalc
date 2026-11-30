@@ -24,6 +24,8 @@ python -I cas/verify_cas.py
 
 最后三条命令的期望输出：`OK: 81 cases ...`、`OK: 500/500 cases verified ...`、`OK: 300/300 verified ...`，以及同一脚本追加的 `OK: 9/9 M2 reference cases verified ...; mutations 9/9 rejected`。
 
+CI 的 Linux job 用 Python 3.11 + `sympy==1.14.0` + `mpmath==1.3.0` 运行 `cas/verify_cas.py` 与 `input-order/validate_input_order_cases.py`；macOS job 仍只跑 Swift。
+
 ## 约定
 
 - 所有 JSON 带 `schema` 与版本；输入顺序的树格式见 `input-order/SPEC.md`。
