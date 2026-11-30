@@ -18,7 +18,7 @@ jobs:
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test'
 
   macos:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/a1-symengine-ios'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'feat/a1-symengine-ios') || startsWith(github.head_ref, 'feat/a2-chart')))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,13 +37,22 @@ jobs:
       - name: Boot iPhone Simulator
         id: sim
         run: |
+          mkdir -p /tmp/papercalc-artifacts
+          {
+            echo "=== Xcode ==="
+            xcodebuild -version
+            echo "=== Simulator Runtimes ==="
+            xcrun simctl list runtimes
+          } | tee /tmp/papercalc-artifacts/simulator-env.txt
           SIM_INFO=$(python3 scripts/select_ios_simulator.py)
           SIM_UDID="${SIM_INFO%%|*}"
           REST="${SIM_INFO#*|}"
           SIM_NAME="${REST%%|*}"
+          SIM_RUNTIME="${REST#*|}"
           echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
           echo "name=$SIM_NAME" >> "$GITHUB_OUTPUT"
-          echo "Selected simulator: $SIM_NAME ($SIM_UDID)"
+          echo "runtime=$SIM_RUNTIME" >> "$GITHUB_OUTPUT"
+          echo "Selected simulator: $SIM_NAME ($SIM_UDID) [$SIM_RUNTIME]" | tee -a /tmp/papercalc-artifacts/simulator-env.txt
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
 
@@ -62,13 +71,15 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -only-testing:MathSolverCoreTests
 
-      - name: Generate Xcode project and run Simulator vertical slice with recording
+      - name: Generate Xcode project and run Simulator UI tests with recording
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
           fi
           xcodegen generate --spec ios/project.yml --project ios
+          xcodebuild -project ios/PaperCalcApp.xcodeproj -scheme PaperCalcApp -sdk iphonesimulator -configuration Debug build CODE_SIGNING_ALLOWED=NO
           mkdir -p /tmp/papercalc-artifacts/simulator
+
           xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 /tmp/papercalc-artifacts/prototype-demo.mp4 </dev/null >/tmp/papercalc-artifacts/recordVideo.log 2>&1 &
           REC_PID=$!
           sleep 1
@@ -76,17 +87,37 @@ jobs:
           xcodebuild test \
             -project ios/PaperCalcApp.xcodeproj \
             -scheme PaperCalcApp \
-            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
-          TEST_EXIT=$?
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testM2A2ChartFeasibilityCases
+          PHASE1_EXIT=$?
           set -e
           kill -INT "$REC_PID" 2>/dev/null || true
           for _ in 1 2 3 4 5; do
             kill -0 "$REC_PID" 2>/dev/null || break
             sleep 1
           done
+
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 /tmp/papercalc-artifacts/m2-a2-chart-demo.mp4 </dev/null >/tmp/papercalc-artifacts/recordVideo-a2.log 2>&1 &
+          REC_A2_PID=$!
+          sleep 1
+          set +e
+          xcodebuild test \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:PaperCalcAppUITests/PaperCalcAppUITests/testM2A2ChartFeasibilityCases
+          A2_EXIT=$?
+          set -e
+          kill -INT "$REC_A2_PID" 2>/dev/null || true
+          for _ in 1 2 3 4 5; do
+            kill -0 "$REC_A2_PID" 2>/dev/null || break
+            sleep 1
+          done
+
           find "$HOME/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data" -path "*/papercalc-shots/*.png" -exec cp {} /tmp/papercalc-artifacts/simulator/ \; 2>/dev/null || true
           ls -la /tmp/papercalc-artifacts /tmp/papercalc-artifacts/simulator || true
-          exit "$TEST_EXIT"
+          if [ "$PHASE1_EXIT" -ne 0 ]; then exit "$PHASE1_EXIT"; fi
+          exit "$A2_EXIT"
 
       - name: Upload Simulator screenshots and video
         if: always()
@@ -95,5 +126,7 @@ jobs:
           name: ios-simulator-evidence
           path: |
             /tmp/papercalc-artifacts/simulator/*.png
+            /tmp/papercalc-artifacts/m2-a2-chart-demo.mp4
             /tmp/papercalc-artifacts/prototype-demo.mp4
-            /tmp/papercalc-artifacts/recordVideo.log
+            /tmp/papercalc-artifacts/simulator-env.txt
+            /tmp/papercalc-artifacts/recordVideo*.log
