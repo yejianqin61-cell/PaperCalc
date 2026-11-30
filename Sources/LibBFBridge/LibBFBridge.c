@@ -71,8 +71,8 @@ int papercalc_libbf_power(const char *base, const char *exponent,
 
     char *formatted = NULL;
     if (status == 0) {
-        formatted = bf_ftoa(NULL, &result, 10, precision,
-                            BF_RNDN | BF_FTOA_FORMAT_FREE);
+        formatted = bf_ftoa(NULL, &result, 10, precision_digits,
+                            BF_RNDN | BF_FTOA_FORMAT_FIXED);
         if (formatted == NULL) {
             status = PAPERCALC_ARITHMETIC_ERROR;
         } else {
