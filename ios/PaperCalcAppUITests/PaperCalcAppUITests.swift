@@ -2,6 +2,15 @@ import XCTest
 
 final class PaperCalcAppUITests: XCTestCase {
 
+    func testAppDisplaysLibBFPowerResult() {
+        let app = XCUIApplication()
+        app.launch()
+
+        let result = app.staticTexts["libbf-demo-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        XCTAssertEqual(result.label, "1.414213562373095048801688724209698078570")
+    }
+
     func testVerticalSliceThreeOverXPlusOne() async throws {
         let shots = try await runScenario(darkMode: false)
         for (name, data) in shots {
