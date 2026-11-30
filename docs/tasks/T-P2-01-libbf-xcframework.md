@@ -2,7 +2,7 @@
 
 ## 1. Where this task sits
 
-- Phase 2 计算内核在 iOS 上跑通：为 App 提供 iOS 可链接的 libbf。
+- Phase 2 计算内核在 iOS 上跑通：为 App 和 macOS 单测提供可链接的 libbf。
 - 移动 R-4 基础运算打底、R-12 许可证合规中的 libbf 来源记录。
 - 开始前无需前置；完成后供 T-P2-02 libbf 数值门面使用。
 
@@ -39,7 +39,7 @@
 1. 阅读第二部分并用一句话复述任务。
 2. 编写脚本，让下载、哈希校验与构建步骤可重复执行。
 3. 先运行脚本并确认 hash 失败时不会继续编译。
-4. 构建 iOS Simulator 和 iOS arm64 静态库，再生成 XCFramework。
+4. 构建 macOS、iOS Simulator 和 iOS arm64 静态库，再生成 XCFramework。
 5. 在 macOS CI 调用脚本并运行 SwiftPM 构建。
 6. 提交本任务的独立 commit。
 
@@ -48,5 +48,5 @@
 | Case | Input | Expected | Seam |
 |---|---|---|---|
 | 1 | 固定下载包 | hash 与批次文档一致 | 构建脚本 |
-| 2 | Simulator 与 arm64 架构 | XCFramework 两个 slice 均存在 | 构建脚本 |
+| 2 | macOS、Simulator 与 arm64 | XCFramework 三个平台 slice 均存在 | 构建脚本 |
 | 3 | 非 macOS 的 `swift build` | 不要求生成 iOS framework | SwiftPM |

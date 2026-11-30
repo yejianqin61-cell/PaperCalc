@@ -20,7 +20,7 @@
 
 ## 证明与边界
 
-证明：macOS CI 构建 libbf XCFramework；MathSolverCore 测试核对独立参考值；iOS Simulator UI 测试确认 App 展示该值。
+证明：macOS CI 构建 macOS、iOS Simulator 与 iOS arm64 XCFramework；MathSolverCore 测试核对独立参考值；iOS Simulator UI 测试确认 App 展示该值。
 
 不在本批：完整算符表达式解析、M1 全运算、任务取消、500 条数值回归、300 题 CAS 引擎报告、完整第三方许可证清单。
 

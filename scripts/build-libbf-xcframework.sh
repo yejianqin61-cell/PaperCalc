@@ -35,19 +35,27 @@ module LibBF {
   export *
 }
 MODULE
-  xcrun --sdk "$sdk" clang -O2 -fPIC -target "$target" -c \
+  xcrun --sdk "$sdk" clang -O2 -fPIC -arch "$arch" -target "$target" -c \
     "$source_dir/libbf.c" -o "$output_dir/libbf.o"
-  xcrun --sdk "$sdk" clang -O2 -fPIC -target "$target" -c \
+  xcrun --sdk "$sdk" clang -O2 -fPIC -arch "$arch" -target "$target" -c \
     "$source_dir/cutils.c" -o "$output_dir/cutils.o"
   xcrun --sdk "$sdk" libtool -static -o "$output_dir/libbf.a" \
     "$output_dir/libbf.o" "$output_dir/cutils.o"
 }
 
+build_slice macos-arm64 macosx arm64-apple-macosx14.0 arm64
+build_slice macos-x86_64 macosx x86_64-apple-macosx14.0 x86_64
+mkdir -p "$build_root/macos/headers"
+cp "$build_root/macos-arm64/headers/libbf.h" "$build_root/macos/headers/libbf.h"
+cp "$build_root/macos-arm64/headers/module.modulemap" "$build_root/macos/headers/module.modulemap"
+lipo -create "$build_root/macos-arm64/libbf.a" "$build_root/macos-x86_64/libbf.a" \
+  -output "$build_root/macos/libbf.a"
 build_slice simulator iphonesimulator arm64-apple-ios17.0-simulator arm64
 build_slice device iphoneos arm64-apple-ios17.0 arm64
 
 rm -rf "$output"
 xcodebuild -create-xcframework \
+  -library "$build_root/macos/libbf.a" -headers "$build_root/macos/headers" \
   -library "$build_root/simulator/libbf.a" -headers "$build_root/simulator/headers" \
   -library "$build_root/device/libbf.a" -headers "$build_root/device/headers" \
   -output "$output"
