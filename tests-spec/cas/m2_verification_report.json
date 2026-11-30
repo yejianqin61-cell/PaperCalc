@@ -1,0 +1,66 @@
+{
+  "schema": "papercalc.m2-verification/1",
+  "checked": 9,
+  "categories": {
+    "equation": 4,
+    "graph": 5
+  },
+  "failures": [],
+  "mutations": [
+    {
+      "name": "wrong-exact-root",
+      "case": "M2-EQ-001",
+      "rejected": true,
+      "first_failure": "M2-EQ-001 root 4 does not satisfy the equation"
+    },
+    {
+      "name": "lost-double-root-multiplicity",
+      "case": "M2-EQ-002",
+      "rejected": true,
+      "first_failure": "M2-EQ-002 root 1 has multiplicity above 1"
+    },
+    {
+      "name": "invent-real-root-for-no-real",
+      "case": "M2-EQ-003",
+      "rejected": true,
+      "first_failure": "M2-EQ-003 root 0 does not satisfy the equation"
+    },
+    {
+      "name": "numeric-labelled-exact",
+      "case": "M2-EQ-004",
+      "rejected": true,
+      "first_failure": "M2-EQ-004 root 1.3247179572447460259609088544780973407344040569017 does not satisfy the equation"
+    },
+    {
+      "name": "wrong-minimum-y",
+      "case": "M2-GR-001",
+      "rejected": true,
+      "first_failure": "M2-GR-001 extremum 0 stores the wrong y"
+    },
+    {
+      "name": "missing-pole",
+      "case": "M2-GR-002",
+      "rejected": true,
+      "first_failure": "M2-GR-002 discontinuity count 0 != 1"
+    },
+    {
+      "name": "wrong-intersection-y",
+      "case": "M2-GR-004",
+      "rejected": true,
+      "first_failure": "M2-GR-004 intersection -1 misses the first curve"
+    },
+    {
+      "name": "wrong-cubic-root",
+      "case": "M2-GR-003",
+      "rejected": true,
+      "first_failure": "M2-GR-003 root -2 is not a root"
+    },
+    {
+      "name": "pole-labelled-removable",
+      "case": "M2-GR-002",
+      "rejected": true,
+      "first_failure": "M2-GR-002 left_limit at 0 is -oo, expected 2"
+    }
+  ],
+  "cases_sha256": "7795f0f5c1be6948f961ab780150f528fcbfe3175a92a9132ca742b59b270ce9"
+}
