@@ -4,7 +4,7 @@
 
 - Phase 3 编辑器全部输入规则：PRD §5.1 每条输入都能在 App 演示，模型单测覆盖率 ≥90%。
 - 本任务实现核心编辑器撤销/重做，不实现手势或工具栏按钮。
-- 开始前：P3-02 所有编辑操作已入统一变更路径；后续 UI 绑定可使用本任务接口。
+- 开始前：P3-02 已提交；本任务负责将全部编辑操作接入可记录的统一变更入口，供后续 UI 绑定。
 
 ## 2. 开发者须知
 
@@ -12,12 +12,12 @@
 - `Sources/MathEditorCore/MathEditor.swift` — 状态变更入口。
 - `Tests/MathEditorCoreTests/MathEditorCoreTests.swift` — 状态、树和光标断言。
 - `tests-spec/input-order/SPEC.md` — undo/redo 每键一步和空栈行为。
-- `C:\Users\USER\Desktop\科学计算器项目\01-PRD-产品需求.md` — §5.1 撤销/重做规则。
+- `../01-PRD-产品需求.md` — §5.1 撤销/重做规则（从仓库根目录）。
 
 **已定**
 - SPEC §4.7：每次按键为一步、至少 50 步，空 undo/redo 不改变状态；撤销后新编辑清空旧重做分支。PRD §5.1 要求公式和编辑位置可恢复。
 - `EditorSnapshot` 是当前可见的完整表达式/光标值对象。
-- 当前 main 没有历史栈；SPEC §4.7 已规定步数与空栈行为。仓库无 App target 或覆盖率命令，故阶段演示与 90% 覆盖率目标暂无验收入口。
+- 当前 main 没有历史栈；SPEC §4.7 已规定步数与空栈行为。`Package.swift` 没有 App target，iOS App shell 在 `ios/project.yml`，由 macOS CI 构建；Windows 无法验收 App 演示。仓库暂无覆盖率收集命令。
 
 **边界与接口**
 - 用核心编辑器公共操作作为测试 seam；本任务提供可调用的撤销/重做操作。

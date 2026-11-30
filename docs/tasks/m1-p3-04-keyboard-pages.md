@@ -16,19 +16,19 @@
 
 **已定**
 - PRD §5.2 页面为基础、函数、微积分、矩阵·统计、变量。
-- PRD §5.2：常驻行 `← → 删除 AC =` 和 `ANS` 在所有页面同一位置。
+- PRD §5.2：常驻行各键在所有页面同一位置；顺序以 `design/keyboard-v1/layout.md` 的 `← → ANS ⌫ AC =` 为准。
 - PRD §5.2：sin 长按显示 `sin⁻¹ / sinh / sinh⁻¹`；log 长按显示 `ln / logₐ / log₂`；DEG/RAD 状态可点切换。
 
 **边界与接口**
 - 使用现有 `PaperCalcUI` 键盘视图与 `KeyboardTests` seam；不改核心数学行为。
-- 当前 `Package.swift` 没有 App target，只有 UI library 和 UI 测试 target；可以验证控件行为，但不能证明计划要求的 App 演示。
+- `Package.swift` 没有 App target；iOS App shell 在 `ios/project.yml`，由 macOS CI 构建。Windows 的 `KeyboardTests` 仅验证模型状态，长按菜单和滑动手势仍需 macOS 模拟器交互验收。
 
 **运行**
 - `swift test --filter PaperCalcUITests`
 - `swift build`
 
 **未知**
-- 设计稿与 §5.2 若在页面滑动、长按时长或无障碍标签上不一致，停止并请设计/PM 定案。
+- 左右滑切换属于本任务；长按时长沿用平台默认值。若设计稿与 §5.2 的无障碍标签不一致，停止并请设计/PM 定案。
 - 若 UI tests 受当前宿主平台限制不能启动，报告具体命令和错误，不声称验收通过。
 
 ## 3. 工作步骤
@@ -44,8 +44,8 @@
 
 | 用例 | 输入 | 预期 | seam |
 |---|---|---|---|
-| 1 | 切换页面标签 | 页面依次为五个 PRD 名称 | `KeyboardTests` |
+| 1 | 点击或左右滑切页面 | 五个页签名称依次为 PRD 名称；四个 M1 可用页可切换，矩阵·统计页签置灰且不可进入 | `KeyboardTests` 模型层；手势由模拟器 UI 验收 |
 | 2 | 在任一页查看常驻行 | `← → ANS ⌫ AC =` 均存在 | `KeyboardTests` |
-| 3 | 查看 sin 键变体 | 暴露 `sin⁻¹`、`sinh`、`sinh⁻¹` | `KeyboardTests` |
-| 4 | 查看 log 键变体 | 暴露 `ln`、`logₐ`、`log₂` | `KeyboardTests` |
-| 5 | 点击 DEG/RAD | 可见状态在两值间切换 | `KeyboardTests` |
+| 3 | 长按 sin | 模型暴露 `sin⁻¹`、`sinh`、`sinh⁻¹`；模拟器显示可选菜单 | `KeyboardTests` 模型层；菜单由模拟器 UI 验收 |
+| 4 | 长按 log | 模型暴露 `ln`、`logₐ`、`log₂`；模拟器显示可选菜单 | `KeyboardTests` 模型层；菜单由模拟器 UI 验收 |
+| 5 | 点击编辑框上方 DEG/RAD 控件 | 可见状态在两值间切换；该控件不属于键盘 | `PrototypeWiringTests` 模型层；控件由模拟器 UI 验收 |
