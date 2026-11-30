@@ -167,6 +167,50 @@ public enum SnapshotToMathList {
             )
             list.add(MTMathAtomFactory.fraction(withNumerator: numList, denominator: denList))
 
+        case let .power(baseNodes, exponentNodes):
+            let base = buildChild(baseNodes, slot: .base)
+            let exponent = buildChild(exponentNodes, slot: .exponent)
+            if let atom = base.atoms.last {
+                atom.superScript = exponent
+                let baseAtom = base.atoms.removeLast()
+                list.atoms.append(contentsOf: base.atoms)
+                list.add(baseAtom)
+            } else {
+                let atom = MTMathAtom(type: .ordinary, value: "")
+                atom.superScript = exponent
+                list.add(atom)
+            }
+
+        case let .radical(indexNodes, radicandNodes):
+            let atom = MTRadical()
+            atom.degree = indexNodes.map { buildChild($0, slot: .index) }
+            atom.radicand = buildChild(radicandNodes, slot: .radicand)
+            list.add(atom)
+
+        case let .log(baseNodes, argumentNodes):
+            let atom = MTMathAtomFactory.operatorWithName("log", limits: false)
+            if let baseNodes { atom.subScript = buildChild(baseNodes, slot: .base) }
+            list.add(atom)
+            list.atoms.append(contentsOf: buildChild(argumentNodes, slot: .argument).atoms)
+
+        case let .integral(lowerNodes, upperNodes, bodyNodes, _):
+            let atom = MTMathAtomFactory.operatorWithName("∫", limits: false)
+            atom.subScript = buildChild(lowerNodes, slot: .lower)
+            atom.superScript = buildChild(upperNodes, slot: .upper)
+            list.add(atom)
+            list.atoms.append(contentsOf: buildChild(bodyNodes, slot: .body).atoms)
+
+        case let .sum(lowerNodes, upperNodes, bodyNodes):
+            let atom = MTMathAtomFactory.operatorWithName("∑", limits: true)
+            atom.subScript = buildChild(lowerNodes, slot: .lower)
+            atom.superScript = buildChild(upperNodes, slot: .upper)
+            list.add(atom)
+            list.atoms.append(contentsOf: buildChild(bodyNodes, slot: .body).atoms)
+
+        case let .derivative(variable, bodyNodes):
+            list.add(MTMathAtom(type: .ordinary, value: "d/d\(variable)"))
+            list.atoms.append(contentsOf: buildChild(bodyNodes, slot: .body).atoms)
+
         case let .function(name, argumentNodes, closeState):
             let fnAtom = MTMathAtomFactory.operatorWithName(name, limits: false)
             list.add(fnAtom)
@@ -207,6 +251,21 @@ public enum SnapshotToMathList {
             if closeState == .ghost {
                 ghostParens.append(GhostParenLocation(parentCellPath: path, innerMTAtomIndex: innerIndex))
             }
+
+        case let .abs(contentNodes, closeState):
+            let contentPath = path + [CursorPath(atom: nodeIndex, slot: .content)]
+            let contentList = buildCell(nodes: contentNodes, path: contentPath, activeCursorPath: activeCursorPath, cells: &cells, ghostParens: &ghostParens)
+            let inner = MTInner()
+            inner.leftBoundary = MTMathAtomFactory.boundary(forDelimiter: "|")
+            inner.innerList = contentList
+            inner.rightBoundary = MTMathAtomFactory.boundary(forDelimiter: "|")
+            let innerIndex = list.atoms.count
+            list.add(inner)
+            if closeState == .ghost { ghostParens.append(GhostParenLocation(parentCellPath: path, innerMTAtomIndex: innerIndex)) }
+        }
+
+        func buildChild(_ child: [FormulaNode], slot: Cell) -> MTMathList {
+            buildCell(nodes: child, path: path + [CursorPath(atom: nodeIndex, slot: slot)], activeCursorPath: activeCursorPath, cells: &cells, ghostParens: &ghostParens)
         }
     }
 }

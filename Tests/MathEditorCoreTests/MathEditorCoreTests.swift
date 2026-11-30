@@ -2,6 +2,54 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testP301PowerCreatesEmptyExponentAfterBase() {
+        var editor = MathEditor(); ["x", "pow"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.power([.variable("x")], [])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .exponent)], position: 0))
+    }
+
+    func testP301SquareCreatesCompletedPower() {
+        var editor = MathEditor(); ["x", "sq"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.power([.variable("x")], [.number("2")])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+    }
+
+    func testP301SquareRootOpensRadicand() {
+        var editor = MathEditor(); ["sqrt", "4"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.radical(index: nil, radicand: [.number("4")])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .radicand)], position: 1))
+    }
+
+    func testP301LogBaseRightMovesIntoArgument() {
+        var editor = MathEditor(); ["log_a", "2", "right", "8"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.log(base: [.number("2")], argument: [.number("8")])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .argument)], position: 1))
+    }
+
+    func testP301IntegralMovesThroughLimitsIntoBody() {
+        var editor = MathEditor(); ["integral", "0", "right", "1", "right", "x"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.integral(lower: [.number("0")], upper: [.number("1")], body: [.variable("x")], variable: "x")])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 1))
+    }
+
+    func testP301SumRightMovesToEmptyBody() {
+        var editor = MathEditor(); ["sum", "right", "right"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.sum(lower: [], upper: [], body: [])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 0))
+    }
+
+    func testP301DerivativeOpensEmptyBody() {
+        var editor = MathEditor(); editor.input("derivative")
+        XCTAssertEqual(editor.expression, [.derivative(variable: "x", body: [])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 0))
+    }
+
+    func testP301NthRootEditsIndexAndPreservesNestedRadicand() {
+        var editor = MathEditor(); ["nthroot", "3", "left", "left", "4", "right"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.radical(index: [.number("4")], radicand: [.number("3")])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .radicand)], position: 0))
+    }
+
     func testThreeFractionXPlusOneLeavesCursorAtDenominatorEnd() {
         var editor = MathEditor()
         ["3", "fraction", "x", "+", "1"].forEach { editor.input($0) }

@@ -69,6 +69,13 @@ public struct AbsorbTransition: Equatable, Sendable {
             case let .fraction(n, d): return "\(plainText(for: n))/\(plainText(for: d))"
             case let .function(fn, a, _): return "\(fn)(\(plainText(for: a)))"
             case let .paren(content, _): return "(\(plainText(for: content)))"
+            case let .abs(content, _): return "|\(plainText(for: content))|"
+            case let .power(base, exponent): return "\(plainText(for: base))^(\(plainText(for: exponent)))"
+            case let .radical(index, radicand): return "sqrt[\(index.map(plainText(for:)) ?? "")](\(plainText(for: radicand)))"
+            case let .log(base, argument): return "log[\(base.map(plainText(for:)) ?? "")](\(plainText(for: argument)))"
+            case let .integral(lower, upper, body, variable): return "int[\(plainText(for: lower)),\(plainText(for: upper))](\(plainText(for: body)))d\(variable)"
+            case let .sum(lower, upper, body): return "sum[\(plainText(for: lower)),\(plainText(for: upper))](\(plainText(for: body)))"
+            case let .derivative(variable, body): return "d/d\(variable)(\(plainText(for: body)))"
             }
         }.joined()
     }
