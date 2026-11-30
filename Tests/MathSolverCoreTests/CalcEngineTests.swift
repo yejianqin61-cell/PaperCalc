@@ -4,7 +4,7 @@ import XCTest
 final class CalcEngineTests: XCTestCase {
     func testPowerMatchesFortyDigitSquareRootOfTwoReference() throws {
         let result = try CalcEngine.power(base: "2", exponent: "0.5", precision: 40)
-        XCTAssertTrue(result.hasPrefix("1.41421356237309504880168872420969807857"))
+        XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
     func testZeroPrecisionIsRejected() {
