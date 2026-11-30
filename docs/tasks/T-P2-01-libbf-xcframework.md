@@ -17,7 +17,7 @@
 **Settled**
 
 - 使用官方包 `https://bellard.org/libbf/libbf-2025-06-03.tar.gz`（Phase 2 批次决策）。
-- SHA-256 必须等于 `450A03C3EB2F7C73D6EF5A5DAFB94FC0B406CD818BDFCC164A6C858ADBA22F32`。
+- 对 curl 下载得到的 gzip 原文件计算 SHA-256，必须等于 `4B23394D67A4A3C3266A38B66831094523FFFB5D01974A5C05A0327B36B0A340`；不要对解压后的 tar 数据计算。
 - libbf 为 MIT；保留上游版权与许可证文本（官方页面及压缩包）。
 
 **Edges and seam**

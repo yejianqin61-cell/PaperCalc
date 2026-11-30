@@ -7,13 +7,13 @@ source_dir="$build_root/libbf-2025-06-03"
 archive="$build_root/libbf-2025-06-03.tar.gz"
 output="$repo_root/.build/LibBF.xcframework"
 url="https://bellard.org/libbf/libbf-2025-06-03.tar.gz"
-sha256="450A03C3EB2F7C73D6EF5A5DAFB94FC0B406CD818BDFCC164A6C858ADBA22F32"
+archive_sha256="4B23394D67A4A3C3266A38B66831094523FFFB5D01974A5C05A0327B36B0A340"
 
 mkdir -p "$build_root"
 curl --fail --location --silent --show-error "$url" --output "$archive"
 actual_sha256="$(shasum -a 256 "$archive" | awk '{print toupper($1)}')"
-if [[ "$actual_sha256" != "$sha256" ]]; then
-  echo "libbf archive SHA-256 mismatch: $actual_sha256" >&2
+if [[ "$actual_sha256" != "$archive_sha256" ]]; then
+  echo "libbf gzip archive SHA-256 mismatch: $actual_sha256" >&2
   exit 1
 fi
 

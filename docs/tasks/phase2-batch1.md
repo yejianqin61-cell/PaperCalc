@@ -24,6 +24,6 @@
 
 不在本批：完整算符表达式解析、M1 全运算、任务取消、500 条数值回归、300 题 CAS 引擎报告、完整第三方许可证清单。
 
-来源：PaperCalc M1 开发计划 v0.1 Phase 2；libbf 官方页面 https://bellard.org/libbf/。固定包为 `libbf-2025-06-03.tar.gz`，SHA-256 `450A03C3EB2F7C73D6EF5A5DAFB94FC0B406CD818BDFCC164A6C858ADBA22F32`，许可证 MIT。
+来源：PaperCalc M1 开发计划 v0.1 Phase 2；libbf 官方页面 https://bellard.org/libbf/。固定包为 `libbf-2025-06-03.tar.gz`，gzip 原文件 SHA-256 为 `4B23394D67A4A3C3266A38B66831094523FFFB5D01974A5C05A0327B36B0A340`，许可证 MIT。
 
 变更记录：2026-11-30 首批任务拆分。
