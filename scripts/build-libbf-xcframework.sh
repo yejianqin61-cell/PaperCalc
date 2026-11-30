@@ -28,13 +28,7 @@ build_slice() {
   local output_dir="$build_root/$name"
   mkdir -p "$output_dir/headers"
   cp "$source_dir/libbf.h" "$output_dir/headers/libbf.h"
-  cat > "$output_dir/headers/module.modulemap" <<'MODULE'
-module LibBF {
-  header "libbf.h"
-  link "bf"
-  export *
-}
-MODULE
+  # ponytail: C bridges consume the header directly; Swift imports need a combined XCFramework module map.
   xcrun --sdk "$sdk" clang -O2 -fPIC -arch "$arch" -target "$target" -c \
     "$source_dir/libbf.c" -o "$output_dir/libbf.o"
   xcrun --sdk "$sdk" clang -O2 -fPIC -arch "$arch" -target "$target" -c \
@@ -47,7 +41,6 @@ build_slice macos-arm64 macosx arm64-apple-macosx14.0 arm64
 build_slice macos-x86_64 macosx x86_64-apple-macosx14.0 x86_64
 mkdir -p "$build_root/macos/headers"
 cp "$build_root/macos-arm64/headers/libbf.h" "$build_root/macos/headers/libbf.h"
-cp "$build_root/macos-arm64/headers/module.modulemap" "$build_root/macos/headers/module.modulemap"
 lipo -create "$build_root/macos-arm64/libbf.a" "$build_root/macos-x86_64/libbf.a" \
   -output "$build_root/macos/libbf.a"
 build_slice simulator iphonesimulator arm64-apple-ios17.0-simulator arm64
