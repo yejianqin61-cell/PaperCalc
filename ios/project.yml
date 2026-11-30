@@ -17,6 +17,8 @@ targets:
         product: PaperCalcUI
       - package: MathEditorCore
         product: MathEditorCore
+      - package: MathEditorCore
+        product: MathSolverCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype

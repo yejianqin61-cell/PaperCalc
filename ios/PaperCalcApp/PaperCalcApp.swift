@@ -8,6 +8,9 @@ struct PaperCalcPrototypeApp: App {
     var body: some Scene {
         WindowGroup {
             CalculatorScreen()
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    LibBFCalculationDemoView()
+                }
                 .preferredColorScheme(forceDark ? .dark : nil)
         }
     }

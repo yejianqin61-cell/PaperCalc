@@ -1,0 +1,314 @@
+{
+  "schema": "papercalc.m2-reference-cases/1",
+  "version": "1.0.0",
+  "variable": "x",
+  "domain": "real",
+  "coordinate_system": "cartesian",
+  "source": "docs/tasks/m2-a3-reference-cases.md",
+  "meta": {
+    "total": 9,
+    "categories": {
+      "equation": 4,
+      "graph": 5
+    },
+    "notes": [
+      "Exact values are derived from factorization, substitution, derivatives or limits; the numeric cubic root is computed with sympy nroots at 60 digits. Every value is re-checked against fresh sympy results.",
+      "Equations are labelled exact, numeric or no-real-root; a numeric decimal is never labelled exact.",
+      "Graphs cover roots, extrema, discontinuities and intersections in the stored view."
+    ]
+  },
+  "problems": [
+    {
+      "id": "M2-EQ-001",
+      "category": "equation",
+      "input": "x^2-5*x+6=0",
+      "sympy_input": "x**2 - 5*x + 6",
+      "equation": "x**2 - 5*x + 6",
+      "variable": "x",
+      "check": "roots",
+      "domain": "real",
+      "solution_kind": "exact",
+      "expected": [
+        "2",
+        "3"
+      ],
+      "expected_display": "{2, 3}",
+      "root_multiplicity": [
+        1,
+        1
+      ],
+      "verification": {
+        "method": "factorization+substitution",
+        "discriminant": "1"
+      }
+    },
+    {
+      "id": "M2-EQ-002",
+      "category": "equation",
+      "input": "x^2-2*x+1=0",
+      "sympy_input": "x**2 - 2*x + 1",
+      "equation": "x**2 - 2*x + 1",
+      "variable": "x",
+      "check": "roots",
+      "domain": "real",
+      "solution_kind": "exact",
+      "expected": [
+        "1"
+      ],
+      "expected_display": "{1} (double root)",
+      "root_multiplicity": [
+        2
+      ],
+      "verification": {
+        "method": "perfect-square+substitution",
+        "discriminant": "0"
+      }
+    },
+    {
+      "id": "M2-EQ-003",
+      "category": "equation",
+      "input": "x^2+1=0",
+      "sympy_input": "x**2 + 1",
+      "equation": "x**2 + 1",
+      "variable": "x",
+      "check": "roots",
+      "domain": "real",
+      "solution_kind": "no-real-root",
+      "expected": [],
+      "expected_display": "no real solution; complex roots ±i",
+      "complex_roots": [
+        "I",
+        "-I"
+      ],
+      "root_multiplicity": [],
+      "verification": {
+        "method": "discriminant",
+        "discriminant": "-4"
+      }
+    },
+    {
+      "id": "M2-EQ-004",
+      "category": "equation",
+      "input": "x^3-x-1=0",
+      "sympy_input": "x**3 - x - 1",
+      "equation": "x**3 - x - 1",
+      "variable": "x",
+      "check": "roots",
+      "domain": "real",
+      "solution_kind": "numeric",
+      "expected": [
+        "1.3247179572447460259609088544780973407344040569017"
+      ],
+      "expected_display": "x ≈ 1.3247179572447460",
+      "root_multiplicity": [
+        1
+      ],
+      "verification": {
+        "method": "newton+residual",
+        "tolerance": "1e-45",
+        "real_root_count": 1
+      }
+    },
+    {
+      "id": "M2-GR-001",
+      "category": "graph",
+      "input": "y=x^2-1",
+      "sympy_input": "x**2 - 1",
+      "variable": "x",
+      "check": "roots+extrema+continuity+intersections",
+      "domain": "real",
+      "view": {
+        "xmin": "-2",
+        "xmax": "2",
+        "ymin": "-2",
+        "ymax": "3"
+      },
+      "roots": [
+        {
+          "x": "-1",
+          "y": "0"
+        },
+        {
+          "x": "1",
+          "y": "0"
+        }
+      ],
+      "extrema": [
+        {
+          "kind": "minimum",
+          "x": "0",
+          "y": "-1"
+        }
+      ],
+      "discontinuities": [],
+      "intersections": [],
+      "verification": {
+        "method": "derivative+substitution"
+      }
+    },
+    {
+      "id": "M2-GR-002",
+      "category": "graph",
+      "input": "y=1/x",
+      "sympy_input": "1/x",
+      "variable": "x",
+      "check": "roots+extrema+continuity+intersections",
+      "domain": "real, x != 0",
+      "domain_exclusions": [
+        "0"
+      ],
+      "view": {
+        "xmin": "-2",
+        "xmax": "2",
+        "ymin": "-4",
+        "ymax": "4"
+      },
+      "roots": [],
+      "extrema": [],
+      "discontinuities": [
+        {
+          "x": "0",
+          "kind": "pole",
+          "left_limit": "-infinity",
+          "right_limit": "+infinity",
+          "defined": false
+        }
+      ],
+      "intersections": [],
+      "verification": {
+        "method": "limits+substitution"
+      }
+    },
+    {
+      "id": "M2-GR-003",
+      "category": "graph",
+      "input": "y=x^3-3*x",
+      "sympy_input": "x**3 - 3*x",
+      "variable": "x",
+      "check": "roots+extrema+continuity+intersections",
+      "domain": "real",
+      "view": {
+        "xmin": "-2.5",
+        "xmax": "2.5",
+        "ymin": "-4",
+        "ymax": "4"
+      },
+      "roots": [
+        {
+          "x": "-sqrt(3)",
+          "y": "0"
+        },
+        {
+          "x": "0",
+          "y": "0"
+        },
+        {
+          "x": "sqrt(3)",
+          "y": "0"
+        }
+      ],
+      "extrema": [
+        {
+          "kind": "maximum",
+          "x": "-1",
+          "y": "2"
+        },
+        {
+          "kind": "minimum",
+          "x": "1",
+          "y": "-2"
+        }
+      ],
+      "discontinuities": [],
+      "intersections": [],
+      "verification": {
+        "method": "derivative+substitution"
+      }
+    },
+    {
+      "id": "M2-GR-004",
+      "category": "graph",
+      "input": "y=x^2-1 and y=x+1",
+      "sympy_input": "x**2 - 1",
+      "second_sympy_input": "x + 1",
+      "variable": "x",
+      "check": "roots+extrema+continuity+intersections",
+      "domain": "real",
+      "view": {
+        "xmin": "-3",
+        "xmax": "3",
+        "ymin": "-2",
+        "ymax": "5"
+      },
+      "roots": [
+        {
+          "x": "-1",
+          "y": "0"
+        },
+        {
+          "x": "1",
+          "y": "0"
+        }
+      ],
+      "extrema": [
+        {
+          "kind": "minimum",
+          "x": "0",
+          "y": "-1"
+        }
+      ],
+      "discontinuities": [],
+      "intersections": [
+        {
+          "x": "-1",
+          "y": "0"
+        },
+        {
+          "x": "2",
+          "y": "3"
+        }
+      ],
+      "verification": {
+        "method": "derivative+substitution"
+      }
+    },
+    {
+      "id": "M2-GR-005",
+      "category": "graph",
+      "input": "y=(x^2-1)/(x-1)",
+      "sympy_input": "(x**2 - 1)/(x - 1)",
+      "variable": "x",
+      "check": "roots+extrema+continuity+intersections",
+      "domain": "real, x != 1",
+      "domain_exclusions": [
+        "1"
+      ],
+      "view": {
+        "xmin": "-3",
+        "xmax": "3",
+        "ymin": "-3",
+        "ymax": "5"
+      },
+      "roots": [
+        {
+          "x": "-1",
+          "y": "0"
+        }
+      ],
+      "extrema": [],
+      "discontinuities": [
+        {
+          "x": "1",
+          "kind": "removable",
+          "left_limit": "2",
+          "right_limit": "2",
+          "defined": false
+        }
+      ],
+      "intersections": [],
+      "verification": {
+        "method": "limits+substitution"
+      }
+    }
+  ]
+}
