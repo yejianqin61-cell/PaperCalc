@@ -17,11 +17,12 @@
 **已定**
 - `tests-spec/input-order/SPEC.md` §1–4 冻结结构节点和完整格子顺序；PRD §5.1 是产品来源。
 - expected tree/cursor 直接依 SPEC §4 和 PRD §5.1 手写，不从实现推导。
-- 当前 Swift `FormulaNode` 仍落后于 SPEC §1 的 power、radical、log、integral、sum、derivative、abs 节点；SPEC 已定 schema，无须重新设计。仓库无 App target 或覆盖率收集命令，阶段演示与 90% 指标目前不可验。若 SPEC 与源码生成的实际调用约定冲突，停止并反馈。
+- 当前 Swift `FormulaNode` 仍落后于 SPEC §1 的 power、radical、log、integral、sum、derivative、abs 节点；SPEC 已定 schema，无须重新设计。`Package.swift` 没有 App target，iOS App shell 在 `ios/project.yml`，由 macOS CI 构建；Windows 无法验收 App 演示。仓库暂无覆盖率收集命令，90% 指标目前不可验。若 SPEC 与源码生成的实际调用约定冲突，停止并反馈。
 
 **边界与接口**
-- 使用现有 `MathEditor.input(_:)` seam；实现结构化节点和格子光标，不实现求值或 UI。
-- 节点按 SPEC §1 增补；不扩展 MathIR 的求值或运算优先级语义。
+- 使用现有 `MathEditor.input(_:)` seam；实现结构化节点和格子光标，不实现新的 UI 交互或求值。
+- 节点按 SPEC §1 增补；`Cell` 槽位需包含 exponent、radicand、index、base、lower、upper、body 等新增节点使用的槽位。本任务不做 constant；不扩展 MathIR 的求值或运算优先级语义。
+- 为保持 `PaperCalcUI` 编译，可在 `SnapshotToMathList.swift` 和 `AbsorbAnimator.swift` 的穷尽匹配中加入新节点分支。仅做静态显示/匹配适配，不能以占位文本或丢失子格内容宣称 UI 已验收；若现有渲染 API 无法表达新结构，停止并反馈具体缺口。
 
 **运行**
 - `swift test --filter MathEditorCoreTests`
@@ -47,6 +48,7 @@
 | 1 | 输入 `x` 后按 `pow` | power(base:[x], exponent:[])，光标在 exponent[0] | `input(_:)` |
 | 2 | 输入 `x` 后按 `sq` | power(base:[x], exponent:[2])，光标在 power 之后 | `input(_:)` |
 | 3 | 按 `sqrt` 后输入 `4` | radical(index:null, radicand:[4])，光标在 radicand[1] | `input(_:)` |
-| 4 | 输入 `log_a`、底数 `2`、`right`、真数 `8` | log(base:[2], argument:[8]) | `input(_:)` |
-| 5 | 输入 `integral, 0, right, 1, right, x` | integral(lower:[0], upper:[1], body:[x], variable:"x") | `input(_:)` |
-| 6 | 输入 `sum, right, right` / `derivative` | sum 光标到 body[0]；derivative 到 body[0] | `input(_:)` |
+| 4 | 输入 `log_a`、底数 `2`、`right`、真数 `8` | log(base:[2], argument:[8])，光标在 argument[1] | `input(_:)` |
+| 5 | 输入 `integral, 0, right, 1, right, x` | integral(lower:[0], upper:[1], body:[x], variable:"x")，光标在 body[1] | `input(_:)` |
+| 6a | 输入 `sum, right, right` | sum(lower:[], upper:[], body:[])，光标在 body[0] | `input(_:)` |
+| 6b | 输入 `derivative` | derivative(variable:"x", body:[])，光标在 body[0] | `input(_:)` |
