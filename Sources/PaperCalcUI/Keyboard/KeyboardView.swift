@@ -99,6 +99,7 @@ public struct KeyboardView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(page.isLockedInM1)
                 .accessibilityIdentifier("tab-\(page.title)")
             }
         }
@@ -210,8 +211,8 @@ public struct KeyboardView: View {
     }
 
     private func tabForeground(for page: KeyboardPage, isSelected: Bool) -> Color {
-        if isSelected { return SemanticColors.accent }
         if page.isLockedInM1 { return SemanticColors.keyLockInk }
+        if isSelected { return SemanticColors.accent }
         return SemanticColors.inkSecondary
     }
 

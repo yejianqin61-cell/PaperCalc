@@ -150,7 +150,13 @@ public struct KeyboardSlotPosition: Equatable, Hashable, Sendable {
 }
 
 public struct KeyboardInteractionState: Equatable, Sendable {
-    public var selectedPage: KeyboardPage
+    public var selectedPage: KeyboardPage {
+        didSet {
+            if selectedPage.isLockedInM1 {
+                selectedPage = oldValue.isLockedInM1 ? .basic : oldValue
+            }
+        }
+    }
     public var isPagePinned: Bool
     public var autoReturnToBasic: Bool
     public private(set) var activeVariantKey: KeyDef?
@@ -177,15 +183,16 @@ public struct KeyboardInteractionState: Equatable, Sendable {
         isPagePinned: Bool = false,
         autoReturnToBasic: Bool = KeyboardPage.autoReturnToBasicByDefault
     ) {
-        self.selectedPage = selectedPage
+        self.selectedPage = selectedPage.isLockedInM1 ? .basic : selectedPage
         self.isPagePinned = isPagePinned
         self.autoReturnToBasic = autoReturnToBasic
     }
 
     public mutating func selectTab(_ page: KeyboardPage) {
+        guard !page.isLockedInM1 else { return }
         activeVariantKey = nil
         if selectedPage == page {
-            if page != .basic && !page.isLockedInM1 {
+            if page != .basic {
                 isPagePinned.toggle()
             }
         } else {
@@ -200,10 +207,27 @@ public struct KeyboardInteractionState: Equatable, Sendable {
               let currentIndex = KeyboardPage.allCases.firstIndex(of: selectedPage) else {
             return
         }
-        let targetIndex = min(max(0, currentIndex + delta), KeyboardPage.allCases.count - 1)
-        let targetPage = KeyboardPage.allCases[targetIndex]
-        if targetPage != selectedPage {
-            selectedPage = targetPage
+        let step = delta > 0 ? 1 : -1
+        var remaining = abs(delta)
+        var index = currentIndex
+        var targetIndex: Int?
+
+        while remaining > 0 {
+            var candidate = index + step
+            while KeyboardPage.allCases.indices.contains(candidate),
+                  KeyboardPage.allCases[candidate].isLockedInM1 {
+                candidate += step
+            }
+            guard KeyboardPage.allCases.indices.contains(candidate) else {
+                break
+            }
+            index = candidate
+            targetIndex = candidate
+            remaining -= 1
+        }
+
+        if let targetIndex, KeyboardPage.allCases[targetIndex] != selectedPage {
+            selectedPage = KeyboardPage.allCases[targetIndex]
             isPagePinned = false
         }
     }
