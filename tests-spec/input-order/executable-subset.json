@@ -1,6 +1,6 @@
 {
   "schema": "papercalc.input-order-executable/0",
-  "generated_from_commit": "c6b2c03",
+  "generated_from_commit": "526ca00",
   "supported_keys": [
     "(",
     ")",
@@ -22,6 +22,7 @@
     "=",
     "a",
     "b",
+    "backspace",
     "c",
     "cos",
     "fraction",
@@ -30,13 +31,17 @@
     "ln",
     "log",
     "n",
+    "pow",
     "right",
     "sin",
+    "sqrt",
     "tan",
     "x",
     "y"
   ],
   "nested_editing": true,
+  "selection_editing": true,
+  "editor_settings": true,
   "total": 81,
   "runnable": [
     "IO-001",
@@ -46,6 +51,16 @@
     "IO-005",
     "IO-006",
     "IO-007",
+    "IO-008",
+    "IO-010",
+    "IO-011",
+    "IO-012",
+    "IO-013",
+    "IO-014",
+    "IO-015",
+    "IO-016",
+    "IO-017",
+    "IO-021",
     "IO-036",
     "IO-037",
     "IO-038",
@@ -57,10 +72,28 @@
     "IO-044",
     "IO-045",
     "IO-046",
+    "IO-048",
+    "IO-049",
+    "IO-050",
+    "IO-051",
+    "IO-052",
+    "IO-053",
+    "IO-054",
     "IO-055",
+    "IO-058",
     "IO-059",
     "IO-060",
     "IO-061",
+    "IO-062",
+    "IO-063",
+    "IO-064",
+    "IO-065",
+    "IO-066",
+    "IO-067",
+    "IO-068",
+    "IO-069",
+    "IO-070",
+    "IO-071",
     "IO-072",
     "IO-073",
     "IO-074",
@@ -68,34 +101,7 @@
     "IO-076"
   ],
   "blocked": {
-    "IO-008": [
-      "keys"
-    ],
     "IO-009": [
-      "keys"
-    ],
-    "IO-010": [
-      "keys"
-    ],
-    "IO-011": [
-      "keys"
-    ],
-    "IO-012": [
-      "keys"
-    ],
-    "IO-013": [
-      "keys"
-    ],
-    "IO-014": [
-      "keys"
-    ],
-    "IO-015": [
-      "keys"
-    ],
-    "IO-016": [
-      "keys"
-    ],
-    "IO-017": [
       "keys"
     ],
     "IO-018": [
@@ -105,9 +111,6 @@
       "keys"
     ],
     "IO-020": [
-      "keys"
-    ],
-    "IO-021": [
       "keys"
     ],
     "IO-022": [
@@ -155,68 +158,10 @@
     "IO-047": [
       "keys"
     ],
-    "IO-048": [
-      "keys"
-    ],
-    "IO-049": [
-      "keys"
-    ],
-    "IO-050": [
-      "selection"
-    ],
-    "IO-051": [
-      "keys",
-      "selection"
-    ],
-    "IO-052": [
-      "keys",
-      "selection"
-    ],
-    "IO-053": [
-      "selection"
-    ],
-    "IO-054": [
-      "selection"
-    ],
     "IO-056": [
       "keys"
     ],
     "IO-057": [
-      "keys"
-    ],
-    "IO-058": [
-      "keys"
-    ],
-    "IO-062": [
-      "keys",
-      "settings"
-    ],
-    "IO-063": [
-      "keys",
-      "settings"
-    ],
-    "IO-064": [
-      "keys"
-    ],
-    "IO-065": [
-      "keys"
-    ],
-    "IO-066": [
-      "keys"
-    ],
-    "IO-067": [
-      "keys"
-    ],
-    "IO-068": [
-      "keys"
-    ],
-    "IO-069": [
-      "keys"
-    ],
-    "IO-070": [
-      "keys"
-    ],
-    "IO-071": [
       "keys"
     ],
     "IO-077": [
@@ -237,20 +182,10 @@
   },
   "blocked_reason_cases": {
     "keys": [
-      "IO-008",
       "IO-009",
-      "IO-010",
-      "IO-011",
-      "IO-012",
-      "IO-013",
-      "IO-014",
-      "IO-015",
-      "IO-016",
-      "IO-017",
       "IO-018",
       "IO-019",
       "IO-020",
-      "IO-021",
       "IO-022",
       "IO-023",
       "IO-024",
@@ -266,44 +201,16 @@
       "IO-034",
       "IO-035",
       "IO-047",
-      "IO-048",
-      "IO-049",
-      "IO-051",
-      "IO-052",
       "IO-056",
       "IO-057",
-      "IO-058",
-      "IO-062",
-      "IO-063",
-      "IO-064",
-      "IO-065",
-      "IO-066",
-      "IO-067",
-      "IO-068",
-      "IO-069",
-      "IO-070",
-      "IO-071",
       "IO-077",
       "IO-078",
       "IO-079",
       "IO-080",
       "IO-081"
-    ],
-    "selection": [
-      "IO-050",
-      "IO-051",
-      "IO-052",
-      "IO-053",
-      "IO-054"
-    ],
-    "settings": [
-      "IO-062",
-      "IO-063"
     ]
   },
   "blocked_reason_counts": {
-    "keys": 51,
-    "selection": 5,
-    "settings": 2
+    "keys": 26
   }
 }
