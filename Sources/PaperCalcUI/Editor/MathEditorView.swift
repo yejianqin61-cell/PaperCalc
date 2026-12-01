@@ -38,9 +38,7 @@ struct MathUILabelRepresentable: UIViewRepresentable {
         label.alpha = formulaOpacity
         label.textColor = SemanticColors.mtColor("ink")
         let converted = SnapshotToMathList.convert(snapshot)
-        label.mathList = converted.mathList
-        label.layoutIfNeeded()
-        label.ensureDisplayLayout()
+        CellOverlayModel.synchronizeDisplayLayout(in: label, for: converted.mathList)
         let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
         label.setNeedsDisplay()
         DispatchQueue.main.async {
@@ -75,9 +73,9 @@ struct MathUILabelRepresentable: NSViewRepresentable {
         label.alphaValue = formulaOpacity
         label.textColor = SemanticColors.mtColor("ink")
         let converted = SnapshotToMathList.convert(snapshot)
-        label.mathList = converted.mathList
-        label.ensureDisplayLayout()
+        CellOverlayModel.synchronizeDisplayLayout(in: label, for: converted.mathList)
         let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
+        label.needsDisplay = true
         DispatchQueue.main.async {
             onOverlayResolved(overlay)
         }

@@ -1,8 +1,29 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import Foundation
 import SwiftUI
 import CoreText
 import MathEditorCore
 import SwiftMath
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+@MainActor
+private final class LabelLayoutSyncState {
+    weak var mathList: MTMathList?
+    weak var displayList: MTMathListDisplay?
+    var boundsSize: CGSize = .zero
+    var fontSize: CGFloat = 0
+    var insetsTop: CGFloat = 0
+    var insetsLeft: CGFloat = 0
+    var insetsBottom: CGFloat = 0
+    var insetsRight: CGFloat = 0
+    var preferredMaxLayoutWidth: CGFloat = 0
+    var labelMode: MTMathUILabelMode = .display
+    var textAlignment: MTTextAlignment = .left
+}
 
 public struct ResolvedCell: Equatable, Sendable {
     public let path: [CursorPath]
@@ -32,12 +53,80 @@ public struct CellOverlayModel: Equatable, Sendable {
     }
 
     @MainActor
+    private static let layoutSyncStates = NSMapTable<MTMathUILabel, LabelLayoutSyncState>.weakToStrongObjects()
+
+    /// ponytail: SwiftMath's `MTMathUILabel.mathList` setter marks `needsLayout` without clearing `_displayList`,
+    /// and `ensureDisplayLayout()` only typesets when `displayList == nil`. Synchronize in one shared choke point
+    /// whenever `mathList`, geometry, or pending AppKit layout diverges, while fast-pathing matched reads so
+    /// intra-pass `atomSliceRect` calls preserve `applyDisplayColors`.
+    @MainActor
+    internal static func synchronizeDisplayLayout(in label: MTMathUILabel, for mathList: MTMathList) {
+        if label.mathList !== mathList {
+            label.mathList = mathList
+        }
+
+        let insets = label.contentInsets
+        #if canImport(UIKit)
+        let hasPendingPlatformLayout = false
+        #elseif canImport(AppKit)
+        let hasPendingPlatformLayout = label.needsLayout
+        #endif
+
+        if let synced = layoutSyncStates.object(forKey: label),
+           !hasPendingPlatformLayout,
+           let currentDisplay = label.displayList,
+           synced.mathList === mathList,
+           synced.displayList === currentDisplay,
+           synced.boundsSize == label.bounds.size,
+           synced.fontSize == label.fontSize,
+           synced.insetsTop == insets.top,
+           synced.insetsLeft == insets.left,
+           synced.insetsBottom == insets.bottom,
+           synced.insetsRight == insets.right,
+           synced.preferredMaxLayoutWidth == label.preferredMaxLayoutWidth,
+           synced.labelMode == label.labelMode,
+           synced.textAlignment == label.textAlignment {
+            return
+        }
+
+        if label.bounds.size == .zero {
+            label.ensureDisplayLayout()
+        }
+        let widthHint = label.preferredMaxLayoutWidth
+        label.preferredMaxLayoutWidth = widthHint
+        #if canImport(UIKit)
+        label.layoutIfNeeded()
+        #elseif canImport(AppKit)
+        label.layoutSubtreeIfNeeded()
+        #endif
+        label.ensureDisplayLayout()
+        #if canImport(AppKit) && !canImport(UIKit)
+        label.needsLayout = false
+        #endif
+
+        let state = layoutSyncStates.object(forKey: label) ?? LabelLayoutSyncState()
+        let updatedInsets = label.contentInsets
+        state.mathList = mathList
+        state.displayList = label.displayList
+        state.boundsSize = label.bounds.size
+        state.fontSize = label.fontSize
+        state.insetsTop = updatedInsets.top
+        state.insetsLeft = updatedInsets.left
+        state.insetsBottom = updatedInsets.bottom
+        state.insetsRight = updatedInsets.right
+        state.preferredMaxLayoutWidth = label.preferredMaxLayoutWidth
+        state.labelMode = label.labelMode
+        state.textAlignment = label.textAlignment
+        layoutSyncStates.setObject(state, forKey: label)
+    }
+
+    @MainActor
     public static func resolve(
         converted: ConvertedFormula,
         snapshot: EditorSnapshot,
         in label: MTMathUILabel
     ) -> CellOverlayModel {
-        label.ensureDisplayLayout()
+        synchronizeDisplayLayout(in: label, for: converted.mathList)
         applyDisplayColors(converted: converted, in: label)
 
         let viewHeight = max(label.bounds.height, 60)
@@ -181,7 +270,7 @@ public struct CellOverlayModel: Equatable, Sendable {
         converted: ConvertedFormula,
         in label: MTMathUILabel
     ) -> CGRect? {
-        label.ensureDisplayLayout()
+        synchronizeDisplayLayout(in: label, for: converted.mathList)
         guard !atomRange.isEmpty,
               let rootDisplay = label.displayList,
               let desc = converted.descriptor(for: cellPath),
