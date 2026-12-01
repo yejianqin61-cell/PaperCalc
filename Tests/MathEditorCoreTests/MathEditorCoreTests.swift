@@ -50,6 +50,40 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .radicand)], position: 0))
     }
 
+    func testPowerDoesNotAbsorbOperator() {
+        var editor = MathEditor(); ["x", "+", "pow"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.variable("x"), .operatorSymbol("+"), .power([], [])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 2, slot: .exponent)], position: 0))
+    }
+
+    func testSquareDoesNotAbsorbIncompletePower() {
+        var editor = MathEditor(); ["x", "pow", "right", "sq"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.power([.variable("x")], []), .power([], [.number("2")])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 2))
+    }
+
+    func testPowerDoesNotAbsorbIncompleteFraction() {
+        var editor = MathEditor(); ["fraction", "right", "right", "pow"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.fraction([], []), .power([], [])])
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 1, slot: .exponent)], position: 0))
+    }
+
+    func testFractionDoesNotAbsorbOperatorOrIncompleteStructure() {
+        var afterOperator = MathEditor(); ["x", "+", "fraction"].forEach { afterOperator.input($0) }
+        XCTAssertEqual(afterOperator.expression, [.variable("x"), .operatorSymbol("+"), .fraction([], [])])
+        XCTAssertEqual(afterOperator.cursor, Cursor(path: [CursorPath(atom: 2, slot: .numerator)], position: 0))
+
+        var afterIncompleteFraction = MathEditor(); ["fraction", "right", "right", "fraction"].forEach { afterIncompleteFraction.input($0) }
+        XCTAssertEqual(afterIncompleteFraction.expression, [.fraction([], []), .fraction([], [])])
+        XCTAssertEqual(afterIncompleteFraction.cursor, Cursor(path: [CursorPath(atom: 1, slot: .numerator)], position: 0))
+    }
+
+    func testAbsGhostCloseBecomesReal() {
+        var editor = MathEditor(); ["abs", "x", ")"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.abs([.variable("x")], close: .real)])
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+    }
+
     func testThreeFractionXPlusOneLeavesCursorAtDenominatorEnd() {
         var editor = MathEditor()
         ["3", "fraction", "x", "+", "1"].forEach { editor.input($0) }
