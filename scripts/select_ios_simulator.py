@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 import json
+import re
 import subprocess
 import sys
+
+
+def parse_ios_major(runtime: str) -> int:
+    match = re.search(r"iOS-(\d+)", runtime)
+    return int(match.group(1)) if match else 0
 
 
 def main() -> int:
@@ -11,6 +17,13 @@ def main() -> int:
     for runtime, devices in data.get("devices", {}).items():
         if "iOS" not in runtime:
             continue
+        major = parse_ios_major(runtime)
+        if major == 18:
+            runtime_bonus = 200
+        elif major > 18:
+            runtime_bonus = 100
+        else:
+            runtime_bonus = 0
         for dev in devices:
             if not dev.get("isAvailable"):
                 continue
@@ -29,7 +42,7 @@ def main() -> int:
                 score = 70
             else:
                 score = 50
-            candidates.append((score, runtime, name, dev["udid"]))
+            candidates.append((runtime_bonus + score, runtime, name, dev["udid"]))
     if not candidates:
         print("No available iPhone simulator found", file=sys.stderr)
         return 1
