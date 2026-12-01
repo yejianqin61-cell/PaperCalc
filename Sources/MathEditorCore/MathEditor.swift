@@ -108,10 +108,46 @@ public struct MathEditor {
     public private(set) var cursor = Cursor()
     public var settings = EditorSettings()
     private var selection: EditorSelection?
+    private var undoHistory: [EditorSnapshot] = []
+    private var redoHistory: [EditorSnapshot] = []
+
+    // ponytail: retain the specified 50-step window in memory; persistence is out of scope.
+    private static let historyLimit = 50
 
     public init() {}
 
     public mutating func input(_ key: String) {
+        guard key != "undo", key != "redo" else {
+            if key == "undo" { undo() } else { redo() }
+            return
+        }
+        let before = snapshot
+        applyInput(key)
+        guard snapshot != before else { return }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+    }
+
+    public mutating func undo() {
+        guard let previous = undoHistory.popLast() else { return }
+        redoHistory.append(snapshot)
+        restore(previous)
+    }
+
+    public mutating func redo() {
+        guard let next = redoHistory.popLast() else { return }
+        undoHistory.append(snapshot)
+        restore(next)
+    }
+
+    private mutating func restore(_ snapshot: EditorSnapshot) {
+        expression = snapshot.expression
+        cursor = snapshot.cursor
+        selection = nil
+    }
+
+    private mutating func applyInput(_ key: String) {
         guard !key.isEmpty else { return }
         let selected = selection
         selection = nil

@@ -2,6 +2,48 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testUndoRedoRestoresFormulaAndCursor() {
+        var editor = MathEditor()
+        let initial = editor.snapshot
+        editor.input("3")
+        let enteredThree = editor.snapshot
+        editor.input("fraction")
+
+        editor.input("undo")
+        XCTAssertEqual(editor.snapshot, enteredThree)
+        editor.input("undo")
+        XCTAssertEqual(editor.snapshot, initial)
+        editor.input("redo")
+        XCTAssertEqual(editor.snapshot, enteredThree)
+        editor.input("redo")
+        XCTAssertEqual(editor.expression, [.fraction([.number("3")], [])])
+    }
+
+    func testUndoRedoKeepsFiftyIndividualInputs() {
+        var editor = MathEditor()
+        for _ in 0..<50 { editor.input("x") }
+        for _ in 0..<50 { editor.input("undo") }
+        XCTAssertEqual(editor.snapshot, EditorSnapshot(expression: [], cursor: Cursor()))
+        for _ in 0..<50 { editor.input("redo") }
+        XCTAssertEqual(editor.expression, Array(repeating: .variable("x"), count: 50))
+    }
+
+    func testEmptyHistoryAndNewEditAfterUndo() {
+        var editor = MathEditor()
+        let initial = editor.snapshot
+        editor.input("undo")
+        editor.input("redo")
+        XCTAssertEqual(editor.snapshot, initial)
+
+        editor.input("x")
+        editor.input("undo")
+        editor.input("y")
+        let afterBranch = editor.snapshot
+        editor.input("redo")
+        XCTAssertEqual(editor.snapshot, afterBranch)
+        XCTAssertEqual(editor.expression, [.variable("y")])
+    }
+
     func testP301PowerCreatesEmptyExponentAfterBase() {
         var editor = MathEditor(); ["x", "pow"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.power([.variable("x")], [])])
