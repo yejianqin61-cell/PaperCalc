@@ -38,7 +38,6 @@ public struct CalculatorScreen: View {
                 KeyboardView(
                     onTrackpad: { event in
                         model.handleTrackpad(event, in: labelHolder.label)
-                        revision &+= 1
                     },
                     onKey: { keyLabel in
                         model.reduceMotion = reduceMotion
@@ -116,7 +115,6 @@ public struct CalculatorScreen: View {
             labelHolder: labelHolder,
             onSelectCursor: { cursor in
                 _ = model.moveCursor(to: cursor)
-                revision &+= 1
             }
         )
         .frame(height: 170)

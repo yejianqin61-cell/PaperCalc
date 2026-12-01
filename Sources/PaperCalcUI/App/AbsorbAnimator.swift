@@ -244,8 +244,9 @@ public final class CalculatorScreenModel {
 
     @discardableResult
     public func moveCursor(to cursor: Cursor) -> Bool {
+        let before = editor.snapshot
         let moved = editor.moveCursor(to: cursor)
-        if moved {
+        if moved && editor.snapshot != before {
             onStateChange?()
         }
         return moved
@@ -262,8 +263,7 @@ public final class CalculatorScreenModel {
             guard isTrackpadActive, let anchorCursor = trackpadAnchorCursor else { return }
             let steps = Int((dx / Self.trackpadPointsPerStep).rounded(.towardZero))
             let target = editor.cursorByStepping(from: anchorCursor, delta: steps)
-            _ = editor.moveCursor(to: target)
-            onStateChange?()
+            _ = moveCursor(to: target)
         case .ended:
             guard isTrackpadActive else { return }
             isTrackpadActive = false

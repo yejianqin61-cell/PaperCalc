@@ -166,7 +166,8 @@ public struct MathEditorView: View {
             RoundedRectangle(cornerRadius: 12)
                 .fill(SemanticColors.editorBg)
         )
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("数学公式编辑框")
         .accessibilityIdentifier("math-editor-view")
     }
 

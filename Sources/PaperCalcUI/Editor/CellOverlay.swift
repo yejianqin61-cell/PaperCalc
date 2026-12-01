@@ -464,7 +464,7 @@ public struct CellOverlayModel: Equatable, Sendable {
             case let (.log(base?, _), .base): current = base
             case let (.log(_, argument), .argument): current = argument
             case let (.integral(lower, _, _, _), .lower), let (.sum(lower, _, _), .lower): current = lower
-            case let (.integral(_, upper, _, _), .upper), let (.sum(_, upper, _, _), .upper): current = upper
+            case let (.integral(_, upper, _, _), .upper), let (.sum(_, upper, _), .upper): current = upper
             case let (.integral(_, _, body, _), .body),
                  let (.sum(_, _, body), .body),
                  let (.derivative(_, body), .body):
@@ -823,8 +823,7 @@ public extension CalculatorScreenModel {
                 snapshot: editor.snapshot,
                 in: label
             )
-            _ = editor.moveCursor(to: targetCursor)
-            onStateChange?()
+            _ = moveCursor(to: targetCursor)
 
         case .ended:
             handleTrackpad(.ended)

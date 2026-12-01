@@ -94,6 +94,7 @@ public struct KeyboardView: View {
                     if wasActive || suppressSameTouchTap {
                         DispatchQueue.main.async {
                             suppressSameTouchTap = false
+                            _ = interaction.consumeSwipeSuppression()
                         }
                     }
                 }
@@ -101,8 +102,8 @@ public struct KeyboardView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 24)
                     .onEnded { value in
-                        guard !interaction.isTrackpadActive,
-                              !interaction.consumeSwipeSuppression() else { return }
+                        let suppressed = interaction.consumeSwipeSuppression()
+                        guard !interaction.isTrackpadActive && !suppressed else { return }
                         let dx = value.translation.width
                         let dy = value.translation.height
                         guard abs(dx) > abs(dy) else { return }
@@ -116,6 +117,7 @@ public struct KeyboardView: View {
                     }
                     DispatchQueue.main.async {
                         suppressSameTouchTap = false
+                        _ = interaction.consumeSwipeSuppression()
                     }
                 }
             }
