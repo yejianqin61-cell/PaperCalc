@@ -400,5 +400,69 @@ final class MathEditorViewTests: XCTestCase {
         XCTAssertFalse(kbActiveAfter)
         XCTAssertFalse(modelActiveAfter)
     }
+
+    // T-P305-04 Cases 3 & 4: Sum lower/upper/body hit-testing and single onStateChange notification in layout-backed trackpad drag
+    func testP305SumUpperLowerBodyHitTestAndTrackpadSingleNotification() async {
+        let lowerPath = [CursorPath(atom: 0, slot: .lower)]
+        let upperPath = [CursorPath(atom: 0, slot: .upper)]
+        let bodyPath = [CursorPath(atom: 0, slot: .body)]
+
+        let (tapLower, tapUpper, tapBody, jitterChanges, crossAtomChanges, endedChanges) = await MainActor.run {
+            let sumModel = CalculatorScreenModel(enableAnimation: false)
+            for key in ["Σ", "1", "→", "5", "→", "k", "→"] {
+                sumModel.sendKey(key)
+            }
+            let label = MTMathUILabel(frame: CGRect(x: 0, y: 0, width: 420, height: 180))
+            label.fontSize = 34
+            label.contentInsets = MTEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+            let sumConverted = SnapshotToMathList.convert(sumModel.snapshot)
+            label.mathList = sumConverted.mathList
+            label.ensureDisplayLayout()
+            let sumOverlay = CellOverlayModel.resolve(converted: sumConverted, snapshot: sumModel.snapshot, in: label)
+
+            let lowerCell = sumOverlay.cell(at: lowerPath)!
+            let upperCell = sumOverlay.cell(at: upperPath)!
+            let bodyCell = sumOverlay.cell(at: bodyPath)!
+
+            let hitLower = sumModel.tapFormula(at: CGPoint(x: lowerCell.rawRect.maxX, y: lowerCell.rawRect.midY), in: label)
+            let hitUpper = sumModel.tapFormula(at: CGPoint(x: upperCell.rawRect.maxX, y: upperCell.rawRect.midY), in: label)
+            let hitBody = sumModel.tapFormula(at: CGPoint(x: bodyCell.rawRect.maxX, y: bodyCell.rawRect.midY), in: label)
+
+            let dragModel = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "▭/▭", "x", "+", "1"] {
+                dragModel.sendKey(key)
+            }
+            let dragConverted = SnapshotToMathList.convert(dragModel.snapshot)
+            label.mathList = dragConverted.mathList
+            label.ensureDisplayLayout()
+            let dragOverlay = CellOverlayModel.resolve(converted: dragConverted, snapshot: dragModel.snapshot, in: label)
+            let denCell = dragOverlay.cell(at: [CursorPath(atom: 0, slot: .denominator)])!
+
+            var notifyCount = 0
+            dragModel.onStateChange = { notifyCount += 1 }
+            dragModel.handleTrackpad(.began, in: label) // +1
+
+            notifyCount = 0
+            dragModel.handleTrackpad(.moved(dx: -0.2, dy: 0), in: label)
+            let afterJitter = notifyCount
+
+            notifyCount = 0
+            dragModel.handleTrackpad(.moved(dx: -Double(denCell.rect.width * 0.65), dy: 0), in: label)
+            let afterCrossAtom = notifyCount
+
+            notifyCount = 0
+            dragModel.handleTrackpad(.ended, in: label)
+            let afterEnded = notifyCount
+
+            return (hitLower, hitUpper, hitBody, afterJitter, afterCrossAtom, afterEnded)
+        }
+
+        XCTAssertEqual(tapLower.path, lowerPath)
+        XCTAssertEqual(tapUpper.path, upperPath)
+        XCTAssertEqual(tapBody.path, bodyPath)
+        XCTAssertEqual(jitterChanges, 0)
+        XCTAssertEqual(crossAtomChanges, 1)
+        XCTAssertEqual(endedChanges, 1)
+    }
 }
 #endif
