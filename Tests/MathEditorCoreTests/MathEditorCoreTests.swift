@@ -139,7 +139,23 @@ final class MathEditorCoreTests: XCTestCase {
             }
             let expectedCursor = Cursor(path: path, position: try XCTUnwrap(cursorObject["position"] as? Int))
             var editor = MathEditor()
-            keys.forEach { editor.input($0) }
+            if let selection = item["selection"] as? [String: Any] {
+                let afterKeys = try XCTUnwrap(selection["after_keys"] as? Int)
+                for key in keys.prefix(afterKeys) { editor.input(key) }
+                let range = try XCTUnwrap(selection["range"] as? [Int])
+                let rangeStart = try XCTUnwrap(range.first)
+                let rangeEnd = try XCTUnwrap(range.last)
+                let selectionPath = try XCTUnwrap(selection["path"] as? [[String: Any]]).map { entry -> CursorPath in
+                    CursorPath(
+                        atom: try XCTUnwrap(entry["atom"] as? Int),
+                        slot: try XCTUnwrap(Cell(rawValue: try XCTUnwrap(entry["slot"] as? String)))
+                    )
+                }
+                XCTAssertTrue(editor.select(range: rangeStart..<rangeEnd, in: selectionPath), "selection for \(id)")
+                keys.dropFirst(afterKeys).forEach { editor.input($0) }
+            } else {
+                keys.forEach { editor.input($0) }
+            }
             XCTAssertEqual(editor.expression, expectedNodes, "formula tree for \(id)")
             XCTAssertEqual(editor.cursor, expectedCursor, "cursor for \(id)")
         }
@@ -155,6 +171,15 @@ final class MathEditorCoreTests: XCTestCase {
             let numerator = try XCTUnwrap(object["numerator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             let denominator = try XCTUnwrap(object["denominator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .fraction(try numerator.map(parseNode), try denominator.map(parseNode))
+        case "power":
+            let base = try XCTUnwrap(object["base"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            let exponent = try XCTUnwrap(object["exponent"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .power(try base.map(parseNode), try exponent.map(parseNode))
+        case "radical":
+            let indexObject = object["index"] as? [String: Any]
+            let index = indexObject?["items"] as? [[String: Any]]
+            let radicand = try XCTUnwrap(object["radicand"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .radical(index: try index?.map(parseNode), radicand: try radicand.map(parseNode))
         case "function":
             let argument = try XCTUnwrap(object["argument"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .function(try XCTUnwrap(object["name"] as? String), try argument.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
@@ -184,3 +209,4 @@ extension MathEditorCoreTests {
         XCTAssertEqual(editor.snapshot, before)
     }
 }
+
