@@ -1,8 +1,29 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import Foundation
 import SwiftUI
 import CoreText
 import MathEditorCore
 import SwiftMath
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+@MainActor
+private final class LabelLayoutSyncState {
+    weak var mathList: MTMathList?
+    weak var displayList: MTMathListDisplay?
+    var boundsSize: CGSize = .zero
+    var fontSize: CGFloat = 0
+    var insetsTop: CGFloat = 0
+    var insetsLeft: CGFloat = 0
+    var insetsBottom: CGFloat = 0
+    var insetsRight: CGFloat = 0
+    var preferredMaxLayoutWidth: CGFloat = 0
+    var labelMode: MTMathUILabelMode = .display
+    var textAlignment: MTTextAlignment = .left
+}
 
 public struct ResolvedCell: Equatable, Sendable {
     public let path: [CursorPath]
@@ -32,12 +53,80 @@ public struct CellOverlayModel: Equatable, Sendable {
     }
 
     @MainActor
+    private static let layoutSyncStates = NSMapTable<MTMathUILabel, LabelLayoutSyncState>.weakToStrongObjects()
+
+    /// ponytail: SwiftMath's `MTMathUILabel.mathList` setter marks `needsLayout` without clearing `_displayList`,
+    /// and `ensureDisplayLayout()` only typesets when `displayList == nil`. Synchronize in one shared choke point
+    /// whenever `mathList`, geometry, or pending AppKit layout diverges, while fast-pathing matched reads so
+    /// intra-pass `atomSliceRect` calls preserve `applyDisplayColors`.
+    @MainActor
+    internal static func synchronizeDisplayLayout(in label: MTMathUILabel, for mathList: MTMathList) {
+        if label.mathList !== mathList {
+            label.mathList = mathList
+        }
+
+        let insets = label.contentInsets
+        #if canImport(UIKit)
+        let hasPendingPlatformLayout = false
+        #elseif canImport(AppKit)
+        let hasPendingPlatformLayout = label.needsLayout
+        #endif
+
+        if let synced = layoutSyncStates.object(forKey: label),
+           !hasPendingPlatformLayout,
+           let currentDisplay = label.displayList,
+           synced.mathList === mathList,
+           synced.displayList === currentDisplay,
+           synced.boundsSize == label.bounds.size,
+           synced.fontSize == label.fontSize,
+           synced.insetsTop == insets.top,
+           synced.insetsLeft == insets.left,
+           synced.insetsBottom == insets.bottom,
+           synced.insetsRight == insets.right,
+           synced.preferredMaxLayoutWidth == label.preferredMaxLayoutWidth,
+           synced.labelMode == label.labelMode,
+           synced.textAlignment == label.textAlignment {
+            return
+        }
+
+        if label.bounds.size == .zero {
+            label.ensureDisplayLayout()
+        }
+        let widthHint = label.preferredMaxLayoutWidth
+        label.preferredMaxLayoutWidth = widthHint
+        #if canImport(UIKit)
+        label.layoutIfNeeded()
+        #elseif canImport(AppKit)
+        label.layoutSubtreeIfNeeded()
+        #endif
+        label.ensureDisplayLayout()
+        #if canImport(AppKit) && !canImport(UIKit)
+        label.needsLayout = false
+        #endif
+
+        let state = layoutSyncStates.object(forKey: label) ?? LabelLayoutSyncState()
+        let updatedInsets = label.contentInsets
+        state.mathList = mathList
+        state.displayList = label.displayList
+        state.boundsSize = label.bounds.size
+        state.fontSize = label.fontSize
+        state.insetsTop = updatedInsets.top
+        state.insetsLeft = updatedInsets.left
+        state.insetsBottom = updatedInsets.bottom
+        state.insetsRight = updatedInsets.right
+        state.preferredMaxLayoutWidth = label.preferredMaxLayoutWidth
+        state.labelMode = label.labelMode
+        state.textAlignment = label.textAlignment
+        layoutSyncStates.setObject(state, forKey: label)
+    }
+
+    @MainActor
     public static func resolve(
         converted: ConvertedFormula,
         snapshot: EditorSnapshot,
         in label: MTMathUILabel
     ) -> CellOverlayModel {
-        label.ensureDisplayLayout()
+        synchronizeDisplayLayout(in: label, for: converted.mathList)
         applyDisplayColors(converted: converted, in: label)
 
         let viewHeight = max(label.bounds.height, 60)
@@ -88,6 +177,92 @@ public struct CellOverlayModel: Equatable, Sendable {
         )
     }
 
+    /// Maps a point in `label`'s top-left view coordinate space to the deepest cell and atom-boundary cursor.
+    /// ponytail: splits intra-cell insertion slots at each FormulaNode's rendered horizontal midpoint;
+    /// multi-digit numbers remain single FormulaNodes per SPEC §1.1 & §2, and ghost delimiters add no slot.
+    @MainActor
+    public static func hitTestCursor(
+        at point: CGPoint,
+        converted: ConvertedFormula,
+        snapshot: EditorSnapshot,
+        in label: MTMathUILabel
+    ) -> Cursor {
+        let overlay = resolve(converted: converted, snapshot: snapshot, in: label)
+        guard !snapshot.expression.isEmpty, let rootDisplay = label.displayList else {
+            return Cursor(path: [], position: 0)
+        }
+
+        var currentPath: [CursorPath] = []
+        while true {
+            let directChildren = overlay.cells.filter {
+                $0.path.count == currentPath.count + 1 && Array($0.path.dropLast()) == currentPath
+            }
+            let directHits = directChildren.filter { $0.rect.insetBy(dx: -2, dy: -2).contains(point) }
+            if let best = directHits.min(by: { lhs, rhs in
+                let lhsInRaw = lhs.rawRect.contains(point)
+                let rhsInRaw = rhs.rawRect.contains(point)
+                if lhsInRaw != rhsInRaw { return lhsInRaw }
+                let lhsInRect = lhs.rect.contains(point)
+                let rhsInRect = rhs.rect.contains(point)
+                if lhsInRect != rhsInRect { return lhsInRect }
+                let lhsDist = squaredDistance(from: point, to: lhs.rawRect)
+                let rhsDist = squaredDistance(from: point, to: rhs.rawRect)
+                if abs(lhsDist - rhsDist) > 0.01 { return lhsDist < rhsDist }
+                return (lhs.rawRect.width * lhs.rawRect.height) < (rhs.rawRect.width * rhs.rawRect.height)
+            }) {
+                currentPath = best.path
+                continue
+            }
+
+            // Wide-fraction fallback: tap horizontally inside fraction above/below bar outside narrow num/den rect
+            if let currentNodes = formulaNodes(in: snapshot.expression, at: currentPath) {
+                var matchedFractionSlot: [CursorPath]?
+                for (atomIndex, node) in currentNodes.enumerated() {
+                    guard case .fraction = node else { continue }
+                    let numPath = currentPath + [CursorPath(atom: atomIndex, slot: .numerator)]
+                    let denPath = currentPath + [CursorPath(atom: atomIndex, slot: .denominator)]
+                    guard let numCell = overlay.cell(at: numPath),
+                          let denCell = overlay.cell(at: denPath) else { continue }
+                    let fracBounds = numCell.rect.union(denCell.rect).insetBy(dx: -2, dy: -4)
+                    if fracBounds.contains(point) {
+                        let barMidY = (numCell.rect.maxY + denCell.rect.minY) / 2
+                        matchedFractionSlot = (point.y <= barMidY) ? numPath : denPath
+                        break
+                    }
+                }
+                if let matchedFractionSlot {
+                    currentPath = matchedFractionSlot
+                    continue
+                }
+            }
+            break
+        }
+
+        guard let nodes = formulaNodes(in: snapshot.expression, at: currentPath), !nodes.isEmpty,
+              let desc = converted.descriptor(for: currentPath),
+              let listDisplay = findCellDisplay(for: currentPath, converted: converted, rootDisplay: rootDisplay) else {
+            return Cursor(path: currentPath, position: 0)
+        }
+
+        for index in 0..<nodes.count {
+            let span = horizontalSpanForNode(
+                at: index,
+                nodes: nodes,
+                desc: desc,
+                cellPath: currentPath,
+                resolvedCells: overlay.cells,
+                listDisplay: listDisplay,
+                converted: converted,
+                in: label
+            )
+            let midX = (span.minX + span.maxX) / 2
+            if point.x < midX {
+                return Cursor(path: currentPath, position: index)
+            }
+        }
+        return Cursor(path: currentPath, position: nodes.count)
+    }
+
     @MainActor
     public static func atomSliceRect(
         inCellPath cellPath: [CursorPath],
@@ -95,7 +270,7 @@ public struct CellOverlayModel: Equatable, Sendable {
         converted: ConvertedFormula,
         in label: MTMathUILabel
     ) -> CGRect? {
-        label.ensureDisplayLayout()
+        synchronizeDisplayLayout(in: label, for: converted.mathList)
         guard !atomRange.isEmpty,
               let rootDisplay = label.displayList,
               let desc = converted.descriptor(for: cellPath),
@@ -262,21 +437,21 @@ public struct CellOverlayModel: Equatable, Sendable {
             cursorX = max(4, listRect.minX - 2)
         } else if cursor.position >= activeDesc.nodeCount {
             cursorX = listRect.maxX + 2
+        } else if let nodes = formulaNodes(in: snapshot.expression, at: cursor.path),
+                  nodes.indices.contains(cursor.position - 1) {
+            let prevSpan = horizontalSpanForNode(
+                at: cursor.position - 1,
+                nodes: nodes,
+                desc: activeDesc,
+                cellPath: cursor.path,
+                resolvedCells: resolvedCells,
+                listDisplay: listDisplay,
+                converted: converted,
+                in: label
+            )
+            cursorX = prevSpan.maxX + 1
         } else {
-            let prevRange = activeDesc.nodeMTAtomRanges[cursor.position - 1]
-            let targetMTAtom = prevRange.upperBound - 1
-            if let sub = findDisplay(coveringMTAtom: targetMTAtom, in: listDisplay) {
-                let subRect = sub.rect(in: label)
-                if let ctLine = sub as? MTCTLineDisplay, NSMaxRange(sub.range) > targetMTAtom + 1 {
-                    let offsetInRun = max(0, targetMTAtom - sub.range.location + 1)
-                    let dx = CTLineGetOffsetForStringIndex(ctLine.line, offsetInRun, nil)
-                    cursorX = subRect.minX + dx
-                } else {
-                    cursorX = subRect.maxX + 1
-                }
-            } else {
-                cursorX = listRect.maxX + 2
-            }
+            cursorX = listRect.maxX + 2
         }
 
         return CGRect(
@@ -285,6 +460,109 @@ public struct CellOverlayModel: Equatable, Sendable {
             width: 2,
             height: cursorHeight
         )
+    }
+
+    @MainActor
+    private static func horizontalSpanForNode(
+        at index: Int,
+        nodes: [FormulaNode],
+        desc: CellDescriptor,
+        cellPath: [CursorPath],
+        resolvedCells: [ResolvedCell],
+        listDisplay: MTMathListDisplay,
+        converted: ConvertedFormula,
+        in label: MTMathUILabel
+    ) -> (minX: CGFloat, maxX: CGFloat) {
+        guard desc.nodeMTAtomRanges.indices.contains(index) else {
+            let r = listDisplay.rect(in: label)
+            return (r.minX, r.maxX)
+        }
+        let mtRange = desc.nodeMTAtomRanges[index]
+
+        if let ctLine = findDisplay(coveringMTAtom: mtRange.lowerBound, in: listDisplay) as? MTCTLineDisplay,
+           ctLine.range.length > mtRange.count {
+            let subRect = ctLine.rect(in: label)
+            let nucleus = ctLine.atoms.first?.nucleus ?? ""
+            var charStart = 0
+            for prev in 0..<index where desc.nodeMTAtomRanges.indices.contains(prev) {
+                if desc.nodeMTAtomRanges[prev].lowerBound >= ctLine.range.location {
+                    charStart += renderedCharacterCount(of: nodes[prev])
+                }
+            }
+            let charEnd = charStart + renderedCharacterCount(of: nodes[index])
+            let uStart = utf16Offset(in: nucleus, characterOffset: charStart)
+            let uEnd = utf16Offset(in: nucleus, characterOffset: charEnd)
+            let x0 = subRect.minX + CTLineGetOffsetForStringIndex(ctLine.line, uStart, nil)
+            let x1 = subRect.minX + CTLineGetOffsetForStringIndex(ctLine.line, uEnd, nil)
+            return (min(x0, x1), max(x0, x1))
+        }
+
+        var rect = atomSliceRect(
+            inCellPath: cellPath,
+            atomRange: index..<(index + 1),
+            converted: converted,
+            in: label
+        ) ?? listDisplay.rect(in: label)
+
+        for child in resolvedCells where child.path.count == cellPath.count + 1
+            && Array(child.path.dropLast()) == cellPath
+            && child.path.last?.atom == index {
+            rect = rect.union(child.rawRect)
+        }
+        return (rect.minX, rect.maxX)
+    }
+
+    private static func renderedCharacterCount(of node: FormulaNode) -> Int {
+        switch node {
+        case let .number(text):
+            return max(1, text.count)
+        case let .variable(name):
+            return (name == "pi" || name == "π") ? 1 : max(1, name.count)
+        default:
+            return 1
+        }
+    }
+
+    private static func utf16Offset(in text: String, characterOffset: Int) -> Int {
+        let clamped = max(0, min(characterOffset, text.count))
+        let idx = text.index(text.startIndex, offsetBy: clamped)
+        return idx.utf16Offset(in: text)
+    }
+
+    private static func squaredDistance(from point: CGPoint, to rect: CGRect) -> CGFloat {
+        let cx = min(max(point.x, rect.minX), rect.maxX)
+        let cy = min(max(point.y, rect.minY), rect.maxY)
+        let dx = point.x - cx
+        let dy = point.y - cy
+        return dx * dx + dy * dy
+    }
+
+    private static func formulaNodes(in root: [FormulaNode], at path: [CursorPath]) -> [FormulaNode]? {
+        var current = root
+        for step in path {
+            guard current.indices.contains(step.atom) else { return nil }
+            switch (current[step.atom], step.slot) {
+            case let (.fraction(num, _), .numerator): current = num
+            case let (.fraction(_, den), .denominator): current = den
+            case let (.function(_, arg, _), .argument): current = arg
+            case let (.paren(content, _), .content), let (.abs(content, _), .content): current = content
+            case let (.power(base, _), .base): current = base
+            case let (.power(_, exponent), .exponent): current = exponent
+            case let (.radical(index?, _), .index): current = index
+            case let (.radical(_, radicand), .radicand): current = radicand
+            case let (.log(base?, _), .base): current = base
+            case let (.log(_, argument), .argument): current = argument
+            case let (.integral(lower, _, _, _), .lower), let (.sum(lower, _, _), .lower): current = lower
+            case let (.integral(_, upper, _, _), .upper), let (.sum(_, upper, _), .upper): current = upper
+            case let (.integral(_, _, body, _), .body),
+                 let (.sum(_, _, body), .body),
+                 let (.derivative(_, body), .body):
+                current = body
+            default:
+                return nil
+            }
+        }
+        return current
     }
 
     @MainActor
@@ -583,6 +861,62 @@ public struct CellOverlay: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+public extension CalculatorScreenModel {
+    @discardableResult
+    func tapFormula(at point: CGPoint, in label: MTMathUILabel) -> Cursor {
+        let converted = SnapshotToMathList.convert(editor.snapshot)
+        let target = CellOverlayModel.hitTestCursor(
+            at: point,
+            converted: converted,
+            snapshot: editor.snapshot,
+            in: label
+        )
+        _ = moveCursor(to: target)
+        return editor.cursor
+    }
+
+    func handleTrackpad(_ event: TrackpadEvent, in label: MTMathUILabel?) {
+        guard let label else {
+            handleTrackpad(event)
+            return
+        }
+        switch event {
+        case .began:
+            isTrackpadActive = true
+            trackpadAnchorCursor = editor.cursor
+            let converted = SnapshotToMathList.convert(editor.snapshot)
+            let overlay = CellOverlayModel.resolve(converted: converted, snapshot: editor.snapshot, in: label)
+            trackpadAnchorCoords = (x: Double(overlay.cursorRect.midX), y: Double(overlay.cursorRect.midY))
+            onStateChange?()
+
+        case let .moved(dx, dy):
+            guard isTrackpadActive else { return }
+            let anchor: (x: Double, y: Double)
+            if let existing = trackpadAnchorCoords {
+                anchor = existing
+            } else {
+                let converted = SnapshotToMathList.convert(editor.snapshot)
+                let overlay = CellOverlayModel.resolve(converted: converted, snapshot: editor.snapshot, in: label)
+                let computed = (x: Double(overlay.cursorRect.midX), y: Double(overlay.cursorRect.midY))
+                trackpadAnchorCoords = computed
+                anchor = computed
+            }
+            let targetPoint = CGPoint(x: anchor.x + dx, y: anchor.y + dy)
+            let converted = SnapshotToMathList.convert(editor.snapshot)
+            let targetCursor = CellOverlayModel.hitTestCursor(
+                at: targetPoint,
+                converted: converted,
+                snapshot: editor.snapshot,
+                in: label
+            )
+            _ = moveCursor(to: targetCursor)
+
+        case .ended:
+            handleTrackpad(.ended)
+        }
     }
 }
 #endif

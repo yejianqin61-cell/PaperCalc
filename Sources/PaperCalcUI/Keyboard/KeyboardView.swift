@@ -20,11 +20,15 @@ public struct KeyboardMetrics: Sendable {
 
 public struct KeyboardView: View {
     @State private var interaction: KeyboardInteractionState
+    @State private var suppressSameTouchTap: Bool = false
+    @GestureState private var isTrackpadGestureActive: Bool = false
+    public let onTrackpad: ((TrackpadEvent) -> Void)?
     public let onKey: (String) -> Void
 
     public init(
         initialPage: KeyboardPage = .basic,
         autoReturnToBasic: Bool = KeyboardPage.autoReturnToBasicByDefault,
+        onTrackpad: ((TrackpadEvent) -> Void)? = nil,
         onKey: @escaping (String) -> Void
     ) {
         self._interaction = State(
@@ -33,6 +37,7 @@ public struct KeyboardView: View {
                 autoReturnToBasic: autoReturnToBasic
             )
         )
+        self.onTrackpad = onTrackpad
         self.onKey = onKey
     }
 
@@ -57,14 +62,65 @@ public struct KeyboardView: View {
                 }
             }
             .simultaneousGesture(
+                LongPressGesture(
+                    minimumDuration: KeyboardInteractionState.trackpadHoldDuration,
+                    maximumDistance: 14
+                )
+                .sequenced(before: DragGesture(minimumDistance: 0))
+                .updating($isTrackpadGestureActive) { value, state, _ in
+                    if case .second(true, _) = value {
+                        state = true
+                    }
+                }
+                .onChanged { value in
+                    guard case let .second(true, drag) = value else { return }
+                    let dx = Double(drag?.translation.width ?? 0)
+                    let dy = Double(drag?.translation.height ?? 0)
+                    if !interaction.isTrackpadActive {
+                        // Preserve stationary contextMenu long-press on Functions page (sin/cos/tan/log)
+                        if interaction.selectedPage == .functions && (dx * dx + dy * dy) < 25 {
+                            return
+                        }
+                        suppressSameTouchTap = true
+                        interaction.beginTrackpad(onTrackpad: onTrackpad)
+                    }
+                    if drag != nil {
+                        interaction.updateTrackpad(dx: dx, dy: dy, onTrackpad: onTrackpad)
+                    }
+                }
+                .onEnded { _ in
+                    let wasActive = interaction.isTrackpadActive
+                    interaction.endTrackpad(onTrackpad: onTrackpad)
+                    if wasActive || suppressSameTouchTap {
+                        DispatchQueue.main.async {
+                            suppressSameTouchTap = false
+                            _ = interaction.consumeSwipeSuppression()
+                        }
+                    }
+                }
+            )
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 24)
                     .onEnded { value in
+                        let suppressed = interaction.consumeSwipeSuppression()
+                        guard !interaction.isTrackpadActive && !suppressed else { return }
                         let dx = value.translation.width
                         let dy = value.translation.height
                         guard abs(dx) > abs(dy) else { return }
                         interaction.handleHorizontalSwipe(translationX: Double(dx))
                     }
             )
+            .onChange(of: isTrackpadGestureActive) { _, active in
+                if !active {
+                    if interaction.isTrackpadActive {
+                        interaction.endTrackpad(onTrackpad: onTrackpad)
+                    }
+                    DispatchQueue.main.async {
+                        suppressSameTouchTap = false
+                        _ = interaction.consumeSwipeSuppression()
+                    }
+                }
+            }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("keyboard-view")
         }
@@ -132,6 +188,7 @@ public struct KeyboardView: View {
                 .accessibilityHidden(true)
         } else {
             let button = Button {
+                guard !interaction.isTrackpadActive && !suppressSameTouchTap else { return }
                 interaction.activateKey(key, onKey: onKey)
             } label: {
                 ZStack(alignment: .topTrailing) {
@@ -144,10 +201,12 @@ public struct KeyboardView: View {
                     Text(key.label)
                         .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
                         .foregroundStyle(keyForeground(for: key.category))
+                        .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if key.hasVariants {
                         Circle()
                             .fill(SemanticColors.accent)
+                            .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
                             .frame(width: 4.5, height: 4.5)
                             .padding(5)
                     }

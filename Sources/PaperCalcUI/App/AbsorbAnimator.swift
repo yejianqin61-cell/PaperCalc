@@ -207,6 +207,9 @@ public enum AngleUnit: String, CaseIterable, Equatable, Hashable, Sendable {
 
 @MainActor
 public final class CalculatorScreenModel {
+    /// ponytail: 18pt per writing-order cursor step when no MTMathUILabel layout is mounted.
+    public static let trackpadPointsPerStep: Double = 18.0
+
     public private(set) var editor = MathEditor()
     public let animator = AbsorbAnimator()
     public var enableAnimation: Bool
@@ -214,6 +217,9 @@ public final class CalculatorScreenModel {
     public var angleUnit: AngleUnit = .deg {
         didSet { onStateChange?() }
     }
+    public internal(set) var isTrackpadActive: Bool = false
+    internal var trackpadAnchorCoords: (x: Double, y: Double)?
+    internal var trackpadAnchorCursor: Cursor?
     public var onStateChange: (() -> Void)?
 
     public var snapshot: EditorSnapshot {
@@ -234,6 +240,37 @@ public final class CalculatorScreenModel {
 
     public func toggleAngleUnit() {
         angleUnit.toggle()
+    }
+
+    @discardableResult
+    public func moveCursor(to cursor: Cursor) -> Bool {
+        let before = editor.snapshot
+        let moved = editor.moveCursor(to: cursor)
+        if moved && editor.snapshot != before {
+            onStateChange?()
+        }
+        return moved
+    }
+
+    public func handleTrackpad(_ event: TrackpadEvent) {
+        switch event {
+        case .began:
+            isTrackpadActive = true
+            trackpadAnchorCursor = editor.cursor
+            trackpadAnchorCoords = nil
+            onStateChange?()
+        case let .moved(dx, _):
+            guard isTrackpadActive, let anchorCursor = trackpadAnchorCursor else { return }
+            let steps = Int((dx / Self.trackpadPointsPerStep).rounded(.towardZero))
+            let target = editor.cursorByStepping(from: anchorCursor, delta: steps)
+            _ = moveCursor(to: target)
+        case .ended:
+            guard isTrackpadActive else { return }
+            isTrackpadActive = false
+            trackpadAnchorCursor = nil
+            trackpadAnchorCoords = nil
+            onStateChange?()
+        }
     }
 
     public func sendKey(_ uiLabel: String) {

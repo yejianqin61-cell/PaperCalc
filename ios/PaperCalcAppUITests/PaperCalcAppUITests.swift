@@ -51,6 +51,16 @@ final class PaperCalcAppUITests: XCTestCase {
             add(attachment)
         }
     }
+
+    func testPhase3CursorTapAndTrackpadDrag() async throws {
+        let shots = try await runPhase3CursorTapAndTrackpadScenario()
+        for (name, data) in shots {
+            let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
 }
 
 @MainActor
@@ -473,6 +483,99 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     tapKey("key-x")
     XCTAssertTrue(diag.label.hasSuffix("|cursor=4:body@1"), "Unexpected diagnostic after derivative body x: \(diag.label)")
     saveShot("p3-06-integral-sum-derivative.png")
+
+    return captured
+}
+
+@MainActor
+private func runPhase3CursorTapAndTrackpadScenario() throws -> [(String, Data)] {
+    let app = XCUIApplication()
+    app.launch()
+
+    let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
+    let sandboxOutDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        .appendingPathComponent("papercalc-shots", isDirectory: true)
+    try? FileManager.default.createDirectory(at: hostOutDir, withIntermediateDirectories: true)
+    try? FileManager.default.createDirectory(at: sandboxOutDir, withIntermediateDirectories: true)
+
+    var captured: [(String, Data)] = []
+    func saveShot(_ name: String) {
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: hostOutDir.appendingPathComponent(name))
+        try? png.write(to: sandboxOutDir.appendingPathComponent(name))
+        captured.append((name, png))
+    }
+
+    func tapKey(_ id: String) {
+        let btn = app.buttons[id]
+        XCTAssertTrue(btn.waitForExistence(timeout: 3), "Expected button \(id) to exist")
+        btn.tap()
+        Thread.sleep(forTimeInterval: 0.15)
+    }
+
+    func rootCursorPosition(from diagnostic: String) -> Int? {
+        guard let marker = diagnostic.range(of: "|cursor=@") else { return nil }
+        return Int(diagnostic[marker.upperBound...])
+    }
+
+    XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 15), "Keyboard key 1 should appear")
+    let diag = app.staticTexts["formula-diagnostic"]
+    let trackpadDiag = app.staticTexts["trackpad-diagnostic"]
+    XCTAssertTrue(diag.waitForExistence(timeout: 3))
+    XCTAssertTrue(trackpadDiag.waitForExistence(timeout: 3))
+
+    // 1. P3-05 Case 1: Tap middle of linear expression 1+2+3 -> cursor moves from end (@5) into interior
+    for key in ["key-1", "key-+", "key-2", "key-+", "key-3"] {
+        tapKey(key)
+    }
+    XCTAssertEqual(diag.label, "latex=1+2+3|cursor=@5")
+
+    let editorView = app.descendants(matching: .any)["math-editor-view"].firstMatch
+    XCTAssertTrue(editorView.waitForExistence(timeout: 3))
+    let tapCoord = editorView.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: 52, dy: editorView.frame.height * 0.5))
+    tapCoord.tap()
+    Thread.sleep(forTimeInterval: 0.3)
+
+    guard let tappedPos = rootCursorPosition(from: diag.label) else {
+        XCTFail("Expected root cursor diagnostic after tap, got: \(diag.label)")
+        return captured
+    }
+    XCTAssertGreaterThan(tappedPos, 0, "Tapped middle of 1+2+3 should sit after first atom: \(diag.label)")
+    XCTAssertLessThan(tappedPos, 5, "Tapped middle of 1+2+3 should move cursor before end: \(diag.label)")
+
+    // 2. P3-05 Cases 3 & 4: Long-press keyboard into trackpad mode, drag left to move cursor, release to end trackpad mode
+    tapKey("key-AC")
+    for key in ["key-1", "key-+", "key-2", "key-+", "key-3", "key-+", "key-4"] {
+        tapKey(key)
+    }
+    XCTAssertEqual(diag.label, "latex=1+2+3+4|cursor=@7")
+    XCTAssertEqual(trackpadDiag.label, "keys")
+
+    let key6 = app.buttons["key-6"]
+    let key4 = app.buttons["key-4"]
+    XCTAssertTrue(key6.exists && key4.exists)
+    let startCoord = key6.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    let endCoord = key4.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+    startCoord.press(forDuration: 0.65, thenDragTo: endCoord)
+    Thread.sleep(forTimeInterval: 0.35)
+
+    XCTAssertTrue(
+        diag.label.hasPrefix("latex=1+2+3+4|cursor=@"),
+        "Trackpad long-press + drag must not emit key digit: \(diag.label)"
+    )
+    XCTAssertTrue(app.buttons["key-7"].exists, "Trackpad drag must not switch away from 基础 page")
+    guard let draggedPos = rootCursorPosition(from: diag.label) else {
+        XCTFail("Expected root cursor diagnostic after trackpad drag, got: \(diag.label)")
+        return captured
+    }
+    XCTAssertLessThan(draggedPos, 7, "Trackpad left drag should move cursor left from @7: \(diag.label)")
+    XCTAssertEqual(trackpadDiag.label, "keys", "Releasing drag must end trackpad mode")
+    saveShot("p3-07-cursor-tap-and-trackpad.png")
+
+    // Verify normal typing immediately works after trackpad release
+    tapKey("key-9")
+    XCTAssertTrue(diag.label.contains("9"), "Normal key tap should work after trackpad mode ends: \(diag.label)")
 
     return captured
 }

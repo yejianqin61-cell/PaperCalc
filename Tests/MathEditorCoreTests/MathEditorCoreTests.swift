@@ -327,5 +327,50 @@ extension MathEditorCoreTests {
         editor.input(")")
         XCTAssertEqual(editor.snapshot, before)
     }
+
+    func testP305MoveCursorValidatesBoundsClearsSelectionAndPreservesUndoRedo() {
+        var editor = MathEditor()
+        editor.input("3")
+        editor.input("+")
+        editor.input("x")
+        let fullExpression = editor.expression
+
+        XCTAssertTrue(editor.select(range: 0..<1, in: []))
+        XCTAssertTrue(editor.moveCursor(to: Cursor(path: [], position: 1)))
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+
+        // Invalid path or out-of-bounds index returns false without moving cursor
+        XCTAssertFalse(editor.moveCursor(to: Cursor(path: [], position: 4)))
+        XCTAssertFalse(editor.moveCursor(to: Cursor(path: [CursorPath(atom: 0, slot: .numerator)], position: 0)))
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+
+        // Selection was cleared: pressing fraction absorbs atom 0 ("3") rather than stale selection
+        // First verify undo was NOT polluted by moveCursor: one undo removes "x" directly
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("3"), .operatorSymbol("+")])
+        editor.input("redo")
+        XCTAssertEqual(editor.expression, fullExpression)
+    }
+
+    func testP305FractionBoundaryNavigationFromPlacedCursorFollowsWritingOrder() {
+        var editor = MathEditor()
+        ["3", "fraction", "x", "+", "1", "right"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+
+        let numPath = [CursorPath(atom: 0, slot: .numerator)]
+        let denPath = [CursorPath(atom: 0, slot: .denominator)]
+
+        XCTAssertTrue(editor.moveCursor(to: Cursor(path: numPath, position: 1)))
+        editor.input("right")
+        XCTAssertEqual(editor.cursor, Cursor(path: denPath, position: 0))
+
+        editor.input("left")
+        XCTAssertEqual(editor.cursor, Cursor(path: numPath, position: 1))
+
+        editor.input("right")
+        XCTAssertEqual(editor.cursor, Cursor(path: denPath, position: 0))
+        ["right", "right", "right", "right"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 1))
+    }
 }
 

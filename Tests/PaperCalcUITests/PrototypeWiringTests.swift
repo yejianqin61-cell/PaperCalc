@@ -286,6 +286,102 @@ final class PrototypeWiringTests: XCTestCase {
         XCTAssertEqual(result.5?.parentCellPath, [CursorPath(atom: 0, slot: .exponent)])
         XCTAssertEqual(result.5?.absorbedDisplayText, "3")
     }
+
+    // M1 P3-05 Cases 3 & 4 (CalculatorScreenModel headless seam): Trackpad drag updates cursor and ends cleanly without polluting undo stack
+    func testP305HeadlessTrackpadDragUpdatesCursorExitsAndPreservesUndoHistory() async {
+        let (activeDuringDrag, cursorAfterDrag, activeAfterEnd, snapshotAfterUndo) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2", "+", "3"] {
+                model.sendKey(key)
+            }
+            model.handleTrackpad(.began)
+            let active = model.isTrackpadActive
+            model.handleTrackpad(.moved(dx: -40, dy: 0))
+            let movedCursor = model.snapshot.cursor
+            model.handleTrackpad(.ended)
+            let endedActive = model.isTrackpadActive
+
+            var verifyEditor = model.editor
+            verifyEditor.undo()
+            return (active, movedCursor, endedActive, verifyEditor.snapshot)
+        }
+
+        XCTAssertTrue(activeDuringDrag)
+        XCTAssertEqual(cursorAfterDrag, Cursor(path: [], position: 3))
+        XCTAssertFalse(activeAfterEnd)
+        XCTAssertEqual(
+            snapshotAfterUndo.expression,
+            [.number("1"), .operatorSymbol("+"), .number("2"), .operatorSymbol("+")]
+        )
+    }
+
+    // T-P305-04 Cases 1 & 2: moveCursor and headless trackpad notify onStateChange once per actual cursor change
+    func testP305MoveCursorAndTrackpadDeduplicateStateNotifications() async {
+        let (sameSlotChanges, invalidChanges, movedChanges, trackpadTotalChanges, finalCursor) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2", "+", "3"] {
+                model.sendKey(key)
+            }
+
+            var changes = 0
+            model.onStateChange = { changes += 1 }
+
+            // Tapping same slot (@5) and invalid slot (@9) emit 0 state changes
+            _ = model.moveCursor(to: Cursor(path: [], position: 5))
+            let afterSame = changes
+            _ = model.moveCursor(to: Cursor(path: [], position: 9))
+            let afterInvalid = changes
+
+            // Moving to @2 emits exactly 1 state change, then return to @5 (+1)
+            _ = model.moveCursor(to: Cursor(path: [], position: 2))
+            let afterMoved = changes
+            _ = model.moveCursor(to: Cursor(path: [], position: 5))
+
+            changes = 0
+            model.handleTrackpad(.began) // +1
+            model.handleTrackpad(.moved(dx: -5, dy: 0)) // 0 steps -> +0
+            model.handleTrackpad(.moved(dx: -40, dy: 0)) // -2 steps -> @3 -> +1
+            model.handleTrackpad(.moved(dx: -42, dy: 0)) // still -2 steps -> @3 -> +0
+            model.handleTrackpad(.ended) // +1
+
+            return (afterSame, afterInvalid, afterMoved, changes, model.snapshot.cursor)
+        }
+
+        XCTAssertEqual(sameSlotChanges, 0)
+        XCTAssertEqual(invalidChanges, 0)
+        XCTAssertEqual(movedChanges, 1)
+        XCTAssertEqual(trackpadTotalChanges, 3)
+        XCTAssertEqual(finalCursor, Cursor(path: [], position: 3))
+    }
+
+    // T-P305-05 Case 1: Nth-root key routing creates empty index cell, moveCursor enters it without undo pollution, and undo restores empty index
+    func testP305NthRootEmptyIndexRoutingAndCursorPlacementPreservesUndoStack() async {
+        let idxPath = [CursorPath(atom: 0, slot: .index)]
+        let radPath = [CursorPath(atom: 0, slot: .radicand)]
+
+        let (initialSnap, movedToIndex, afterIndexInputSnap, afterUndoSnap) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("ⁿ√")
+            model.sendKey("8")
+            let initial = model.snapshot
+
+            let moved = model.moveCursor(to: Cursor(path: idxPath, position: 0))
+            model.sendKey("3")
+            let filled = model.snapshot
+
+            var verifyEditor = model.editor
+            verifyEditor.undo()
+            return (initial, moved, filled, verifyEditor.snapshot)
+        }
+
+        XCTAssertEqual(initialSnap.expression, [.radical(index: [], radicand: [.number("8")])])
+        XCTAssertEqual(initialSnap.cursor, Cursor(path: radPath, position: 1))
+        XCTAssertTrue(movedToIndex)
+        XCTAssertEqual(afterIndexInputSnap.expression, [.radical(index: [.number("3")], radicand: [.number("8")])])
+        XCTAssertEqual(afterIndexInputSnap.cursor, Cursor(path: idxPath, position: 1))
+        XCTAssertEqual(afterUndoSnap.expression, [.radical(index: [], radicand: [.number("8")])])
+        XCTAssertEqual(afterUndoSnap.cursor, Cursor(path: idxPath, position: 0))
+    }
 }
 
 private struct Case3Result: Sendable {

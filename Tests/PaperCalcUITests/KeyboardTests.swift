@@ -192,4 +192,39 @@ final class KeyboardTests: XCTestCase {
         XCTAssertEqual(state.selectedPage, .basic)
         XCTAssertTrue(state.presentedVariants.isEmpty)
     }
+
+    // M1 P3-05 Cases 3 & 4 (KeyboardInteractionState layer): Trackpad mode starts, emits movement, suppresses keys/swipes, and exits cleanly
+    func testP305TrackpadModeLifecycleSuppressesKeyAndSameTouchSwipeThenRestoresSwipe() {
+        var state = KeyboardInteractionState()
+        state.selectTab(.functions)
+        state.longPressKey(labeled: "sin")
+        XCTAssertFalse(state.presentedVariants.isEmpty)
+        state.selectTab(.basic)
+
+        var trackpadEvents: [TrackpadEvent] = []
+        var emittedKeys: [String] = []
+
+        state.beginTrackpad { trackpadEvents.append($0) }
+        XCTAssertTrue(state.isTrackpadActive)
+        XCTAssertTrue(state.presentedVariants.isEmpty)
+
+        state.updateTrackpad(dx: -36, dy: 8) { trackpadEvents.append($0) }
+
+        // Key taps and horizontal swipes are ignored while trackpad mode is active
+        let key7 = KeyboardPage.basic.pageRows[0][3]
+        state.activateKey(key7) { emittedKeys.append($0) }
+        state.handleHorizontalSwipe(translationX: -80)
+        XCTAssertTrue(emittedKeys.isEmpty)
+        XCTAssertEqual(state.selectedPage, .basic)
+
+        state.endTrackpad { trackpadEvents.append($0) }
+        XCTAssertFalse(state.isTrackpadActive)
+        XCTAssertEqual(trackpadEvents, [.began, .moved(dx: -36, dy: 8), .ended])
+
+        // Same-touch swipe suppression consumes once, then subsequent normal swipe switches page
+        XCTAssertTrue(state.consumeSwipeSuppression())
+        XCTAssertFalse(state.consumeSwipeSuppression())
+        state.handleHorizontalSwipe(translationX: -60)
+        XCTAssertEqual(state.selectedPage, .functions)
+    }
 }
