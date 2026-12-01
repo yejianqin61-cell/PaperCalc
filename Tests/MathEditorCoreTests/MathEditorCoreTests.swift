@@ -52,6 +52,46 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [], position: 0))
     }
 
+    func testP302SelectionInNonCursorNestedCellWrapsThatSelection() {
+        var editor = MathEditor()
+        editor.input("fraction")
+        ["x", "y"].forEach { editor.input($0) }
+        editor.input("right")
+        editor.input("z")
+        let numeratorPath = [CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 1))
+
+        XCTAssertTrue(editor.select(range: 0..<1, in: numeratorPath))
+        editor.input("fraction")
+
+        XCTAssertEqual(editor.expression, [
+            .fraction([.fraction([.variable("x")], []), .variable("y")], [.number("z")])
+        ])
+        XCTAssertEqual(editor.cursor, Cursor(path: [
+            CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 0, slot: .denominator)
+        ], position: 0))
+    }
+
+    func testP302InvalidSelectionClearsPreviousNestedSelection() {
+        var editor = MathEditor()
+        editor.input("fraction")
+        ["x", "y"].forEach { editor.input($0) }
+        editor.input("right")
+        editor.input("z")
+        let numeratorPath = [CursorPath(atom: 0, slot: .numerator)]
+
+        XCTAssertTrue(editor.select(range: 0..<1, in: numeratorPath))
+        XCTAssertFalse(editor.select(range: 0..<3, in: numeratorPath))
+        editor.input("fraction")
+
+        XCTAssertEqual(editor.expression, [
+            .fraction([.variable("x"), .variable("y")], [.fraction([.variable("z")], [])])
+        ])
+        XCTAssertEqual(editor.cursor, Cursor(path: [
+            CursorPath(atom: 0, slot: .denominator), CursorPath(atom: 0, slot: .denominator)
+        ], position: 0))
+    }
+
     func testP301NthRootEditsIndexAndPreservesNestedRadicand() {
         var editor = MathEditor(); ["nthroot", "3", "left", "left", "4", "right"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.radical(index: [.number("4")], radicand: [.number("3")])])
