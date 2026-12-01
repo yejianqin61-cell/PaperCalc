@@ -353,6 +353,35 @@ final class PrototypeWiringTests: XCTestCase {
         XCTAssertEqual(trackpadTotalChanges, 3)
         XCTAssertEqual(finalCursor, Cursor(path: [], position: 3))
     }
+
+    // T-P305-05 Case 1: Nth-root key routing creates empty index cell, moveCursor enters it without undo pollution, and undo restores empty index
+    func testP305NthRootEmptyIndexRoutingAndCursorPlacementPreservesUndoStack() async {
+        let idxPath = [CursorPath(atom: 0, slot: .index)]
+        let radPath = [CursorPath(atom: 0, slot: .radicand)]
+
+        let (initialSnap, movedToIndex, afterIndexInputSnap, afterUndoSnap) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("ⁿ√")
+            model.sendKey("8")
+            let initial = model.snapshot
+
+            let moved = model.moveCursor(to: Cursor(path: idxPath, position: 0))
+            model.sendKey("3")
+            let filled = model.snapshot
+
+            var verifyEditor = model.editor
+            verifyEditor.undo()
+            return (initial, moved, filled, verifyEditor.snapshot)
+        }
+
+        XCTAssertEqual(initialSnap.expression, [.radical(index: [], radicand: [.number("8")])])
+        XCTAssertEqual(initialSnap.cursor, Cursor(path: radPath, position: 1))
+        XCTAssertTrue(movedToIndex)
+        XCTAssertEqual(afterIndexInputSnap.expression, [.radical(index: [.number("3")], radicand: [.number("8")])])
+        XCTAssertEqual(afterIndexInputSnap.cursor, Cursor(path: idxPath, position: 1))
+        XCTAssertEqual(afterUndoSnap.expression, [.radical(index: [], radicand: [.number("8")])])
+        XCTAssertEqual(afterUndoSnap.cursor, Cursor(path: idxPath, position: 0))
+    }
 }
 
 private struct Case3Result: Sendable {

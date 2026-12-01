@@ -276,12 +276,12 @@ final class MathEditorViewTests: XCTestCase {
     }
 
     // M1 P3-05 Case 1b & Case 2: Tapping nested fraction numerator/denominator/empty radical index and crossing fraction boundary
-    func testP305Case1And2_TapNestedCellsAndCrossFractionBoundaryInWritingOrder() async {
+    func testP305Case1And2_TapNestedCellsAndCrossFractionBoundaryInWritingOrder() async throws {
         let numPath = [CursorPath(atom: 0, slot: .numerator)]
         let denPath = [CursorPath(atom: 0, slot: .denominator)]
         let idxPath = [CursorPath(atom: 0, slot: .index)]
 
-        let (tappedDenBetweenXAndPlus, tappedNumAfterThree, afterRightIntoDen, afterLeftBackToNum, tappedEmptyIndex) = await MainActor.run {
+        let (tappedDenBetweenXAndPlus, tappedNumAfterThree, afterRightIntoDen, afterLeftBackToNum, tappedEmptyIndex, idxIsEmpty, idxWidth) = try await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
             for key in ["3", "▭/▭", "x", "+", "1", "→"] {
                 model.sendKey(key)
@@ -294,22 +294,26 @@ final class MathEditorViewTests: XCTestCase {
             label.ensureDisplayLayout()
             let overlay = CellOverlayModel.resolve(converted: converted, snapshot: model.snapshot, in: label)
 
-            let xRect = CellOverlayModel.atomSliceRect(
-                inCellPath: denPath,
-                atomRange: 0..<1,
-                converted: converted,
-                in: label
-            ) ?? .zero
-            let plusRect = CellOverlayModel.atomSliceRect(
-                inCellPath: denPath,
-                atomRange: 1..<2,
-                converted: converted,
-                in: label
-            ) ?? .zero
+            let xRect = try XCTUnwrap(
+                CellOverlayModel.atomSliceRect(
+                    inCellPath: denPath,
+                    atomRange: 0..<1,
+                    converted: converted,
+                    in: label
+                )
+            )
+            let plusRect = try XCTUnwrap(
+                CellOverlayModel.atomSliceRect(
+                    inCellPath: denPath,
+                    atomRange: 1..<2,
+                    converted: converted,
+                    in: label
+                )
+            )
             let denPoint = CGPoint(x: (xRect.maxX + plusRect.minX) / 2, y: xRect.midY)
             let denCursor = model.tapFormula(at: denPoint, in: label)
 
-            let numCell = overlay.cell(at: numPath)!
+            let numCell = try XCTUnwrap(overlay.cell(at: numPath))
             let numRightPoint = CGPoint(x: numCell.rawRect.maxX, y: numCell.rawRect.midY)
             let numCursor = model.tapFormula(at: numRightPoint, in: label)
 
@@ -318,7 +322,7 @@ final class MathEditorViewTests: XCTestCase {
             model.sendKey("←")
             let leftSnap = model.snapshot.cursor
 
-            // Empty nth-root index cell hit-test
+            // Empty nth-root index cell hit-test on reused MTMathUILabel
             let rootModel = CalculatorScreenModel(enableAnimation: false)
             rootModel.sendKey("ⁿ√")
             rootModel.sendKey("8")
@@ -326,28 +330,30 @@ final class MathEditorViewTests: XCTestCase {
             label.mathList = rootConverted.mathList
             label.ensureDisplayLayout()
             let rootOverlay = CellOverlayModel.resolve(converted: rootConverted, snapshot: rootModel.snapshot, in: label)
-            let idxCell = rootOverlay.cell(at: idxPath)!
+            let idxCell = try XCTUnwrap(rootOverlay.cell(at: idxPath))
             let idxCursor = rootModel.tapFormula(
                 at: CGPoint(x: idxCell.rect.midX, y: idxCell.rect.midY),
                 in: label
             )
 
-            return (denCursor, numCursor, rightSnap, leftSnap, idxCursor)
+            return (denCursor, numCursor, rightSnap, leftSnap, idxCursor, idxCell.isEmpty, idxCell.rect.width)
         }
 
         XCTAssertEqual(tappedDenBetweenXAndPlus, Cursor(path: denPath, position: 1))
         XCTAssertEqual(tappedNumAfterThree, Cursor(path: numPath, position: 1))
         XCTAssertEqual(afterRightIntoDen, Cursor(path: denPath, position: 0))
         XCTAssertEqual(afterLeftBackToNum, Cursor(path: numPath, position: 1))
+        XCTAssertTrue(idxIsEmpty)
+        XCTAssertGreaterThanOrEqual(idxWidth, 24)
         XCTAssertEqual(tappedEmptyIndex, Cursor(path: idxPath, position: 0))
     }
 
     // M1 P3-05 Cases 3 & 4: Long-pressing keyboard into trackpad mode updates cursor with drag and exits cleanly on release
-    func testP305Case3And4_TrackpadDragUpdatesCursorAcrossDenominatorAndNumeratorThenEndsMode() async {
+    func testP305Case3And4_TrackpadDragUpdatesCursorAcrossDenominatorAndNumeratorThenEndsMode() async throws {
         let numPath = [CursorPath(atom: 0, slot: .numerator)]
         let denPath = [CursorPath(atom: 0, slot: .denominator)]
 
-        let (kbActiveDuring, modelActiveDuring, cursorAfterLeftDrag, cursorAfterUpDrag, kbActiveAfter, modelActiveAfter) = await MainActor.run {
+        let (kbActiveDuring, modelActiveDuring, cursorAfterLeftDrag, cursorAfterUpDrag, kbActiveAfter, modelActiveAfter) = try await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
             for key in ["3", "▭/▭", "x", "+", "1"] {
                 model.sendKey(key)
@@ -360,8 +366,8 @@ final class MathEditorViewTests: XCTestCase {
             label.ensureDisplayLayout()
             let overlay = CellOverlayModel.resolve(converted: converted, snapshot: model.snapshot, in: label)
 
-            let numCell = overlay.cell(at: numPath)!
-            let denCell = overlay.cell(at: denPath)!
+            let numCell = try XCTUnwrap(overlay.cell(at: numPath))
+            let denCell = try XCTUnwrap(overlay.cell(at: denPath))
 
             var kbState = KeyboardInteractionState()
             kbState.beginTrackpad { event in
@@ -402,12 +408,12 @@ final class MathEditorViewTests: XCTestCase {
     }
 
     // T-P305-04 Cases 3 & 4: Sum lower/upper/body hit-testing and single onStateChange notification in layout-backed trackpad drag
-    func testP305SumUpperLowerBodyHitTestAndTrackpadSingleNotification() async {
+    func testP305SumUpperLowerBodyHitTestAndTrackpadSingleNotification() async throws {
         let lowerPath = [CursorPath(atom: 0, slot: .lower)]
         let upperPath = [CursorPath(atom: 0, slot: .upper)]
         let bodyPath = [CursorPath(atom: 0, slot: .body)]
 
-        let (tapLower, tapUpper, tapBody, jitterChanges, crossAtomChanges, endedChanges) = await MainActor.run {
+        let (tapLower, tapUpper, tapBody, jitterChanges, crossAtomChanges, endedChanges) = try await MainActor.run {
             let sumModel = CalculatorScreenModel(enableAnimation: false)
             for key in ["Σ", "1", "→", "5", "→", "k", "→"] {
                 sumModel.sendKey(key)
@@ -420,9 +426,9 @@ final class MathEditorViewTests: XCTestCase {
             label.ensureDisplayLayout()
             let sumOverlay = CellOverlayModel.resolve(converted: sumConverted, snapshot: sumModel.snapshot, in: label)
 
-            let lowerCell = sumOverlay.cell(at: lowerPath)!
-            let upperCell = sumOverlay.cell(at: upperPath)!
-            let bodyCell = sumOverlay.cell(at: bodyPath)!
+            let lowerCell = try XCTUnwrap(sumOverlay.cell(at: lowerPath))
+            let upperCell = try XCTUnwrap(sumOverlay.cell(at: upperPath))
+            let bodyCell = try XCTUnwrap(sumOverlay.cell(at: bodyPath))
 
             let hitLower = sumModel.tapFormula(at: CGPoint(x: lowerCell.rawRect.maxX, y: lowerCell.rawRect.midY), in: label)
             let hitUpper = sumModel.tapFormula(at: CGPoint(x: upperCell.rawRect.maxX, y: upperCell.rawRect.midY), in: label)
@@ -436,7 +442,7 @@ final class MathEditorViewTests: XCTestCase {
             label.mathList = dragConverted.mathList
             label.ensureDisplayLayout()
             let dragOverlay = CellOverlayModel.resolve(converted: dragConverted, snapshot: dragModel.snapshot, in: label)
-            let denCell = dragOverlay.cell(at: [CursorPath(atom: 0, slot: .denominator)])!
+            let denCell = try XCTUnwrap(dragOverlay.cell(at: [CursorPath(atom: 0, slot: .denominator)]))
 
             var notifyCount = 0
             dragModel.onStateChange = { notifyCount += 1 }
@@ -449,6 +455,10 @@ final class MathEditorViewTests: XCTestCase {
             notifyCount = 0
             dragModel.handleTrackpad(.moved(dx: -Double(denCell.rect.width * 0.65), dy: 0), in: label)
             let afterCrossAtom = notifyCount
+
+            notifyCount = 0
+            dragModel.handleTrackpad(.moved(dx: -Double(denCell.rect.width * 0.65), dy: 0), in: label)
+            XCTAssertEqual(notifyCount, 0)
 
             notifyCount = 0
             dragModel.handleTrackpad(.ended, in: label)
@@ -464,5 +474,169 @@ final class MathEditorViewTests: XCTestCase {
         XCTAssertEqual(crossAtomChanges, 1)
         XCTAssertEqual(endedChanges, 1)
     }
+
+    // T-P305-05 Cases 3, 4 & 5: Reusing MTMathUILabel across fraction/radical/log/power and tapping before manual mathList assignment refreshes stale displayList while preserving fast-path placeholder colors
+    func testP305ReusedLabelAndUnsyncedModelSynchronizeDisplayListForEmptySlots() async throws {
+        let idxPath = [CursorPath(atom: 0, slot: .index)]
+        let radPath = [CursorPath(atom: 0, slot: .radicand)]
+        let logBasePath = [CursorPath(atom: 0, slot: .base)]
+        let powBasePath = [CursorPath(atom: 0, slot: .base)]
+        let powExpPath = [CursorPath(atom: 0, slot: .exponent)]
+
+        let result = try await MainActor.run {
+            let label = MTMathUILabel(frame: CGRect(x: 0, y: 0, width: 420, height: 180))
+            label.fontSize = 34
+            label.contentInsets = MTEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+
+            // 1. Prime `label` with a fraction so `_displayList` caches an MTFractionDisplay
+            let fracModel = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "▭/▭", "x", "+", "1"] {
+                fracModel.sendKey(key)
+            }
+            let fracConverted = SnapshotToMathList.convert(fracModel.snapshot)
+            label.mathList = fracConverted.mathList
+            _ = CellOverlayModel.resolve(converted: fracConverted, snapshot: fracModel.snapshot, in: label)
+            let fracDisplayID = ObjectIdentifier(try XCTUnwrap(label.displayList))
+
+            // 2. Reuse the same `label` for dual-empty nth-root (`ⁿ√`)
+            let dualEmptyRoot = CalculatorScreenModel(enableAnimation: false)
+            dualEmptyRoot.sendKey("ⁿ√")
+            let dualRootConverted = SnapshotToMathList.convert(dualEmptyRoot.snapshot)
+            label.mathList = dualRootConverted.mathList
+            let dualRootOverlay = CellOverlayModel.resolve(
+                converted: dualRootConverted,
+                snapshot: dualEmptyRoot.snapshot,
+                in: label
+            )
+            let dualRootDisplay = try XCTUnwrap(label.displayList)
+            let dualRootDisplayID = ObjectIdentifier(dualRootDisplay)
+            let emptyIdxCell = try XCTUnwrap(dualRootOverlay.cell(at: idxPath))
+            let emptyRadCell = try XCTUnwrap(dualRootOverlay.cell(at: radPath))
+
+            // Calling atomSliceRect on the same ConvertedFormula must hit fast-path and preserve placeholder clear color
+            _ = CellOverlayModel.atomSliceRect(
+                inCellPath: [],
+                atomRange: 0..<1,
+                converted: dualRootConverted,
+                in: label
+            )
+            let displayIDAfterSlice = ObjectIdentifier(try XCTUnwrap(label.displayList))
+            let radSubDisplay = dualRootDisplay.subDisplays.compactMap { $0 as? MTRadicalDisplay }.first
+            let degreePlaceholderHasClearOverride = (radSubDisplay?.degree?.subDisplays.first?.localTextColor != nil)
+
+            let hitDualIdx = dualEmptyRoot.tapFormula(
+                at: CGPoint(x: emptyIdxCell.rect.midX, y: emptyIdxCell.rect.midY),
+                in: label
+            )
+            let hitDualRad = dualEmptyRoot.tapFormula(
+                at: CGPoint(x: emptyRadCell.rect.midX, y: emptyRadCell.rect.midY),
+                in: label
+            )
+
+            // 3. Reuse the same `label` for `logₐ` (empty base) and `xⁿ` (empty base + empty exponent)
+            let logModel = CalculatorScreenModel(enableAnimation: false)
+            for key in ["logₐ", "→", "8"] {
+                logModel.sendKey(key)
+            }
+            let logConverted = SnapshotToMathList.convert(logModel.snapshot)
+            label.mathList = logConverted.mathList
+            let logOverlay = CellOverlayModel.resolve(converted: logConverted, snapshot: logModel.snapshot, in: label)
+            let logBaseCell = try XCTUnwrap(logOverlay.cell(at: logBasePath))
+            let hitLogBase = logModel.tapFormula(
+                at: CGPoint(x: logBaseCell.rect.midX, y: logBaseCell.rect.midY),
+                in: label
+            )
+
+            let powModel = CalculatorScreenModel(enableAnimation: false)
+            powModel.sendKey("xⁿ")
+            let powConverted = SnapshotToMathList.convert(powModel.snapshot)
+            label.mathList = powConverted.mathList
+            let powOverlay = CellOverlayModel.resolve(converted: powConverted, snapshot: powModel.snapshot, in: label)
+            let powBaseCell = try XCTUnwrap(powOverlay.cell(at: powBasePath))
+            let powExpCell = try XCTUnwrap(powOverlay.cell(at: powExpPath))
+            let hitPowBase = powModel.tapFormula(
+                at: CGPoint(x: powBaseCell.rect.midX, y: powBaseCell.rect.midY),
+                in: label
+            )
+            let hitPowExp = powModel.tapFormula(
+                at: CGPoint(x: powExpCell.rect.midX, y: powExpCell.rect.midY),
+                in: label
+            )
+
+            // 4. Direct `tapFormula` when `label` still holds stale fraction before view representable refresh
+            let refLabel = MTMathUILabel(frame: label.frame)
+            refLabel.fontSize = label.fontSize
+            refLabel.contentInsets = label.contentInsets
+            let unsyncedRoot = CalculatorScreenModel(enableAnimation: false)
+            unsyncedRoot.sendKey("ⁿ√")
+            unsyncedRoot.sendKey("8")
+            let unsyncedConverted = SnapshotToMathList.convert(unsyncedRoot.snapshot)
+            refLabel.mathList = unsyncedConverted.mathList
+            let refOverlay = CellOverlayModel.resolve(
+                converted: unsyncedConverted,
+                snapshot: unsyncedRoot.snapshot,
+                in: refLabel
+            )
+            let refIdxCell = try XCTUnwrap(refOverlay.cell(at: idxPath))
+
+            label.mathList = fracConverted.mathList
+            _ = CellOverlayModel.resolve(converted: fracConverted, snapshot: fracModel.snapshot, in: label)
+            let hitUnsyncedIdx = unsyncedRoot.tapFormula(
+                at: CGPoint(x: refIdxCell.rect.midX, y: refIdxCell.rect.midY),
+                in: label
+            )
+
+            return ReusedLabelSyncResult(
+                fracDisplayID: fracDisplayID,
+                dualRootDisplayID: dualRootDisplayID,
+                displayIDAfterSlice: displayIDAfterSlice,
+                degreePlaceholderHasClearOverride: degreePlaceholderHasClearOverride,
+                emptyIdxWidth: emptyIdxCell.rect.width,
+                emptyRadWidth: emptyRadCell.rect.width,
+                logBaseWidth: logBaseCell.rect.width,
+                powBaseWidth: powBaseCell.rect.width,
+                powExpWidth: powExpCell.rect.width,
+                hitDualIdx: hitDualIdx,
+                hitDualRad: hitDualRad,
+                hitLogBase: hitLogBase,
+                hitPowBase: hitPowBase,
+                hitPowExp: hitPowExp,
+                hitUnsyncedIdx: hitUnsyncedIdx
+            )
+        }
+
+        XCTAssertNotEqual(result.fracDisplayID, result.dualRootDisplayID)
+        XCTAssertEqual(result.dualRootDisplayID, result.displayIDAfterSlice)
+        XCTAssertTrue(result.degreePlaceholderHasClearOverride)
+        XCTAssertGreaterThanOrEqual(result.emptyIdxWidth, 24)
+        XCTAssertGreaterThanOrEqual(result.emptyRadWidth, 24)
+        XCTAssertGreaterThanOrEqual(result.logBaseWidth, 24)
+        XCTAssertGreaterThanOrEqual(result.powBaseWidth, 24)
+        XCTAssertGreaterThanOrEqual(result.powExpWidth, 24)
+        XCTAssertEqual(result.hitDualIdx, Cursor(path: idxPath, position: 0))
+        XCTAssertEqual(result.hitDualRad, Cursor(path: radPath, position: 0))
+        XCTAssertEqual(result.hitLogBase, Cursor(path: logBasePath, position: 0))
+        XCTAssertEqual(result.hitPowBase, Cursor(path: powBasePath, position: 0))
+        XCTAssertEqual(result.hitPowExp, Cursor(path: powExpPath, position: 0))
+        XCTAssertEqual(result.hitUnsyncedIdx, Cursor(path: idxPath, position: 0))
+    }
+}
+
+private struct ReusedLabelSyncResult: Sendable {
+    let fracDisplayID: ObjectIdentifier
+    let dualRootDisplayID: ObjectIdentifier
+    let displayIDAfterSlice: ObjectIdentifier
+    let degreePlaceholderHasClearOverride: Bool
+    let emptyIdxWidth: CGFloat
+    let emptyRadWidth: CGFloat
+    let logBaseWidth: CGFloat
+    let powBaseWidth: CGFloat
+    let powExpWidth: CGFloat
+    let hitDualIdx: Cursor
+    let hitDualRad: Cursor
+    let hitLogBase: Cursor
+    let hitPowBase: Cursor
+    let hitPowExp: Cursor
+    let hitUnsyncedIdx: Cursor
 }
 #endif
