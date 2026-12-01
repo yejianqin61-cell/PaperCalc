@@ -23,6 +23,7 @@ struct MathUILabelRepresentable: UIViewRepresentable {
     func makeUIView(context: Context) -> MTMathUILabel {
         let label = MTMathUILabel()
         label.backgroundColor = .clear
+        label.isUserInteractionEnabled = false
         label.fontSize = fontSize
         label.labelMode = .display
         label.textAlignment = .left
@@ -90,6 +91,7 @@ public struct MathEditorView: View {
     public let formulaOpacity: Double
     public let absorbOverlay: AbsorbVisualOverlay?
     public let labelHolder: MathLabelHolder?
+    public let onSelectCursor: ((Cursor) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -102,13 +104,15 @@ public struct MathEditorView: View {
         fontSize: CGFloat = 34,
         formulaOpacity: Double = 1.0,
         absorbOverlay: AbsorbVisualOverlay? = nil,
-        labelHolder: MathLabelHolder? = nil
+        labelHolder: MathLabelHolder? = nil,
+        onSelectCursor: ((Cursor) -> Void)? = nil
     ) {
         self.snapshot = snapshot
         self.fontSize = fontSize
         self.formulaOpacity = formulaOpacity
         self.absorbOverlay = absorbOverlay
         self.labelHolder = labelHolder
+        self.onSelectCursor = onSelectCursor
     }
 
     public var body: some View {
@@ -127,6 +131,7 @@ public struct MathEditorView: View {
                         }
                     }
                     .id(colorScheme)
+                    .allowsHitTesting(false)
                     .frame(width: proxy.size.width, height: proxy.size.height)
 
                     CellOverlay(
@@ -135,6 +140,21 @@ public struct MathEditorView: View {
                         absorbOverlay: absorbOverlay
                     )
                     .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .contentShape(Rectangle())
+                .onTapGesture { location in
+                    lastEditDate = Date()
+                    guard let onSelectCursor,
+                          let label = (labelHolder ?? internalHolder).label else { return }
+                    let converted = SnapshotToMathList.convert(snapshot)
+                    let target = CellOverlayModel.hitTestCursor(
+                        at: location,
+                        converted: converted,
+                        snapshot: snapshot,
+                        in: label
+                    )
+                    onSelectCursor(target)
                 }
             }
             .onChange(of: snapshot) { _, _ in

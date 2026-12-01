@@ -35,14 +35,20 @@ public struct CalculatorScreen: View {
 
                 Spacer(minLength: 4)
 
-                KeyboardView { keyLabel in
-                    model.reduceMotion = reduceMotion
-                    if keyLabel == "▭/▭" {
-                        capturePreAbsorbRectIfNeeded()
+                KeyboardView(
+                    onTrackpad: { event in
+                        model.handleTrackpad(event, in: labelHolder.label)
+                        revision &+= 1
+                    },
+                    onKey: { keyLabel in
+                        model.reduceMotion = reduceMotion
+                        if keyLabel == "▭/▭" {
+                            capturePreAbsorbRectIfNeeded()
+                        }
+                        model.sendKey(keyLabel)
+                        revision &+= 1
                     }
-                    model.sendKey(keyLabel)
-                    revision &+= 1
-                }
+                )
                 .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -107,7 +113,11 @@ public struct CalculatorScreen: View {
             fontSize: 34,
             formulaOpacity: displayed.opacity,
             absorbOverlay: displayed.overlay,
-            labelHolder: labelHolder
+            labelHolder: labelHolder,
+            onSelectCursor: { cursor in
+                _ = model.moveCursor(to: cursor)
+                revision &+= 1
+            }
         )
         .frame(height: 170)
         .overlay(
@@ -122,6 +132,10 @@ public struct CalculatorScreen: View {
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("formula-diagnostic")
+            Text(model.isTrackpadActive ? "trackpad" : "keys")
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                .accessibilityIdentifier("trackpad-diagnostic")
             Spacer()
             Text(previewHint(for: model.snapshot))
                 .font(.system(size: 14))
