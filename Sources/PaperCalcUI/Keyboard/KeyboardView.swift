@@ -49,6 +49,7 @@ public struct KeyboardView: View {
             .padding(.bottom, metrics.padding)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             .background(SemanticColors.kbBg)
+            .contentShape(Rectangle())
             .overlay(alignment: .top) {
                 if !interaction.presentedVariants.isEmpty {
                     variantCalloutBar
@@ -64,6 +65,8 @@ public struct KeyboardView: View {
                         interaction.handleHorizontalSwipe(translationX: Double(dx))
                     }
             )
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("keyboard-view")
         }
         .frame(idealHeight: Self.totalHeight(forScreenWidth: 393))
     }

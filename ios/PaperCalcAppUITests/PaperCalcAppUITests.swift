@@ -41,6 +41,16 @@ final class PaperCalcAppUITests: XCTestCase {
             add(attachment)
         }
     }
+
+    func testPhase3KeyboardAndStructuredCells() async throws {
+        let shots = try await runPhase3KeyboardAndStructuredCellsScenario()
+        for (name, data) in shots {
+            let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
 }
 
 @MainActor
@@ -271,4 +281,198 @@ private func parseXDomain(from diagnostic: String) -> (lower: Double, upper: Dou
         return nil
     }
     return (lower, upper)
+}
+
+@MainActor
+private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, Data)] {
+    let app = XCUIApplication()
+    app.launch()
+
+    let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
+    let sandboxOutDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        .appendingPathComponent("papercalc-shots", isDirectory: true)
+    try? FileManager.default.createDirectory(at: hostOutDir, withIntermediateDirectories: true)
+    try? FileManager.default.createDirectory(at: sandboxOutDir, withIntermediateDirectories: true)
+
+    var captured: [(String, Data)] = []
+    func saveShot(_ name: String) {
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: hostOutDir.appendingPathComponent(name))
+        try? png.write(to: sandboxOutDir.appendingPathComponent(name))
+        captured.append((name, png))
+    }
+
+    func tapKey(_ id: String) {
+        let btn = app.buttons[id]
+        XCTAssertTrue(btn.waitForExistence(timeout: 3), "Expected button \(id) to exist")
+        btn.tap()
+        Thread.sleep(forTimeInterval: 0.15)
+    }
+
+    func variantButton(_ title: String) -> XCUIElement {
+        let pred = NSPredicate(format: "label == %@ OR identifier == %@", title, "variant-\(title)")
+        return app.buttons.matching(pred).firstMatch
+    }
+
+    // 1. P3-04 Case 5: DEG / RAD toggle above formula editor
+    let angleBtn = app.buttons["angle-unit-button"]
+    XCTAssertTrue(angleBtn.waitForExistence(timeout: 15), "DEG/RAD button should appear above editor")
+    XCTAssertEqual(angleBtn.label, "DEG")
+    angleBtn.tap()
+    Thread.sleep(forTimeInterval: 0.2)
+    XCTAssertEqual(angleBtn.label, "RAD")
+    saveShot("p3-01-angle-rad-and-tabs.png")
+    angleBtn.tap()
+    Thread.sleep(forTimeInterval: 0.2)
+    XCTAssertEqual(angleBtn.label, "DEG")
+
+    // 2. P3-04 Cases 1 & 2: Five tabs, locked 矩阵·统计 disabled, persistent row, and swipe skip across locked page
+    for tabTitle in ["基础", "函数", "微积分", "矩阵·统计", "变量"] {
+        XCTAssertTrue(app.buttons["tab-\(tabTitle)"].exists, "Tab \(tabTitle) must be visible")
+    }
+    XCTAssertFalse(app.buttons["tab-矩阵·统计"].isEnabled, "矩阵·统计 tab must be disabled in M1")
+
+    let persistentIds = ["key-←", "key-→", "key-ANS", "key-⌫", "key-AC", "key-="]
+    for id in persistentIds {
+        XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 基础 page")
+    }
+
+    tapKey("tab-函数")
+    for id in persistentIds {
+        XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 函数 page")
+    }
+
+    tapKey("tab-微积分")
+    XCTAssertTrue(app.buttons["key-∫"].waitForExistence(timeout: 3))
+    for id in persistentIds {
+        XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 微积分 page")
+    }
+
+    // Tapping disabled 矩阵·统计 tab keeps keyboard on 微积分
+    app.buttons["tab-矩阵·统计"].tap()
+    Thread.sleep(forTimeInterval: 0.2)
+    XCTAssertTrue(app.buttons["key-∫"].exists, "Tapping locked 矩阵·统计 tab must not leave 微积分")
+
+    // Horizontal swipe across empty row band: 微积分 <-> 变量 skipping 矩阵·统计
+    let tabBottom = app.buttons["tab-微积分"].frame.maxY
+    let opRowTop = app.buttons["key-("].frame.minY
+    let emptyBandY = tabBottom + 0.75 * (opRowTop - tabBottom)
+    let rootOrigin = app.coordinate(withNormalizedOffset: .zero)
+    let leftStart = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.82, dy: emptyBandY))
+    let leftEnd = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.18, dy: emptyBandY))
+    leftStart.press(forDuration: 0.06, thenDragTo: leftEnd)
+    XCTAssertTrue(app.buttons["key-A"].waitForExistence(timeout: 3), "Swiping left from 微积分 must skip 矩阵·统计 to 变量")
+    for id in persistentIds {
+        XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 变量 page")
+    }
+    saveShot("p3-02-swipe-variables-page.png")
+
+    leftEnd.press(forDuration: 0.06, thenDragTo: leftStart)
+    XCTAssertTrue(app.buttons["key-∫"].waitForExistence(timeout: 3), "Swiping right from 变量 must skip 矩阵·统计 to 微积分")
+
+    // 3. P3-04 Cases 3 & 4 + P3-01 Case 4: Long-press sin & log variants, select logₐ -> input log₂ 8
+    let diag = app.staticTexts["formula-diagnostic"]
+    XCTAssertTrue(diag.waitForExistence(timeout: 3))
+
+    tapKey("tab-函数")
+    let keySin = app.buttons["key-sin"]
+    XCTAssertTrue(keySin.waitForExistence(timeout: 3))
+    keySin.press(forDuration: 1.0)
+    XCTAssertTrue(variantButton("sin⁻¹").waitForExistence(timeout: 4), "sin long-press must show sin⁻¹")
+    XCTAssertTrue(variantButton("sinh").exists, "sin long-press must show sinh")
+    XCTAssertTrue(variantButton("sinh⁻¹").exists, "sin long-press must show sinh⁻¹")
+    saveShot("p3-03-sin-longpress-variants.png")
+    variantButton("sin⁻¹").tap()
+    XCTAssertTrue(app.buttons["key-7"].waitForExistence(timeout: 3), "Selecting variant should dismiss menu and return to 基础")
+
+    tapKey("tab-函数")
+    let keyLog = app.buttons["key-log"]
+    XCTAssertTrue(keyLog.waitForExistence(timeout: 3))
+    keyLog.press(forDuration: 1.0)
+    XCTAssertTrue(variantButton("ln").waitForExistence(timeout: 4), "log long-press must show ln")
+    XCTAssertTrue(variantButton("logₐ").exists, "log long-press must show logₐ")
+    XCTAssertTrue(variantButton("log₂").exists, "log long-press must show log₂")
+    variantButton("logₐ").tap()
+
+    XCTAssertTrue(app.buttons["key-2"].waitForExistence(timeout: 3))
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:base@0"), "Unexpected diagnostic after logₐ: \(diag.label)")
+    tapKey("key-2")
+    tapKey("key-→")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:argument@0"), "Unexpected diagnostic after logₐ right: \(diag.label)")
+    tapKey("key-8")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:argument@1"), "Unexpected diagnostic after log₂ 8: \(diag.label)")
+    saveShot("p3-04-loga-structured-cells.png")
+
+    // 4. P3-01 Cases 1, 2, 3 + nthroot index + abs ghost close
+    tapKey("key-AC")
+    tapKey("tab-变量")
+    tapKey("key-x")
+    tapKey("key-xⁿ")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:exponent@0"), "Unexpected diagnostic after xⁿ: \(diag.label)")
+    tapKey("key-2")
+    tapKey("key-→")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=@1"), "Unexpected diagnostic after exiting exponent: \(diag.label)")
+    tapKey("key-+")
+    tapKey("tab-变量")
+    tapKey("key-x")
+    tapKey("key-x²")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=@3"), "Unexpected diagnostic after x²: \(diag.label)")
+    tapKey("key-+")
+    tapKey("key-√")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=4:radicand@0"), "Unexpected diagnostic after √: \(diag.label)")
+    tapKey("key-4")
+    tapKey("key-→")
+    tapKey("key-+")
+    tapKey("key-ⁿ√")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=6:radicand@0"), "Unexpected diagnostic after ⁿ√: \(diag.label)")
+    tapKey("key-←")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=6:index@0"), "Unexpected diagnostic after ← into nthroot index: \(diag.label)")
+    tapKey("key-3")
+    tapKey("key-→")
+    tapKey("key-8")
+    tapKey("key-→")
+    tapKey("key-+")
+    tapKey("key-|x|")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=8:content@0"), "Unexpected diagnostic after |x|: \(diag.label)")
+    tapKey("tab-变量")
+    tapKey("key-x")
+    tapKey("key-)")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=@9"), "Unexpected diagnostic after closing |x| with ): \(diag.label)")
+    saveShot("p3-05-power-radicals-abs.png")
+
+    // 5. P3-01 Cases 5, 6a, 6b: Integral, Sum, and Derivative on 微积分 page
+    tapKey("key-AC")
+    tapKey("tab-微积分")
+    tapKey("key-∫")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:lower@0"), "Unexpected diagnostic after ∫: \(diag.label)")
+    tapKey("key-0")
+    tapKey("key-→")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:upper@0"), "Unexpected diagnostic in integral upper: \(diag.label)")
+    tapKey("key-1")
+    tapKey("key-→")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:body@0"), "Unexpected diagnostic in integral body: \(diag.label)")
+    tapKey("tab-变量")
+    tapKey("key-x")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=0:body@1"), "Unexpected diagnostic after integral body x: \(diag.label)")
+    XCTAssertTrue(diag.label.contains("dx"), "Integral rendering should append dx: \(diag.label)")
+
+    tapKey("key-→")
+    tapKey("key-+")
+    tapKey("tab-微积分")
+    tapKey("key-Σ")
+    tapKey("key-→")
+    tapKey("key-→")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=2:body@0"), "Unexpected diagnostic in sum body: \(diag.label)")
+    tapKey("key-1")
+    tapKey("key-→")
+    tapKey("key-+")
+    tapKey("tab-微积分")
+    tapKey("key-d/dx")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=4:body@0"), "Unexpected diagnostic in derivative body: \(diag.label)")
+    tapKey("tab-变量")
+    tapKey("key-x")
+    XCTAssertTrue(diag.label.hasSuffix("|cursor=4:body@1"), "Unexpected diagnostic after derivative body x: \(diag.label)")
+    saveShot("p3-06-integral-sum-derivative.png")
+
+    return captured
 }
