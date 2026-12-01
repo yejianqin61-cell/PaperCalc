@@ -44,6 +44,25 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.expression, [.variable("y")])
     }
 
+    func testACIsUndoableAndRedoableWithoutResettingSettings() {
+        var editor = MathEditor()
+        editor.settings.operatorAutoExit = true
+        ["fraction", "3", "right", "4"].forEach { editor.input($0) }
+        let beforeAC = editor.snapshot
+
+        editor.input("ac")
+        XCTAssertEqual(editor.snapshot, EditorSnapshot(expression: [], cursor: Cursor()))
+        editor.input("undo")
+        XCTAssertEqual(editor.snapshot, beforeAC)
+        XCTAssertTrue(editor.settings.operatorAutoExit)
+        editor.input("redo")
+        XCTAssertEqual(editor.snapshot, EditorSnapshot(expression: [], cursor: Cursor()))
+        editor.input("undo")
+        editor.input("x")
+        editor.input("redo")
+        XCTAssertEqual(editor.expression, [.variable("x")])
+    }
+
     func testP301PowerCreatesEmptyExponentAfterBase() {
         var editor = MathEditor(); ["x", "pow"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.power([.variable("x")], [])])

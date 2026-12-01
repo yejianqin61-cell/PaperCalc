@@ -249,7 +249,7 @@ public final class CalculatorScreenModel {
         let mapped = KeyMap.editorKey(for: uiLabel)
         if mapped == "ac" {
             animator.cancel()
-            editor = MathEditor()
+            editor.input(mapped)
             onStateChange?()
             return
         }

@@ -149,6 +149,12 @@ public struct MathEditor {
 
     private mutating func applyInput(_ key: String) {
         guard !key.isEmpty else { return }
+        if key == "ac" {
+            expression = []
+            cursor = Cursor()
+            selection = nil
+            return
+        }
         let selected = selection
         selection = nil
         if key == "left" { moveCursorLeft(); return }
