@@ -1,0 +1,103 @@
+import XCTest
+import PaperCalcUI
+
+final class GraphDemoTests: XCTestCase {
+
+    // Case 1: y = x² − 1 on default viewport x ∈ [-2, 2] passes through (0, -1), (-1, 0), (1, 0)
+    func testCase1_QuadraticDefaultViewportPassesThroughExpectedPoints() {
+        let model = GraphDemoModel()
+        XCTAssertEqual(model.selectedFunction, .quadratic)
+        XCTAssertEqual(model.viewport.xMin, -2.0, accuracy: 1e-9)
+        XCTAssertEqual(model.viewport.xMax, 2.0, accuracy: 1e-9)
+
+        XCTAssertEqual(model.evaluate(at: 0.0), -1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: -1.0), 0.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 1.0), 0.0, accuracy: 1e-9)
+    }
+
+    // Case 2: Dragging horizontally shifts the visible x-domain proportionally and preserves span
+    func testCase2_DraggingHorizontallyShiftsViewportInSync() {
+        var model = GraphDemoModel()
+        let startViewport = model.viewport
+
+        // Dragging finger 100pt left across a 400pt plot shifts x-domain right by +1.0 (from [-2, 2] to [-1, 3])
+        model.applyDrag(
+            from: startViewport,
+            translationWidth: -100.0,
+            translationHeight: 0.0,
+            plotWidth: 400.0,
+            plotHeight: 320.0
+        )
+        XCTAssertEqual(model.viewport.xMin, -1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.viewport.xMax, 3.0, accuracy: 1e-9)
+        XCTAssertEqual(model.viewport.xSpan, 4.0, accuracy: 1e-9)
+
+        // Dragging finger 50pt right from startViewport shifts x-domain left by -0.5 (to [-2.5, 1.5])
+        model.applyDrag(
+            from: startViewport,
+            translationWidth: 50.0,
+            translationHeight: 0.0,
+            plotWidth: 400.0,
+            plotHeight: 320.0
+        )
+        XCTAssertEqual(model.viewport.xMin, -2.5, accuracy: 1e-9)
+        XCTAssertEqual(model.viewport.xMax, 1.5, accuracy: 1e-9)
+    }
+
+    // Case 3: Zooming changes visible domain around center while curve still passes through exact coordinates
+    func testCase3_ZoomingScalesVisibleRangeAndPreservesCurveCoordinates() {
+        var model = GraphDemoModel()
+        let startViewport = model.viewport
+
+        // Zoom out (0.5x magnification -> 2x wider visible range: [-4, 4])
+        model.applyMagnification(from: startViewport, magnification: 0.5)
+        XCTAssertEqual(model.viewport.xMin, -4.0, accuracy: 1e-9)
+        XCTAssertEqual(model.viewport.xMax, 4.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: -2.0), 3.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 0.0), -1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 2.0), 3.0, accuracy: 1e-9)
+
+        // Zoom in (2.0x magnification from default -> [-1, 1])
+        model.applyMagnification(from: startViewport, magnification: 2.0)
+        XCTAssertEqual(model.viewport.xMin, -1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.viewport.xMax, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: -1.0), 0.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 0.0), -1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 1.0), 0.0, accuracy: 1e-9)
+    }
+
+    // Case 4: y = 1/x across x = 0 returns NaN at 0 and splits continuous plot domains across the discontinuity
+    func testCase4_ReciprocalAcrossZeroBreaksAtDiscontinuity() {
+        var model = GraphDemoModel(selectedFunction: .reciprocal)
+
+        XCTAssertTrue(model.evaluate(at: 0.0).isNaN)
+        XCTAssertEqual(model.evaluate(at: -1.0), -1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 1.0), 1.0, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: -2.0), -0.5, accuracy: 1e-9)
+        XCTAssertEqual(model.evaluate(at: 2.0), 0.5, accuracy: 1e-9)
+
+        let symmetricDomains = model.continuousPlotDomains
+        XCTAssertEqual(symmetricDomains.count, 2)
+        XCTAssertLessThan(symmetricDomains[0].upperBound, 0.0)
+        XCTAssertGreaterThan(symmetricDomains[1].lowerBound, 0.0)
+        XCTAssertFalse(symmetricDomains[0].contains(0.0))
+        XCTAssertFalse(symmetricDomains[1].contains(0.0))
+
+        // Asymmetric pan still preserves clean split across x = 0
+        model.applyDrag(
+            from: .defaultViewport,
+            translationWidth: -63.0,
+            translationHeight: 0.0,
+            plotWidth: 400.0,
+            plotHeight: 320.0
+        )
+        let asymmetricDomains = model.continuousPlotDomains
+        XCTAssertEqual(asymmetricDomains.count, 2)
+        XCTAssertLessThan(asymmetricDomains[0].upperBound, 0.0)
+        XCTAssertGreaterThan(asymmetricDomains[1].lowerBound, 0.0)
+
+        // Panning strictly to x > 0 produces a single continuous branch
+        model.viewport = GraphViewport(xMin: 0.5, xMax: 4.5, yMin: -3.2, yMax: 3.2)
+        XCTAssertEqual(model.continuousPlotDomains, [0.5...4.5])
+    }
+}
