@@ -149,7 +149,16 @@ public struct KeyboardSlotPosition: Equatable, Hashable, Sendable {
     }
 }
 
+public enum TrackpadEvent: Equatable, Sendable {
+    case began
+    case moved(dx: Double, dy: Double)
+    case ended
+}
+
 public struct KeyboardInteractionState: Equatable, Sendable {
+    /// ponytail: 0.45s matches standard iOS spacebar trackpad hold feel; calibrated on real hardware in Phase 7.
+    public static let trackpadHoldDuration: Double = 0.45
+
     public var selectedPage: KeyboardPage {
         didSet {
             if selectedPage.isLockedInM1 {
@@ -160,6 +169,8 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     public var isPagePinned: Bool
     public var autoReturnToBasic: Bool
     public private(set) var activeVariantKey: KeyDef?
+    public private(set) var isTrackpadActive: Bool = false
+    private var suppressSwipeAfterTrackpad: Bool = false
 
     public var presentedVariants: [String] {
         activeVariantKey?.variants ?? []
@@ -233,6 +244,7 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     }
 
     public mutating func handleHorizontalSwipe(translationX: Double, threshold: Double = 40) {
+        guard !isTrackpadActive else { return }
         if translationX <= -threshold {
             stepPage(by: 1)
         } else if translationX >= threshold {
@@ -248,6 +260,7 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     }
 
     public mutating func activateKey(_ key: KeyDef, onKey: (String) -> Void) {
+        guard !isTrackpadActive else { return }
         activeVariantKey = nil
         guard key.category != .empty, key.category != .lock else { return }
         onKey(key.label)
@@ -255,6 +268,30 @@ public struct KeyboardInteractionState: Equatable, Sendable {
         if autoReturnToBasic && !isPagePinned && selectedPage != .basic && !isPersistentOrOp {
             selectedPage = .basic
         }
+    }
+
+    public mutating func beginTrackpad(onTrackpad: ((TrackpadEvent) -> Void)? = nil) {
+        guard !isTrackpadActive else { return }
+        activeVariantKey = nil
+        isTrackpadActive = true
+        suppressSwipeAfterTrackpad = true
+        onTrackpad?(.began)
+    }
+
+    public mutating func updateTrackpad(dx: Double, dy: Double, onTrackpad: ((TrackpadEvent) -> Void)? = nil) {
+        guard isTrackpadActive else { return }
+        onTrackpad?(.moved(dx: dx, dy: dy))
+    }
+
+    public mutating func endTrackpad(onTrackpad: ((TrackpadEvent) -> Void)? = nil) {
+        guard isTrackpadActive else { return }
+        isTrackpadActive = false
+        onTrackpad?(.ended)
+    }
+
+    public mutating func consumeSwipeSuppression() -> Bool {
+        defer { suppressSwipeAfterTrackpad = false }
+        return suppressSwipeAfterTrackpad
     }
 
     public mutating func longPressKey(_ key: KeyDef) {

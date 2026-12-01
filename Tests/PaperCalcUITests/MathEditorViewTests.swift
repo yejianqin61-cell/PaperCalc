@@ -341,5 +341,64 @@ final class MathEditorViewTests: XCTestCase {
         XCTAssertEqual(afterLeftBackToNum, Cursor(path: numPath, position: 1))
         XCTAssertEqual(tappedEmptyIndex, Cursor(path: idxPath, position: 0))
     }
+
+    // M1 P3-05 Cases 3 & 4: Long-pressing keyboard into trackpad mode updates cursor with drag and exits cleanly on release
+    func testP305Case3And4_TrackpadDragUpdatesCursorAcrossDenominatorAndNumeratorThenEndsMode() async {
+        let numPath = [CursorPath(atom: 0, slot: .numerator)]
+        let denPath = [CursorPath(atom: 0, slot: .denominator)]
+
+        let (kbActiveDuring, modelActiveDuring, cursorAfterLeftDrag, cursorAfterUpDrag, kbActiveAfter, modelActiveAfter) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "▭/▭", "x", "+", "1"] {
+                model.sendKey(key)
+            }
+            let label = MTMathUILabel(frame: CGRect(x: 0, y: 0, width: 380, height: 150))
+            label.fontSize = 34
+            label.contentInsets = MTEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+            let converted = SnapshotToMathList.convert(model.snapshot)
+            label.mathList = converted.mathList
+            label.ensureDisplayLayout()
+            let overlay = CellOverlayModel.resolve(converted: converted, snapshot: model.snapshot, in: label)
+
+            let numCell = overlay.cell(at: numPath)!
+            let denCell = overlay.cell(at: denPath)!
+
+            var kbState = KeyboardInteractionState()
+            kbState.beginTrackpad { event in
+                model.handleTrackpad(event, in: label)
+            }
+            let kbActive = kbState.isTrackpadActive
+            let mActive = model.isTrackpadActive
+
+            // Drag horizontally left from denominator end (position 3) into denominator interior
+            let leftDx = -Double(denCell.rect.width * 0.65)
+            kbState.updateTrackpad(dx: leftDx, dy: 0) { event in
+                model.handleTrackpad(event, in: label)
+            }
+            let afterLeft = model.snapshot.cursor
+
+            // Drag upward from initial denominator end anchor to numerator vertical center
+            let upDx = Double(numCell.rect.midX - overlay.cursorRect.midX)
+            let upDy = Double(numCell.rect.midY - overlay.cursorRect.midY)
+            kbState.updateTrackpad(dx: upDx, dy: upDy) { event in
+                model.handleTrackpad(event, in: label)
+            }
+            let afterUp = model.snapshot.cursor
+
+            // Release finger -> trackpad mode ends
+            kbState.endTrackpad { event in
+                model.handleTrackpad(event, in: label)
+            }
+            return (kbActive, mActive, afterLeft, afterUp, kbState.isTrackpadActive, model.isTrackpadActive)
+        }
+
+        XCTAssertTrue(kbActiveDuring)
+        XCTAssertTrue(modelActiveDuring)
+        XCTAssertEqual(cursorAfterLeftDrag.path, denPath)
+        XCTAssertLessThan(cursorAfterLeftDrag.position, 3)
+        XCTAssertEqual(cursorAfterUpDrag.path, numPath)
+        XCTAssertFalse(kbActiveAfter)
+        XCTAssertFalse(modelActiveAfter)
+    }
 }
 #endif

@@ -788,5 +788,47 @@ public extension CalculatorScreenModel {
         _ = moveCursor(to: target)
         return editor.cursor
     }
+
+    func handleTrackpad(_ event: TrackpadEvent, in label: MTMathUILabel?) {
+        guard let label else {
+            handleTrackpad(event)
+            return
+        }
+        switch event {
+        case .began:
+            isTrackpadActive = true
+            trackpadAnchorCursor = editor.cursor
+            let converted = SnapshotToMathList.convert(editor.snapshot)
+            let overlay = CellOverlayModel.resolve(converted: converted, snapshot: editor.snapshot, in: label)
+            trackpadAnchorCoords = (x: Double(overlay.cursorRect.midX), y: Double(overlay.cursorRect.midY))
+            onStateChange?()
+
+        case let .moved(dx, dy):
+            guard isTrackpadActive else { return }
+            let anchor: (x: Double, y: Double)
+            if let existing = trackpadAnchorCoords {
+                anchor = existing
+            } else {
+                let converted = SnapshotToMathList.convert(editor.snapshot)
+                let overlay = CellOverlayModel.resolve(converted: converted, snapshot: editor.snapshot, in: label)
+                let computed = (x: Double(overlay.cursorRect.midX), y: Double(overlay.cursorRect.midY))
+                trackpadAnchorCoords = computed
+                anchor = computed
+            }
+            let targetPoint = CGPoint(x: anchor.x + dx, y: anchor.y + dy)
+            let converted = SnapshotToMathList.convert(editor.snapshot)
+            let targetCursor = CellOverlayModel.hitTestCursor(
+                at: targetPoint,
+                converted: converted,
+                snapshot: editor.snapshot,
+                in: label
+            )
+            _ = editor.moveCursor(to: targetCursor)
+            onStateChange?()
+
+        case .ended:
+            handleTrackpad(.ended)
+        }
+    }
 }
 #endif

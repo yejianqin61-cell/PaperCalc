@@ -286,6 +286,34 @@ final class PrototypeWiringTests: XCTestCase {
         XCTAssertEqual(result.5?.parentCellPath, [CursorPath(atom: 0, slot: .exponent)])
         XCTAssertEqual(result.5?.absorbedDisplayText, "3")
     }
+
+    // M1 P3-05 Cases 3 & 4 (CalculatorScreenModel headless seam): Trackpad drag updates cursor and ends cleanly without polluting undo stack
+    func testP305HeadlessTrackpadDragUpdatesCursorExitsAndPreservesUndoHistory() async {
+        let (activeDuringDrag, cursorAfterDrag, activeAfterEnd, snapshotAfterUndo) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2", "+", "3"] {
+                model.sendKey(key)
+            }
+            model.handleTrackpad(.began)
+            let active = model.isTrackpadActive
+            model.handleTrackpad(.moved(dx: -40, dy: 0))
+            let movedCursor = model.snapshot.cursor
+            model.handleTrackpad(.ended)
+            let endedActive = model.isTrackpadActive
+
+            var verifyEditor = model.editor
+            verifyEditor.undo()
+            return (active, movedCursor, endedActive, verifyEditor.snapshot)
+        }
+
+        XCTAssertTrue(activeDuringDrag)
+        XCTAssertEqual(cursorAfterDrag, Cursor(path: [], position: 3))
+        XCTAssertFalse(activeAfterEnd)
+        XCTAssertEqual(
+            snapshotAfterUndo.expression,
+            [.number("1"), .operatorSymbol("+"), .number("2"), .operatorSymbol("+")]
+        )
+    }
 }
 
 private struct Case3Result: Sendable {
