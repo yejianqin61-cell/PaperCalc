@@ -56,11 +56,14 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.snapshot, beforeAC)
         XCTAssertTrue(editor.settings.operatorAutoExit)
         editor.input("redo")
-        XCTAssertEqual(editor.snapshot, EditorSnapshot(expression: [], cursor: Cursor()))
+        let afterRedo = EditorSnapshot(expression: [], cursor: Cursor())
+        XCTAssertEqual(editor.snapshot, afterRedo)
         editor.input("undo")
         editor.input("x")
+        let afterNewEdit = editor.snapshot
+        XCTAssertEqual(afterNewEdit.expression, [.fraction([.number("3")], [.number("4"), .variable("x")])])
         editor.input("redo")
-        XCTAssertEqual(editor.expression, [.variable("x")])
+        XCTAssertEqual(editor.snapshot, afterNewEdit)
     }
 
     func testP301PowerCreatesEmptyExponentAfterBase() {
