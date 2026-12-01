@@ -167,6 +167,57 @@ public enum SnapshotToMathList {
             )
             list.add(MTMathAtomFactory.fraction(withNumerator: numList, denominator: denList))
 
+        case let .power(baseNodes, exponentNodes):
+            let baseInner = invisibleInner(buildChild(baseNodes, slot: .base))
+            baseInner.superScript = buildChild(exponentNodes, slot: .exponent)
+            list.add(baseInner)
+
+        case let .radical(indexNodes, radicandNodes):
+            let atom = MTRadical()
+            atom.degree = indexNodes.map { buildChild($0, slot: .index) }
+            atom.radicand = buildChild(radicandNodes, slot: .radicand)
+            list.add(atom)
+
+        case let .log(baseNodes, argumentNodes):
+            let opName = (baseNodes == nil) ? "ln" : "log"
+            let atom = (MTMathAtomFactory.atom(forLatexSymbol: opName) as? MTLargeOperator)
+                ?? MTMathAtomFactory.operatorWithName(opName, limits: false)
+            if let baseNodes {
+                atom.subScript = buildChild(baseNodes, slot: .base)
+            }
+            list.add(atom)
+            list.add(invisibleInner(buildChild(argumentNodes, slot: .argument)))
+
+        case let .integral(lowerNodes, upperNodes, bodyNodes, variable):
+            let atom = (MTMathAtomFactory.atom(forLatexSymbol: "int") as? MTLargeOperator)
+                ?? MTMathAtomFactory.operatorWithName("\u{222B}", limits: false)
+            atom.subScript = buildChild(lowerNodes, slot: .lower)
+            atom.superScript = buildChild(upperNodes, slot: .upper)
+            list.add(atom)
+            list.add(invisibleInner(buildChild(bodyNodes, slot: .body)))
+            if let thinSpace = MTMathAtomFactory.atom(forLatexSymbol: ",") {
+                list.add(thinSpace)
+            }
+            list.add(MTMathAtom(type: .ordinary, value: "d"))
+            list.add(MTMathAtom(type: .variable, value: variable))
+
+        case let .sum(lowerNodes, upperNodes, bodyNodes):
+            let atom = (MTMathAtomFactory.atom(forLatexSymbol: "sum") as? MTLargeOperator)
+                ?? MTMathAtomFactory.operatorWithName("\u{2211}", limits: true)
+            atom.subScript = buildChild(lowerNodes, slot: .lower)
+            atom.superScript = buildChild(upperNodes, slot: .upper)
+            list.add(atom)
+            list.add(invisibleInner(buildChild(bodyNodes, slot: .body)))
+
+        case let .derivative(variable, bodyNodes):
+            let dNum = MTMathList(atoms: [MTMathAtom(type: .ordinary, value: "d")])
+            let dDen = MTMathList(atoms: [
+                MTMathAtom(type: .ordinary, value: "d"),
+                MTMathAtom(type: .variable, value: variable)
+            ])
+            list.add(MTMathAtomFactory.fraction(withNumerator: dNum, denominator: dDen))
+            list.add(invisibleInner(buildChild(bodyNodes, slot: .body)))
+
         case let .function(name, argumentNodes, closeState):
             let fnAtom = MTMathAtomFactory.operatorWithName(name, limits: false)
             list.add(fnAtom)
@@ -207,7 +258,30 @@ public enum SnapshotToMathList {
             if closeState == .ghost {
                 ghostParens.append(GhostParenLocation(parentCellPath: path, innerMTAtomIndex: innerIndex))
             }
+
+        case let .abs(contentNodes, closeState):
+            let contentPath = path + [CursorPath(atom: nodeIndex, slot: .content)]
+            let contentList = buildCell(nodes: contentNodes, path: contentPath, activeCursorPath: activeCursorPath, cells: &cells, ghostParens: &ghostParens)
+            let inner = MTInner()
+            inner.leftBoundary = MTMathAtomFactory.boundary(forDelimiter: "|")
+            inner.innerList = contentList
+            inner.rightBoundary = MTMathAtomFactory.boundary(forDelimiter: "|")
+            let innerIndex = list.atoms.count
+            list.add(inner)
+            if closeState == .ghost { ghostParens.append(GhostParenLocation(parentCellPath: path, innerMTAtomIndex: innerIndex)) }
         }
+
+        func buildChild(_ child: [FormulaNode], slot: Cell) -> MTMathList {
+            buildCell(nodes: child, path: path + [CursorPath(atom: nodeIndex, slot: slot)], activeCursorPath: activeCursorPath, cells: &cells, ghostParens: &ghostParens)
+        }
+    }
+
+    private static func invisibleInner(_ innerList: MTMathList) -> MTInner {
+        let inner = MTInner()
+        inner.leftBoundary = MTMathAtomFactory.boundary(forDelimiter: ".")
+        inner.innerList = innerList
+        inner.rightBoundary = MTMathAtomFactory.boundary(forDelimiter: ".")
+        return inner
     }
 }
 #endif

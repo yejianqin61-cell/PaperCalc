@@ -33,7 +33,7 @@ jobs:
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test'
 
   macos:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'feat/a1-symengine-ios') || startsWith(github.head_ref, 'feat/phase2-libbf-ios') || startsWith(github.head_ref, 'feat/a2-chart')))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'feat/a1-symengine-ios') || startsWith(github.head_ref, 'feat/phase2-libbf-ios') || startsWith(github.head_ref, 'feat/a2-chart') || startsWith(github.head_ref, 'feat/m1-p3') || startsWith(github.head_ref, 'fix/m1-p3')))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -106,7 +106,8 @@ jobs:
             -project ios/PaperCalcApp.xcodeproj \
             -scheme PaperCalcApp \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testM2A2ChartFeasibilityCases
+            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testM2A2ChartFeasibilityCases \
+            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testPhase3KeyboardAndStructuredCells
           TEST_EXIT=$?
           set -e
           kill -INT "$REC_PID" 2>/dev/null || true
@@ -137,8 +138,30 @@ jobs:
             sleep 1
           done
           find "$HOME/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data" -path "*/papercalc-shots/*.png" -exec cp {} /tmp/papercalc-artifacts/simulator/ \; 2>/dev/null || true
-          ls -la /tmp/papercalc-artifacts /tmp/papercalc-artifacts/simulator || true
           exit "$A2_EXIT"
+
+      - name: Run M1 Phase 3 keyboard and structured cells Simulator UI tests with recording
+        run: |
+          mkdir -p /tmp/papercalc-artifacts/simulator
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 /tmp/papercalc-artifacts/m1-p3-editor-demo.mp4 </dev/null >/tmp/papercalc-artifacts/recordVideo-p3.log 2>&1 &
+          REC_P3_PID=$!
+          sleep 1
+          set +e
+          xcodebuild test \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:PaperCalcAppUITests/PaperCalcAppUITests/testPhase3KeyboardAndStructuredCells
+          P3_EXIT=$?
+          set -e
+          kill -INT "$REC_P3_PID" 2>/dev/null || true
+          for _ in 1 2 3 4 5; do
+            kill -0 "$REC_P3_PID" 2>/dev/null || break
+            sleep 1
+          done
+          find "$HOME/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data" -path "*/papercalc-shots/*.png" -exec cp {} /tmp/papercalc-artifacts/simulator/ \; 2>/dev/null || true
+          ls -la /tmp/papercalc-artifacts /tmp/papercalc-artifacts/simulator || true
+          exit "$P3_EXIT"
 
       - name: Upload Simulator screenshots and video
         if: always()
@@ -147,6 +170,7 @@ jobs:
           name: ios-simulator-evidence
           path: |
             /tmp/papercalc-artifacts/simulator/*.png
+            /tmp/papercalc-artifacts/m1-p3-editor-demo.mp4
             /tmp/papercalc-artifacts/m2-a2-chart-demo.mp4
             /tmp/papercalc-artifacts/prototype-demo.mp4
             /tmp/papercalc-artifacts/simulator-env.txt

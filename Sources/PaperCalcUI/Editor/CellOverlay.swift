@@ -115,6 +115,9 @@ public struct CellOverlayModel: Equatable, Sendable {
 
         var unionRect: CGRect?
         for sub in listDisplay.subDisplays {
+            if let scriptDisp = sub as? MTMathListDisplay, scriptDisp.type != .regular {
+                continue
+            }
             guard sub.range.location != NSNotFound else { continue }
             let subStart = sub.range.location
             let subEnd = NSMaxRange(sub.range)
@@ -188,6 +191,26 @@ public struct CellOverlayModel: Equatable, Sendable {
                 } else {
                     minY = max(minY, barMidY + 1.5)
                     maxY = max(maxY, minY + 18)
+                }
+            }
+        } else if let lastStep = path.last, (lastStep.slot == .upper || lastStep.slot == .lower) {
+            let parentPath = Array(path.dropLast())
+            if let parentDesc = converted.descriptor(for: parentPath),
+               parentDesc.nodeMTAtomRanges.indices.contains(lastStep.atom),
+               let parentDisplay = findCellDisplay(for: parentPath, converted: converted, rootDisplay: rootDisplay) {
+                let opAtomIndex = parentDesc.nodeMTAtomRanges[lastStep.atom].lowerBound
+                if let upper = findLimitOrScriptDisplay(coveringMTAtom: opAtomIndex, isUpper: true, in: parentDisplay),
+                   let lower = findLimitOrScriptDisplay(coveringMTAtom: opAtomIndex, isUpper: false, in: parentDisplay) {
+                    let upperR = upper.rect(in: label)
+                    let lowerR = lower.rect(in: label)
+                    let midY = (upperR.maxY + lowerR.minY) / 2
+                    if lastStep.slot == .upper {
+                        maxY = min(maxY, midY - 1.5)
+                        minY = min(minY, maxY - 18)
+                    } else {
+                        minY = max(minY, midY + 1.5)
+                        maxY = max(maxY, minY + 18)
+                    }
                 }
             }
         }
@@ -290,17 +313,164 @@ public struct CellOverlayModel: Equatable, Sendable {
 
             case .argument, .content:
                 let innerIndex = atomRange.upperBound - 1
-                guard let innerWrapper = findDisplay(coveringMTAtom: innerIndex, in: currentDisplay) as? MTMathListDisplay,
-                      let argList = innerWrapper.subDisplays.compactMap({ $0 as? MTMathListDisplay }).first else {
+                guard let argList = findInnerListDisplay(coveringMTAtom: innerIndex, in: currentDisplay) else {
                     return nil
                 }
                 currentDisplay = argList
+
+            case .base:
+                if let logBase = findScriptListDisplay(
+                    afterBaseCoveringMTAtom: atomRange.lowerBound,
+                    scriptType: .ssubscript,
+                    in: currentDisplay
+                ) {
+                    currentDisplay = logBase
+                } else if let powerBase = findInnerListDisplay(
+                    coveringMTAtom: atomRange.lowerBound,
+                    in: currentDisplay
+                ) {
+                    currentDisplay = powerBase
+                } else {
+                    return nil
+                }
+
+            case .exponent:
+                guard let expList = findScriptListDisplay(
+                    afterBaseCoveringMTAtom: atomRange.lowerBound,
+                    scriptType: .superscript,
+                    in: currentDisplay
+                ) else {
+                    return nil
+                }
+                currentDisplay = expList
+
+            case .index, .radicand:
+                guard let radDisplay = findRadicalDisplay(coveringMTAtom: atomRange.lowerBound, in: currentDisplay),
+                      let next = (step.slot == .index ? radDisplay.degree : radDisplay.radicand) else {
+                    return nil
+                }
+                currentDisplay = next
+
+            case .lower, .upper:
+                guard let limitList = findLimitOrScriptDisplay(
+                    coveringMTAtom: atomRange.lowerBound,
+                    isUpper: step.slot == .upper,
+                    in: currentDisplay
+                ) else {
+                    return nil
+                }
+                currentDisplay = limitList
+
+            case .body:
+                let bodyIndex = min(atomRange.lowerBound + 1, atomRange.upperBound - 1)
+                guard let bodyList = findInnerListDisplay(coveringMTAtom: bodyIndex, in: currentDisplay) else {
+                    return nil
+                }
+                currentDisplay = bodyList
             }
 
             currentPath.append(step)
         }
 
         return currentDisplay
+    }
+
+    @MainActor
+    private static func findInnerListDisplay(
+        coveringMTAtom mtAtomIndex: Int,
+        in listDisplay: MTMathListDisplay
+    ) -> MTMathListDisplay? {
+        guard let innerWrapper = findDisplay(coveringMTAtom: mtAtomIndex, in: listDisplay) as? MTMathListDisplay else {
+            return nil
+        }
+        return innerWrapper.subDisplays.compactMap({ $0 as? MTMathListDisplay }).first
+    }
+
+    @MainActor
+    private static func findRadicalDisplay(
+        coveringMTAtom mtAtomIndex: Int,
+        in listDisplay: MTMathListDisplay
+    ) -> MTRadicalDisplay? {
+        guard let disp = findDisplay(coveringMTAtom: mtAtomIndex, in: listDisplay) else {
+            return nil
+        }
+        if let rad = disp as? MTRadicalDisplay {
+            return rad
+        }
+        if let wrapper = disp as? MTMathListDisplay {
+            for sub in wrapper.subDisplays {
+                if let rad = sub as? MTRadicalDisplay {
+                    return rad
+                }
+            }
+        }
+        return nil
+    }
+
+    @MainActor
+    private static func findLargeOpLimitsDisplay(
+        coveringMTAtom mtAtomIndex: Int,
+        in listDisplay: MTMathListDisplay
+    ) -> MTLargeOpLimitsDisplay? {
+        guard let disp = findDisplay(coveringMTAtom: mtAtomIndex, in: listDisplay) else {
+            return nil
+        }
+        if let largeOp = disp as? MTLargeOpLimitsDisplay {
+            return largeOp
+        }
+        if let wrapper = disp as? MTMathListDisplay {
+            for sub in wrapper.subDisplays {
+                if let largeOp = sub as? MTLargeOpLimitsDisplay {
+                    return largeOp
+                }
+            }
+        }
+        return nil
+    }
+
+    @MainActor
+    private static func findLimitOrScriptDisplay(
+        coveringMTAtom mtAtomIndex: Int,
+        isUpper: Bool,
+        in listDisplay: MTMathListDisplay
+    ) -> MTMathListDisplay? {
+        if let largeOp = findLargeOpLimitsDisplay(coveringMTAtom: mtAtomIndex, in: listDisplay),
+           let limit = (isUpper ? largeOp.upperLimit : largeOp.lowerLimit) {
+            return limit
+        }
+        return findScriptListDisplay(
+            afterBaseCoveringMTAtom: mtAtomIndex,
+            scriptType: isUpper ? .superscript : .ssubscript,
+            in: listDisplay
+        )
+    }
+
+    @MainActor
+    private static func findScriptListDisplay(
+        afterBaseCoveringMTAtom mtAtomIndex: Int,
+        scriptType: MTMathListDisplay.LinePosition,
+        in listDisplay: MTMathListDisplay
+    ) -> MTMathListDisplay? {
+        guard let baseIndex = listDisplay.subDisplays.firstIndex(where: { sub in
+            if let scriptDisp = sub as? MTMathListDisplay, scriptDisp.type != .regular {
+                return false
+            }
+            guard sub.range.location != NSNotFound else { return false }
+            return NSLocationInRange(mtAtomIndex, sub.range)
+        }) else {
+            return nil
+        }
+
+        var idx = baseIndex + 1
+        while idx < listDisplay.subDisplays.count,
+              let scriptWrapper = listDisplay.subDisplays[idx] as? MTMathListDisplay,
+              scriptWrapper.type != .regular {
+            if scriptWrapper.type == scriptType {
+                return scriptWrapper.subDisplays.compactMap({ $0 as? MTMathListDisplay }).first ?? scriptWrapper
+            }
+            idx += 1
+        }
+        return nil
     }
 
     @MainActor
@@ -330,6 +500,9 @@ public struct CellOverlayModel: Equatable, Sendable {
         in listDisplay: MTMathListDisplay
     ) -> MTDisplay? {
         for sub in listDisplay.subDisplays {
+            if let scriptDisp = sub as? MTMathListDisplay, scriptDisp.type != .regular {
+                continue
+            }
             guard sub.range.location != NSNotFound else { continue }
             if NSLocationInRange(mtAtomIndex, sub.range) {
                 return sub

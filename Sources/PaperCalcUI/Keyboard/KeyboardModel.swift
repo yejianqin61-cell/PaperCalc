@@ -19,6 +19,8 @@ public struct KeyDef: Equatable, Hashable, Sendable, Identifiable {
     public let variants: [String]
     public let repeatsOnHold: Bool
 
+    public var hasVariants: Bool { !variants.isEmpty }
+
     public init(
         id: String? = nil,
         label: String,
@@ -137,23 +139,58 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
     }
 }
 
+public struct KeyboardSlotPosition: Equatable, Hashable, Sendable {
+    public let row: Int
+    public let column: Int
+
+    public init(row: Int, column: Int) {
+        self.row = row
+        self.column = column
+    }
+}
+
 public struct KeyboardInteractionState: Equatable, Sendable {
-    public var selectedPage: KeyboardPage
+    public var selectedPage: KeyboardPage {
+        didSet {
+            if selectedPage.isLockedInM1 {
+                selectedPage = oldValue.isLockedInM1 ? .basic : oldValue
+            }
+        }
+    }
     public var isPagePinned: Bool
     public var autoReturnToBasic: Bool
+    public private(set) var activeVariantKey: KeyDef?
+
+    public var presentedVariants: [String] {
+        activeVariantKey?.variants ?? []
+    }
+
+    public var visibleRows: [[KeyDef]] {
+        selectedPage.allRows
+    }
+
+    public func slotPosition(forKeyLabel label: String) -> KeyboardSlotPosition? {
+        for (rowIndex, row) in visibleRows.enumerated() {
+            if let colIndex = row.firstIndex(where: { $0.label == label }) {
+                return KeyboardSlotPosition(row: rowIndex, column: colIndex)
+            }
+        }
+        return nil
+    }
 
     public init(
         selectedPage: KeyboardPage = .basic,
         isPagePinned: Bool = false,
         autoReturnToBasic: Bool = KeyboardPage.autoReturnToBasicByDefault
     ) {
-        self.selectedPage = selectedPage
+        self.selectedPage = selectedPage.isLockedInM1 ? .basic : selectedPage
         self.isPagePinned = isPagePinned
         self.autoReturnToBasic = autoReturnToBasic
     }
 
     public mutating func selectTab(_ page: KeyboardPage) {
         guard !page.isLockedInM1 else { return }
+        activeVariantKey = nil
         if selectedPage == page {
             if page != .basic {
                 isPagePinned.toggle()
@@ -164,13 +201,54 @@ public struct KeyboardInteractionState: Equatable, Sendable {
         }
     }
 
+    public mutating func stepPage(by delta: Int) {
+        activeVariantKey = nil
+        guard delta != 0,
+              let currentIndex = KeyboardPage.allCases.firstIndex(of: selectedPage) else {
+            return
+        }
+        let step = delta > 0 ? 1 : -1
+        var remaining = abs(delta)
+        var index = currentIndex
+        var targetIndex: Int?
+
+        while remaining > 0 {
+            var candidate = index + step
+            while KeyboardPage.allCases.indices.contains(candidate),
+                  KeyboardPage.allCases[candidate].isLockedInM1 {
+                candidate += step
+            }
+            guard KeyboardPage.allCases.indices.contains(candidate) else {
+                break
+            }
+            index = candidate
+            targetIndex = candidate
+            remaining -= 1
+        }
+
+        if let targetIndex, KeyboardPage.allCases[targetIndex] != selectedPage {
+            selectedPage = KeyboardPage.allCases[targetIndex]
+            isPagePinned = false
+        }
+    }
+
+    public mutating func handleHorizontalSwipe(translationX: Double, threshold: Double = 40) {
+        if translationX <= -threshold {
+            stepPage(by: 1)
+        } else if translationX >= threshold {
+            stepPage(by: -1)
+        }
+    }
+
     public mutating func togglePin(on page: KeyboardPage) {
         guard !page.isLockedInM1 else { return }
+        activeVariantKey = nil
         selectedPage = page
         isPagePinned.toggle()
     }
 
     public mutating func activateKey(_ key: KeyDef, onKey: (String) -> Void) {
+        activeVariantKey = nil
         guard key.category != .empty, key.category != .lock else { return }
         onKey(key.label)
         let isPersistentOrOp = KeyboardPage.operatorRow.contains(key) || KeyboardPage.persistentRow.contains(key)
@@ -179,7 +257,34 @@ public struct KeyboardInteractionState: Equatable, Sendable {
         }
     }
 
+    public mutating func longPressKey(_ key: KeyDef) {
+        guard key.category != .empty, key.category != .lock, key.hasVariants else {
+            activeVariantKey = nil
+            return
+        }
+        activeVariantKey = key
+    }
+
+    public mutating func longPressKey(labeled label: String) {
+        guard let key = visibleRows.joined().first(where: { $0.label == label }) else {
+            activeVariantKey = nil
+            return
+        }
+        longPressKey(key)
+    }
+
+    public mutating func dismissVariants() {
+        activeVariantKey = nil
+    }
+
+    public mutating func selectPresentedVariant(_ variantLabel: String, onKey: (String) -> Void) {
+        guard presentedVariants.contains(variantLabel) else { return }
+        activeVariantKey = nil
+        activateVariant(variantLabel, onKey: onKey)
+    }
+
     public mutating func activateVariant(_ variantLabel: String, onKey: (String) -> Void) {
+        activeVariantKey = nil
         onKey(variantLabel)
         if autoReturnToBasic && !isPagePinned && selectedPage != .basic {
             selectedPage = .basic

@@ -72,21 +72,9 @@ public struct CalculatorScreen: View {
 
     private var topToolbar: some View {
         HStack(spacing: 8) {
-            Button {
+            AngleUnitButton(angleUnit: model.angleUnit) {
                 model.toggleAngleUnit()
-            } label: {
-                Text(model.angleUnit.rawValue)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SemanticColors.accent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(SemanticColors.cellActiveBg)
-                    )
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("angle-unit-button")
 
             Button {
                 isShowingGraphDemo = true

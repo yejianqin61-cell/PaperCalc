@@ -141,6 +141,138 @@ final class PrototypeWiringTests: XCTestCase {
         XCTAssertEqual(afterRight.cursor, Cursor(path: [], position: 1))
         XCTAssertEqual(afterLeft.cursor, Cursor(path: [], position: 0))
     }
+
+    // M1 P3-04 Case 5 (CalculatorScreenModel layer): DEG/RAD toolbar state above formula editor toggles between DEG and RAD outside keyboard cells
+    func testP304Case5_AngleUnitModelTogglesBetweenDegAndRadOutsideKeyboard() async {
+        let (initialText, afterFirstToggle, afterSecondToggle, stateChangeCount) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            var changes = 0
+            model.onStateChange = { changes += 1 }
+
+            let initial = model.visibleAngleUnitText
+            model.toggleAngleUnit()
+            let first = model.visibleAngleUnitText
+            model.toggleAngleUnit()
+            let second = model.visibleAngleUnitText
+            return (initial, first, second, changes)
+        }
+
+        XCTAssertEqual(AngleUnit.allCases.map(\.visibleText), ["DEG", "RAD"])
+        XCTAssertEqual(initialText, "DEG")
+        XCTAssertEqual(afterFirstToggle, "RAD")
+        XCTAssertEqual(afterSecondToggle, "DEG")
+        XCTAssertEqual(stateChangeCount, 2)
+
+        for page in KeyboardPage.allCases {
+            for key in page.allRows.joined() {
+                XCTAssertNotEqual(key.label.uppercased(), "DEG")
+                XCTAssertNotEqual(key.label.uppercased(), "RAD")
+            }
+        }
+    }
+
+    // M1 P3 Integration Cases 1-3: Structured keys from Basic, Functions, and Calculus pages forward into MathEditor
+    func testPhase3StructuredKeysAndNestedFractionAbsorbInScreenModel() async {
+        let result = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+
+            // 1. Power + Square + Equals: x, xⁿ, 2, →, +, x, x², =, 0
+            for key in ["x", "xⁿ", "2", "→", "+", "x", "x²", "=", "0"] {
+                model.sendKey(key)
+            }
+            let powerSnap = model.snapshot
+
+            // 2. Nth-root index navigation + logₐ: AC, ⁿ√, ←, 3, →, 8, →, +, logₐ, 2, →, 8
+            model.sendKey("AC")
+            for key in ["ⁿ√", "←", "3", "→", "8", "→", "+", "logₐ", "2", "→", "8"] {
+                model.sendKey(key)
+            }
+            let rootAndLogSnap = model.snapshot
+
+            // 3. Integral, Sum, Derivative, and |x| ghost close + nested fraction absorb inside exponent
+            model.sendKey("AC")
+            for key in ["∫", "0", "→", "1", "→", "x"] {
+                model.sendKey(key)
+            }
+            let integralSnap = model.snapshot
+
+            model.sendKey("AC")
+            for key in ["Σ", "→", "→", "k"] {
+                model.sendKey(key)
+            }
+            let sumSnap = model.snapshot
+
+            model.sendKey("AC")
+            for key in ["d/dx", "x", "+", "|x|", "y", ")"] {
+                model.sendKey(key)
+            }
+            let derivAndAbsSnap = model.snapshot
+
+            model.sendKey("AC")
+            for key in ["x", "xⁿ", "3"] {
+                model.sendKey(key)
+            }
+            let beforeNestedFrac = model.snapshot
+            model.sendKey("▭/▭")
+            let afterNestedFrac = model.snapshot
+            let nestedTransition = AbsorbTransition.detect(before: beforeNestedFrac, after: afterNestedFrac)
+
+            return (powerSnap, rootAndLogSnap, integralSnap, sumSnap, derivAndAbsSnap, nestedTransition)
+        }
+
+        XCTAssertEqual(
+            result.0.expression,
+            [
+                .power([.variable("x")], [.number("2")]),
+                .operatorSymbol("+"),
+                .power([.variable("x")], [.number("2")]),
+                .operatorSymbol("="),
+                .number("0")
+            ]
+        )
+        XCTAssertEqual(result.0.cursor, Cursor(path: [], position: 5))
+
+        XCTAssertEqual(
+            result.1.expression,
+            [
+                .radical(index: [.number("3")], radicand: [.number("8")]),
+                .operatorSymbol("+"),
+                .log(base: [.number("2")], argument: [.number("8")])
+            ]
+        )
+        XCTAssertEqual(result.1.cursor, Cursor(path: [CursorPath(atom: 2, slot: .argument)], position: 1))
+
+        XCTAssertEqual(
+            result.2.expression,
+            [.integral(lower: [.number("0")], upper: [.number("1")], body: [.variable("x")], variable: "x")]
+        )
+        XCTAssertEqual(result.2.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 1))
+
+        XCTAssertEqual(
+            result.3.expression,
+            [.sum(lower: [], upper: [], body: [.variable("k")])]
+        )
+        XCTAssertEqual(result.3.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 1))
+
+        XCTAssertEqual(
+            result.4.expression,
+            [
+                .derivative(
+                    variable: "x",
+                    body: [
+                        .variable("x"),
+                        .operatorSymbol("+"),
+                        .abs([.variable("y")], close: .real)
+                    ]
+                )
+            ]
+        )
+        XCTAssertEqual(result.4.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 3))
+
+        XCTAssertNotNil(result.5)
+        XCTAssertEqual(result.5?.parentCellPath, [CursorPath(atom: 0, slot: .exponent)])
+        XCTAssertEqual(result.5?.absorbedDisplayText, "3")
+    }
 }
 
 private struct Case3Result: Sendable {

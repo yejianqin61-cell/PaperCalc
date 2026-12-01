@@ -1,7 +1,7 @@
 ﻿import Foundation
 
 public enum Cell: String, Codable, Equatable, Sendable {
-    case numerator, denominator, argument, content
+    case numerator, denominator, argument, content, base, exponent, index, radicand, lower, upper, body
 }
 
 public struct CursorPath: Codable, Equatable, Sendable {
@@ -31,8 +31,15 @@ public indirect enum FormulaNode: Codable, Equatable, Sendable {
     case variable(String)
     case operatorSymbol(String)
     case fraction([FormulaNode], [FormulaNode])
+    case power([FormulaNode], [FormulaNode])
+    case radical(index: [FormulaNode]?, radicand: [FormulaNode])
+    case log(base: [FormulaNode]?, argument: [FormulaNode])
+    case integral(lower: [FormulaNode], upper: [FormulaNode], body: [FormulaNode], variable: String)
+    case sum(lower: [FormulaNode], upper: [FormulaNode], body: [FormulaNode])
+    case derivative(variable: String, body: [FormulaNode])
     case function(String, [FormulaNode], close: CloseState)
     case paren([FormulaNode], close: CloseState)
+    case abs([FormulaNode], close: CloseState)
 }
 
 public struct EditorSnapshot: Codable, Equatable, Sendable {
@@ -62,7 +69,14 @@ public extension FormulaNode {
         case let .fraction(numerator, denominator):
             .fraction(MathIR.cell(numerator), MathIR.cell(denominator))
         case let .function(name, argument, _): .call(name, [MathIR.cell(argument)])
+        case let .power(base, exponent): .call("power", [MathIR.cell(base), MathIR.cell(exponent)])
+        case let .radical(index, radicand): .call("radical", [index.map(MathIR.cell) ?? .hole, MathIR.cell(radicand)])
+        case let .log(base, argument): .call("log", [base.map(MathIR.cell) ?? .hole, MathIR.cell(argument)])
+        case let .integral(lower, upper, body, variable): .call("integral", [MathIR.cell(lower), MathIR.cell(upper), MathIR.cell(body), .symbol(variable)])
+        case let .sum(lower, upper, body): .call("sum", [MathIR.cell(lower), MathIR.cell(upper), MathIR.cell(body)])
+        case let .derivative(variable, body): .call("derivative", [.symbol(variable), MathIR.cell(body)])
         case let .paren(content, _): MathIR.cell(content)
+        case let .abs(content, _): .call("abs", [MathIR.cell(content)])
         }
     }
 }
@@ -88,6 +102,13 @@ public struct MathEditor {
         if key == "left" { moveCursorLeft(); return }
         if key == "right" { moveCursorRight(); return }
         if key == "fraction" { insertFraction(); return }
+        if key == "pow" || key == "sq" { insertPower(square: key == "sq"); return }
+        if key == "sqrt" || key == "nthroot" { insertRadical(indexed: key == "nthroot"); return }
+        if key == "log_a" || key == "ln" { insertLog(hasBase: key == "log_a"); return }
+        if key == "integral" { insertStructured(.integral(lower: [], upper: [], body: [], variable: "x"), active: .lower); return }
+        if key == "sum" { insertStructured(.sum(lower: [], upper: [], body: []), active: .lower); return }
+        if key == "derivative" { insertStructured(.derivative(variable: "x", body: []), active: .body); return }
+        if key == "abs" { insertAbs(); return }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == "(" { insertParen(); return }
         if key == ")" { _ = replaceGhostClose(); return }
@@ -107,16 +128,13 @@ public struct MathEditor {
         let path = cursor.path
         let offset = cursor.position
         var numerator: [FormulaNode] = []
-        if let target = path.last?.slot, target != .numerator, let source = cell(at: path), offset > 0 {
-            let start = precedingAtomStart(in: source, before: offset)
-            numerator = Array(source[start..<offset])
-            replaceCell(at: path, with: Array(source[..<start]) + Array(source[offset...]))
-            cursor.position = start
-        } else if path.isEmpty, offset > 0 {
-            let start = precedingAtomStart(in: expression, before: offset)
-            numerator = Array(expression[start..<offset])
-            expression = Array(expression[..<start]) + Array(expression[offset...])
-            cursor.position = start
+        if let source = cell(at: path), offset > 0,
+           path.last?.slot != .numerator,
+           isCompletePrecedingAtom(source[offset - 1]) {
+            numerator = [source[offset - 1]]
+            let remaining = Array(source[..<(offset - 1)]) + Array(source[offset...])
+            if path.isEmpty { expression = remaining } else { replaceCell(at: path, with: remaining) }
+            cursor.position = offset - 1
         }
         let atom = cursor.position
         insert(.fraction(numerator, []))
@@ -128,6 +146,51 @@ public struct MathEditor {
         let atom = cursor.position
         insert(.function(name, [], close: .ghost))
         cursor.path.append(CursorPath(atom: atom, slot: .argument))
+        cursor.position = 0
+    }
+
+    private mutating func insertStructured(_ node: FormulaNode, active: Cell) {
+        let atom = cursor.position
+        insert(node)
+        cursor.path.append(CursorPath(atom: atom, slot: active))
+        cursor.position = 0
+    }
+
+    private mutating func insertPower(square: Bool) {
+        var base: [FormulaNode] = []
+        if let list = cell(at: cursor.path), cursor.position > 0,
+           isCompletePrecedingAtom(list[cursor.position - 1]) {
+            let start = cursor.position - 1
+            base = [list[start]]
+            let rest = Array(list[..<start]) + Array(list[cursor.position...])
+            if cursor.path.isEmpty { expression = rest } else { replaceCell(at: cursor.path, with: rest) }
+            cursor.position = start
+        }
+        let atom = cursor.position
+        insert(.power(base, square ? [.number("2")] : []))
+        if square { return }
+        cursor.path.append(CursorPath(atom: atom, slot: .exponent))
+        cursor.position = 0
+    }
+
+    private mutating func insertRadical(indexed: Bool) {
+        let atom = cursor.position
+        insert(.radical(index: indexed ? [] : nil, radicand: []))
+        cursor.path.append(CursorPath(atom: atom, slot: .radicand))
+        cursor.position = 0
+    }
+
+    private mutating func insertLog(hasBase: Bool) {
+        let atom = cursor.position
+        insert(.log(base: hasBase ? [] : nil, argument: []))
+        cursor.path.append(CursorPath(atom: atom, slot: hasBase ? .base : .argument))
+        cursor.position = 0
+    }
+
+    private mutating func insertAbs() {
+        let atom = cursor.position
+        insert(.abs([], close: .ghost))
+        cursor.path.append(CursorPath(atom: atom, slot: .content))
         cursor.position = 0
     }
 
@@ -160,23 +223,16 @@ public struct MathEditor {
             cursor.position -= 1
             return
         }
-        guard cursor.path.count == 1, let step = cursor.path.last,
-              let parent = cell(at: []), parent.indices.contains(step.atom) else { return }
-        switch parent[step.atom] {
-        case let .fraction(numerator, _) where step.slot == .denominator:
-            cursor.path[0].slot = .numerator
-            cursor.position = numerator.count
-        case .fraction(_, _) where step.slot == .numerator:
-            cursor.path = []
+        guard let step = cursor.path.last,
+              let parent = cell(at: Array(cursor.path.dropLast())), parent.indices.contains(step.atom) else { return }
+        let slots = orderedSlots(for: parent[step.atom])
+        guard let index = slots.firstIndex(of: step.slot) else { return }
+        if index > 0 {
+            cursor.path[cursor.path.count - 1].slot = slots[index - 1]
+            cursor.position = cell(at: cursor.path)?.count ?? 0
+        } else {
+            cursor.path.removeLast()
             cursor.position = step.atom
-        case .function where step.slot == .argument:
-            cursor.path = []
-            cursor.position = step.atom
-        case .paren where step.slot == .content:
-            cursor.path = []
-            cursor.position = step.atom
-        default:
-            break
         }
     }
 
@@ -186,23 +242,16 @@ public struct MathEditor {
             cursor.position += 1
             return
         }
-        guard cursor.path.count == 1, let step = cursor.path.last,
-              let parent = cell(at: []), parent.indices.contains(step.atom) else { return }
-        switch parent[step.atom] {
-        case .fraction(_, _) where step.slot == .numerator:
-            cursor.path[0].slot = .denominator
+        guard let step = cursor.path.last,
+              let parent = cell(at: Array(cursor.path.dropLast())), parent.indices.contains(step.atom) else { return }
+        let slots = orderedSlots(for: parent[step.atom])
+        guard let index = slots.firstIndex(of: step.slot) else { return }
+        if index + 1 < slots.count {
+            cursor.path[cursor.path.count - 1].slot = slots[index + 1]
             cursor.position = 0
-        case .fraction(_, _) where step.slot == .denominator:
-            cursor.path = []
+        } else {
+            cursor.path.removeLast()
             cursor.position = step.atom + 1
-        case .function where step.slot == .argument:
-            cursor.path = []
-            cursor.position = step.atom + 1
-        case .paren where step.slot == .content:
-            cursor.path = []
-            cursor.position = step.atom + 1
-        default:
-            break
         }
     }
 
@@ -216,6 +265,8 @@ public struct MathEditor {
                 siblings[owner.atom] = .function(name, argument, close: .real)
             case let .paren(content, .ghost):
                 siblings[owner.atom] = .paren(content, close: .real)
+            case let .abs(content, .ghost):
+                siblings[owner.atom] = .abs(content, close: .real)
             default: continue
             }
             if ownerPath.isEmpty { expression = siblings }
@@ -227,13 +278,26 @@ public struct MathEditor {
         return false
     }
 
-    private func precedingAtomStart(in list: [FormulaNode], before offset: Int) -> Int {
-        var start = offset
-        while start > 0 {
-            if case .operatorSymbol = list[start - 1] { break }
-            start -= 1
+    private func isCompletePrecedingAtom(_ node: FormulaNode) -> Bool {
+        func complete(_ nodes: [FormulaNode]) -> Bool {
+            !nodes.isEmpty && nodes.allSatisfy(isCompletePrecedingAtom)
         }
-        return start
+        switch node {
+        case .number, .variable, .function, .paren, .abs:
+            return true
+        case .operatorSymbol:
+            return false
+        case let .fraction(numerator, denominator), let .power(numerator, denominator):
+            return complete(numerator) && complete(denominator)
+        case let .radical(index, radicand):
+            return complete(radicand) && (index == nil || complete(index!))
+        case let .log(base, argument):
+            return complete(argument) && (base == nil || complete(base!))
+        case let .integral(lower, upper, body, _), let .sum(lower, upper, body):
+            return complete(lower) && complete(upper) && complete(body)
+        case let .derivative(_, body):
+            return complete(body)
+        }
     }
 
     private func cell(at path: [CursorPath]) -> [FormulaNode]? {
@@ -254,7 +318,31 @@ public struct MathEditor {
         case let (.fraction(_, d), .denominator): return d
         case let (.function(_, a, _), .argument): return a
         case let (.paren(content, _), .content): return content
+        case let (.abs(content, _), .content): return content
+        case let (.power(base, _), .base): return base
+        case let (.power(_, exponent), .exponent): return exponent
+        case let (.radical(index?, _), .index): return index
+        case let (.radical(_, radicand), .radicand): return radicand
+        case let (.log(base?, _), .base): return base
+        case let (.log(_, argument), .argument): return argument
+        case let (.integral(lower, _, _, _), .lower), let (.sum(lower, _, _), .lower): return lower
+        case let (.integral(_, upper, _, _), .upper), let (.sum(_, upper, _), .upper): return upper
+        case let (.integral(_, _, body, _), .body), let (.sum(_, _, body), .body), let (.derivative(_, body), .body): return body
         default: return nil
+        }
+    }
+
+    private func orderedSlots(for node: FormulaNode) -> [Cell] {
+        switch node {
+        case .fraction: return [.numerator, .denominator]
+        case .power: return [.base, .exponent]
+        case let .radical(index, _): return index == nil ? [.radicand] : [.index, .radicand]
+        case let .log(base, _): return base == nil ? [.argument] : [.base, .argument]
+        case .integral, .sum: return [.lower, .upper, .body]
+        case .derivative: return [.body]
+        case .function: return [.argument]
+        case .paren, .abs: return [.content]
+        default: return []
         }
     }
 
@@ -268,6 +356,20 @@ public struct MathEditor {
                 case let (.fraction(numerator, _), .denominator): nodes[step.atom] = .fraction(numerator, value)
                 case let (.function(name, _, close), .argument): nodes[step.atom] = .function(name, value, close: close)
                 case let (.paren(_, close), .content): nodes[step.atom] = .paren(value, close: close)
+                case let (.abs(_, close), .content): nodes[step.atom] = .abs(value, close: close)
+                case let (.power(_, exponent), .base): nodes[step.atom] = .power(value, exponent)
+                case let (.power(base, _), .exponent): nodes[step.atom] = .power(base, value)
+                case let (.radical(_, radicand), .index): nodes[step.atom] = .radical(index: value, radicand: radicand)
+                case let (.radical(index, _), .radicand): nodes[step.atom] = .radical(index: index, radicand: value)
+                case let (.log(_, argument), .base): nodes[step.atom] = .log(base: value, argument: argument)
+                case let (.log(base, _), .argument): nodes[step.atom] = .log(base: base, argument: value)
+                case let (.integral(_, upper, body, variable), .lower): nodes[step.atom] = .integral(lower: value, upper: upper, body: body, variable: variable)
+                case let (.integral(lower, _, body, variable), .upper): nodes[step.atom] = .integral(lower: lower, upper: value, body: body, variable: variable)
+                case let (.integral(lower, upper, _, variable), .body): nodes[step.atom] = .integral(lower: lower, upper: upper, body: value, variable: variable)
+                case let (.sum(_, upper, body), .lower): nodes[step.atom] = .sum(lower: value, upper: upper, body: body)
+                case let (.sum(lower, _, body), .upper): nodes[step.atom] = .sum(lower: lower, upper: value, body: body)
+                case let (.sum(lower, upper, _), .body): nodes[step.atom] = .sum(lower: lower, upper: upper, body: value)
+                case let (.derivative(variable, _), .body): nodes[step.atom] = .derivative(variable: variable, body: value)
                 default: break
                 }
                 return
@@ -283,6 +385,33 @@ public struct MathEditor {
                 var child = argument; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .function(name, child, close: close)
             case let .paren(content, close) where step.slot == .content:
                 var child = content; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .paren(child, close: close)
+            case let .abs(content, close) where step.slot == .content:
+                var child = content; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .abs(child, close: close)
+            case let .power(base, exponent):
+                if step.slot == .base { var child = base; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .power(child, exponent) }
+                else if step.slot == .exponent { var child = exponent; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .power(base, child) }
+            case let .radical(index, radicand):
+                if step.slot == .index, var child = index { replacing(&child, path: path.dropFirst()); nodes[step.atom] = .radical(index: child, radicand: radicand) }
+                else if step.slot == .radicand { var child = radicand; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .radical(index: index, radicand: child) }
+            case let .log(base, argument):
+                if step.slot == .base, var child = base { replacing(&child, path: path.dropFirst()); nodes[step.atom] = .log(base: child, argument: argument) }
+                else if step.slot == .argument { var child = argument; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .log(base: base, argument: child) }
+            case let .integral(lower, upper, body, variable):
+                switch step.slot {
+                case .lower: var child = lower; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .integral(lower: child, upper: upper, body: body, variable: variable)
+                case .upper: var child = upper; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .integral(lower: lower, upper: child, body: body, variable: variable)
+                case .body: var child = body; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .integral(lower: lower, upper: upper, body: child, variable: variable)
+                default: break
+                }
+            case let .sum(lower, upper, body):
+                switch step.slot {
+                case .lower: var child = lower; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .sum(lower: child, upper: upper, body: body)
+                case .upper: var child = upper; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .sum(lower: lower, upper: child, body: body)
+                case .body: var child = body; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .sum(lower: lower, upper: upper, body: child)
+                default: break
+                }
+            case let .derivative(variable, body) where step.slot == .body:
+                var child = body; replacing(&child, path: path.dropFirst()); nodes[step.atom] = .derivative(variable: variable, body: child)
             default: break
             }
         }
