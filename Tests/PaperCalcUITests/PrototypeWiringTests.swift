@@ -141,6 +141,35 @@ final class PrototypeWiringTests: XCTestCase {
         XCTAssertEqual(afterRight.cursor, Cursor(path: [], position: 1))
         XCTAssertEqual(afterLeft.cursor, Cursor(path: [], position: 0))
     }
+
+    // M1 P3-04 Case 5 (CalculatorScreenModel layer): DEG/RAD toolbar state above formula editor toggles between DEG and RAD outside keyboard cells
+    func testP304Case5_AngleUnitModelTogglesBetweenDegAndRadOutsideKeyboard() async {
+        let (initialText, afterFirstToggle, afterSecondToggle, stateChangeCount) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            var changes = 0
+            model.onStateChange = { changes += 1 }
+
+            let initial = model.visibleAngleUnitText
+            model.toggleAngleUnit()
+            let first = model.visibleAngleUnitText
+            model.toggleAngleUnit()
+            let second = model.visibleAngleUnitText
+            return (initial, first, second, changes)
+        }
+
+        XCTAssertEqual(AngleUnit.allCases.map(\.visibleText), ["DEG", "RAD"])
+        XCTAssertEqual(initialText, "DEG")
+        XCTAssertEqual(afterFirstToggle, "RAD")
+        XCTAssertEqual(afterSecondToggle, "DEG")
+        XCTAssertEqual(stateChangeCount, 2)
+
+        for page in KeyboardPage.allCases {
+            for key in page.allRows.joined() {
+                XCTAssertNotEqual(key.label.uppercased(), "DEG")
+                XCTAssertNotEqual(key.label.uppercased(), "RAD")
+            }
+        }
+    }
 }
 
 private struct Case3Result: Sendable {

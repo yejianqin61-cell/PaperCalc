@@ -174,9 +174,11 @@ public final class AbsorbAnimator {
     }
 }
 
-public enum AngleUnit: String, Equatable, Sendable {
+public enum AngleUnit: String, CaseIterable, Equatable, Hashable, Sendable {
     case deg = "DEG"
     case rad = "RAD"
+
+    public var visibleText: String { rawValue }
 
     public mutating func toggle() {
         self = (self == .deg) ? .rad : .deg
@@ -196,6 +198,10 @@ public final class CalculatorScreenModel {
 
     public var snapshot: EditorSnapshot {
         editor.snapshot
+    }
+
+    public var visibleAngleUnitText: String {
+        angleUnit.visibleText
     }
 
     public init(enableAnimation: Bool = true, reduceMotion: Bool = false) {

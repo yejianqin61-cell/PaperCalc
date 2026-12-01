@@ -49,6 +49,21 @@ public struct KeyboardView: View {
             .padding(.bottom, metrics.padding)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             .background(SemanticColors.kbBg)
+            .overlay(alignment: .top) {
+                if !interaction.presentedVariants.isEmpty {
+                    variantCalloutBar
+                        .padding(.top, metrics.tabHeight + 2)
+                }
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 24)
+                    .onEnded { value in
+                        let dx = value.translation.width
+                        let dy = value.translation.height
+                        guard abs(dx) > abs(dy) else { return }
+                        interaction.handleHorizontalSwipe(translationX: Double(dx))
+                    }
+            )
         }
         .frame(idealHeight: Self.totalHeight(forScreenWidth: 393))
     }
@@ -92,7 +107,7 @@ public struct KeyboardView: View {
     }
 
     private func keyGrid(metrics: KeyboardMetrics) -> some View {
-        let rows = interaction.selectedPage.allRows
+        let rows = interaction.visibleRows
         return VStack(spacing: metrics.gap) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: metrics.gap) {
@@ -113,7 +128,7 @@ public struct KeyboardView: View {
                 .frame(height: height)
                 .accessibilityHidden(true)
         } else {
-            Button {
+            let button = Button {
                 interaction.activateKey(key, onKey: onKey)
             } label: {
                 ZStack(alignment: .topTrailing) {
@@ -127,7 +142,7 @@ public struct KeyboardView: View {
                         .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
                         .foregroundStyle(keyForeground(for: key.category))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if !key.variants.isEmpty {
+                    if key.hasVariants {
                         Circle()
                             .fill(SemanticColors.accent)
                             .frame(width: 4.5, height: 4.5)
@@ -140,16 +155,53 @@ public struct KeyboardView: View {
             .buttonStyle(.plain)
             .disabled(key.category == .lock)
             .accessibilityIdentifier("key-\(key.label)")
-            .contextMenu {
-                if !key.variants.isEmpty {
+
+            if key.hasVariants {
+                button.contextMenu {
                     ForEach(key.variants, id: \.self) { variant in
                         Button(variant) {
                             interaction.activateVariant(variant, onKey: onKey)
                         }
+                        .accessibilityIdentifier("variant-\(variant)")
                     }
                 }
+            } else {
+                button
             }
         }
+    }
+
+    private var variantCalloutBar: some View {
+        HStack(spacing: 6) {
+            ForEach(interaction.presentedVariants, id: \.self) { variant in
+                Button {
+                    interaction.selectPresentedVariant(variant, onKey: onKey)
+                } label: {
+                    Text(variant)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(SemanticColors.ink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(SemanticColors.keyNumBg)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("variant-\(variant)")
+            }
+        }
+        .padding(6)
+        .background(
+            RoundedRectangle(cornerRadius: 9)
+                .fill(SemanticColors.tabActiveBg)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9)
+                        .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.8)
+                )
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("variant-callout-bar")
     }
 
     private func fontSize(for label: String) -> CGFloat {
@@ -183,6 +235,32 @@ public struct KeyboardView: View {
         case .lock: return SemanticColors.keyLockInk
         default: return SemanticColors.ink
         }
+    }
+}
+
+public struct AngleUnitButton: View {
+    public let angleUnit: AngleUnit
+    public let onToggle: () -> Void
+
+    public init(angleUnit: AngleUnit, onToggle: @escaping () -> Void) {
+        self.angleUnit = angleUnit
+        self.onToggle = onToggle
+    }
+
+    public var body: some View {
+        Button(action: onToggle) {
+            Text(angleUnit.visibleText)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SemanticColors.accent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(SemanticColors.cellActiveBg)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("angle-unit-button")
     }
 }
 
