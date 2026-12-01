@@ -128,16 +128,13 @@ public struct MathEditor {
         let path = cursor.path
         let offset = cursor.position
         var numerator: [FormulaNode] = []
-        if let target = path.last?.slot, target != .numerator, let source = cell(at: path), offset > 0 {
-            let start = precedingAtomStart(in: source, before: offset)
-            numerator = Array(source[start..<offset])
-            replaceCell(at: path, with: Array(source[..<start]) + Array(source[offset...]))
-            cursor.position = start
-        } else if path.isEmpty, offset > 0 {
-            let start = precedingAtomStart(in: expression, before: offset)
-            numerator = Array(expression[start..<offset])
-            expression = Array(expression[..<start]) + Array(expression[offset...])
-            cursor.position = start
+        if let source = cell(at: path), offset > 0,
+           path.last?.slot != .numerator,
+           isCompletePrecedingAtom(source[offset - 1]) {
+            numerator = [source[offset - 1]]
+            let remaining = Array(source[..<(offset - 1)]) + Array(source[offset...])
+            if path.isEmpty { expression = remaining } else { replaceCell(at: path, with: remaining) }
+            cursor.position = offset - 1
         }
         let atom = cursor.position
         insert(.fraction(numerator, []))
@@ -161,9 +158,10 @@ public struct MathEditor {
 
     private mutating func insertPower(square: Bool) {
         var base: [FormulaNode] = []
-        if let list = cell(at: cursor.path), cursor.position > 0 {
+        if let list = cell(at: cursor.path), cursor.position > 0,
+           isCompletePrecedingAtom(list[cursor.position - 1]) {
             let start = cursor.position - 1
-            base = Array(list[start..<cursor.position])
+            base = [list[start]]
             let rest = Array(list[..<start]) + Array(list[cursor.position...])
             if cursor.path.isEmpty { expression = rest } else { replaceCell(at: cursor.path, with: rest) }
             cursor.position = start
@@ -267,6 +265,8 @@ public struct MathEditor {
                 siblings[owner.atom] = .function(name, argument, close: .real)
             case let .paren(content, .ghost):
                 siblings[owner.atom] = .paren(content, close: .real)
+            case let .abs(content, .ghost):
+                siblings[owner.atom] = .abs(content, close: .real)
             default: continue
             }
             if ownerPath.isEmpty { expression = siblings }
@@ -278,13 +278,26 @@ public struct MathEditor {
         return false
     }
 
-    private func precedingAtomStart(in list: [FormulaNode], before offset: Int) -> Int {
-        var start = offset
-        while start > 0 {
-            if case .operatorSymbol = list[start - 1] { break }
-            start -= 1
+    private func isCompletePrecedingAtom(_ node: FormulaNode) -> Bool {
+        func complete(_ nodes: [FormulaNode]) -> Bool {
+            !nodes.isEmpty && nodes.allSatisfy(isCompletePrecedingAtom)
         }
-        return start
+        switch node {
+        case .number, .variable, .function, .paren, .abs:
+            return true
+        case .operatorSymbol:
+            return false
+        case let .fraction(numerator, denominator), let .power(numerator, denominator):
+            return complete(numerator) && complete(denominator)
+        case let .radical(index, radicand):
+            return complete(radicand) && (index == nil || complete(index!))
+        case let .log(base, argument):
+            return complete(argument) && (base == nil || complete(base!))
+        case let .integral(lower, upper, body, _), let .sum(lower, upper, body):
+            return complete(lower) && complete(upper) && complete(body)
+        case let .derivative(_, body):
+            return complete(body)
+        }
     }
 
     private func cell(at path: [CursorPath]) -> [FormulaNode]? {
