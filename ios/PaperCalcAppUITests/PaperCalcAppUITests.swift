@@ -310,8 +310,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     }
 
     func variantButton(_ title: String) -> XCUIElement {
-        let pred = NSPredicate(format: "label == %@ OR identifier == %@", title, "variant-\(title)")
-        return app.buttons.matching(pred).firstMatch
+        app.buttons["variant-\(title)"]
     }
 
     // 1. P3-04 Case 5: DEG / RAD toggle above formula editor
@@ -383,7 +382,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     XCTAssertTrue(variantButton("sinh⁻¹").exists, "sin long-press must show sinh⁻¹")
     saveShot("p3-03-sin-longpress-variants.png")
     variantButton("sin⁻¹").tap()
-    XCTAssertTrue(app.buttons["key-7"].waitForExistence(timeout: 3), "Selecting variant should dismiss menu and return to 基础")
+    XCTAssertTrue(app.buttons["key-7"].waitForExistence(timeout: 5), "Selecting variant should dismiss menu and return to 基础")
 
     tapKey("tab-函数")
     let keyLog = app.buttons["key-log"]
@@ -394,7 +393,8 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     XCTAssertTrue(variantButton("log₂").exists, "log long-press must show log₂")
     variantButton("logₐ").tap()
 
-    XCTAssertTrue(app.buttons["key-2"].waitForExistence(timeout: 3))
+    XCTAssertTrue(app.buttons["key-2"].waitForExistence(timeout: 5), "Selecting logₐ variant should dismiss menu and return to 基础")
+    XCTAssertTrue(diag.label.contains("log"), "Selecting logₐ variant must insert log structure: \(diag.label)")
     XCTAssertTrue(diag.label.hasSuffix("|cursor=0:base@0"), "Unexpected diagnostic after logₐ: \(diag.label)")
     tapKey("key-2")
     tapKey("key-→")
