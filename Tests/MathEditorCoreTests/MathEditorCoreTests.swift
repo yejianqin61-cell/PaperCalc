@@ -44,6 +44,54 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 0))
     }
 
+    func testP302BackspaceRemovesEmptyAbsoluteValue() {
+        var editor = MathEditor()
+        editor.input("abs")
+        editor.input("backspace")
+        XCTAssertEqual(editor.expression, [])
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 0))
+    }
+
+    func testP302SelectionInNonCursorNestedCellWrapsThatSelection() {
+        var editor = MathEditor()
+        editor.input("fraction")
+        ["x", "y"].forEach { editor.input($0) }
+        editor.input("right")
+        editor.input("z")
+        let numeratorPath = [CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 1))
+
+        XCTAssertTrue(editor.select(range: 0..<1, in: numeratorPath))
+        editor.input("fraction")
+
+        XCTAssertEqual(editor.expression, [
+            .fraction([.fraction([.variable("x")], []), .variable("y")], [.variable("z")])
+        ])
+        XCTAssertEqual(editor.cursor, Cursor(path: [
+            CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 0, slot: .denominator)
+        ], position: 0))
+    }
+
+    func testP302InvalidSelectionClearsPreviousNestedSelection() {
+        var editor = MathEditor()
+        editor.input("fraction")
+        ["x", "y"].forEach { editor.input($0) }
+        editor.input("right")
+        editor.input("z")
+        let numeratorPath = [CursorPath(atom: 0, slot: .numerator)]
+
+        XCTAssertTrue(editor.select(range: 0..<1, in: numeratorPath))
+        XCTAssertFalse(editor.select(range: 0..<3, in: numeratorPath))
+        editor.input("fraction")
+
+        XCTAssertEqual(editor.expression, [
+            .fraction([.variable("x"), .fraction([], []), .variable("y")], [.variable("z")])
+        ])
+        XCTAssertEqual(editor.cursor, Cursor(path: [
+            CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 1, slot: .numerator)
+        ], position: 0))
+    }
+
     func testP301NthRootEditsIndexAndPreservesNestedRadicand() {
         var editor = MathEditor(); ["nthroot", "3", "left", "left", "4", "right"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.radical(index: [.number("4")], radicand: [.number("3")])])
@@ -139,7 +187,27 @@ final class MathEditorCoreTests: XCTestCase {
             }
             let expectedCursor = Cursor(path: path, position: try XCTUnwrap(cursorObject["position"] as? Int))
             var editor = MathEditor()
-            keys.forEach { editor.input($0) }
+            if let settings = item["settings"] as? [String: Any],
+               let operatorAutoExit = settings["operatorAutoExit"] as? Bool {
+                editor.settings.operatorAutoExit = operatorAutoExit
+            }
+            if let selection = item["selection"] as? [String: Any] {
+                let afterKeys = try XCTUnwrap(selection["after_keys"] as? Int)
+                for key in keys.prefix(afterKeys) { editor.input(key) }
+                let range = try XCTUnwrap(selection["range"] as? [Int])
+                let rangeStart = try XCTUnwrap(range.first)
+                let rangeEnd = try XCTUnwrap(range.last)
+                let selectionPath = try XCTUnwrap(selection["path"] as? [[String: Any]]).map { entry -> CursorPath in
+                    CursorPath(
+                        atom: try XCTUnwrap(entry["atom"] as? Int),
+                        slot: try XCTUnwrap(Cell(rawValue: try XCTUnwrap(entry["slot"] as? String)))
+                    )
+                }
+                XCTAssertTrue(editor.select(range: rangeStart..<rangeEnd, in: selectionPath), "selection for \(id)")
+                keys.dropFirst(afterKeys).forEach { editor.input($0) }
+            } else {
+                keys.forEach { editor.input($0) }
+            }
             XCTAssertEqual(editor.expression, expectedNodes, "formula tree for \(id)")
             XCTAssertEqual(editor.cursor, expectedCursor, "cursor for \(id)")
         }
@@ -155,6 +223,18 @@ final class MathEditorCoreTests: XCTestCase {
             let numerator = try XCTUnwrap(object["numerator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             let denominator = try XCTUnwrap(object["denominator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .fraction(try numerator.map(parseNode), try denominator.map(parseNode))
+        case "power":
+            let base = try XCTUnwrap(object["base"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            let exponent = try XCTUnwrap(object["exponent"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .power(try base.map(parseNode), try exponent.map(parseNode))
+        case "radical":
+            let indexObject = object["index"] as? [String: Any]
+            let index = indexObject?["items"] as? [[String: Any]]
+            let radicand = try XCTUnwrap(object["radicand"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .radical(index: try index?.map(parseNode), radicand: try radicand.map(parseNode))
+        case "abs":
+            let content = try XCTUnwrap(object["content"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .abs(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
         case "function":
             let argument = try XCTUnwrap(object["argument"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .function(try XCTUnwrap(object["name"] as? String), try argument.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
@@ -184,3 +264,4 @@ extension MathEditorCoreTests {
         XCTAssertEqual(editor.snapshot, before)
     }
 }
+

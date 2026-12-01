@@ -4,6 +4,19 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testP302BackspaceKeyReachesEditorAndUnwrapsEmptyDenominator() async {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("3")
+            model.sendKey("▭/▭")
+            model.sendKey("⌫")
+            return model.snapshot
+        }
+
+        XCTAssertEqual(snapshot.expression, [.number("3")])
+        XCTAssertEqual(snapshot.cursor, Cursor(path: [], position: 1))
+    }
+
     // Case 1: Press 3 then ▭/▭ -> numerator is 3, cursor in denominator at 0
     func testCase1_ThreeThenFractionAbsorbsIntoNumerator() async {
         let snapshot = await MainActor.run {
