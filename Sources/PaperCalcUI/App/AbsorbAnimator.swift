@@ -56,6 +56,19 @@ public struct AbsorbTransition: Equatable, Sendable {
             case let (.fraction(_, den), .denominator): current = den
             case let (.function(_, arg, _), .argument): current = arg
             case let (.paren(content, _), .content): current = content
+            case let (.abs(content, _), .content): current = content
+            case let (.power(base, _), .base): current = base
+            case let (.power(_, exponent), .exponent): current = exponent
+            case let (.radical(index?, _), .index): current = index
+            case let (.radical(_, radicand), .radicand): current = radicand
+            case let (.log(base?, _), .base): current = base
+            case let (.log(_, argument), .argument): current = argument
+            case let (.integral(lower, _, _, _), .lower), let (.sum(lower, _, _), .lower): current = lower
+            case let (.integral(_, upper, _, _), .upper), let (.sum(_, upper, _), .upper): current = upper
+            case let (.integral(_, _, body, _), .body),
+                 let (.sum(_, _, body), .body),
+                 let (.derivative(_, body), .body):
+                current = body
             default: return nil
             }
         }
@@ -241,7 +254,7 @@ public final class CalculatorScreenModel {
             return
         }
 
-        guard KeyMap.isSupportedByPhase1Core(mapped) else {
+        guard KeyMap.isSupportedByEditorCore(mapped) else {
             return
         }
 
