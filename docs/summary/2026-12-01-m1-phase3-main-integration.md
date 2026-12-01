@@ -1,32 +1,38 @@
 # M1 Phase 3 · PR #10 键盘与 PR #11 结构化格子面向 main 集成总结
 
-2026-12-01 · v0.1
+2026-12-01 · v0.2
 
 **窗口**：2026-12-01 → 2026-12-01
 
-**基线**：`main`（`44f5b06`）、`docs/m1-phase3-input-rules`（`f00e6a7`，含 PR #10）与 PR #11（`b4cff03`）
+**基线**：`main`（`44f5b06`）、PR #11 集成提交（`b60465e`）与 CI Run `46562811199`
 
 类别词表：新增 / 变更 / 修复 / 移除。状态词表：完成 / 进行中 / 未开始。
 
 ## 1. 要点
 
-**本轮将最新 `main` 与 PR #10 五分页键盘合入 PR #11 结构化格子分支，打通应用层结构键输入与 SwiftMath 全槽位几何映射，并将 PR #11 基线切至 `main` 触发双平台检查。**
+**本轮保持 PR #11 已通过的 Linux 与 macOS 前 11 步集成产物不变，消除第 12 步 UI 测试长按变体选择器与函数页 `key-logₐ` 的撞名并推送复核。**
 
 | # | 变化 | 位置 | 类别 | 状态 | 对读者的意义 |
 |---|---|---|---|---|---|
-| C-1 | 合入 `main` 与 PR #10 并对齐顶部工具栏控件 | `Sources/PaperCalcUI/App/**` | 变更 | 完成 | 角度单位开关、图像验证入口、五分页键盘与结构化格子同分支并存且无无关提交 |
-| C-2 | 放行 Phase 3 结构键并补齐 11 种格子渲染与几何查找 | `Sources/PaperCalcUI/{Keyboard,Editor}/**` | 修复 | 完成 | 键盘触发幂、根式、对数、微积分与绝对值均可写入模型并在 macOS/iOS 定位格子框 |
-| C-3 | 为 Phase 3 分支启用 macOS 流水线并增加模拟器录屏用例 | `.github/workflows/ci.yml`、`ios/PaperCalcAppUITests/**` | 新增 | 完成 | 远端真机级模拟器实测五分页滑动越过、长按变体菜单与结构化格子输入 |
-| **C-4** | 面向 `main` 的 PR #11 双平台持续集成全链路验收 | GitHub Actions PR #11 | 变更 | 进行中 | 在保留 Linux、libbf、SymEngine 与 A2 图像检查的同时跑通 Phase 3 录屏验收 |
+| C-1 | 合入 `main` 与 PR #10 并对齐顶部工具栏控件 | `Sources/PaperCalcUI/App/**` | 变更 | 完成 | 角度单位开关、图像验证入口、五分页键盘与结构化格子同分支并存 |
+| C-2 | 放行 Phase 3 结构键并补齐 11 种格子渲染与几何查找 | `Sources/PaperCalcUI/{Keyboard,Editor}/**` | 修复 | 完成 | 幂、根式、对数、微积分与绝对值在 macOS/iOS 均已通过 54 项包测试 |
+| C-3 | 为 Phase 3 分支启用 macOS 流水线并增加模拟器录屏用例 | `.github/workflows/ci.yml`、`ios/PaperCalcAppUITests/**` | 新增 | 完成 | Run 46562811199 已跑通 Linux 及原型竖切、A2 图像等前 11 步并产出三段视频 |
+| C-4 | 收窄变体查询为仅按 `variant-*` 标识匹配并补充 `log` 插入断言 | `ios/PaperCalcAppUITests/PaperCalcAppUITests.swift` | 修复 | 完成 | 点选 `logₐ` 菜单项不再误命中函数页底层 `key-logₐ` 键，杜绝静默无插入 |
+| **C-5** | 推送修复提交触发 PR #11 双平台持续集成全绿复核 | GitHub Actions PR #11 | 变更 | 进行中 | 在不改动产品代码与既有测试覆盖的前提下验证第 12 步录屏通过 |
 
-常规：在新建隔离工作树 `PaperCalc-m1-p3-integration` 补充集成计划、4 份 `T-P3INT` 任务书与本总结，沿用本机 `Ye Jianqin` 身份提交，主工作树未提交改动保持原样。
+常规：在隔离工作树 `PaperCalc-m1-p3-integration` 补充计划 v0.2、任务书 `T-P3INT-05` 与本总结 v0.2，沿用本机 `Ye Jianqin` 身份提交，主工作树未提交文件完好无损。
 
 ## 2. 意味着什么
 
-此前 PR #10 停留在 `docs/m1-phase3-input-rules` 未进 `main`，PR #11 既缺少五分页键盘，也在应用键位过滤与 `CellOverlay` 穷尽分支上尚未覆盖新结构槽位，且 CI 跳过了 `macos` 作业。
-本轮整合后，PR #11 直接面向 `main` 承载两项功能，补齐了幂、根式、对数、积分、求和、导数与绝对值在渲染和覆盖层的独立子列表定位，并通过模拟器 UI 用例同时验证键盘手势菜单与结构化输入顺序。
+Run `46562811199` 已证实产品代码、Linux 全链路及 macOS 前 11 步（含 54 项包测试与前两段录屏）均正常，唯一失败源于 `variantButton` 同时按 `label` 宽泛匹配，在 `logₐ` 上优先命中被菜单遮挡的函数页 `key-logₐ` 键。
+将查询收窄为 `app.buttons["variant-\(title)"]` 并在光标断言前先校验 `diag.label.contains("log")` 后，上下文菜单项与键盘键彻底解耦，全部既有页签、滑动与结构格覆盖原样保留。
 
 ## 3. 仍未关闭
 
-- 刚推送的集成头提交在 GitHub Actions 上的 `macos` 模拟器三组 UI 录屏与包测试需等待远端流水线执行完毕确认。
+- 最新修复提交对应的 GitHub Actions 双平台流水线刚触发运行，macOS 第 12 步 Phase 3 录屏与制品三段 `mp4` 待该次运行完成后最终确认。
 - PR #11 按指派保持开放待审，未执行合并。
+
+## 变更记录
+
+- 2026-12-01 v0.2：记录 Run `46562811199` 第 12 步 `variantButton` 选择器撞名根因修复（C-4）与新一轮 CI 复核状态。
+- 2026-12-01 v0.1：记录 PR #10 与 PR #11 面向 `main` 的初始双端集成与 CI 启用。
