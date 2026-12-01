@@ -197,6 +197,28 @@ public struct MathEditor {
         return true
     }
 
+    // ponytail: cursor-only placement bypasses undoHistory/redoHistory per M1 P3-05 & SPEC §4.7.
+    @discardableResult
+    public mutating func moveCursor(to target: Cursor) -> Bool {
+        guard let list = cell(at: target.path),
+              target.position >= 0,
+              target.position <= list.count else { return false }
+        selection = nil
+        cursor = target
+        return true
+    }
+
+    public func cursorByStepping(from origin: Cursor, delta: Int) -> Cursor {
+        var copy = self
+        guard copy.moveCursor(to: origin) else { return cursor }
+        if delta < 0 {
+            for _ in 0..<(-delta) { copy.moveCursorLeft() }
+        } else if delta > 0 {
+            for _ in 0..<delta { copy.moveCursorRight() }
+        }
+        return copy.cursor
+    }
+
     private mutating func insertFraction(selection: EditorSelection?) {
         if let selected = selectedNodes(selection) {
             let atom = selected.atom

@@ -236,6 +236,15 @@ public final class CalculatorScreenModel {
         angleUnit.toggle()
     }
 
+    @discardableResult
+    public func moveCursor(to cursor: Cursor) -> Bool {
+        let moved = editor.moveCursor(to: cursor)
+        if moved {
+            onStateChange?()
+        }
+        return moved
+    }
+
     public func sendKey(_ uiLabel: String) {
         if animator.isAnimating {
             animator.enqueue(uiLabel)

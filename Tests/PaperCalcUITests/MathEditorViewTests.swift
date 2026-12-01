@@ -235,5 +235,111 @@ final class MathEditorViewTests: XCTestCase {
         XCTAssertTrue(dBody.isEmpty)
         XCTAssertTrue(aContent.isEmpty && aContent.isActive)
     }
+
+    // M1 P3-05 Case 1a: Tapping middle of linear expression lands on corresponding interior cursor slot
+    func testP305Case1_TapLinearExpressionMiddleMovesCursorToTargetSlot() async {
+        let (tapCursorBetweenPlusAndTwo, tapCursorStart, tapCursorEnd) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2", "+", "3"] {
+                model.sendKey(key)
+            }
+            let label = MTMathUILabel(frame: CGRect(x: 0, y: 0, width: 380, height: 150))
+            label.fontSize = 34
+            label.contentInsets = MTEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+            let converted = SnapshotToMathList.convert(model.snapshot)
+            label.mathList = converted.mathList
+            label.ensureDisplayLayout()
+
+            let firstPlusRect = CellOverlayModel.atomSliceRect(
+                inCellPath: [],
+                atomRange: 1..<2,
+                converted: converted,
+                in: label
+            ) ?? .zero
+            let twoRect = CellOverlayModel.atomSliceRect(
+                inCellPath: [],
+                atomRange: 2..<3,
+                converted: converted,
+                in: label
+            ) ?? .zero
+
+            let betweenPoint = CGPoint(x: (firstPlusRect.maxX + twoRect.minX) / 2, y: twoRect.midY)
+            let middleCursor = model.tapFormula(at: betweenPoint, in: label)
+            let startCursor = model.tapFormula(at: CGPoint(x: 4, y: twoRect.midY), in: label)
+            let endCursor = model.tapFormula(at: CGPoint(x: 340, y: twoRect.midY), in: label)
+            return (middleCursor, startCursor, endCursor)
+        }
+
+        XCTAssertEqual(tapCursorBetweenPlusAndTwo, Cursor(path: [], position: 2))
+        XCTAssertEqual(tapCursorStart, Cursor(path: [], position: 0))
+        XCTAssertEqual(tapCursorEnd, Cursor(path: [], position: 5))
+    }
+
+    // M1 P3-05 Case 1b & Case 2: Tapping nested fraction numerator/denominator/empty radical index and crossing fraction boundary
+    func testP305Case1And2_TapNestedCellsAndCrossFractionBoundaryInWritingOrder() async {
+        let numPath = [CursorPath(atom: 0, slot: .numerator)]
+        let denPath = [CursorPath(atom: 0, slot: .denominator)]
+        let idxPath = [CursorPath(atom: 0, slot: .index)]
+
+        let (tappedDenBetweenXAndPlus, tappedNumAfterThree, afterRightIntoDen, afterLeftBackToNum, tappedEmptyIndex) = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "▭/▭", "x", "+", "1", "→"] {
+                model.sendKey(key)
+            }
+            let label = MTMathUILabel(frame: CGRect(x: 0, y: 0, width: 380, height: 150))
+            label.fontSize = 34
+            label.contentInsets = MTEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+            let converted = SnapshotToMathList.convert(model.snapshot)
+            label.mathList = converted.mathList
+            label.ensureDisplayLayout()
+            let overlay = CellOverlayModel.resolve(converted: converted, snapshot: model.snapshot, in: label)
+
+            let xRect = CellOverlayModel.atomSliceRect(
+                inCellPath: denPath,
+                atomRange: 0..<1,
+                converted: converted,
+                in: label
+            ) ?? .zero
+            let plusRect = CellOverlayModel.atomSliceRect(
+                inCellPath: denPath,
+                atomRange: 1..<2,
+                converted: converted,
+                in: label
+            ) ?? .zero
+            let denPoint = CGPoint(x: (xRect.maxX + plusRect.minX) / 2, y: xRect.midY)
+            let denCursor = model.tapFormula(at: denPoint, in: label)
+
+            let numCell = overlay.cell(at: numPath)!
+            let numRightPoint = CGPoint(x: numCell.rawRect.maxX, y: numCell.rawRect.midY)
+            let numCursor = model.tapFormula(at: numRightPoint, in: label)
+
+            model.sendKey("→")
+            let rightSnap = model.snapshot.cursor
+            model.sendKey("←")
+            let leftSnap = model.snapshot.cursor
+
+            // Empty nth-root index cell hit-test
+            let rootModel = CalculatorScreenModel(enableAnimation: false)
+            rootModel.sendKey("ⁿ√")
+            rootModel.sendKey("8")
+            let rootConverted = SnapshotToMathList.convert(rootModel.snapshot)
+            label.mathList = rootConverted.mathList
+            label.ensureDisplayLayout()
+            let rootOverlay = CellOverlayModel.resolve(converted: rootConverted, snapshot: rootModel.snapshot, in: label)
+            let idxCell = rootOverlay.cell(at: idxPath)!
+            let idxCursor = rootModel.tapFormula(
+                at: CGPoint(x: idxCell.rect.midX, y: idxCell.rect.midY),
+                in: label
+            )
+
+            return (denCursor, numCursor, rightSnap, leftSnap, idxCursor)
+        }
+
+        XCTAssertEqual(tappedDenBetweenXAndPlus, Cursor(path: denPath, position: 1))
+        XCTAssertEqual(tappedNumAfterThree, Cursor(path: numPath, position: 1))
+        XCTAssertEqual(afterRightIntoDen, Cursor(path: denPath, position: 0))
+        XCTAssertEqual(afterLeftBackToNum, Cursor(path: numPath, position: 1))
+        XCTAssertEqual(tappedEmptyIndex, Cursor(path: idxPath, position: 0))
+    }
 }
 #endif
