@@ -65,7 +65,7 @@ final class MathEditorCoreTests: XCTestCase {
         editor.input("fraction")
 
         XCTAssertEqual(editor.expression, [
-            .fraction([.fraction([.variable("x")], []), .variable("y")], [.number("z")])
+            .fraction([.fraction([.variable("x")], []), .variable("y")], [.variable("z")])
         ])
         XCTAssertEqual(editor.cursor, Cursor(path: [
             CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 0, slot: .denominator)
@@ -85,10 +85,10 @@ final class MathEditorCoreTests: XCTestCase {
         editor.input("fraction")
 
         XCTAssertEqual(editor.expression, [
-            .fraction([.variable("x"), .variable("y")], [.fraction([.variable("z")], [])])
+            .fraction([.variable("x"), .fraction([], []), .variable("y")], [.variable("z")])
         ])
         XCTAssertEqual(editor.cursor, Cursor(path: [
-            CursorPath(atom: 0, slot: .denominator), CursorPath(atom: 0, slot: .denominator)
+            CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 1, slot: .numerator)
         ], position: 0))
     }
 

@@ -146,9 +146,12 @@ public struct MathEditor {
 
     @discardableResult
     public mutating func select(range: Range<Int>, in path: [CursorPath] = []) -> Bool {
+        selection = nil
         guard let list = cell(at: path), range.lowerBound >= 0, range.upperBound <= list.count,
               !range.isEmpty else { return false }
         selection = EditorSelection(path: path, range: range)
+        cursor.path = path
+        cursor.position = range.upperBound
         return true
     }
 
