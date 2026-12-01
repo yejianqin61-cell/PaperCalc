@@ -44,7 +44,26 @@ final class InputOrderReplayManifestTests: XCTestCase {
             let expectedCursor = Cursor(path: path, position: cursorObject["position"] as? Int ?? -1)
 
             var editor = MathEditor()
-            keys.forEach { editor.input($0) }
+            if let settings = item["settings"] as? [String: Any],
+               let operatorAutoExit = settings["operatorAutoExit"] as? Bool {
+                editor.settings.operatorAutoExit = operatorAutoExit
+            }
+            if let selection = item["selection"] as? [String: Any] {
+                let afterKeys = selection["after_keys"] as? Int ?? -1
+                let selectedPath = ((selection["path"] as? [[String: Any]]) ?? []).map { entry in
+                    CursorPath(
+                        atom: entry["atom"] as? Int ?? -1,
+                        slot: Cell(rawValue: entry["slot"] as? String ?? "") ?? .numerator
+                    )
+                }
+                let bounds = selection["range"] as? [Int] ?? []
+                for key in keys.prefix(max(0, afterKeys)) { editor.input(key) }
+                let selectionAccepted = bounds.count == 2 && editor.select(range: bounds[0]..<bounds[1], in: selectedPath)
+                if !selectionAccepted { failures.append("\(id): invalid fixture selection") }
+                keys.dropFirst(max(0, afterKeys)).forEach { editor.input($0) }
+            } else {
+                keys.forEach { editor.input($0) }
+            }
             let treeMatches = editor.expression == expectedNodes
             let cursorMatches = editor.cursor == expectedCursor
             let status = treeMatches && cursorMatches ? "pass" : "fail"
@@ -94,6 +113,37 @@ final class InputOrderReplayManifestTests: XCTestCase {
             let numerator = ((object["numerator"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
             let denominator = ((object["denominator"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
             return .fraction(numerator.map(parseNode), denominator.map(parseNode))
+        case "power":
+            let base = ((object["base"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let exponent = ((object["exponent"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .power(base.map(parseNode), exponent.map(parseNode))
+        case "radical":
+            let indexObject = object["index"] as? [String: Any]
+            let index = indexObject?["items"] as? [[String: Any]]
+            let radicand = ((object["radicand"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .radical(index: index?.map(parseNode), radicand: radicand.map(parseNode))
+        case "log":
+            let baseObject = object["base"] as? [String: Any]
+            let base = baseObject?["items"] as? [[String: Any]]
+            let argument = ((object["argument"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .log(base: base?.map(parseNode), argument: argument.map(parseNode))
+        case "integral":
+            let lower = ((object["lower"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let upper = ((object["upper"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let body = ((object["body"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .integral(lower: lower.map(parseNode), upper: upper.map(parseNode), body: body.map(parseNode), variable: object["variable"] as? String ?? "x")
+        case "sum":
+            let lower = ((object["lower"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let upper = ((object["upper"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let body = ((object["body"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .sum(lower: lower.map(parseNode), upper: upper.map(parseNode), body: body.map(parseNode))
+        case "derivative":
+            let body = ((object["body"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            return .derivative(variable: object["variable"] as? String ?? "x", body: body.map(parseNode))
+        case "abs":
+            let content = ((object["content"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+            let close = CloseState(rawValue: object["close"] as? String ?? "") ?? .ghost
+            return .abs(content.map(parseNode), close: close)
         case "function":
             let argument = ((object["argument"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
             let close = CloseState(rawValue: object["close"] as? String ?? "") ?? .ghost

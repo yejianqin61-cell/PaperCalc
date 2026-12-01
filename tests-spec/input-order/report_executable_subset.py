@@ -30,6 +30,8 @@ SUPPORTED_KEYS |= set("x y a b c k n".split())
 SUPPORTED_KEYS |= set("+ - * / =".split())
 SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", "(", ")"}
 SUPPORTED_KEYS |= {"left", "right", "backspace", "pow", "sqrt"}
+SELECTION_EDITING = True
+EDITOR_SETTINGS = True
 
 # Nested cell editing landed in 355db20 (recursive cell lookup + replacement).
 # Only record "nested" when the core regresses to root-cell-only editing.
@@ -55,9 +57,9 @@ def main():
         reasons = []
         if not set(case["keys"]) <= SUPPORTED_KEYS:
             reasons.append("keys")
-        if case.get("selection"):
+        if case.get("selection") and not SELECTION_EDITING:
             reasons.append("selection")
-        if case.get("settings"):
+        if case.get("settings") and not EDITOR_SETTINGS:
             reasons.append("settings")
         if not NESTED_EDITING and len(case["expected_cursor"]["path"]) > 1:
             reasons.append("nested")
@@ -73,6 +75,8 @@ def main():
         "generated_from_commit": commit_id(),
         "supported_keys": sorted(SUPPORTED_KEYS),
         "nested_editing": NESTED_EDITING,
+        "selection_editing": SELECTION_EDITING,
+        "editor_settings": EDITOR_SETTINGS,
         "total": len(cases),
         "runnable": runnable,
         "blocked": blocked_by_case,

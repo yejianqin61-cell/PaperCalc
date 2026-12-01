@@ -71,6 +71,7 @@ public enum KeyMap {
     }
 
     public static func isSupportedByEditorCore(_ mappedKey: String) -> Bool {
+        if mappedKey == "backspace" { return true }
         if phase3StructuredKeys.contains(mappedKey) { return true }
         if phase1CoreFunctions.contains(mappedKey) { return true }
         if phase3Operators.contains(mappedKey) { return true }

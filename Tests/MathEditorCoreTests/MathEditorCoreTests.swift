@@ -44,6 +44,14 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .body)], position: 0))
     }
 
+    func testP302BackspaceRemovesEmptyAbsoluteValue() {
+        var editor = MathEditor()
+        editor.input("abs")
+        editor.input("backspace")
+        XCTAssertEqual(editor.expression, [])
+        XCTAssertEqual(editor.cursor, Cursor(path: [], position: 0))
+    }
+
     func testP301NthRootEditsIndexAndPreservesNestedRadicand() {
         var editor = MathEditor(); ["nthroot", "3", "left", "left", "4", "right"].forEach { editor.input($0) }
         XCTAssertEqual(editor.expression, [.radical(index: [.number("4")], radicand: [.number("3")])])
@@ -139,6 +147,10 @@ final class MathEditorCoreTests: XCTestCase {
             }
             let expectedCursor = Cursor(path: path, position: try XCTUnwrap(cursorObject["position"] as? Int))
             var editor = MathEditor()
+            if let settings = item["settings"] as? [String: Any],
+               let operatorAutoExit = settings["operatorAutoExit"] as? Bool {
+                editor.settings.operatorAutoExit = operatorAutoExit
+            }
             if let selection = item["selection"] as? [String: Any] {
                 let afterKeys = try XCTUnwrap(selection["after_keys"] as? Int)
                 for key in keys.prefix(afterKeys) { editor.input(key) }
@@ -180,6 +192,9 @@ final class MathEditorCoreTests: XCTestCase {
             let index = indexObject?["items"] as? [[String: Any]]
             let radicand = try XCTUnwrap(object["radicand"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .radical(index: try index?.map(parseNode), radicand: try radicand.map(parseNode))
+        case "abs":
+            let content = try XCTUnwrap(object["content"] as? [String: Any])["items"] as? [[String: Any]] ?? []
+            return .abs(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
         case "function":
             let argument = try XCTUnwrap(object["argument"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .function(try XCTUnwrap(object["name"] as? String), try argument.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))

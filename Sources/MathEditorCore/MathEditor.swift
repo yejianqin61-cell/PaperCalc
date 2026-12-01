@@ -51,6 +51,18 @@ public struct EditorSnapshot: Codable, Equatable, Sendable {
     }
 }
 
+public struct EditorSettings: Equatable, Sendable {
+    public var operatorAutoExit: Bool
+    public init(operatorAutoExit: Bool = false) {
+        self.operatorAutoExit = operatorAutoExit
+    }
+}
+
+private struct EditorSelection: Equatable {
+    var path: [CursorPath]
+    var range: Range<Int>
+}
+
 /// IR boundary draft only; evaluation and operator semantics are intentionally deferred.
 public indirect enum MathIR: Codable, Equatable, Sendable {
     case literal(String)
@@ -94,24 +106,32 @@ private extension MathIR {
 public struct MathEditor {
     public private(set) var expression: [FormulaNode] = []
     public private(set) var cursor = Cursor()
+    public var settings = EditorSettings()
+    private var selection: EditorSelection?
 
     public init() {}
 
     public mutating func input(_ key: String) {
         guard !key.isEmpty else { return }
+        let selected = selection
+        selection = nil
         if key == "left" { moveCursorLeft(); return }
         if key == "right" { moveCursorRight(); return }
-        if key == "fraction" { insertFraction(); return }
-        if key == "pow" || key == "sq" { insertPower(square: key == "sq"); return }
-        if key == "sqrt" || key == "nthroot" { insertRadical(indexed: key == "nthroot"); return }
+        if key == "backspace" { deleteBackward(); return }
+        if key == "fraction" { insertFraction(selection: selected); return }
+        if key == "pow" || key == "sq" { insertPower(square: key == "sq", selection: selected); return }
+        if key == "sqrt" || key == "nthroot" { insertRadical(indexed: key == "nthroot", selection: selected); return }
         if key == "log_a" || key == "ln" { insertLog(hasBase: key == "log_a"); return }
         if key == "integral" { insertStructured(.integral(lower: [], upper: [], body: [], variable: "x"), active: .lower); return }
         if key == "sum" { insertStructured(.sum(lower: [], upper: [], body: []), active: .lower); return }
         if key == "derivative" { insertStructured(.derivative(variable: "x", body: []), active: .body); return }
         if key == "abs" { insertAbs(); return }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
-        if key == "(" { insertParen(); return }
+        if key == "(" { insertParen(selection: selected); return }
         if key == ")" { _ = replaceGhostClose(); return }
+        if settings.operatorAutoExit, cursor.path.count > 0, ["+", "-", "*", "/"].contains(key) {
+            exitCurrentCell()
+        }
         let node: FormulaNode
         if key.allSatisfy(\.isNumber) || key == "." {
             if appendToPreviousNumber(key) { return }
@@ -124,7 +144,22 @@ public struct MathEditor {
 
     public var snapshot: EditorSnapshot { EditorSnapshot(expression: expression, cursor: cursor) }
 
-    private mutating func insertFraction() {
+    @discardableResult
+    public mutating func select(range: Range<Int>, in path: [CursorPath] = []) -> Bool {
+        guard let list = cell(at: path), range.lowerBound >= 0, range.upperBound <= list.count,
+              !range.isEmpty else { return false }
+        selection = EditorSelection(path: path, range: range)
+        return true
+    }
+
+    private mutating func insertFraction(selection: EditorSelection?) {
+        if let selected = selectedNodes(selection) {
+            let atom = selected.atom
+            insert(.fraction(selected.nodes, []))
+            cursor.path.append(CursorPath(atom: atom, slot: .denominator))
+            cursor.position = 0
+            return
+        }
         let path = cursor.path
         let offset = cursor.position
         var numerator: [FormulaNode] = []
@@ -156,7 +191,15 @@ public struct MathEditor {
         cursor.position = 0
     }
 
-    private mutating func insertPower(square: Bool) {
+    private mutating func insertPower(square: Bool, selection: EditorSelection?) {
+        if let selected = selectedNodes(selection) {
+            let atom = selected.atom
+            insert(.power(selected.nodes, square ? [.number("2")] : []))
+            if square { return }
+            cursor.path.append(CursorPath(atom: atom, slot: .exponent))
+            cursor.position = 0
+            return
+        }
         var base: [FormulaNode] = []
         if let list = cell(at: cursor.path), cursor.position > 0,
            isCompletePrecedingAtom(list[cursor.position - 1]) {
@@ -173,7 +216,14 @@ public struct MathEditor {
         cursor.position = 0
     }
 
-    private mutating func insertRadical(indexed: Bool) {
+    private mutating func insertRadical(indexed: Bool, selection: EditorSelection?) {
+        if !indexed, let selected = selectedNodes(selection) {
+            let atom = selected.atom
+            insert(.radical(index: nil, radicand: selected.nodes))
+            cursor.path.append(CursorPath(atom: atom, slot: .radicand))
+            cursor.position = selected.nodes.count
+            return
+        }
         let atom = cursor.position
         insert(.radical(index: indexed ? [] : nil, radicand: []))
         cursor.path.append(CursorPath(atom: atom, slot: .radicand))
@@ -194,11 +244,74 @@ public struct MathEditor {
         cursor.position = 0
     }
 
-    private mutating func insertParen() {
+    private mutating func insertParen(selection: EditorSelection?) {
+        if let selected = selectedNodes(selection) {
+            insert(.paren(selected.nodes, close: .real))
+            return
+        }
         let atom = cursor.position
         insert(.paren([], close: .ghost))
         cursor.path.append(CursorPath(atom: atom, slot: .content))
         cursor.position = 0
+    }
+
+    private mutating func deleteBackward() {
+        guard let list = cell(at: cursor.path) else { return }
+        if list.isEmpty, cursor.position == 0, unwrapEmptyStructure() { return }
+        guard cursor.position > 0, cursor.position <= list.count else { return }
+        var changed = list
+        changed.remove(at: cursor.position - 1)
+        if cursor.path.isEmpty { expression = changed } else { replaceCell(at: cursor.path, with: changed) }
+        cursor.position -= 1
+    }
+
+    private mutating func unwrapEmptyStructure() -> Bool {
+        guard let step = cursor.path.last else { return false }
+        let parentPath = Array(cursor.path.dropLast())
+        guard var parent = cell(at: parentPath), parent.indices.contains(step.atom) else { return false }
+        let restored: [FormulaNode]
+        switch (parent[step.atom], step.slot) {
+        case let (.fraction(numerator, denominator), .denominator) where denominator.isEmpty:
+            restored = numerator
+        case let (.power(base, exponent), .exponent) where exponent.isEmpty:
+            restored = base
+        case let (.function(_, argument, _), .argument) where argument.isEmpty:
+            restored = []
+        case let (.radical(_, radicand), .radicand) where radicand.isEmpty:
+            restored = []
+        case let (.paren(content, _), .content) where content.isEmpty:
+            restored = []
+        case let (.abs(content, _), .content) where content.isEmpty:
+            restored = []
+        default:
+            return false
+        }
+        parent.replaceSubrange(step.atom...step.atom, with: restored)
+        if parentPath.isEmpty { expression = parent } else { replaceCell(at: parentPath, with: parent) }
+        cursor.path = parentPath
+        cursor.position = step.atom + restored.count
+        return true
+    }
+
+    private mutating func selectedNodes(_ selected: EditorSelection?) -> (atom: Int, nodes: [FormulaNode])? {
+        guard let selected, selected.path == cursor.path, let list = cell(at: selected.path),
+              selected.range.lowerBound >= 0, selected.range.upperBound <= list.count else { return nil }
+        let nodes = Array(list[selected.range])
+        guard !nodes.isEmpty else { return nil }
+        let before = Array(list[..<selected.range.lowerBound])
+        let after = Array(list[selected.range.upperBound...])
+        let atom = selected.range.lowerBound
+        let changed = before + after
+        if selected.path.isEmpty { expression = changed } else { replaceCell(at: selected.path, with: changed) }
+        cursor.path = selected.path
+        cursor.position = atom
+        return (atom, nodes)
+    }
+
+    private mutating func exitCurrentCell() {
+        guard let step = cursor.path.last else { return }
+        cursor.path.removeLast()
+        cursor.position = step.atom + 1
     }
 
     private mutating func insert(_ node: FormulaNode) {
