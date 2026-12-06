@@ -8,4 +8,7 @@ int papercalc_libbf_power(const char *base, const char *exponent,
                           uint32_t precision_digits, char *output,
                           size_t output_capacity);
 
+int papercalc_libbf_sqrt(const char *value, uint32_t precision_digits,
+                         char *output, size_t output_capacity);
+
 #endif

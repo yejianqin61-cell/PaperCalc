@@ -9,6 +9,25 @@ public enum CalcEngine {
         case outputBufferTooSmall
     }
 
+    public static func squareRoot(_ value: String, precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            value.withCString { pointer in
+                papercalc_libbf_sqrt(pointer, UInt32(precision), buffer.baseAddress!, buffer.count)
+            }
+        }
+        guard status == 0 else {
+            switch status {
+            case -2: throw CalculationError.invalidDecimal
+            case -4: throw CalculationError.outputBufferTooSmall
+            default: throw CalculationError.arithmeticFailure(status)
+            }
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func power(base: String, exponent: String, precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else {
             throw CalculationError.invalidPrecision

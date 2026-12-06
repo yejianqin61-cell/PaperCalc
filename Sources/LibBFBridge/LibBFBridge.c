@@ -92,3 +92,47 @@ int papercalc_libbf_power(const char *base, const char *exponent,
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_sqrt(const char *value, uint32_t precision_digits,
+                         char *output, size_t output_capacity) {
+    if (value == NULL || output == NULL || output_capacity == 0 ||
+        precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t input, result;
+    bf_init(&context, &input);
+    bf_init(&context, &result);
+
+    int status = parse_decimal(&input, value, precision + 32);
+    if (status == 0) {
+        int operation_status = bf_sqrt(&result, &input, precision, BF_RNDN);
+        if (operation_status & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO |
+                                BF_ST_OVERFLOW | BF_ST_UNDERFLOW |
+                                BF_ST_MEM_ERROR)) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        }
+    }
+    if (status == 0) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits,
+                                  BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) {
+                status = PAPERCALC_OUTPUT_TOO_SMALL;
+            } else {
+                memcpy(output, formatted, length + 1);
+            }
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result);
+    bf_delete(&input);
+    bf_context_end(&context);
+    return status;
+}
