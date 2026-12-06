@@ -7,6 +7,7 @@ public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
+    @State private var isShowingLinearSystem = false
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var isShowingGraphDemo: Bool
@@ -214,6 +215,7 @@ public struct CalculatorScreen: View {
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
         }
+        .sheet(isPresented: $isShowingLinearSystem) { LinearSystemView() }
         .onAppear {
             model.onStateChange = {
                 revision &+= 1
@@ -247,6 +249,10 @@ public struct CalculatorScreen: View {
             AngleUnitButton(angleUnit: model.angleUnit) {
                 model.toggleAngleUnit()
             }
+
+            Button("方程组") { isShowingLinearSystem = true }
+                .font(.system(size: 12))
+                .accessibilityIdentifier("linear-system-open")
 
             Button {
                 let comparison = model.latestGraphComparison()

@@ -1,0 +1,47 @@
+#if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import SwiftUI
+
+struct LinearSystemView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var model = LinearSystemModel()
+    private let variables = ["x", "y", "z"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("方程组") {
+                    Picker("未知数数量", selection: Binding(get: { model.dimension }, set: { model.setDimension($0) })) {
+                        Text("二元").tag(2)
+                        Text("三元").tag(3)
+                    }
+                    .pickerStyle(.segmented)
+                    Text("输入整数或分数，例如 -2 或 1/3。每行表示一个方程。")
+                        .font(.caption).foregroundStyle(.secondary)
+                    ForEach(0..<model.dimension, id: \.self) { row in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("方程 \(row + 1)").font(.headline)
+                            ForEach(0...model.dimension, id: \.self) { column in
+                                let label = column == model.dimension ? "等号右侧" : "\(variables[column]) 的系数"
+                                TextField(label, text: Binding(get: { model.rows[row][column] }, set: { model.setValue($0, row: row, column: column) }))
+                                    .textFieldStyle(.roundedBorder)
+                                    .accessibilityLabel("方程 \(row + 1)，\(label)")
+                                    .accessibilityIdentifier("linear-system-\(row)-\(column)")
+                            }
+                        }
+                    }
+                    Button("求解") { model.solve() }
+                        .accessibilityIdentifier("linear-system-solve")
+                }
+                if let result = model.result {
+                    Section("结果") {
+                        Text(result).textSelection(.enabled)
+                            .accessibilityIdentifier("linear-system-result")
+                    }
+                }
+            }
+            .navigationTitle("一次方程组")
+            .toolbar { Button("完成") { dismiss() } }
+        }
+    }
+}
+#endif
