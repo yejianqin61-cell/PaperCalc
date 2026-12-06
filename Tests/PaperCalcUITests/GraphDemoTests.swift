@@ -3,6 +3,26 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testTrigonometricCrossingsFollowComparisonAndViewport() throws {
+        let expression = EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor())
+        let graph = try XCTUnwrap(TrigonometricGraph(snapshot: expression, degrees: false))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -4, xMax: 4, yMin: -2, yMax: 2)
+        var model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+        model.historyComparison = zero
+        model.showingHistoryComparison = true
+        XCTAssertEqual(model.comparisonIntersections.count, 3)
+        model.viewport = GraphViewport(xMin: 1, xMax: 4, yMin: -2, yMax: 2)
+        XCTAssertEqual(model.comparisonIntersections.count, 1)
+        XCTAssertEqual(try XCTUnwrap(model.comparisonIntersections.first?.x), .pi, accuracy: 1e-8)
+        model.showingHistoryComparison = false
+        XCTAssertTrue(model.comparisonIntersections.isEmpty)
+        model.showingQuadraticComparison = true
+        model.viewport = viewport
+        XCTAssertEqual(model.comparisonIntersections.count, 2)
+        model.showingEditorPolynomial = false
+        XCTAssertTrue(model.comparisonIntersections.isEmpty)
+    }
     func testOffsetTrigonometricFeaturesUpdateWithGestures() throws {
         let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("30")]
         let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real)], cursor: Cursor())
