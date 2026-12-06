@@ -1,6 +1,6 @@
 import MathEditorCore
 
-/// State for a bounded square-matrix entry form.
+/// State for bounded rectangular matrix entry.
 public struct MatrixCalculatorModel {
     public enum Operation: String, CaseIterable, Sendable {
         case add = "A + B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
@@ -11,28 +11,41 @@ public struct MatrixCalculatorModel {
         public let row: Int
         public let column: Int
     }
-    public private(set) var dimension = 2
+    /// Retained for callers that select square matrices.
+    public var dimension: Int { a.count }
     public private(set) var operation: Operation = .add
     public private(set) var a = Array(repeating: Array(repeating: "", count: 2), count: 2)
     public private(set) var b = Array(repeating: Array(repeating: "", count: 2), count: 2)
     public private(set) var result: [[String]]?
     public private(set) var error: String?
     public private(set) var invalidCell: Cell?
-    private var drafts: [Int: (a: [[String]], b: [[String]])] = [:]
+    private struct Shape: Hashable { let rows: Int; let columns: Int }
+    private var aDrafts: [Shape: [[String]]] = [:]
+    private var bDrafts: [Shape: [[String]]] = [:]
     public init() {}
 
     private mutating func invalidate() { result = nil; error = nil; invalidCell = nil }
     public mutating func setDimension(_ value: Int) {
-        guard (1...6).contains(value), value != dimension else { return }
-        func resize(_ source: [[String]]) -> [[String]] {
-            (0..<value).map { row in (0..<value).map { column in
+        guard (1...6).contains(value) else { return }
+        setShape(.a, rows: value, columns: value)
+        setShape(.b, rows: value, columns: value)
+    }
+    public func rowCount(_ matrix: Matrix) -> Int { matrix == .a ? a.count : b.count }
+    public func columnCount(_ matrix: Matrix) -> Int { matrix == .a ? a[0].count : b[0].count }
+    public mutating func setShape(_ matrix: Matrix, rows: Int, columns: Int) {
+        guard (1...6).contains(rows), (1...6).contains(columns) else { return }
+        let source = matrix == .a ? a : b
+        let previous = Shape(rows: source.count, columns: source[0].count)
+        let target = Shape(rows: rows, columns: columns)
+        guard previous != target else { return }
+        func resized() -> [[String]] {
+            (0..<rows).map { row in (0..<columns).map { column in
                 row < source.count && column < source[row].count ? source[row][column] : ""
             } }
         }
-        drafts[dimension] = (a, b)
-        if let draft = drafts[value] { a = draft.a; b = draft.b }
-        else { a = resize(a); b = resize(b) }
-        dimension = value; invalidate()
+        if matrix == .a { aDrafts[previous] = source; a = aDrafts[target] ?? resized() }
+        else { bDrafts[previous] = source; b = bDrafts[target] ?? resized() }
+        invalidate()
     }
     public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
     public func value(_ matrix: Matrix, row: Int, column: Int) -> String {
@@ -41,12 +54,21 @@ public struct MatrixCalculatorModel {
         return data[row][column]
     }
     public mutating func setValue(_ value: String, matrix: Matrix, row: Int, column: Int) {
-        guard (0..<dimension).contains(row), (0..<dimension).contains(column) else { return }
+        guard (0..<rowCount(matrix)).contains(row), (0..<columnCount(matrix)).contains(column) else { return }
         if matrix == .a { a[row][column] = value } else { b[row][column] = value }
         invalidate()
     }
     public mutating func calculate() {
         invalidate()
+        if operation == .add && (rowCount(.a) != rowCount(.b) || columnCount(.a) != columnCount(.b)) {
+            error = "矩阵加法要求行数和列数相同"; return
+        }
+        if operation == .multiply && columnCount(.a) != rowCount(.b) {
+            error = "矩阵乘法要求 A 的列数等于 B 的行数"; return
+        }
+        if (operation == .determinant || operation == .inverse) && rowCount(.a) != columnCount(.a) {
+            error = "此运算要求矩阵 A 为方阵"; return
+        }
         let inputs: [(Matrix, [[String]])] = operation == .transpose || operation == .determinant || operation == .inverse ? [(.a, a)] : [(.a, a), (.b, b)]
         for (matrix, values) in inputs {
             for (row, cells) in values.enumerated() {

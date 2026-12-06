@@ -9,9 +9,6 @@ struct MatrixCalculatorView: View {
         NavigationStack {
             Form {
                 Section("设置") {
-                    Picker("方阵阶数", selection: Binding(get: { model.dimension }, set: { model.setDimension($0) })) {
-                        ForEach(1...6, id: \.self) { Text("\($0) × \($0)").tag($0) }
-                    }
                     Picker("运算", selection: Binding(get: { model.operation }, set: { model.setOperation($0) })) {
                         ForEach(MatrixCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
@@ -39,8 +36,14 @@ struct MatrixCalculatorView: View {
 
     private func matrixSection(_ matrix: MatrixCalculatorModel.Matrix, name: String) -> some View {
         Section("矩阵 \(name)") {
-            ForEach(0..<model.dimension, id: \.self) { row in
-                ForEach(0..<model.dimension, id: \.self) { column in
+            Picker("\(name) 的行数", selection: Binding(get: { model.rowCount(matrix) }, set: { model.setShape(matrix, rows: $0, columns: model.columnCount(matrix)) })) {
+                ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+            }
+            Picker("\(name) 的列数", selection: Binding(get: { model.columnCount(matrix) }, set: { model.setShape(matrix, rows: model.rowCount(matrix), columns: $0) })) {
+                ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+            }
+            ForEach(0..<model.rowCount(matrix), id: \.self) { row in
+                ForEach(0..<model.columnCount(matrix), id: \.self) { column in
                     let label = "\(name) 第 \(row + 1) 行，第 \(column + 1) 列"
                     TextField(label, text: Binding(get: { model.value(matrix, row: row, column: column) }, set: { model.setValue($0, matrix: matrix, row: row, column: column) }))
                         .textFieldStyle(.roundedBorder)

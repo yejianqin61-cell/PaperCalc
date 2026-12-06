@@ -2,6 +2,36 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testRectangularOperationsDimensionsAndDrafts() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 2, columns: 3)
+        model.setShape(.b, rows: 3, columns: 1)
+        for (row, values) in [["1", "2", "3"], ["4", "5", "6"]].enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        for (row, value) in ["1", "2", "3"].enumerated() { model.setValue(value, matrix: .b, row: row, column: 0) }
+        model.setOperation(.multiply); model.calculate()
+        XCTAssertEqual(model.result, [["14"], ["32"]])
+        model.setOperation(.transpose); model.calculate()
+        XCTAssertEqual(model.result, [["1", "4"], ["2", "5"], ["3", "6"]])
+        model.setOperation(.add); model.calculate()
+        XCTAssertEqual(model.error, "矩阵加法要求行数和列数相同")
+        model.setShape(.b, rows: 2, columns: 3)
+        for row in 0..<2 { for column in 0..<3 { model.setValue("1", matrix: .b, row: row, column: column) } }
+        model.calculate()
+        XCTAssertEqual(model.result, [["2", "3", "4"], ["5", "6", "7"]])
+        model.setOperation(.determinant); model.calculate()
+        XCTAssertEqual(model.error, "此运算要求矩阵 A 为方阵")
+        model.setOperation(.multiply)
+        model.setShape(.b, rows: 2, columns: 1); model.calculate()
+        XCTAssertEqual(model.error, "矩阵乘法要求 A 的列数等于 B 的行数")
+        model.setShape(.b, rows: 3, columns: 1)
+        XCTAssertEqual(model.value(.b, row: 2, column: 0), "3")
+        model.calculate()
+        XCTAssertEqual(model.result, [["14"], ["32"]])
+        model.setShape(.a, rows: 0, columns: 3)
+        XCTAssertEqual(model.rowCount(.a), 2)
+    }
     func testEntryCalculationSwitchingAndInvalidation() {
         var model = MatrixCalculatorModel()
         for (row, values) in [["1/2", "2"], ["3", "4"]].enumerated() {
