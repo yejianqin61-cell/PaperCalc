@@ -222,6 +222,8 @@ public final class CalculatorScreenModel {
     private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
     private let asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)?
     private let asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)?
+    private let asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)?
+    private let asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)?
     private var scheduledApproximation = false
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
@@ -285,6 +287,8 @@ public final class CalculatorScreenModel {
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
                 asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)? = nil,
+                asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
+                asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
@@ -298,6 +302,8 @@ public final class CalculatorScreenModel {
         self.asynchronousFactorial = asynchronousFactorial
         self.asynchronousCombinatorial = asynchronousCombinatorial
         self.asynchronousTrigonometric = asynchronousTrigonometric
+        self.asynchronousHyperbolic = asynchronousHyperbolic
+        self.asynchronousExponential = asynchronousExponential
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
@@ -494,12 +500,20 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .power(base, exponent) = snapshot.expression[0],
-           base == [.variable("e")] || base == [.number("10")], let exponential {
+           base == [.variable("e")] || base == [.number("10")],
+           (exponential != nil || asynchronousExponential != nil) {
             do {
                 let value = try ExactCalculation.value(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
                 let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
-                approximateResult = try exponential(base == [.number("10")], String(parts[0]),
-                                                    parts.count == 2 ? String(parts[1]) : "1")
+                let base10 = base == [.number("10")]
+                let numerator = String(parts[0])
+                let denominator = parts.count == 2 ? String(parts[1]) : "1"
+                if let asynchronousExponential {
+                    scheduledApproximation = true
+                    calculationScheduler.start { try await asynchronousExponential(base10, numerator, denominator) }
+                } else if let exponential {
+                    approximateResult = try exponential(base10, numerator, denominator)
+                }
             } catch {
                 evaluation = .failure(error)
             }
@@ -615,7 +629,8 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .function(name, argument, _) = snapshot.expression[0],
-           ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"].contains(name), let hyperbolic {
+           ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"].contains(name),
+           (hyperbolic != nil || asynchronousHyperbolic != nil) {
             do {
                 let value = try ExactCalculation.value(
                     for: EditorSnapshot(expression: argument, cursor: Cursor())
@@ -630,9 +645,14 @@ public final class CalculatorScreenModel {
                         throw ExactCalculation.Failure.undefined
                     }
                 }
-                approximateResult = try hyperbolic(
-                    name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1"
-                )
+                let numerator = String(parts[0])
+                let denominator = parts.count == 2 ? String(parts[1]) : "1"
+                if let asynchronousHyperbolic {
+                    scheduledApproximation = true
+                    calculationScheduler.start { try await asynchronousHyperbolic(name, numerator, denominator) }
+                } else if let hyperbolic {
+                    approximateResult = try hyperbolic(name, numerator, denominator)
+                }
             } catch {
                 evaluation = .failure(error)
             }

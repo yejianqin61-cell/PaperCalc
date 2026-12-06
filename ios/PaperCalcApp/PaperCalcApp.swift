@@ -25,12 +25,7 @@ struct PaperCalcPrototypeApp: App {
                     }
                     return try CalcEngine.trigonometric(function, numerator: $1, denominator: $2, degrees: $3)
                 },
-                logarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
-                arbitraryLogarithm: {
-                    try CalcEngine.logarithm(numerator: $0, denominator: $1,
-                                             baseNumerator: $2, baseDenominator: $3)
-                },
-                hyperbolic: {
+                asynchronousHyperbolic: {
                     let function: CalcEngine.HyperbolicFunction
                     switch $0 {
                     case "sinh": function = .sinh
@@ -42,7 +37,12 @@ struct PaperCalcPrototypeApp: App {
                     }
                     return try CalcEngine.hyperbolic(function, numerator: $1, denominator: $2)
                 },
-                exponential: { try CalcEngine.exponential(base10: $0, numerator: $1, denominator: $2) }
+                asynchronousExponential: { try CalcEngine.exponential(base10: $0, numerator: $1, denominator: $2) },
+                logarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
+                arbitraryLogarithm: {
+                    try CalcEngine.logarithm(numerator: $0, denominator: $1,
+                                             baseNumerator: $2, baseDenominator: $3)
+                }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
                     LibBFCalculationDemoView()

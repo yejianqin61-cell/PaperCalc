@@ -19,6 +19,8 @@ public struct CalculatorScreen: View {
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
                 asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)? = nil,
+                asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
+                asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -29,6 +31,7 @@ public struct CalculatorScreen: View {
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
             factorial: factorial, asynchronousFactorial: asynchronousFactorial,
             asynchronousCombinatorial: asynchronousCombinatorial, asynchronousTrigonometric: asynchronousTrigonometric,
+            asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,
             combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))

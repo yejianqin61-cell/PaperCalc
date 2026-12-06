@@ -34,6 +34,17 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
         }
     }
 
+    func testExplicitHyperbolicCancellationDiscardsLateResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousHyperbolic: { _, _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "0.5"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sinh", "1", "="] { model.sendKey(key) }; model.cancelCalculation() }
+        try await Task.sleep(for: .milliseconds(130))
+        await MainActor.run { XCTAssertNil(model.calculationResult); XCTAssertNil(model.calculationPreview); XCTAssertFalse(model.isCalculationLoading) }
+    }
+
     func testTimeoutAndCancellation() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousExponential: { _, _, _ in
