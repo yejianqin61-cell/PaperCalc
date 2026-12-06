@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testVariablesOnBothSidesAndDegenerateCases() throws {
+        let nodes: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .variable("x"), .operatorSymbol("+"), .number("3")]
+        let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        XCTAssertEqual(request.root, "2")
+        XCTAssertEqual(try request.verifiedResult(roots: ["2"]), "x = 2")
+        for (rightConstant, expected) in [(1, "无穷多解"), (3, "无解")] {
+            let same: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .variable("x"), .operatorSymbol("+"), .number(String(rightConstant))]
+            let snapshot = EditorSnapshot(expression: same, cursor: Cursor())
+            XCTAssertThrowsError(try LinearEquationRequest.compile(snapshot))
+            XCTAssertEqual(try DegenerateLinearEquation.classify(snapshot).result, expected)
+        }
+        for invalid: [FormulaNode] in [[.variable("x"), .operatorSymbol("="), .number("2"), .operatorSymbol("*")], [.variable("x"), .operatorSymbol("="), .variable("x"), .operatorSymbol("+")], [.variable("x"), .operatorSymbol("="), .variable("x"), .operatorSymbol("*"), .variable("x")]] {
+            let snapshot = EditorSnapshot(expression: invalid, cursor: Cursor())
+            XCTAssertThrowsError(try LinearEquationRequest.compile(snapshot))
+            XCTAssertThrowsError(try DegenerateLinearEquation.classify(snapshot))
+        }
+    }
     func testTwoDigitValuesAndLimits() throws {
         let nodes: [FormulaNode] = [.number("12"), .variable("x"), .operatorSymbol("+"), .number("34"), .operatorSymbol("="), .number("10")]
         let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
@@ -62,7 +79,7 @@ final class LinearEquationRequestTests: XCTestCase {
         for nodes: [FormulaNode] in [
             [.number("0"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("1")],
             [.number("2"), .variable("x"), .operatorSymbol("+"), .variable("x"), .operatorSymbol("="), .number("1")],
-            [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .variable("x")],
+            [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .variable("y")],
             [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("=")]
         ] { XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))) }
     }

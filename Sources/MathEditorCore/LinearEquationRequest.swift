@@ -9,13 +9,13 @@ public struct LinearEquationRequest: Sendable {
         return Int(text)
     }
 
-    public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
+    fileprivate static func coefficients(_ snapshot: EditorSnapshot) throws -> (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool) {
         var nodes = snapshot.expression[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
         var magnitude = 1
         if let first = nodes.first, case let .number(text) = first {
-            guard let parsed = Self.magnitude(text), (1...99).contains(parsed) else { throw ExactCalculation.Failure.unsupported }
+            guard let parsed = Self.magnitude(text) else { throw ExactCalculation.Failure.unsupported }
             magnitude = parsed
             nodes = nodes.dropFirst()
             if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
@@ -37,24 +37,57 @@ public struct LinearEquationRequest: Sendable {
         nodes = nodes.dropFirst()
         var rightSign = 1
         if nodes.first == .operatorSymbol("-") { rightSign = -1; nodes = nodes.dropFirst() }
-        guard nodes.count == 1, let last = nodes.first, case let .number(rightText) = last,
-              let rightMagnitude = Self.magnitude(rightText) else { throw ExactCalculation.Failure.unsupported }
-        let c = rightSign * rightMagnitude
+        var rightMagnitude = 1
+        var hasRightNumber = false
+        if let first = nodes.first, case let .number(text) = first {
+            guard let parsed = Self.magnitude(text) else { throw ExactCalculation.Failure.unsupported }
+            rightMagnitude = parsed
+            hasRightNumber = true
+            nodes = nodes.dropFirst()
+        }
+        if nodes.first == .operatorSymbol("*"), hasRightNumber {
+            nodes = nodes.dropFirst()
+            guard nodes.first == .variable("x") else { throw ExactCalculation.Failure.unsupported }
+        }
+        var d = 0
+        var c = 0
+        if nodes.first == .variable("x") {
+            d = rightSign * rightMagnitude
+            nodes = nodes.dropFirst()
+            if let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") {
+                nodes = nodes.dropFirst()
+                guard let next = nodes.first, case let .number(text) = next, let value = Self.magnitude(text) else { throw ExactCalculation.Failure.unsupported }
+                c = operation == .operatorSymbol("-") ? -value : value
+                nodes = nodes.dropFirst()
+            }
+        } else {
+            guard hasRightNumber else { throw ExactCalculation.Failure.unsupported }
+            c = rightSign * rightMagnitude
+        }
+        guard nodes.isEmpty else { throw ExactCalculation.Failure.unsupported }
+        return (a, b, d, c, hasConstant)
+    }
+
+    public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
+        let (a, b, d, c, hasConstant) = try coefficients(snapshot)
+        let coefficient = a - d
+        guard coefficient != 0 else { throw ExactCalculation.Failure.unsupported }
         let numerator = c - b
         func integer(_ value: Int) -> [FormulaNode] {
             value < 0 ? [.operatorSymbol("-"), .number(String(-value))] : [.number(String(value))]
         }
-        let fraction = FormulaNode.fraction(integer(numerator), integer(a))
+        let fraction = FormulaNode.fraction(integer(numerator), integer(coefficient))
         let root = try ExactCalculation.evaluate(EditorSnapshot(expression: [fraction], cursor: Cursor()))
-        let expression = "((\(a)*x)+(\(b))-(\(c)))"
+        let expression = d == 0 ? "((\(a)*x)+(\(b))-(\(c)))" : "((\(a)*x)+(\(b))-((\(d)*x)+(\(c))))"
         let rootParts = root.split(separator: "/")
         let rootNumerator = Int(rootParts[0])!
         let rootDenominator = rootParts.count == 2 ? Int(rootParts[1])! : 1
-        guard a * rootNumerator + b * rootDenominator == c * rootDenominator else { throw ExactCalculation.Failure.undefined }
-        let firstStep = hasConstant ? "两边减去 \(b)，得到 \(a)x = \(numerator)。" : "方程已整理为 \(a)x = \(c)。"
+        guard a * rootNumerator + b * rootDenominator == d * rootNumerator + c * rootDenominator else { throw ExactCalculation.Failure.undefined }
+        let firstStep = d != 0 ? "两边减去 \(d)x 和 \(b)，得到 \(coefficient)x = \(numerator)。" :
+            (hasConstant ? "两边减去 \(b)，得到 \(coefficient)x = \(numerator)。" : "方程已整理为 \(coefficient)x = \(c)。")
         let steps = [firstStep,
-                     "因为 \(a) ≠ 0，两边除以 \(a)，得到 x = \(root)。",
-                     "将 x = \(root) 代回原方程，两边均为 \(c)。"]
+                     "因为 \(coefficient) ≠ 0，两边除以 \(coefficient)，得到 x = \(root)。",
+                     "将 x = \(root) 代回原方程，两边相等。"]
         return Self(expression: expression, root: root, steps: steps)
     }
 
@@ -64,23 +97,17 @@ public struct LinearEquationRequest: Sendable {
     }
 }
 
-/// Classifies the supported zero-coefficient forms without dividing by zero.
+/// Classifies supported equations with equal coefficients without dividing by zero.
 public struct DegenerateLinearEquation: Sendable {
     public let result: String
     public let steps: [String]
 
     public static func classify(_ snapshot: EditorSnapshot) throws -> Self {
-        var replacement = snapshot
-        let coefficientIndex = replacement.expression.first == .operatorSymbol("-") ? 1 : 0
-        guard replacement.expression.indices.contains(coefficientIndex),
-              case let .number(text) = replacement.expression[coefficientIndex],
-              LinearEquationRequest.magnitude(text) == 0 else { throw ExactCalculation.Failure.unsupported }
-        replacement.expression[coefficientIndex] = .number("1")
-        let nonzero = try LinearEquationRequest.compile(replacement)
-        // The synthetic equation has coefficient ±1; its zero root means c − b = 0.
-        let equalConstants = nonzero.root == "0"
+        let (a, b, d, c, _) = try LinearEquationRequest.coefficients(snapshot)
+        guard a == d else { throw ExactCalculation.Failure.unsupported }
+        let equalConstants = b == c
         return Self(result: equalConstants ? "无穷多解" : "无解",
-                    steps: ["因为 0·x = 0，方程不再含有未知数。",
+                    steps: ["两边减去 \(a)x，得到 \(b) = \(c)。",
                             equalConstants ? "两边常数相等，等式对所有实数成立。" : "两边常数不相等，等式对任何实数都不成立。",
                             equalConstants ? "因此有无穷多解。" : "因此无解。"])
     }
