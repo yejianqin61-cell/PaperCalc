@@ -3,6 +3,14 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testModuloKeyboardResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["7", "mod", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1")
+        }
+    }
+
     func testLargeCombinatorialPreviewAndResult() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in

@@ -2,6 +2,26 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testIntegerModuloAndPrecedence() throws {
+        func value(_ keys: [String]) throws -> String {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            return try ExactCalculation.evaluate(editor.snapshot)
+        }
+        for (keys, expected) in [(["7", "mod", "3"], "1"), (["-", "7", "mod", "3"], "2"),
+                                 (["7", "mod", "-", "3"], "1"), (["-", "7", "mod", "-", "3"], "2"),
+                                 (["2", "+", "7", "mod", "3", "*", "4"], "6"),
+                                 (["7", "mod", "3", "mod", "2"], "1")] {
+            XCTAssertEqual(try value(keys), expected)
+        }
+        XCTAssertThrowsError(try value(["7", "mod", "0"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero) }
+        XCTAssertThrowsError(try value(["1", ".", "5", "mod", "1"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined) }
+        XCTAssertThrowsError(try value(["7", "mod"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .incomplete) }
+        var nested = MathEditor()
+        for key in ["fraction", "7", "mod", "3", "right", "2"] { nested.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(nested.snapshot), "1/2")
+    }
+
     func testCombinatorialOperationsAndBounds() throws {
         func evaluate(_ keys: [String]) throws -> String {
             var editor = MathEditor()
