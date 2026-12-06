@@ -13,6 +13,17 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testExactRatioIntegerPowers() throws {
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/,#2,P"), "2610284371992958109371273669457018880001/4")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#2,#3,/,#3,N,P"), "27/8")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#2,N,#3,/,#3,P"), "-8/27")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#2,#1,N,P"), "1/2")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#0,#0,P"), "1")
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#0,#1,N,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#1001,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#0,/,#0,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+    }
+
     func testDecimalMixturesAgainstPythonReferences() throws {
         struct Example: Decodable { let program: String; let expected: String }
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/decimal-mixtures.json")
