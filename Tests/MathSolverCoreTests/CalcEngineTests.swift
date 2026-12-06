@@ -12,6 +12,16 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testExactIntegerBitLimit() throws {
+        let boundary = "#2,#1000,P,#65,P,#2,#535,P,*"
+        let value = try CalcEngine.exactIntegerProgram(boundary)
+        XCTAssertEqual(value.count, 19729)
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram(boundary + ",#1,*"), value)
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram(boundary + ",#1,P"), value)
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram(boundary + ",#0,*"), "0")
+        XCTAssertThrowsError(try CalcEngine.exactIntegerProgram(boundary + ",#2,*")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
+    }
+
     func testCompoundIntegerCombinatorics() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#100,#50,K,#1,+"), "100891344545564193334812497257")
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#100,#2,Q,#1,+"), "9901")
