@@ -1,0 +1,56 @@
+import XCTest
+@testable import PaperCalcUI
+
+final class AsyncCombinatorialTests: XCTestCase {
+    func testCombinationsAndPermutationsSubmitAfterBackgroundCompletion() async throws {
+        for (operation, expected) in [("nCr", "combination"), ("nPr", "permutation")] {
+            let model = await MainActor.run {
+                CalculatorScreenModel(enableAnimation: false, asynchronousCombinatorial: { n, r, combination in
+                    try await Task.sleep(for: .milliseconds(50))
+                    guard n == 100, r == 50 else { return "wrong arguments" }
+                    return combination ? "combination" : "permutation"
+                }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+            }
+            await MainActor.run {
+                for key in ["1", "0", "0", operation, "5", "0", "="] { model.sendKey(key) }
+                XCTAssertNil(model.calculationResult)
+            }
+            try await Task.sleep(for: .milliseconds(20))
+            await MainActor.run { XCTAssertTrue(model.isCalculationLoading) }
+            try await Task.sleep(for: .milliseconds(80))
+            await MainActor.run { XCTAssertEqual(model.calculationResult, expected) }
+        }
+    }
+
+    func testLateCombinationResultIsIgnoredAfterEditOrCancel() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousCombinatorial: { _, _, _ in
+                try? await Task.sleep(for: .milliseconds(100))
+                return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run {
+            for key in ["1", "0", "0", "nCr", "5", "0", "=", "AC", "2"] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(130))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
+        await MainActor.run {
+            for key in ["AC", "1", "0", "0", "nPr", "5", "0"] { model.sendKey(key) }
+            model.cancelCalculation()
+        }
+        try await Task.sleep(for: .milliseconds(130))
+        await MainActor.run { XCTAssertNil(model.calculationPreview); XCTAssertFalse(model.isCalculationLoading) }
+    }
+
+    func testCombinationTimeout() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousCombinatorial: { _, _, _ in
+                try? await Task.sleep(for: .milliseconds(100))
+                return "late"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
+        }
+        await MainActor.run { for key in ["1", "0", "0", "nCr", "5", "0", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(110))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时") }
+    }
+}
