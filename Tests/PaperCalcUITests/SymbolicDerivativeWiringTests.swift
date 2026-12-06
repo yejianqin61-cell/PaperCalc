@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testPositiveRootDerivativeUsesEditorInput() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                expression == "(((x^2)+1)^(1/2))" ? "x/sqrt(1 + x**2)" : "unexpected"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "√", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x/sqrt(1 + x**2)") }
+    }
     func testPositiveDenominatorDerivativeUsesEditorInput() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in

@@ -101,6 +101,19 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             guard base.nonzeroConstant else { throw Failure.unsupported }
             let exponent = try sequence(exponent, depth: depth + 1, budget: &budget, degrees: degrees)
             return Term(text: "(\(base.text)^\(exponent.text))", nonzeroConstant: false, sign: .positive)
+        case let .radical(index, radicand):
+            let rootIndex: Int
+            if let index {
+                guard index.count == 1, case let .number(text) = index[0],
+                      !text.isEmpty, text.utf8.count <= 128, text.utf8.allSatisfy({ (48...57).contains($0) }),
+                      let parsed = Int(text), (1...16).contains(parsed) else { throw Failure.unsupported }
+                guard budget > 0 else { throw Failure.tooComplex }
+                budget -= 1
+                rootIndex = parsed
+            } else { rootIndex = 2 }
+            let value = try sequence(radicand, depth: depth + 1, budget: &budget, degrees: degrees)
+            guard value.sign == .positive else { throw Failure.unsupported }
+            return Term(text: "(\(value.text)^(1/\(rootIndex)))", nonzeroConstant: false, sign: .positive)
         case let .log(base, argument) where base == nil:
             let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
             guard value.sign == .positive else { throw Failure.unsupported }
@@ -156,7 +169,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                                   sign: divide ? (right.sign == .positive ? result.sign : .unknown) : Sign.multiplying(result.sign, right.sign))
                 } else {
                     switch node {
-                    case .number, .variable, .paren, .fraction, .power, .function, .log:
+                    case .number, .variable, .paren, .fraction, .power, .radical, .function, .log:
                         let right = try operand()
                         result = Term(text: "(\(result.text)*\(right.text))", nonzeroConstant: false,
                                       sign: Sign.multiplying(result.sign, right.sign))

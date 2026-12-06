@@ -96,6 +96,25 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         XCTAssertNoThrow(try request([.fraction([x], [.operatorSymbol("-"), .number("2")])]))
     }
 
+    func testRootRequiresProvablyPositiveRadicand() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive: [FormulaNode] = [square, .operatorSymbol("+"), .number("1")]
+        let root = FormulaNode.radical(index: nil, radicand: positive)
+        XCTAssertEqual(try request([root]).expression, "(((x^2)+1)^(1/2))")
+        XCTAssertEqual(try request([.radical(index: [.number("3")], radicand: positive)]).expression, "(((x^2)+1)^(1/3))")
+        XCTAssertEqual(try request([.radical(index: nil, radicand: [.power([.variable("e")], [x])])]).expression, "((E^x)^(1/2))")
+        XCTAssertEqual(try request([.log(base: nil, argument: [root])]).expression, "log((((x^2)+1)^(1/2)))")
+        let rejected: [FormulaNode] = [
+            .radical(index: nil, radicand: [x]), .radical(index: nil, radicand: [square]),
+            .radical(index: nil, radicand: [.number("0")]),
+            .radical(index: [.number("0")], radicand: positive),
+            .radical(index: [.number("17")], radicand: positive),
+            .radical(index: [.variable("x")], radicand: positive)
+        ]
+        for node in rejected { XCTAssertThrowsError(try request([node]), "\(node)") }
+    }
+
     func testUnsupportedAndIncompleteInput() {
         let rejected: [[FormulaNode]] = [
             [.variable("y")], [.function("tan", [.variable("x")], close: .real)],

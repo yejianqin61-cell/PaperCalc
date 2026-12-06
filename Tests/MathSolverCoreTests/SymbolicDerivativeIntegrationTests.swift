@@ -3,6 +3,21 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testPositiveRootsThroughRealSymEngine() throws {
+        let x = FormulaNode.variable("x")
+        let positive: [FormulaNode] = [.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")]
+        let root = FormulaNode.radical(index: nil, radicand: positive)
+        let examples: [([FormulaNode], String)] = [
+            ([root], "x/sqrt(1 + x**2)"),
+            ([.radical(index: [.number("3")], radicand: positive)], "(2/3)*x/(1 + x**2)**(2/3)"),
+            ([.radical(index: nil, radicand: [.power([.variable("e")], [x])])], "(1/2)*exp(x)/sqrt(exp(x))"),
+            ([.log(base: nil, argument: [root])], "x/(1 + x**2)")
+        ]
+        for (body, expected) in examples {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression), expected)
+        }
+    }
     func testPositiveVariableDenominatorsThroughRealSymEngine() throws {
         let x = FormulaNode.variable("x")
         let positive: [FormulaNode] = [.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")]
