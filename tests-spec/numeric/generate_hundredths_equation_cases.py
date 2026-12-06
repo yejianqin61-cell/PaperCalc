@@ -27,3 +27,4 @@ def generate(seed, limit, filename):
 
 generate(4701, 999, "hundredths-equation-reference.json")
 generate(5301, 9999, "wide-hundredths-equation-reference.json")
+generate(10501, 999999, "four-digit-hundredths-equation-reference.json")

@@ -14,7 +14,7 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             let cases: [Case]
         }
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let filenames = ["hundredths-equation-reference.json", "wide-hundredths-equation-reference.json"]
+        let filenames = ["hundredths-equation-reference.json", "wide-hundredths-equation-reference.json", "four-digit-hundredths-equation-reference.json"]
         let references = try filenames.map { name in
             try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/" + name)))
         }
@@ -27,7 +27,7 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             XCTAssertEqual(roots, [item.expected], "case \(index)")
             count += 1
         }
-        XCTAssertEqual(count, 749)
+        XCTAssertEqual(count, 1124)
     }
     func testTenthsEquationsMatchRealKernel() throws {
         for a in 1...9 {

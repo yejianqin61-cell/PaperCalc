@@ -22,7 +22,7 @@ final class DecimalEquationReferenceTests: XCTestCase {
 
     func testHundredthsAgainstIndependentRationalReferences() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let filenames = ["hundredths-equation-reference.json", "wide-hundredths-equation-reference.json"]
+        let filenames = ["hundredths-equation-reference.json", "wide-hundredths-equation-reference.json", "four-digit-hundredths-equation-reference.json"]
         let references = try filenames.map { try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/" + $0))) }
         for reference in references {
             XCTAssertEqual(reference.schema, "papercalc.hundredths-equation-reference/1")
