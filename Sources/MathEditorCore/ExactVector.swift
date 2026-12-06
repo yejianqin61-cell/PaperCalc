@@ -32,7 +32,14 @@ public struct ExactVector: Equatable, Sendable {
     }
     /// Exact Euclidean norm when its rational or radical form is supported.
     public func magnitude() throws -> String {
-        try ExactComplex.principalSquareRootText(ofReal: dot(self))
+        try Task<Never, Never>.checkCancellation()
+        let nonzero = values.filter { $0 != "0" }
+        if nonzero.isEmpty { return "0" }
+        if nonzero.count == 1 {
+            let value = nonzero[0]
+            return value.hasPrefix("-") ? String(value.dropFirst()) : value
+        }
+        return try ExactComplex.principalSquareRootText(ofReal: dot(self))
     }
 
     public func cross(_ other: ExactVector) throws -> ExactVector {

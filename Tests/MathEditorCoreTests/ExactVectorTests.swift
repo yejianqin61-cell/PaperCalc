@@ -2,11 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactVectorTests: XCTestCase {
+    func testCancelledSingleComponentMagnitudeStops() async throws {
+        let vector = try ExactVector(["-9223372036854775807", "0"])
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try vector.magnitude()
+        }
+        do { _ = try await task.value; XCTFail("cancelled magnitude returned a value") }
+        catch is CancellationError { }
+        catch { XCTFail("unexpected error: \(error)") }
+    }
     func testExactMagnitude() throws {
         XCTAssertEqual(try ExactVector(["3", "4"]).magnitude(), "5")
         XCTAssertEqual(try ExactVector(["1", "1"]).magnitude(), "sqrt(2)")
         XCTAssertEqual(try ExactVector(["1/2", "-1/2"]).magnitude(), "1/2*sqrt(2)")
         XCTAssertEqual(try ExactVector(["0", "0", "0"]).magnitude(), "0")
+        XCTAssertEqual(try ExactVector(["-9223372036854775807"]).magnitude(), "9223372036854775807")
+        XCTAssertEqual(try ExactVector(["0", "-9223372036854775807/3", "0"]).magnitude(), "9223372036854775807/3")
         XCTAssertThrowsError(try ExactVector(["1001", "1"]).magnitude()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
     }
     func testExactArithmeticAndCrossProductOrientation() throws {
