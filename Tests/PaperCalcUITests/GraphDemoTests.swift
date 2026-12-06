@@ -92,6 +92,14 @@ final class GraphDemoTests: XCTestCase {
         let boundary = sine.intersections(with: zero, in: GraphViewport(xMin: 0, xMax: 1, yMin: -1, yMax: 1))
         XCTAssertEqual(boundary.count, 1)
         XCTAssertEqual(boundary.first?.x, 0)
+        let denseSnapshot = EditorSnapshot(expression: [.function("sin", [.number("200"), .variable("x")], close: .real)], cursor: Cursor())
+        let dense = try XCTUnwrap(TrigonometricGraph(snapshot: denseSnapshot, degrees: false))
+        let denseViewport = GraphViewport(xMin: -2, xMax: 2, yMin: -1, yMax: 1)
+        XCTAssertTrue(dense.features(in: denseViewport).isEmpty)
+        let denseCrossings = dense.intersections(with: zero, in: denseViewport)
+        XCTAssertFalse(denseCrossings.isEmpty)
+        XCTAssertLessThanOrEqual(denseCrossings.count, 32)
+        for point in denseCrossings { XCTAssertLessThanOrEqual(abs(dense.value(at: point.x)), 1e-9) }
     }
 
     func testTrigonometricFeaturesRespectViewportAndMode() throws {
