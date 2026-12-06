@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testAreaVolumeAndDimensionalBoundaries() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .squareMetre, to: .squareCentimetre), "10000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .squareKilometre, to: .squareMetre), "500000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .cubicMetre, to: .litre), "1000")
+        XCTAssertEqual(try ExactUnitConversion.convert("250", from: .millilitre, to: .litre), "1/4")
+        for group: [ExactUnitConversion.Unit] in [[.squareMetre, .squareCentimetre, .squareKilometre], [.cubicMetre, .litre, .millilitre]] {
+            for from in group { for to in group {
+                let converted = try ExactUnitConversion.convert("7/3", from: from, to: to)
+                XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "7/3")
+            } }
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .squareMetre, to: .metre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .litre, to: .squareMetre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+    }
     func testMassTimeAndRoundTrips() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilogram, to: .milligram), "500000")
         XCTAssertEqual(try ExactUnitConversion.convert("250", from: .milligram, to: .gram), "1/4")

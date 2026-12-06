@@ -2,6 +2,17 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testAreaAndVolumeCategories() {
+        var model = UnitConversionModel()
+        model.setCategory(.area); model.setInput("1/2"); model.calculate()
+        XCTAssertEqual(model.result, "5000")
+        model.setCategory(.volume)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result, "500")
+        model.setTo(.squareMetre)
+        XCTAssertEqual(model.to, .millilitre)
+    }
     func testMassAndTimeCategorySwitch() {
         var model = UnitConversionModel()
         model.setCategory(.mass)

@@ -1,17 +1,21 @@
 /// Bounded rational conversion between supported units.
 public enum ExactUnitConversion {
-    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间" }
+    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积" }
     public enum Unit: String, CaseIterable, Sendable {
         case metre = "米", centimetre = "厘米", kilometre = "千米"
         case celsius = "摄氏度", fahrenheit = "华氏度", kelvin = "开尔文"
         case kilogram = "千克", gram = "克", milligram = "毫克"
         case second = "秒", minute = "分钟", hour = "小时"
+        case squareMetre = "平方米", squareCentimetre = "平方厘米", squareKilometre = "平方千米"
+        case cubicMetre = "立方米", litre = "升", millilitre = "毫升"
         public var category: Category {
             switch self {
             case .metre, .centimetre, .kilometre: return .length
             case .celsius, .fahrenheit, .kelvin: return .temperature
             case .kilogram, .gram, .milligram: return .mass
             case .second, .minute, .hour: return .time
+            case .squareMetre, .squareCentimetre, .squareKilometre: return .area
+            case .cubicMetre, .litre, .millilitre: return .volume
             }
         }
     }
@@ -30,7 +34,7 @@ public enum ExactUnitConversion {
         let value = try LinearSystemSolver.normalizedCoefficient(input)
         let canonical: String
         switch from {
-        case .metre, .kelvin, .kilogram, .second: canonical = value
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value
         case .centimetre: canonical = try calculate(value, "/", "100")
         case .kilometre: canonical = try calculate(value, "*", "1000")
         case .celsius: canonical = try calculate(value, "+", "5463/20")
@@ -39,10 +43,14 @@ public enum ExactUnitConversion {
         case .milligram: canonical = try calculate(value, "/", "1000000")
         case .minute: canonical = try calculate(value, "*", "60")
         case .hour: canonical = try calculate(value, "*", "3600")
+        case .squareCentimetre: canonical = try calculate(value, "/", "10000")
+        case .squareKilometre: canonical = try calculate(value, "*", "1000000")
+        case .litre: canonical = try calculate(value, "/", "1000")
+        case .millilitre: canonical = try calculate(value, "/", "1000000")
         }
         if from.category == .temperature && canonical.hasPrefix("-") { throw Failure.belowAbsoluteZero }
         switch to {
-        case .metre, .kelvin, .kilogram, .second: return canonical
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: return canonical
         case .centimetre: return try calculate(canonical, "*", "100")
         case .kilometre: return try calculate(canonical, "/", "1000")
         case .celsius: return try calculate(canonical, "-", "5463/20")
@@ -51,6 +59,10 @@ public enum ExactUnitConversion {
         case .milligram: return try calculate(canonical, "*", "1000000")
         case .minute: return try calculate(canonical, "/", "60")
         case .hour: return try calculate(canonical, "/", "3600")
+        case .squareCentimetre: return try calculate(canonical, "*", "10000")
+        case .squareKilometre: return try calculate(canonical, "/", "1000000")
+        case .litre: return try calculate(canonical, "*", "1000")
+        case .millilitre: return try calculate(canonical, "*", "1000000")
         }
     }
 }

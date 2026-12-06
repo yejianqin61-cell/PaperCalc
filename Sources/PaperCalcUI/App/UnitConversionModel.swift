@@ -31,6 +31,8 @@ public struct UnitConversionModel {
         case .temperature: from = .celsius; to = .fahrenheit
         case .mass: from = .kilogram; to = .gram
         case .time: from = .hour; to = .minute
+        case .area: from = .squareMetre; to = .squareCentimetre
+        case .volume: from = .litre; to = .millilitre
         }
         invalidate()
     }

@@ -12,7 +12,7 @@ struct UnitConversionView: View {
                 Section("换算") {
                     Picker("类别", selection: Binding(get: { model.category }, set: { model.setCategory($0) })) {
                         ForEach(ExactUnitConversion.Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented)
+                    }
                     Picker("从", selection: Binding(get: { model.from }, set: { model.setFrom($0) })) {
                         ForEach(model.units, id: \.self) { Text($0.rawValue).tag($0) }
                     }
