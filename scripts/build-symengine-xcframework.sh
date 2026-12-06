@@ -12,6 +12,7 @@ mkdir -p "$build_root" "$install_root"
 if [ ! -d "$source_dir/.git" ]; then
   git clone --filter=blob:none https://github.com/symengine/symengine.git "$source_dir"
 fi
+bash "$repo_root/scripts/require-clean-source.sh" "$source_dir"
 git -C "$source_dir" fetch --depth 1 origin "$symengine_revision"
 git -C "$source_dir" checkout --detach "$symengine_revision"
 
