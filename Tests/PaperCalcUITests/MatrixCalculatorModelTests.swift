@@ -2,6 +2,18 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testIntegerPowerInputAndErrors() {
+        var model = MatrixCalculatorModel()
+        for (row, values) in [["1", "1"], ["0", "1"]].enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.power); model.setExponent("-2"); model.calculate()
+        XCTAssertEqual(model.result, [["1", "-2"], ["0", "1"]])
+        model.setExponent("1.5"); XCTAssertNil(model.result); model.calculate()
+        XCTAssertEqual(model.error, "指数请输入 −10 至 10 的整数")
+        model.setShape(.a, rows: 2, columns: 3); model.setExponent("0"); model.calculate()
+        XCTAssertEqual(model.error, "此运算要求矩阵 A 为方阵")
+    }
     func testScalarMultiplicationDoesNotRequireB() {
         var model = MatrixCalculatorModel()
         model.setShape(.a, rows: 1, columns: 2)

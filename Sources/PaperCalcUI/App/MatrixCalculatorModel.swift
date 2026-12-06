@@ -1,9 +1,10 @@
+import Foundation
 import MathEditorCore
 
 /// State for bounded rectangular matrix entry.
 public struct MatrixCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
-        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", transpose = "Aᵀ", rank = "rank(A)", determinant = "det(A)", inverse = "A⁻¹"
+        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", power = "Aⁿ", transpose = "Aᵀ", rank = "rank(A)", determinant = "det(A)", inverse = "A⁻¹"
     }
     public enum Matrix: Sendable { case a, b }
     public struct Cell: Equatable, Sendable {
@@ -15,6 +16,7 @@ public struct MatrixCalculatorModel: Sendable {
     public var dimension: Int { a.count }
     public private(set) var operation: Operation = .add
     public private(set) var scalar = ""
+    public private(set) var exponent = ""
     public private(set) var a = Array(repeating: Array(repeating: "", count: 2), count: 2)
     public private(set) var b = Array(repeating: Array(repeating: "", count: 2), count: 2)
     public private(set) var result: [[String]]?
@@ -51,6 +53,7 @@ public struct MatrixCalculatorModel: Sendable {
     }
     public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
     public mutating func setScalar(_ value: String) { scalar = value; invalidate() }
+    public mutating func setExponent(_ value: String) { exponent = value; invalidate() }
     public func value(_ matrix: Matrix, row: Int, column: Int) -> String {
         let data = matrix == .a ? a : b
         guard data.indices.contains(row), data[row].indices.contains(column) else { return "" }
@@ -69,9 +72,17 @@ public struct MatrixCalculatorModel: Sendable {
         if operation == .multiply && columnCount(.a) != rowCount(.b) {
             error = "矩阵乘法要求 A 的列数等于 B 的行数"; return
         }
-        if (operation == .determinant || operation == .inverse) && rowCount(.a) != columnCount(.a) {
+        if (operation == .determinant || operation == .inverse || operation == .power) && rowCount(.a) != columnCount(.a) {
             error = "此运算要求矩阵 A 为方阵"; return
         }
+        let parsedExponent: Int?
+        if operation == .power {
+            let trimmed = exponent.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.utf8.count <= 3, let value = Int(trimmed), (-10...10).contains(value) else {
+                error = "指数请输入 −10 至 10 的整数"; return
+            }
+            parsedExponent = value
+        } else { parsedExponent = nil }
         let inputs: [(Matrix, [[String]])] = operation == .add || operation == .subtract || operation == .multiply ? [(.a, a), (.b, b)] : [(.a, a)]
         if operation == .scale {
             do { _ = try LinearSystemSolver.normalizedCoefficient(scalar) }
@@ -99,6 +110,9 @@ public struct MatrixCalculatorModel: Sendable {
             case .subtract: result = try first.subtracting(ExactMatrix(rows: b)).rows
             case .multiply: result = try first.multiplied(by: ExactMatrix(rows: b)).rows
             case .scale: result = try first.scaled(by: scalar).rows
+            case .power:
+                guard let parsedExponent else { error = "指数请输入 −10 至 10 的整数"; return }
+                result = try first.raised(to: parsedExponent).rows
             case .transpose: result = try first.transposed().rows
             case .rank: result = [[String(try first.rank())]]
             case .determinant: result = [[try first.determinant()]]

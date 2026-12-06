@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testIntegerPowersAndBounds() throws {
+        let matrix = try ExactMatrix(rows: [["1", "1"], ["0", "1"]])
+        XCTAssertEqual(try matrix.raised(to: 3).rows, [["1", "3"], ["0", "1"]])
+        XCTAssertEqual(try matrix.raised(to: -2).rows, [["1", "-2"], ["0", "1"]])
+        let zero = try ExactMatrix(rows: [["0", "0"], ["0", "0"]])
+        XCTAssertEqual(try zero.raised(to: 0).rows, [["1", "0"], ["0", "1"]])
+        XCTAssertThrowsError(try zero.raised(to: -1)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .singular) }
+        XCTAssertThrowsError(try matrix.raised(to: 11)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .invalidExponent) }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).raised(to: 0)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix) }
+    }
     func testRectangularRankAndIndependentTwoByTwoReferences() throws {
         XCTAssertEqual(try ExactMatrix(rows: [["0", "0", "0"], ["0", "0", "0"]]).rank(), 0)
         XCTAssertEqual(try ExactMatrix(rows: [["0", "1", "2"], ["0", "2", "4"]]).rank(), 1)

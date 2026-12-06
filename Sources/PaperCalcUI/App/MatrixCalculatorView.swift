@@ -37,6 +37,12 @@ struct MatrixCalculatorView: View {
                             .textFieldStyle(.roundedBorder).accessibilityIdentifier("matrix-scalar")
                     }
                 }
+                if model.operation == .power {
+                    Section("指数") {
+                        TextField("整数指数 n（−10 至 10）", text: Binding(get: { model.exponent }, set: { cancelCalculation(); model.setExponent($0) }))
+                            .textFieldStyle(.roundedBorder).accessibilityIdentifier("matrix-exponent")
+                    }
+                }
                 Section {
                     Button("计算") { calculate() }.accessibilityIdentifier("matrix-calculate")
                     if isCalculating {

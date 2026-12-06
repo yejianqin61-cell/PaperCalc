@@ -1,7 +1,7 @@
 /// A bounded matrix of exact rational values. Arithmetic failures are propagated;
 /// results are never silently rounded.
 public struct ExactMatrix: Equatable, Sendable {
-    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions, requiresSquareMatrix, singular, verificationFailed }
+    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions, requiresSquareMatrix, singular, verificationFailed, invalidExponent }
     public let rows: [[String]]
     public var rowCount: Int { rows.count }
     public var columnCount: Int { rows[0].count }
@@ -69,6 +69,24 @@ public struct ExactMatrix: Equatable, Sendable {
 
     public func transposed() throws -> ExactMatrix {
         try ExactMatrix(rows: (0..<columnCount).map { j in (0..<rowCount).map { i in rows[i][j] } })
+    }
+
+    /// Integer powers use an identity for exponent zero and an inverse for negative powers.
+    public func raised(to exponent: Int) throws -> ExactMatrix {
+        guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
+        guard (-10...10).contains(exponent) else { throw Failure.invalidExponent }
+        try Task<Never, Never>.checkCancellation()
+        let identity = (0..<rowCount).map { i in (0..<rowCount).map { j in i == j ? "1" : "0" } }
+        var result = try ExactMatrix(rows: identity)
+        var power = exponent < 0 ? try inverted() : self
+        var remaining = abs(exponent)
+        while remaining > 0 {
+            try Task<Never, Never>.checkCancellation()
+            if !remaining.isMultiple(of: 2) { result = try result.multiplied(by: power) }
+            remaining /= 2
+            if remaining > 0 { power = try power.multiplied(by: power) }
+        }
+        return result
     }
 
     /// Exact row rank of a square or rectangular matrix.
