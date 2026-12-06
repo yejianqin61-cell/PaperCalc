@@ -7,16 +7,22 @@ public struct GraphDemoSheet: View {
     private let onDismiss: () -> Void
     private let snapshot: EditorSnapshot?
     private let displaySnapshot: EditorSnapshot?
+    private let comparison: PolynomialGraph?
+    private let comparisonFormula: String?
+    private let onPin: ((PolynomialGraph, String) -> Void)?
 
-    public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, onDismiss: @escaping () -> Void) {
+    public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, comparison: PolynomialGraph? = nil, comparisonFormula: String? = nil, onPin: ((PolynomialGraph, String) -> Void)? = nil, onDismiss: @escaping () -> Void) {
         self.snapshot = snapshot
         self.displaySnapshot = displaySnapshot ?? snapshot
+        self.comparison = comparison
+        self.comparisonFormula = comparisonFormula
+        self.onPin = onPin
         self.onDismiss = onDismiss
     }
 
     public var body: some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, onDismiss: onDismiss)
+            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
         }
@@ -30,13 +36,20 @@ private struct GraphDemoContentView: View {
     @State private var model: GraphDemoModel
     private let editorFormula: String?
     private let editorUnsupported: Bool
+    private let comparisonFormula: String?
+    private let onPin: ((PolynomialGraph, String) -> Void)?
+    @State private var pinnedMessage = false
     @State private var dragBaseViewport: GraphViewport?
     @State private var magnifyBaseViewport: GraphViewport?
 
-    init(snapshot: EditorSnapshot?, displaySnapshot: EditorSnapshot?, onDismiss: @escaping () -> Void) {
+    init(snapshot: EditorSnapshot?, displaySnapshot: EditorSnapshot?, comparison: PolynomialGraph?, comparisonFormula: String?, onPin: ((PolynomialGraph, String) -> Void)?, onDismiss: @escaping () -> Void) {
         self.onDismiss = onDismiss
+        self.onPin = onPin
+        self.comparisonFormula = comparisonFormula
         let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
-        self._model = State(initialValue: GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil))
+        var initial = GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil)
+        initial.historyComparison = comparison
+        self._model = State(initialValue: initial)
         self.editorFormula = polynomial == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
         self.editorUnsupported = snapshot != nil && polynomial == nil
     }
@@ -142,12 +155,37 @@ private struct GraphDemoContentView: View {
                 .accessibilityIdentifier("graph-function-subtitle")
 
             if model.showingEditorPolynomial {
+                if let polynomial = model.editorPolynomial, let onPin {
+                    Button("固定当前曲线") {
+                        onPin(polynomial, editorFormula ?? "")
+                        pinnedMessage = true
+                    }
+                    .accessibilityIdentifier("graph-pin-current")
+                    if pinnedMessage {
+                        Text("已固定；返回编辑下一条算式后再次打开图像。")
+                            .font(.caption2)
+                            .foregroundStyle(SemanticColors.inkSecondary)
+                    }
+                }
                 Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
                     model.showingQuadraticComparison.toggle()
+                    model.showingHistoryComparison = false
                 }
                 .accessibilityIdentifier("graph-compare-quadratic")
-                if model.showingQuadraticComparison {
-                    Text("交点标记限差式为一次或二次；重合、超出范围或无法确认时不标记。")
+                if model.historyComparison != nil {
+                    Button(model.showingHistoryComparison ? "隐藏对照曲线" : "叠加对照曲线") {
+                        model.showingHistoryComparison.toggle()
+                        model.showingQuadraticComparison = false
+                    }
+                    .accessibilityIdentifier("graph-compare-history")
+                }
+                if model.showingHistoryComparison {
+                    Text("对照曲线：\(comparisonFormula ?? "")")
+                        .font(.caption2)
+                        .foregroundStyle(SemanticColors.inkSecondary)
+                }
+                if model.showingQuadraticComparison || model.showingHistoryComparison {
+                    Text("交点标记仅支持两式均不超过二次；重合、超出范围或无法确认时不标记。")
                         .font(.caption2)
                         .foregroundStyle(SemanticColors.inkSecondary)
                 }
@@ -191,6 +229,13 @@ private struct GraphDemoContentView: View {
             if model.showingEditorPolynomial && model.showingQuadraticComparison {
                 LinePlot(x: "x", y: "comparison", domain: vp.xDomain) { x in
                     DemoFunction.quadratic.value(at: x)
+                }
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
+            }
+            if model.showingEditorPolynomial && model.showingHistoryComparison, let history = model.historyComparison {
+                LinePlot(x: "x", y: "history", domain: vp.xDomain) { x in
+                    history.value(at: x) ?? .nan
                 }
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))

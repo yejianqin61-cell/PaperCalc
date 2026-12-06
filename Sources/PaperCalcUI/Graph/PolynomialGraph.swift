@@ -111,35 +111,45 @@ public struct PolynomialGraphIntersection: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
-    /// Intersections with y = x² − 1, restricted to differences of degree at most two.
-    public func intersectionsWithQuadraticDemo(in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
-        guard viewport.isValid, exactCoefficients.dropFirst(3).allSatisfy({ $0 == "0" }) else { return [] }
+    /// Intersections of two polynomials of degree at most two, verified by substitution.
+    public func intersections(with other: PolynomialGraph, in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
+        guard viewport.isValid, exactCoefficients.dropFirst(3).allSatisfy({ $0 == "0" }),
+              other.exactCoefficients.dropFirst(3).allSatisfy({ $0 == "0" }) else { return [] }
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
             let valueNode: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
             return .paren(negative ? [.operatorSymbol("-"), valueNode] : [valueNode], close: .real)
         }
-        var terms: [FormulaNode] = []
-        for degree in 0..<min(exactCoefficients.count, 3) {
-            if !terms.isEmpty { terms.append(.operatorSymbol("+")) }
-            terms.append(operand(exactCoefficients[degree]))
-            if degree > 0 {
-                terms.append(.operatorSymbol("*"))
-                terms.append(.power([.variable("x")], [.number(String(degree))]))
+        func terms(_ coefficients: [String]) -> [FormulaNode] {
+            var result: [FormulaNode] = []
+            for degree in 0..<min(coefficients.count, 3) {
+                if !result.isEmpty { result.append(.operatorSymbol("+")) }
+                result.append(operand(coefficients[degree]))
+                if degree > 0 {
+                    result.append(.operatorSymbol("*"))
+                    result.append(.power([.variable("x")], [.number(String(degree))]))
+                }
             }
+            return result
         }
-        let demo: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
-        let difference = EditorSnapshot(expression: [.paren(terms, close: .real), .operatorSymbol("-"), .paren(demo, close: .real)], cursor: Cursor())
+        let difference = EditorSnapshot(expression: [.paren(terms(exactCoefficients), close: .real), .operatorSymbol("-"), .paren(terms(other.exactCoefficients), close: .real)], cursor: Cursor())
         guard let graph = try? PolynomialGraph(snapshot: difference) else { return [] }
         // Root visibility depends on x only; intersection y is checked against the original viewport below.
         let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
         return graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
             guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
-            let demoY = DemoFunction.quadratic.value(at: root.x)
-            let scale = max(abs(y), abs(demoY), 1)
-            guard demoY.isFinite, scale.isFinite, abs(y - demoY) <= scale * 1e-12 else { return nil }
+            guard let otherY = other.value(at: root.x) else { return nil }
+            let scale = max(abs(y), abs(otherY), 1)
+            guard scale.isFinite, abs(y - otherY) <= scale * 1e-12 else { return nil }
             return PolynomialGraphIntersection(x: root.x, y: y)
         }
     }
+
+    public func intersectionsWithQuadraticDemo(in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
+        let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
+        guard let demo = try? PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return [] }
+        return intersections(with: demo, in: viewport)
+    }
+
 }

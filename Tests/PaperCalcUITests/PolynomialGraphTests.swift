@@ -13,6 +13,21 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.value(at: .infinity))
         XCTAssertNil(graph.value(at: .greatestFiniteMagnitude))
     }
+    func testTwoUserPolynomialsIntersectAndSwitchComparison() throws {
+        let x = FormulaNode.variable("x")
+        let first = try PolynomialGraph(snapshot: EditorSnapshot(expression: [x], cursor: Cursor()))
+        let second = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")], cursor: Cursor()))
+        let points = first.intersections(with: second, in: .defaultViewport)
+        XCTAssertEqual(points.count, 1)
+        XCTAssertEqual(points.first?.x, 1)
+        XCTAssertEqual(points.first?.y, 1)
+        var model = GraphDemoModel(editorPolynomial: first, showingEditorPolynomial: true)
+        model.historyComparison = second
+        model.showingHistoryComparison = true
+        XCTAssertEqual(model.comparisonIntersections, points)
+        model.showingHistoryComparison = false
+        XCTAssertTrue(model.comparisonIntersections.isEmpty)
+    }
     func testQuadraticComparisonIntersectionsAndVisibility() throws {
         func constant(_ text: String) throws -> PolynomialGraph {
             try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number(text)], cursor: Cursor()))

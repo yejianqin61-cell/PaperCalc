@@ -336,6 +336,15 @@ public final class CalculatorScreenModel {
         return resolvedSnapshot(snapshot)
     }
 
+    /// Latest saved polynomial, evaluated with the bindings recorded for that entry.
+    public func latestGraphComparison() -> (polynomial: PolynomialGraph, formula: String)? {
+        guard let historyStore, let entry = try? historyStore.load().first,
+              !FormulaValidator.validate(entry.snapshot).contains(where: { $0.kind == .tooComplex }) else { return nil }
+        let resolved = resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:])
+        guard let polynomial = try? PolynomialGraph(snapshot: resolved) else { return nil }
+        return (polynomial, entry.formulaText)
+    }
+
     public var visibleAngleUnitText: String {
         angleUnit.visibleText
     }
@@ -1157,7 +1166,7 @@ public final class CalculatorScreenModel {
     }
 
     /// Substitution affects evaluation only; editor and history retain the original symbols.
-    private func resolvedSnapshot(_ original: EditorSnapshot) -> EditorSnapshot {
+    private func resolvedSnapshot(_ original: EditorSnapshot, bindings explicitBindings: [String: String]? = nil) -> EditorSnapshot {
         func resolve(_ nodes: [FormulaNode], bindings: [String: String]) -> [FormulaNode] {
             nodes.map { node in
                 switch node {
@@ -1187,7 +1196,7 @@ public final class CalculatorScreenModel {
                 }
             }
         }
-        return EditorSnapshot(expression: resolve(original.expression, bindings: restoredVariableBindings ?? variableValues), cursor: original.cursor)
+        return EditorSnapshot(expression: resolve(original.expression, bindings: explicitBindings ?? restoredVariableBindings ?? variableValues), cursor: original.cursor)
     }
 
     private func performVariableAction(_ action: VariableAction, name: String) {

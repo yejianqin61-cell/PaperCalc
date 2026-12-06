@@ -4,6 +4,35 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class VariableWiringTests: XCTestCase {
+    func testGraphHistoryComparisonKeepsSavedBindings() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        try variables.set("A", value: "5")
+        let source = EditorSnapshot(expression: [.variable("A"), .variable("x"), .operatorSymbol("+"), .number("1")], cursor: Cursor())
+        try history.append(CalculationHistoryEntry(snapshot: source, formulaText: "Ax+1", result: "", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "2"]))
+        try await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables)
+            let comparison = try XCTUnwrap(model.latestGraphComparison())
+            XCTAssertEqual(comparison.formula, "Ax+1")
+            XCTAssertEqual(comparison.polynomial.value(at: 4), 9)
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+        }
+    }
+    func testGraphHistoryWithoutBindingsDoesNotUseCurrentVariable() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        try variables.set("A", value: "5")
+        let source = EditorSnapshot(expression: [.variable("A"), .variable("x")], cursor: Cursor())
+        try history.append(CalculationHistoryEntry(snapshot: source, formulaText: "Ax", result: "", angleUnit: "DEG", displayPrecision: 10))
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables)
+            XCTAssertNil(model.latestGraphComparison())
+        }
+    }
     func testGraphUsesCurrentAndHistoricalExactVariables() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

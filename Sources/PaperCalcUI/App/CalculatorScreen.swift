@@ -10,6 +10,10 @@ public struct CalculatorScreen: View {
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var isShowingGraphDemo: Bool
+    @State private var graphHistoryPolynomial: PolynomialGraph?
+    @State private var graphHistoryFormula: String?
+    @State private var pinnedGraphPolynomial: PolynomialGraph?
+    @State private var pinnedGraphFormula: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var labelHolder = MathLabelHolder()
@@ -217,14 +221,20 @@ public struct CalculatorScreen: View {
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot) {
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+                pinnedGraphPolynomial = polynomial
+                pinnedGraphFormula = formula
+            }) {
                 isShowingGraphDemo = false
             }
             .preferredColorScheme(colorScheme == .dark ? .dark : nil)
         }
         #elseif canImport(Charts)
         .sheet(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot) {
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+                pinnedGraphPolynomial = polynomial
+                pinnedGraphFormula = formula
+            }) {
                 isShowingGraphDemo = false
             }
             .frame(minWidth: 420, minHeight: 560)
@@ -239,6 +249,9 @@ public struct CalculatorScreen: View {
             }
 
             Button {
+                let comparison = model.latestGraphComparison()
+                graphHistoryPolynomial = pinnedGraphPolynomial ?? comparison?.polynomial
+                graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
                 isShowingGraphDemo = true
             } label: {
                 Text("图像验证")
