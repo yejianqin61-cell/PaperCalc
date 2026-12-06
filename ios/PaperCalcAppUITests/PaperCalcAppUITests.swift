@@ -3,6 +3,24 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testSineAngleModeKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        for key in ["sin", "9", "0"] {
+            let button = app.buttons["key-\(key)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈1")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈1")
+    }
+
+    @MainActor
     func testArbitraryBaseLogarithmKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
