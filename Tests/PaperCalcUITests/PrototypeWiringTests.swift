@@ -4,6 +4,22 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testLargeFactorialUsesBackendAndClearsWhenEdited() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, factorial: { number in
+                XCTAssertEqual(number, 21)
+                return "51090942171709440000"
+            })
+            for key in ["2", "1", "n!"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "51090942171709440000")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "51090942171709440000")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+            XCTAssertNil(model.calculationPreview)
+        }
+    }
+
     func testAbsoluteValueKeyboardPreviewsAndSubmits() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

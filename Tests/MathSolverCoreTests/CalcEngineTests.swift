@@ -7,6 +7,14 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testLargeFactorialReturnsExactInteger() throws {
+        XCTAssertEqual(try CalcEngine.factorial(0), "1")
+        XCTAssertEqual(try CalcEngine.factorial(21), "51090942171709440000")
+        XCTAssertEqual(try CalcEngine.factorial(25), "15511210043330985984000000")
+        XCTAssertThrowsError(try CalcEngine.factorial(-1))
+        XCTAssertThrowsError(try CalcEngine.factorial(1001))
+    }
+
     func testSquareRootOfFraction() throws {
         let value = try CalcEngine.squareRoot(numerator: "2", denominator: "3")
         XCTAssertEqual(value, "0.8164965809277260327324280249019637973220")
