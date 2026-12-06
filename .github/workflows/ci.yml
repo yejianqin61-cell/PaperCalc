@@ -31,6 +31,9 @@ jobs:
           python -I tests-spec/numeric/test_numeric_ref.py
           python -I tests-spec/numeric/verify_numeric_cases.py
 
+      - name: Check libbf operations against numeric references
+        run: python -I tests-spec/numeric/verify_libbf_power.py
+
       - name: Check libbf fractional square roots against independent references
         run: python -I tests-spec/numeric/verify_libbf_fraction_roots.py
 

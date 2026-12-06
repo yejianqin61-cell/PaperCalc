@@ -17,6 +17,7 @@ SHA256 = "4b23394d67a4a3c3266a38b66831094523fffb5d01974a5c05a0327b36b0a340"
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
 POWER = re.compile(rf"^({NUMBER})\^({NUMBER})$")
 ROOT_EXPRESSION = re.compile(rf"^sqrt\(({NUMBER})\)$")
+LOG_EXPRESSION = re.compile(rf"^(ln|log10)\(({NUMBER})\)$")
 
 
 def main():
@@ -30,6 +31,10 @@ def main():
         match = ROOT_EXPRESSION.fullmatch(case["expression"])
         if match:
             selected.append((case, "sqrt", match.groups()))
+            continue
+        match = LOG_EXPRESSION.fullmatch(case["expression"])
+        if match:
+            selected.append((case, "log", match.groups()))
     if not selected:
         raise SystemExit("No directly supported power cases were found")
 
@@ -55,6 +60,10 @@ def main():
         square_root.argtypes = [ctypes.c_char_p, ctypes.c_uint32,
                                 ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
         square_root.restype = ctypes.c_int
+        logarithm = ctypes.CDLL(str(library)).papercalc_libbf_logarithm
+        logarithm.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint32,
+                              ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+        logarithm.restype = ctypes.c_int
         failures = []
         with localcontext() as context:
             context.prec = 100
@@ -62,8 +71,11 @@ def main():
                 output = ctypes.create_string_buffer(8192)
                 if operation == "power":
                     status = power(operands[0].encode(), operands[1].encode(), 40, output, len(output))
-                else:
+                elif operation == "sqrt":
                     status = square_root(operands[0].encode(), 40, output, len(output))
+                else:
+                    status = logarithm(operands[1].encode(), b"1", operands[0] == "log10",
+                                       40, output, len(output))
                 if status:
                     failures.append(f"{case['id']}: status {status}")
                     continue
@@ -77,7 +89,7 @@ def main():
                     failures.append(f"{case['id']}: {actual} expected {expected}")
         for failure in failures:
             print(failure)
-        print(f"libbf power and square root reference cases: {len(selected) - len(failures)}/{len(selected)} passed")
+        print(f"libbf power, square root, and logarithm reference cases: {len(selected) - len(failures)}/{len(selected)} passed")
         if failures:
             raise SystemExit(1)
 

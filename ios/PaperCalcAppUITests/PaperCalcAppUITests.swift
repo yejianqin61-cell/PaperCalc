@@ -3,6 +3,23 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testCommonLogarithmKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        XCTAssertTrue(app.buttons["key-log"].waitForExistence(timeout: 5))
+        app.buttons["key-log"].tap()
+        app.buttons["key-1"].tap()
+        app.buttons["key-0"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈1")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈1")
+    }
+
+    @MainActor
     func testLargeFactorialKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
