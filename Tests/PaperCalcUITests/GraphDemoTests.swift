@@ -46,6 +46,19 @@ final class GraphDemoTests: XCTestCase {
         for (actual, expected) in zip(radians.map(\.x), [-Double.pi / 2, 0, Double.pi / 2]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
     }
 
+    func testTrigonometricYInterceptAndClipping() throws {
+        let snapshot = EditorSnapshot(expression: [.function("cos", [.variable("x"), .operatorSymbol("+"), .number("60")], close: .real)], cursor: Cursor())
+        let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        var model = GraphDemoModel(showingEditorPolynomial: true, editorTrigonometric: graph)
+        XCTAssertEqual(try XCTUnwrap(model.editorYIntercept), 0.5, accuracy: 1e-12)
+        model.viewport = GraphViewport(xMin: 1, xMax: 2, yMin: -1, yMax: 1)
+        XCTAssertNil(model.editorYIntercept)
+        model.viewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 0)
+        XCTAssertNil(model.editorYIntercept)
+        model.showingEditorPolynomial = false
+        XCTAssertNil(model.editorYIntercept)
+    }
+
     func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {
         var model = GraphDemoModel()
         let original = model.viewport

@@ -177,8 +177,12 @@ public struct GraphDemoModel: Equatable, Sendable {
     }
 
     public var editorYIntercept: Double? {
-        guard showingEditorPolynomial, let editorPolynomial else { return nil }
-        return editorPolynomial.yIntercept(in: viewport)
+        guard showingEditorPolynomial, viewport.isValid else { return nil }
+        if let editorPolynomial { return editorPolynomial.yIntercept(in: viewport) }
+        guard viewport.xMin <= 0, viewport.xMax >= 0, let editorTrigonometric else { return nil }
+        let value = editorTrigonometric.value(at: 0)
+        guard value.isFinite, value >= viewport.yMin, value <= viewport.yMax else { return nil }
+        return value
     }
 
     public var editorFeatures: [PolynomialGraphFeature] {
