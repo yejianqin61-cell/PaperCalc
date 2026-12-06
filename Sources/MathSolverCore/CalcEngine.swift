@@ -31,6 +31,48 @@ public enum CalcEngine {
         }
     }
 
+    /// Handles a final ratio of two independently exact integer expressions.
+    public static func exactIntegerOrRatioProgram(_ program: String) throws -> String {
+        do { return try exactIntegerProgram(program) }
+        catch CalculationError.nonIntegerResult {
+            let tokens = program.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+            guard tokens.count <= 512, program.utf8.count <= 8192, tokens.last == "/" else {
+                throw CalculationError.nonIntegerResult
+            }
+            var stack: [String] = []
+            for token in tokens.dropLast() {
+                if token.hasPrefix("#"), token.count > 1 {
+                    stack.append(token)
+                } else if ["N", "A", "F"].contains(token), let value = stack.popLast() {
+                    stack.append(value + "," + token)
+                } else if ["+", "-", "*", "/", "P", "K", "Q", "M"].contains(token),
+                          let right = stack.popLast(), let left = stack.popLast() {
+                    stack.append(left + "," + right + "," + token)
+                } else { throw CalculationError.nonIntegerResult }
+                guard stack.count <= 128 else { throw CalculationError.nonIntegerResult }
+            }
+            guard stack.count == 2 else { throw CalculationError.nonIntegerResult }
+            let numerator = try exactIntegerProgram(stack[0])
+            let denominator = try exactIntegerProgram(stack[1])
+            var output = [CChar](repeating: 0, count: 40000)
+            let status = output.withUnsafeMutableBufferPointer { buffer in
+                numerator.withCString { top in
+                    denominator.withCString { bottom in
+                        papercalc_libbf_integer_ratio(top, bottom, buffer.baseAddress!, buffer.count)
+                    }
+                }
+            }
+            switch status {
+            case 0: return String(cString: output)
+            case -2: throw CalculationError.invalidDecimal
+            case -4: throw CalculationError.outputBufferTooSmall
+            case -5: throw CalculationError.divisionByZero
+            case -7: throw CalculationError.outOfRange
+            default: throw CalculationError.arithmeticFailure(status)
+            }
+        }
+    }
+
     public static func exponential(base10: Bool, numerator: String, denominator: String,
                                    precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }

@@ -1241,3 +1241,60 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
     bf_context_end(&context);
     return status;
 }
+
+/* Reduce two decimal integers; both operands are limited to 65536 bits. */
+int papercalc_libbf_integer_ratio(const char *numerator, const char *denominator,
+                                  char *output, size_t capacity) {
+    if (!numerator || !denominator || !output || !capacity || strlen(numerator) > 19730 || strlen(denominator) > 19730)
+        return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    const char *inputs[2] = { numerator, denominator };
+    for (int i = 0; i < 2; i++) {
+        const char *p = inputs[i];
+        if (*p == '-') p++;
+        if (!*p) return PAPERCALC_INVALID_DECIMAL;
+        for (; *p; p++) if (*p < '0' || *p > '9') return PAPERCALC_INVALID_DECIMAL;
+    }
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t n, d, a, b, rem, q, reduced_n, reduced_d;
+    bf_init(&context, &n); bf_init(&context, &d); bf_init(&context, &a); bf_init(&context, &b);
+    bf_init(&context, &rem); bf_init(&context, &q); bf_init(&context, &reduced_n); bf_init(&context, &reduced_d);
+    int status = parse_decimal(&n, numerator, BF_PREC_INF);
+    if (!status) status = parse_decimal(&d, denominator, BF_PREC_INF);
+    if (!status && ((!bf_is_zero(&n) && n.expn > 65536) || (!bf_is_zero(&d) && d.expn > 65536))) status = PAPERCALC_OUT_OF_RANGE;
+    if (!status && bf_is_zero(&d)) status = PAPERCALC_DIVISION_BY_ZERO;
+    if (!status && d.sign) { bf_neg(&n); bf_neg(&d); }
+    if (!status && bf_is_zero(&n)) status = bf_set_ui(&n, 0) ? PAPERCALC_ARITHMETIC_ERROR : 0;
+    if (!status && (bf_set(&a, &n) || bf_set(&b, &d))) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (!status && a.sign) bf_neg(&a);
+    size_t steps = 0;
+    while (!status && !bf_is_zero(&b)) {
+        if (++steps > 100000) { status = PAPERCALC_OUT_OF_RANGE; break; }
+        if (bf_divrem(&q, &rem, &a, &b, BF_PREC_INF, BF_RNDN, BF_RNDZ) || bf_set(&a, &b) || bf_set(&b, &rem)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (!status && (bf_divrem(&reduced_n, &rem, &n, &a, BF_PREC_INF, BF_RNDN, BF_RNDZ) || !bf_is_zero(&rem) ||
+                    bf_divrem(&reduced_d, &rem, &d, &a, BF_PREC_INF, BF_RNDN, BF_RNDZ) || !bf_is_zero(&rem))) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (!status) {
+        char *top = bf_ftoa(NULL, &reduced_n, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
+        char *bottom = bf_ftoa(NULL, &reduced_d, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
+        if (!top || !bottom) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t top_len = strlen(top), bottom_len = strlen(bottom);
+            int whole = strcmp(bottom, "1") == 0;
+            size_t required = top_len + (whole ? 0 : bottom_len + 1) + 1;
+            if (required > capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else {
+                memcpy(output, top, top_len);
+                if (!whole) { output[top_len++] = '/'; memcpy(output + top_len, bottom, bottom_len); top_len += bottom_len; }
+                output[top_len] = '\0';
+            }
+        }
+        if (top) bf_free(&context, top);
+        if (bottom) bf_free(&context, bottom);
+    }
+    bf_delete(&n); bf_delete(&d); bf_delete(&a); bf_delete(&b); bf_delete(&rem);
+    bf_delete(&q); bf_delete(&reduced_n); bf_delete(&reduced_d);
+    bf_context_end(&context);
+    return status;
+}

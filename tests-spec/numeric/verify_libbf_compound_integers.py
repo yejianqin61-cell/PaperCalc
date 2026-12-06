@@ -2,6 +2,7 @@
 """Compare the bounded exact integer program against Python integers."""
 import ctypes
 import hashlib
+from fractions import Fraction
 import importlib.util
 import math
 from pathlib import Path
@@ -82,6 +83,26 @@ with tempfile.TemporaryDirectory(prefix='papercalc-compound-integer-') as direct
     check(boundary + ',#0,*', 0)
     check(boundary + ',#2,*', None, -7)
     check('#2,#1000,P,#65,P,#2,#536,P,*', None, -7)
+    ratio = ctypes.CDLL(str(library)).papercalc_libbf_integer_ratio
+    ratio.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+    ratio.restype = ctypes.c_int
+    ratio_count = 0
+    for n in range(0, 1001, 10):
+        for offset in (-7, -1, 1, 7):
+            for sign in (-1, 1):
+                numerator = sign * (math.factorial(n) + offset)
+                for denominator in (-30030, -7, 2, 30030):
+                    output = ctypes.create_string_buffer(40000)
+                    status = ratio(str(numerator).encode(), str(denominator).encode(), output, len(output))
+                    expected = str(Fraction(numerator, denominator))
+                    if status or output.value.decode() != expected:
+                        failures.append(('ratio', n, offset, sign, denominator, status))
+                    ratio_count += 1
+    for numerator, denominator, expected in [(b'1', b'0', -5), (b'1.5', b'2', -2), (b'1', b'2e1', -2)]:
+        output = ctypes.create_string_buffer(40000)
+        if ratio(numerator, denominator, output, len(output)) != expected:
+            failures.append(('ratio invalid input', numerator, denominator))
+    print(f'libbf exact ratios: {ratio_count} Python Fraction references and 3 invalid cases')
     for failure in failures[:10]: print('integer program mismatch:', failure)
     print(f'libbf compound integers: {count} references and 18 boundary cases; {len(failures)} failures')
     if failures: raise SystemExit(1)
