@@ -3,6 +3,22 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testNewDiagnosticCancelsOldAsyncResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
+                try? await Task.sleep(for: .milliseconds(40)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "=", "/", "0"] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            XCTAssertNil(model.calculationResult)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+        }
+    }
+
     func testMissingCellCanBeLocatedAndBlocksCalculation() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

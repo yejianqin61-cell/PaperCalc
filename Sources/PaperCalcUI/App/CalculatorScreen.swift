@@ -273,7 +273,13 @@ public struct CalculatorScreen: View {
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("trackpad-diagnostic")
             Spacer()
-            if model.isCalculationLoading {
+            if let diagnostic = model.diagnostics.first {
+                Text(diagnostic.message).font(.caption).foregroundStyle(.red)
+                    .accessibilityIdentifier("calculation-diagnostic")
+                Button("定位") { model.locateFirstDiagnostic() }
+                    .font(.caption)
+                    .accessibilityIdentifier("diagnostic-locate")
+            } else if model.isCalculationLoading {
                 ProgressView().controlSize(.small).accessibilityLabel("正在计算")
                 Button("取消") { model.cancelCalculation() }
                     .font(.system(size: 14))

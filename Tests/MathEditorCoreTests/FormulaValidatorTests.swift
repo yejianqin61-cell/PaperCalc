@@ -30,6 +30,14 @@ final class FormulaValidatorTests: XCTestCase {
         for denominator in valid {
             XCTAssertTrue(validate([.fraction([.number("1")], denominator)]).isEmpty)
         }
+        let postfixCases: [[FormulaNode]] = [
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("!")],
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("nCr"), .number("0")],
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("nPr"), .number("0")]
+        ]
+        for nodes in postfixCases { XCTAssertTrue(validate(nodes).isEmpty) }
+        let negativeZero: [FormulaNode] = [.number("1"), .operatorSymbol("/"), .operatorSymbol("-"), .number("0")]
+        XCTAssertEqual(validate(negativeZero).first?.kind, .zeroDenominator)
     }
 
     func testTrailingOperatorsAndLegalExpressions() {

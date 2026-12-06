@@ -212,6 +212,7 @@ public final class CalculatorScreenModel {
 
     public private(set) var editor = MathEditor()
     public private(set) var calculationResult: String?
+    public private(set) var diagnostics: [FormulaDiagnostic] = []
     public private(set) var isShowingDecimal = false
     public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
     private var evaluation: Result<ExactCalculation.Value, Error>?
@@ -552,18 +553,28 @@ public final class CalculatorScreenModel {
 
     private func refreshCalculation(for original: EditorSnapshot) {
         let snapshot = resolvedSnapshot(original)
+        diagnostics = FormulaValidator.validate(original)
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
         scheduledIntegerProgram = false
         scheduledRootExact = nil
-        evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
+        if let diagnostic = diagnostics.first {
+            evaluation = .failure(diagnostic.kind == .missingOperand ? ExactCalculation.Failure.incomplete : ExactCalculation.Failure.divisionByZero)
+        } else {
+            evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
+        }
         submittedValue = nil
         rootResult = nil
         rootSubmitted = false
         largeIntegerResult = nil
         approximateResult = nil
         approximateSubmitted = false
+        if !diagnostics.isEmpty {
+            calculationResult = nil
+            isShowingDecimal = false
+            return
+        }
         if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
            snapshot.expression.count == 2,
            case let .number(text) = snapshot.expression[0],
@@ -1093,6 +1104,11 @@ public final class CalculatorScreenModel {
         onStateChange?()
     }
 
+    public func locateFirstDiagnostic() {
+        guard let diagnostic = diagnostics.first else { return }
+        _ = moveCursor(to: diagnostic.cursor)
+    }
+
     public func cancelCalculation() {
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
@@ -1102,6 +1118,10 @@ public final class CalculatorScreenModel {
 
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
+        if let diagnostic = diagnostics.first {
+            calculationResult = diagnostic.message
+            return true
+        }
         if calculationScheduler.state == .working || calculationScheduler.state == .loading {
             pendingCalculationSubmission = true
             return true
