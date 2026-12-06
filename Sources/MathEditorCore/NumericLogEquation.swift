@@ -73,7 +73,18 @@ public struct NumericLogEquation: Sendable {
         return hasExactZeroArgument(endpoint: endpoint)
     }
 
+    /// Prove that an exact endpoint is outside the positive logarithm domain.
+    public func isExactDomainViolation(endpoint text: String) -> Bool {
+        guard let endpoint = try? LinearSystemSolver.normalizedCoefficient(text),
+              let value = exactArgument(endpoint: endpoint) else { return false }
+        return value == "0" || value.hasPrefix("-")
+    }
+
     private func hasExactZeroArgument(endpoint: String) -> Bool {
+        exactArgument(endpoint: endpoint) == "0"
+    }
+
+    private func exactArgument(endpoint: String) -> String? {
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
@@ -81,7 +92,7 @@ public struct NumericLogEquation: Sendable {
             return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
         }
         let nodes: [FormulaNode] = [operand(slope), .operatorSymbol("*"), operand(endpoint), .operatorSymbol("+"), operand(offset)]
-        return (try? ExactCalculation.evaluate(EditorSnapshot(expression: nodes, cursor: Cursor()))) == "0"
+        return try? ExactCalculation.evaluate(EditorSnapshot(expression: nodes, cursor: Cursor()))
     }
 
     /// Check a displayed candidate with the same conservative affine error estimate.

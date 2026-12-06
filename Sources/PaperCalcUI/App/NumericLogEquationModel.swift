@@ -15,7 +15,7 @@ public struct NumericLogEquationModel {
             result = "请输入有效的区间端点"; return
         }
         let outcome = equation.solve(lower: a, upper: b)
-        if outcome != .invalidInput && (equation.isExactDomainBoundary(endpoint: lower) || equation.isExactDomainBoundary(endpoint: upper)) {
+        if outcome != .invalidInput && (equation.isExactDomainViolation(endpoint: lower) || equation.isExactDomainViolation(endpoint: upper)) {
             result = "区间包含对数未定义的值"
             return
         }

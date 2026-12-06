@@ -9,6 +9,8 @@ final class NumericLogEquationModelTests: XCTestCase {
         var model = NumericLogEquationModel(equation: try NumericLogEquation.compile(snapshot), lower: "1/3", upper: "2")
         model.solve()
         XCTAssertEqual(model.result, "区间包含对数未定义的值")
+        model.setLower("3333333333333333/10000000000000000"); model.solve()
+        XCTAssertEqual(model.result, "区间包含对数未定义的值")
         model.setLower("0.3333333333333334"); model.solve()
         XCTAssertEqual(model.result, "在此区间内未收敛，或数值精度不足")
         model.setLower("1/3"); model.setUpper("0"); model.solve()
