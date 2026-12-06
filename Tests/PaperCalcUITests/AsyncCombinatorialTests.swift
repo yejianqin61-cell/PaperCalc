@@ -4,6 +4,35 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class AsyncCombinatorialTests: XCTestCase {
+    func testLateRatioDecimalCannotReplaceNewFormulaOrEnterHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let started = expectation(description: "decimal conversion started")
+        let returned = expectation(description: "cancelled conversion returned")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousRatioDecimal: { _, _ in
+                    started.fulfill()
+                    try? await Task.sleep(for: .milliseconds(200))
+                    returned.fulfill()
+                    return "2.5"
+                },
+                asynchronousExactIntegerProgram: { program in program == "#21,F,#2,/" ? "5/2" : "1" },
+                calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(2)),
+                historyStore: history)
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "/", "2", "="] { model.sendKey(key) } }
+        await fulfillment(of: [started], timeout: 2)
+        await MainActor.run { for key in ["AC", "3"] { model.sendKey(key) } }
+        await fulfillment(of: [returned], timeout: 2)
+        try await Task.sleep(for: .milliseconds(30))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationPreview, "3")
+            XCTAssertNil(model.calculationResult)
+        }
+        XCTAssertTrue(try history.load().isEmpty)
+    }
     func testCancelledRatioDecimalDoesNotCommitExactResult() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
