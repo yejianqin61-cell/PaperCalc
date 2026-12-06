@@ -1,0 +1,58 @@
+import Foundation
+import XCTest
+import MathEditorCore
+@testable import PaperCalcUI
+
+final class CalculationHistoryWiringTests: XCTestCase {
+    func testOnlySuccessfulEqualsIsSavedAndCanBeRestored() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run { for key in ["2", "+", "3"] { model.sendKey(key) } }
+        XCTAssertTrue(try store.load().isEmpty)
+        await MainActor.run { model.sendKey("=") }
+        let entries = try store.load()
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.result, "5")
+        await MainActor.run {
+            model.sendKey("AC")
+            model.restoreHistory(entries[0])
+            XCTAssertEqual(model.calculationPreview, "5")
+            XCTAssertEqual(model.historySearch("2+3").count, 1)
+        }
+        XCTAssertEqual(try store.load().count, 1)
+    }
+
+    func testAsyncSubmissionIsSavedOnceAndFailureIsNotSaved() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
+                try await Task.sleep(for: .milliseconds(30)); return "51090942171709440000"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)), historyStore: store)
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(try store.load().map(\.result), ["51090942171709440000"])
+        await MainActor.run { for key in ["AC", "1", "/", "0", "="] { model.sendKey(key) } }
+        XCTAssertEqual(try store.load().count, 1)
+    }
+
+    func testSaveFailureDoesNotHideCalculation() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let blocker = root.appendingPathComponent("blocker")
+        try Data("preserve".utf8).write(to: blocker)
+        let store = CalculationHistoryStore(fileURL: blocker.appendingPathComponent("history.json"))
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            for key in ["1", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "2")
+            XCTAssertNotNil(model.historyError)
+        }
+        XCTAssertEqual(try Data(contentsOf: blocker), Data("preserve".utf8))
+    }
+}
