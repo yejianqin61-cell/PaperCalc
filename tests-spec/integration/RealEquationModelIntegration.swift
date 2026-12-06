@@ -15,6 +15,8 @@ struct RealEquationModelIntegration {
         for _ in 0..<100 {
             if let result = await MainActor.run(body: { model.calculationResult }) {
                 guard result == expected else { fatalError("unexpected cubic result: \(result)") }
+                let steps = await MainActor.run { model.equationExplanation }
+                guard steps?.contains(where: { $0.contains("精确除法") }) == true else { fatalError("missing cubic explanation") }
                 return
             }
             try await Task.sleep(for: .milliseconds(20))

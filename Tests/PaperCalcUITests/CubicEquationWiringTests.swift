@@ -11,6 +11,8 @@ final class CubicEquationWiringTests: XCTestCase {
         for _ in 0..<100 {
             if let result = await MainActor.run(body: { model.calculationResult }) {
                 XCTAssertEqual(result, "x = -sqrt(2), 0, sqrt(2)")
+                let steps = await MainActor.run { model.equationExplanation }
+                XCTAssertTrue(steps?.contains { $0.contains("精确除法") } == true)
                 return
             }
             try await Task.sleep(for: .milliseconds(20))
@@ -24,6 +26,8 @@ final class CubicEquationWiringTests: XCTestCase {
         for _ in 0..<100 {
             if let result = await MainActor.run(body: { model.calculationResult }) {
                 XCTAssertEqual(result, "x = 1, 2, 3")
+                let steps = await MainActor.run { model.equationExplanation }
+                XCTAssertTrue(steps?.contains { $0.contains("精确除法") } == true)
                 return
             }
             try await Task.sleep(for: .milliseconds(20))
@@ -41,6 +45,10 @@ final class CubicEquationWiringTests: XCTestCase {
             for _ in 0..<100 {
                 if let result = await MainActor.run(body: { model.calculationResult }) {
                     XCTAssertEqual(result, expected)
+                    if returned.count != 3 {
+                        let steps = await MainActor.run { model.equationExplanation }
+                        XCTAssertNil(steps)
+                    }
                     break
                 }
                 try await Task.sleep(for: .milliseconds(20))

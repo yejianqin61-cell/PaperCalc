@@ -2,6 +2,7 @@
 public struct CubicEquationRequest: Sendable {
     public let expression: String
     public let roots: [String]
+    public let steps: [String]
     private let radicalQuotient: QuadraticEquationRequest?
     private let integerFactor: String?
 
@@ -59,9 +60,17 @@ public struct CubicEquationRequest: Sendable {
                 let quotient: [FormulaNode] = [operand(leading), .power([x], [.number("2")]), .operatorSymbol("+"), operand(q1), x, .operatorSymbol("+"), operand(q0), .operatorSymbol("="), .number("0")]
                 let quadratic = try QuadraticEquationRequest.compile(EditorSnapshot(expression: quotient, cursor: Cursor()))
                 let expression = "((\(leading))*x**3+(\(a))*x**2+(\(b))*x+(\(c)))"
+                func explanation(_ roots: [String]) -> [String] {
+                    ["移项并合并同类项，得到 (\(leading))x³ + (\(a))x² + (\(b))x + (\(c)) = 0。",
+                     "将 x = \(root) 代入左边，余数为 0，因此 (x − (\(root))) 是一个因式。",
+                     "精确除法得到 (x − (\(root)))((\(leading))x² + (\(q1))x + (\(q0))) = 0。",
+                     "因此 x = \(root)，或二次因式等于 0。"]
+                    + quadratic.steps.map { "对二次因式：" + $0 }
+                    + ["合并并去除重复根，得到 x = \(roots.joined(separator: ", "))。"]
+                }
                 if quadratic.roots.allSatisfy(CalculationVariableStore.validExactValue) {
                     let allRoots = Array(Set(quadratic.roots + [root])).sorted(by: lessThan)
-                    return Self(expression: expression, roots: allRoots, radicalQuotient: nil, integerFactor: nil)
+                    return Self(expression: expression, roots: allRoots, steps: explanation(allRoots), radicalQuotient: nil, integerFactor: nil)
                 }
                 guard quadratic.radicalDecimalMagnitude != nil, quadratic.roots.count == 2, q1 == "0" else { throw ExactCalculation.Failure.unsupported }
                 let ratio = try calculate(calculate("0", "-", q0), "/", leading)
@@ -72,7 +81,7 @@ public struct CubicEquationRequest: Sendable {
                 if integer < 0 && rootOutside { sorted = [root, negative, positive] }
                 else if integer > 0 && rootOutside { sorted = [negative, positive, root] }
                 else { sorted = [negative, root, positive] }
-                return Self(expression: expression, roots: sorted, radicalQuotient: quadratic, integerFactor: root)
+                return Self(expression: expression, roots: sorted, steps: explanation(sorted), radicalQuotient: quadratic, integerFactor: root)
             } catch { continue }
         }
         throw ExactCalculation.Failure.unsupported

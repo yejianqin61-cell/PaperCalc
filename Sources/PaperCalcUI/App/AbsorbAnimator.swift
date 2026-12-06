@@ -275,6 +275,8 @@ public final class CalculatorScreenModel {
         if let quadratic = try? QuadraticEquationRequest.compile(snapshot),
            let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected,
            calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedQuadraticValues != nil || submittedQuadraticRadical != nil)) { return quadratic.steps }
+        if calculationResult == value, let cubic = try? CubicEquationRequest.compile(snapshot),
+           let expected = try? cubic.verifiedResult(roots: cubic.roots), value == expected { return cubic.steps }
         guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
               calculationResult == value || (isShowingDecimal && submittedEquationValue != nil) else { return nil }
         return request.steps
