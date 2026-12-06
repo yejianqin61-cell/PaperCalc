@@ -1,0 +1,58 @@
+/// A bounded matrix of exact rational values. Arithmetic failures are propagated;
+/// results are never silently rounded.
+public struct ExactMatrix: Equatable, Sendable {
+    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions }
+    public let rows: [[String]]
+    public var rowCount: Int { rows.count }
+    public var columnCount: Int { rows[0].count }
+
+    public init(rows: [[String]]) throws {
+        guard (1...6).contains(rows.count), let width = rows.first?.count,
+              (1...6).contains(width), rows.allSatisfy({ $0.count == width }) else {
+            throw Failure.invalidDimensions
+        }
+        self.rows = try rows.map { row in try row.map(LinearSystemSolver.normalizedCoefficient) }
+    }
+
+    private static func operand(_ value: String) -> FormulaNode {
+        let negative = value.hasPrefix("-")
+        let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+    }
+
+    private static func calculate(_ left: String, _ operation: String, _ right: String) throws -> String {
+        try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(operation), operand(right)], cursor: Cursor()))
+    }
+
+    public func adding(_ other: ExactMatrix) throws -> ExactMatrix {
+        guard rowCount == other.rowCount, columnCount == other.columnCount else { throw Failure.incompatibleDimensions }
+        var result = rows
+        for i in 0..<rowCount {
+            try Task<Never, Never>.checkCancellation()
+            for j in 0..<columnCount { result[i][j] = try Self.calculate(rows[i][j], "+", other.rows[i][j]) }
+        }
+        return try ExactMatrix(rows: result)
+    }
+
+    public func multiplied(by other: ExactMatrix) throws -> ExactMatrix {
+        guard columnCount == other.rowCount else { throw Failure.incompatibleDimensions }
+        var result = Array(repeating: Array(repeating: "0", count: other.columnCount), count: rowCount)
+        for i in 0..<rowCount {
+            try Task<Never, Never>.checkCancellation()
+            for j in 0..<other.columnCount {
+                var sum = "0"
+                for k in 0..<columnCount {
+                    let product = try Self.calculate(rows[i][k], "*", other.rows[k][j])
+                    sum = try Self.calculate(sum, "+", product)
+                }
+                result[i][j] = sum
+            }
+        }
+        return try ExactMatrix(rows: result)
+    }
+
+    public func transposed() throws -> ExactMatrix {
+        try ExactMatrix(rows: (0..<columnCount).map { j in (0..<rowCount).map { i in rows[i][j] } })
+    }
+}
