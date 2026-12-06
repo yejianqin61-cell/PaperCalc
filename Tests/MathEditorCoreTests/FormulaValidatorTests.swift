@@ -39,6 +39,29 @@ final class FormulaValidatorTests: XCTestCase {
         for text in [".5", "1.", "0.0"] { XCTAssertTrue(validate([.number(text)]).isEmpty) }
     }
 
+    func testZeroToNegativePowerIsDiagnosedConservatively() {
+        let bad: [[FormulaNode]] = [
+            [.power([.number("0")], [.operatorSymbol("-"), .number("1")])],
+            [.power([.number("0.00")], [.operatorSymbol("-"), .number("0.5")])],
+            [.power([.fraction([.number("0")], [.number("3")])], [.operatorSymbol("-"), .number("2")])]
+        ]
+        for nodes in bad {
+            let result = validate(nodes)
+            XCTAssertEqual(result.first?.kind, .zeroDenominator)
+            XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .exponent)], position: 0))
+        }
+        let good: [[FormulaNode]] = [
+            [.power([.number("0")], [.number("0")])],
+            [.power([.number("0")], [.number("2")])],
+            [.power([.number("2")], [.operatorSymbol("-"), .number("1")])],
+            [.power([.variable("x")], [.operatorSymbol("-"), .number("1")])]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+        let bound = EditorSnapshot(expression: [.power([.variable("A")], [.variable("B")])], cursor: Cursor())
+        XCTAssertEqual(FormulaValidator.validate(bound, bindings: ["A": "0", "B": "-1"]).first?.kind, .zeroDenominator)
+        XCTAssertTrue(FormulaValidator.validate(bound, bindings: ["A": "1", "B": "-1"]).isEmpty)
+    }
+
     func testFractionIntegerClassificationInDomainChecks() {
         func fraction(_ a: String, _ b: String) -> FormulaNode { .fraction([.number(a)], [.number(b)]) }
         let bad: [[FormulaNode]] = [

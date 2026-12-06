@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testZeroNegativePowerIsBlockedAndLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["0", "xⁿ", "(−)", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .exponent)
+        }
+    }
     func testIncompleteDecimalCanBeLocatedAndCompleted() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

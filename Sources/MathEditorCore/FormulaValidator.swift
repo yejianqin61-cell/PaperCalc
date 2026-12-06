@@ -265,7 +265,12 @@ public enum FormulaValidator {
                     let denPath = path + [CursorPath(atom: index, slot: .denominator)]
                     if zero(denominator) { add(.zeroDenominator, path: denPath, position: 0) }
                     else { child(denominator, .denominator) }
-                case let .power(base, exponent): child(base, .base); child(exponent, .exponent)
+                case let .power(base, exponent):
+                    child(base, .base)
+                    if zero(base), let value = literal(exponent), value.negative {
+                        add(.zeroDenominator, path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)
+                    }
+                    child(exponent, .exponent)
                 case let .radical(rootIndex, radicand):
                     let indexValue = rootIndex.flatMap { literal($0) }
                     if let rootIndex {
