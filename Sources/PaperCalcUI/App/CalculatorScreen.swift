@@ -56,7 +56,7 @@ public struct CalculatorScreen: View {
             asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,
             asynchronousRationalPower: asynchronousRationalPower, asynchronousIntegerPower: asynchronousIntegerPower,
             asynchronousLogarithm: asynchronousLogarithm, asynchronousArbitraryLogarithm: asynchronousArbitraryLogarithm,
-            historyStore: historyStore, variableStore: variableStore,
+            historyStore: historyStore, variableStore: variableStore, precisionDefaults: .standard,
             combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))

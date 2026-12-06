@@ -215,6 +215,8 @@ public final class CalculatorScreenModel {
     public private(set) var diagnostics: [FormulaDiagnostic] = []
     public private(set) var isShowingDecimal = false
     public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
+    private let precisionDefaults: UserDefaults?
+    private static let precisionDefaultsKey = "PaperCalc.displayPrecision"
     private var evaluation: Result<ExactCalculation.Value, Error>?
     private var submittedValue: ExactCalculation.Value?
     private let squareRoot: ((String) throws -> String)?
@@ -354,12 +356,18 @@ public final class CalculatorScreenModel {
                 calculationScheduler: CalculationScheduler? = nil,
                 historyStore: CalculationHistoryStore? = nil,
                 variableStore: CalculationVariableStore? = nil,
+                precisionDefaults: UserDefaults? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
                 trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
                 hyperbolic: ((String, String, String) throws -> String)? = nil,
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
+        self.precisionDefaults = precisionDefaults
+        if let stored = precisionDefaults?.object(forKey: Self.precisionDefaultsKey) as? Int,
+           ExactCalculation.Value.displayPrecisionRange.contains(stored) {
+            self.displayPrecision = stored
+        }
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.asynchronousSquareRoot = asynchronousSquareRoot
@@ -480,6 +488,7 @@ public final class CalculatorScreenModel {
         guard ExactCalculation.Value.displayPrecisionRange.contains(precision),
               precision != displayPrecision else { return }
         displayPrecision = precision
+        precisionDefaults?.set(precision, forKey: Self.precisionDefaultsKey)
         if approximateSubmitted, let approximateResult {
             calculationResult = "≈" + roundedApproximation(approximateResult)
         } else if isShowingDecimal, let value = submittedEquationValue {
