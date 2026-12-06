@@ -178,6 +178,22 @@ public enum CalcEngine {
         return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     }
 
+    public static func approximateProgram(_ program: String, precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            program.withCString { input in
+                papercalc_libbf_program(input, UInt32(precision), buffer.baseAddress!, buffer.count)
+            }
+        }
+        guard status == 0 else {
+            if status == -2 { throw CalculationError.invalidDecimal }
+            if status == -4 { throw CalculationError.outputBufferTooSmall }
+            throw CalculationError.arithmeticFailure(status)
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func integerPower(base: String, exponent: Int) throws -> String {
         guard (0...1000).contains(exponent) else { throw CalculationError.invalidDecimal }
         var output = [CChar](repeating: 0, count: 24000)

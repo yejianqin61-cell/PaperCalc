@@ -220,6 +220,7 @@ public final class CalculatorScreenModel {
     private let squareRootFraction: ((String, String) throws -> String)?
     private let asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)?
     private let asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)?
+    private let asynchronousApproximateProgram: (@Sendable (String) async throws -> String)?
     private var scheduledRootExact: String?
     private let factorial: ((Int) throws -> String)?
     private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
@@ -292,6 +293,7 @@ public final class CalculatorScreenModel {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
+                asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
@@ -313,6 +315,7 @@ public final class CalculatorScreenModel {
         self.squareRootFraction = squareRootFraction
         self.asynchronousSquareRoot = asynchronousSquareRoot
         self.asynchronousNthRoot = asynchronousNthRoot
+        self.asynchronousApproximateProgram = asynchronousApproximateProgram
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
         self.asynchronousCombinatorial = asynchronousCombinatorial
@@ -740,6 +743,13 @@ public final class CalculatorScreenModel {
             } catch {
                 evaluation = .failure(error)
             }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,
+           let asynchronousApproximateProgram,
+           let program = try? ApproximateProgram.compile(snapshot) {
+            scheduledApproximation = true
+            calculationScheduler.start { try await asynchronousApproximateProgram(program) }
         }
         calculationResult = nil
         isShowingDecimal = false

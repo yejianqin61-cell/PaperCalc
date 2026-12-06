@@ -784,3 +784,78 @@ int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *out
     bf_delete(&factor); bf_delete(&result); bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_program(const char *program, uint32_t precision_digits, char *output, size_t output_capacity) {
+    if (!program || !output || !output_capacity || !precision_digits || precision_digits > PAPERCALC_MAX_PRECISION ||
+        !*program || strlen(program) > 8192) return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 512;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t stack[128], temp;
+    for (size_t i = 0; i < 128; i++) bf_init(&context, &stack[i]);
+    bf_init(&context, &temp);
+    size_t depth = 0, instructions = 0;
+    int status = 0;
+    const int mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
+    const char *cursor = program;
+    while (*cursor && !status) {
+        const char *end = strchr(cursor, ',');
+        size_t length = end ? (size_t)(end - cursor) : strlen(cursor);
+        if (++instructions > 512 || !length || length > 129) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+        if (cursor[0] == '#') {
+            if (depth == 128 || length == 1) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            char number[129];
+            size_t digits = 0, dots = 0;
+            for (size_t i = 1; i < length; i++) {
+                if (cursor[i] >= '0' && cursor[i] <= '9') digits++;
+                else if (cursor[i] == '.') dots++;
+                else { status = PAPERCALC_INVALID_DECIMAL; break; }
+                number[i - 1] = cursor[i];
+            }
+            if (status || !digits || dots > 1) { status = PAPERCALC_INVALID_DECIMAL; break; }
+            number[length - 1] = '\0';
+            status = parse_decimal(&stack[depth], number, precision);
+            if (!status) depth++;
+        } else if (length == 1 && (cursor[0] == 'N' || cursor[0] == 'S' || cursor[0] == 'A')) {
+            if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            if (cursor[0] == 'N') bf_neg(&stack[depth - 1]);
+            else if (cursor[0] == 'A') { if (stack[depth - 1].sign) bf_neg(&stack[depth - 1]); }
+            else {
+                int flags = bf_sqrt(&temp, &stack[depth - 1], precision, BF_RNDN);
+                if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+                else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
+            }
+        } else if (length == 1 && strchr("+-*/", cursor[0])) {
+            if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            bf_t *lhs = &stack[depth - 2], *rhs = &stack[depth - 1];
+            int flags;
+            switch (cursor[0]) {
+            case '+': flags = bf_add(&temp, lhs, rhs, precision, BF_RNDN); break;
+            case '-': flags = bf_sub(&temp, lhs, rhs, precision, BF_RNDN); break;
+            case '*': flags = bf_mul(&temp, lhs, rhs, precision, BF_RNDN); break;
+            default: flags = bf_div(&temp, lhs, rhs, precision, BF_RNDN); break;
+            }
+            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            else if (bf_set(lhs, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
+            else depth--;
+        } else status = PAPERCALC_INVALID_ARGUMENT;
+        if (end && !end[1]) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+        cursor = end ? end + 1 : cursor + length;
+    }
+    if (!status && depth != 1) status = PAPERCALC_INVALID_ARGUMENT;
+    if (!status) {
+        char *formatted = bf_ftoa(NULL, &stack[0], 10, precision_digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&temp);
+    for (size_t i = 0; i < 128; i++) bf_delete(&stack[i]);
+    bf_context_end(&context);
+    return status;
+}

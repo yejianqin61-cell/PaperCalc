@@ -8,6 +8,14 @@ final class ApproximateProgramTests: XCTestCase {
         XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,S,#3,#4,*,+")
     }
 
+    func testCompilesImplicitMultiplicationAndRejectsPostfix() throws {
+        var editor = MathEditor()
+        for key in ["2", "sqrt", "3", "right", "-", "1"] { editor.input(key) }
+        XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,#3,S,*,#1,-")
+        editor.input("!")
+        XCTAssertThrowsError(try ApproximateProgram.compile(editor.snapshot))
+    }
+
     func testRejectsUnsupportedAndIncompleteExpressions() {
         var editor = MathEditor()
         editor.input("sin")

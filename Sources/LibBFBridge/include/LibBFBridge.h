@@ -46,4 +46,6 @@ int papercalc_libbf_rational_power(const char *bn, const char *bd, const char *e
 
 int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *output, size_t output_capacity);
 
+int papercalc_libbf_program(const char *program, uint32_t precision_digits, char *output, size_t output_capacity);
+
 #endif
