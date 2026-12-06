@@ -3,6 +3,13 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testCosineEqualsXThroughModel() throws {
+        let snapshot = EditorSnapshot(expression: [.function("cos", [.variable("x")], close: .real), .operatorSymbol("="), .variable("x")], cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: false))
+        model.setLower("0"); model.setUpper("1"); model.solve()
+        guard let text = model.result, text.hasPrefix("x ≈ "), let value = Double(text.dropFirst(4)) else { return XCTFail("missing result") }
+        XCTAssertEqual(value, 0.7390851332151607, accuracy: 1e-10)
+    }
     func testDisplayedRootRetainsResidualForLargeSlope() throws {
         let argument: [FormulaNode] = [.number("1000"), .variable("x")]
         let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real), .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())
@@ -42,6 +49,6 @@ final class NumericSineEquationModelTests: XCTestCase {
         model.setUpper("10"); XCTAssertNil(model.result)
         model.solve(); XCTAssertEqual(model.result, "区间两端未形成夹逼，无法判断是否有解")
         model.setLower("20"); model.solve()
-        XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点及函数参数绝对值不超过 1000000")
+        XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点和表达式值的绝对值不超过 1000000")
     }
 }

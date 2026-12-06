@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericSineEquationTests: XCTestCase {
+    func testTrigonometricEqualsLinearExpression() throws {
+        let cosine = FormulaNode.function("cos", [.variable("x")], close: .real)
+        let snapshot = EditorSnapshot(expression: [cosine, .operatorSymbol("="), .variable("x")], cursor: Cursor())
+        let request = try NumericTrigonometricEquation.compile(snapshot, degrees: false)
+        XCTAssertEqual(request.targetDescription, "(1)x + (0)")
+        guard case let .root(value, residual) = request.solve(lower: 0, upper: 1) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, 0.7390851332151607, accuracy: 1e-10)
+        XCTAssertLessThanOrEqual(residual, 1e-10)
+        let swapped = EditorSnapshot(expression: [.variable("x"), .operatorSymbol("="), cosine], cursor: Cursor())
+        let swappedRequest = try NumericTrigonometricEquation.compile(swapped, degrees: false)
+        guard case let .root(other, _) = swappedRequest.solve(lower: 0, upper: 1) else { return XCTFail("missing swapped root") }
+        XCTAssertEqual(other, value)
+        let nonlinear = EditorSnapshot(expression: [cosine, .operatorSymbol("="), .power([.variable("x")], [.number("2")])], cursor: Cursor())
+        XCTAssertThrowsError(try NumericTrigonometricEquation.compile(nonlinear, degrees: false))
+    }
     func testLinearArgumentsAndBounds() throws {
         let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1")]
         let sine = FormulaNode.function("sin", argument, close: .real)

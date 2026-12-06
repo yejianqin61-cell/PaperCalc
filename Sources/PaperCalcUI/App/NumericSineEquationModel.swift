@@ -34,7 +34,7 @@ public struct NumericSineEquationModel {
         case .notBracketed: result = "区间两端未形成夹逼，无法判断是否有解"
         case .nonFiniteValue: result = "计算中出现非有限值"
         case .notConverged: result = "在此区间内未收敛"
-        case .invalidInput: result = "区间无效：下限须小于上限，端点及函数参数绝对值不超过 1000000"
+        case .invalidInput: result = "区间无效：下限须小于上限，端点和表达式值的绝对值不超过 1000000"
         }
     }
 }

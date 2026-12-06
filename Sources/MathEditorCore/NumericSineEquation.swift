@@ -1,6 +1,6 @@
 import Foundation
 
-/// A continuous sine or cosine of a bounded linear expression equals a rational constant.
+/// A continuous sine or cosine of a bounded linear expression equals another linear expression.
 public struct NumericTrigonometricEquation: Sendable {
     public enum Function: String, Sendable { case sine = "sin", cosine = "cos" }
     public let function: Function
@@ -8,12 +8,17 @@ public struct NumericTrigonometricEquation: Sendable {
     public let degrees: Bool
     public let slope: String
     public let offset: String
+    public let targetSlope: String
     private let target: Double
+    private let numericTargetSlope: Double
     private let numericSlope: Double
     private let numericOffset: Double
 
     public var argumentDescription: String {
         slope == "1" && offset == "0" ? "x" : "(\(slope))x + (\(offset))"
+    }
+    public var targetDescription: String {
+        targetSlope == "0" ? constant : "(\(targetSlope))x + (\(constant))"
     }
 
     private func signedResidual(at x: Double) -> Double? {
@@ -21,7 +26,9 @@ public struct NumericTrigonometricEquation: Sendable {
         let argument = numericSlope * x + numericOffset
         guard argument.isFinite, abs(argument) <= 1_000_000 else { return nil }
         let angle = degrees ? argument * (.pi / 180) : argument
-        let value = (function == .sine ? sin(angle) : cos(angle)) - target
+        let linear = numericTargetSlope * x + target
+        guard linear.isFinite, abs(linear) <= 1_000_000 else { return nil }
+        let value = (function == .sine ? sin(angle) : cos(angle)) - linear
         return value.isFinite ? value : nil
     }
 
@@ -53,26 +60,16 @@ public struct NumericTrigonometricEquation: Sendable {
                   coefficients.count >= 2, coefficients[1] != "0", coefficients.dropFirst(2).allSatisfy({ $0 == "0" }) else { return nil }
             return (function, coefficients)
         }
-        func closed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
-            guard depth < 32 else { return false }
-            return nodes.allSatisfy { node in
-                switch node {
-                case let .number(value): return !value.isEmpty
-                case .operatorSymbol: return true
-                case let .paren(body, close): return close == .real && closed(body, depth: depth + 1)
-                case let .fraction(a, b), let .power(a, b): return closed(a, depth: depth + 1) && closed(b, depth: depth + 1)
-                default: return false
-                }
-            }
-        }
         let constantNodes: [FormulaNode]
         let function: Function
         let coefficients: [String]
         if let found = trigonometricFunction(left) { (function, coefficients) = found; constantNodes = right }
         else if let found = trigonometricFunction(right) { (function, coefficients) = found; constantNodes = left }
         else { throw ExactCalculation.Failure.unsupported }
-        guard closed(constantNodes) else { throw ExactCalculation.Failure.unsupported }
-        let constant = try ExactCalculation.evaluate(EditorSnapshot(expression: constantNodes, cursor: Cursor()))
+        guard argumentClosed(constantNodes) else { throw ExactCalculation.Failure.unsupported }
+        let targetCoefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: constantNodes, cursor: Cursor()))
+        guard !targetCoefficients.isEmpty, targetCoefficients.dropFirst(2).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
+        let constant = targetCoefficients[0], targetSlope = targetCoefficients.count > 1 ? targetCoefficients[1] : "0"
         func numeric(_ value: String) throws -> Double {
             let parts = value.split(separator: "/")
             guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1 else { throw ExactCalculation.Failure.outOfRange }
@@ -80,16 +77,18 @@ public struct NumericTrigonometricEquation: Sendable {
             guard result.isFinite else { throw ExactCalculation.Failure.outOfRange }
             return result
         }
-        return try Self(function: function, constant: constant, degrees: degrees, slope: coefficients[1], offset: coefficients[0],
-                        target: numeric(constant), numericSlope: numeric(coefficients[1]), numericOffset: numeric(coefficients[0]))
+        return try Self(function: function, constant: constant, degrees: degrees, slope: coefficients[1], offset: coefficients[0], targetSlope: targetSlope,
+                        target: numeric(constant), numericTargetSlope: numeric(targetSlope), numericSlope: numeric(coefficients[1]), numericOffset: numeric(coefficients[0]))
     }
 
     /// Searches only the specified interval; callers must not interpret failure as no real solutions.
     public func solve(lower: Double, upper: Double, intervalTolerance: Double = 1e-10,
                       residualTolerance: Double = 1e-10) -> BracketedRootSolver.Result {
         let first = numericSlope * lower + numericOffset, last = numericSlope * upper + numericOffset
+        let firstTarget = numericTargetSlope * lower + target, lastTarget = numericTargetSlope * upper + target
         guard lower.isFinite, upper.isFinite, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000,
-              first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000 else { return .invalidInput }
+              first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000,
+              firstTarget.isFinite, lastTarget.isFinite, abs(firstTarget) <= 1_000_000, abs(lastTarget) <= 1_000_000 else { return .invalidInput }
         return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
                                          residualTolerance: residualTolerance) { x in
             self.signedResidual(at: x) ?? .nan
@@ -105,7 +104,7 @@ public struct NumericSineEquation: Sendable {
     public var degrees: Bool { equation.degrees }
     public static func compile(_ snapshot: EditorSnapshot, degrees: Bool) throws -> Self {
         let equation = try NumericTrigonometricEquation.compile(snapshot, degrees: degrees)
-        guard equation.function == .sine, equation.slope == "1", equation.offset == "0" else { throw ExactCalculation.Failure.unsupported }
+        guard equation.function == .sine, equation.slope == "1", equation.offset == "0", equation.targetSlope == "0" else { throw ExactCalculation.Failure.unsupported }
         return Self(equation: equation)
     }
     public func solve(lower: Double, upper: Double, intervalTolerance: Double = 1e-10,
