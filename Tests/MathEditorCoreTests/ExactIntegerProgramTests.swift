@@ -8,6 +8,12 @@ final class ExactIntegerProgramTests: XCTestCase {
         XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#21,F,#1,+")
     }
 
+    func testCompilesCombinatoricsWithExistingPrecedence() throws {
+        var editor = MathEditor()
+        for key in ["2", "+", "1", "0", "0", "nCr", "5", "0", "*", "3"] { editor.input(key) }
+        XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#2,#100,#50,K,#3,*,+")
+    }
+
     func testRejectsNonIntegerOperationsAndConstants() {
         for keys in [["pi", "+", "1"], ["sqrt", "2"], ["1", ".", "5", "+", "2"]] {
             var editor = MathEditor()

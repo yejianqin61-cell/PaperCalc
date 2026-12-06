@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testCompoundIntegerCombinatorics", CalcEngineTests.testCompoundIntegerCombinatorics),
         ("testExactCompoundIntegerProgram", CalcEngineTests.testExactCompoundIntegerProgram),
         ("testCompoundPostfixOperationsAndErrors", CalcEngineTests.testCompoundPostfixOperationsAndErrors),
         ("testCompoundNthRootsAndDomains", CalcEngineTests.testCompoundNthRootsAndDomains),

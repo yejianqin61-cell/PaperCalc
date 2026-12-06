@@ -12,6 +12,15 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testCompoundIntegerCombinatorics() throws {
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram("#100,#50,K,#1,+"), "100891344545564193334812497257")
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram("#100,#2,Q,#1,+"), "9901")
+        for program in ["#2,#3,K", "#1,N,#0,Q", "#1,#1,N,K"] {
+            XCTAssertThrowsError(try CalcEngine.exactIntegerProgram(program)) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .undefined) }
+        }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#1001,#1,K")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
+    }
+
     func testCompoundPostfixOperationsAndErrors() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#5,F,+"), "121.4142135623730950488016887242096980786")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#50,#100,/,*"), "0.7071067811865475244008443621048490392848")
