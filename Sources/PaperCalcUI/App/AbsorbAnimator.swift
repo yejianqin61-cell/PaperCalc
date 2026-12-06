@@ -259,6 +259,7 @@ public final class CalculatorScreenModel {
     public private(set) var variableMessage: String?
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
+    private var piDecimalTask: Task<Void, Never>?
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
     public var hasDerivativeResult: Bool {
         guard snapshot.expression.count == 1, case .derivative = snapshot.expression[0],
@@ -537,7 +538,10 @@ public final class CalculatorScreenModel {
                     self.largeIntegerResult = value
                     if self.pendingCalculationSubmission { self.calculationResult = value }
                 }
-                if self.pendingCalculationSubmission { self.recordHistory() }
+                if self.pendingCalculationSubmission {
+                    self.recordHistory()
+                    if self.scheduledExactCalculus, self.largeIntegerResult == value { self.preparePiDecimal(value) }
+                }
                 self.pendingCalculationSubmission = false
             case .timedOut:
                 self.calculationResult = "计算超时"
@@ -732,6 +736,8 @@ public final class CalculatorScreenModel {
     }
 
     private func refreshCalculation(for original: EditorSnapshot) {
+        piDecimalTask?.cancel()
+        piDecimalTask = nil
         diagnostics = FormulaValidator.validate(original, degrees: angleUnit == .deg,
                                                 bindings: restoredVariableBindings ?? variableValues)
         let snapshot = diagnostics.isEmpty ? resolvedSnapshot(original) : original
@@ -1302,6 +1308,24 @@ public final class CalculatorScreenModel {
         return .paren([coefficient, .variable("pi")], close: .real)
     }
 
+    private func preparePiDecimal(_ exact: String) {
+        guard let calculate = asynchronousApproximateProgram, let operand = exactPiOperand(exact),
+              let program = try? ApproximateProgram.compile(EditorSnapshot(expression: [operand], cursor: Cursor())) else { return }
+        piDecimalTask?.cancel()
+        piDecimalTask = Task { [weak self] in
+            do {
+                let decimal = try await calculate(program)
+                try Task<Never, Never>.checkCancellation()
+                guard ApproximateLiteral(decimal) != nil, let self,
+                      self.calculationResult == exact, self.largeIntegerResult == exact else { return }
+                self.rootResult = (exact: exact, decimal: decimal)
+                self.rootSubmitted = true
+                self.largeIntegerResult = nil
+                self.onStateChange?()
+            } catch { /* The exact result remains available. */ }
+        }
+    }
+
     private func variableOperand(_ text: String) -> FormulaNode? {
         if text.hasPrefix("≈") { return approximateOperand(String(text.dropFirst())) }
         return exactOperand(text)
@@ -1416,6 +1440,8 @@ public final class CalculatorScreenModel {
     }
 
     public func cancelCalculation() {
+        piDecimalTask?.cancel()
+        piDecimalTask = nil
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         calculationResult = nil
@@ -1450,6 +1476,7 @@ public final class CalculatorScreenModel {
             isShowingDecimal = false
             calculationResult = largeIntegerResult
             recordHistory()
+            if scheduledExactCalculus { preparePiDecimal(largeIntegerResult) }
             return true
         }
         if let rootResult {
