@@ -1133,7 +1133,7 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
             int flags = bf_set_ui(&temp, 1);
             for (int64_t i = 2; i <= n && !flags; i++) flags = bf_mul_ui(&temp, &temp, (uint64_t)i, BF_PREC_INF, BF_RNDN);
             if (flags || bf_set(value, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
-        } else if (length == 1 && strchr("+-*/P", *cursor)) {
+        } else if (length == 1 && strchr("+-*/PKQ", *cursor)) {
             if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             bf_t *a = &stack[depth - 2], *b = &stack[depth - 1];
             int flags = 0;
@@ -1152,6 +1152,29 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
                         if (!flags && !status) flags = bf_set(&temp, &q);
                     }
                     break;
+                case 'K':
+                case 'Q': {
+                    if ((a->sign && !bf_is_zero(a)) || (b->sign && !bf_is_zero(b)) || bf_cmp(b, a) > 0) {
+                        status = PAPERCALC_UNDEFINED; break;
+                    }
+                    int64_t n = 0, r = 0;
+                    if ((bf_get_int64(&n, a, 0) & BF_ST_INVALID_OP) || n > 1000) {
+                        status = PAPERCALC_OUT_OF_RANGE; break;
+                    }
+                    if (bf_get_int64(&r, b, 0) & BF_ST_INVALID_OP) { status = PAPERCALC_OUT_OF_RANGE; break; }
+                    int64_t count = *cursor == 'K' && r > n - r ? n - r : r;
+                    flags = bf_set_ui(&temp, 1);
+                    for (int64_t i = 1; i <= count && !flags && !status; i++) {
+                        flags = bf_mul_ui(&temp, &temp, (uint64_t)(n - count + i), BF_PREC_INF, BF_RNDN);
+                        if (*cursor == 'K' && !flags) {
+                            flags = bf_set_ui(&factor, (uint64_t)i);
+                            if (!flags) flags = bf_divrem(&q, &rem, &temp, &factor, BF_PREC_INF, BF_RNDN, BF_RNDZ);
+                            if (!flags && !bf_is_zero(&rem)) status = PAPERCALC_ARITHMETIC_ERROR;
+                            if (!flags && !status) flags = bf_set(&temp, &q);
+                        }
+                    }
+                    break;
+                }
                 case 'P': {
                     if (b->sign && !bf_is_zero(b)) { status = PAPERCALC_UNDEFINED; break; }
                     int64_t n = 0;

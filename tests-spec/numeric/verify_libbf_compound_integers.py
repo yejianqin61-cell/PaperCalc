@@ -43,6 +43,15 @@ with tempfile.TemporaryDirectory(prefix='papercalc-compound-integer-') as direct
     for n in range(1001):
         check(f'#{n},F,#1,+', math.factorial(n) + 1)
         count += 1
+    for n in range(101):
+        for r in range(n + 1):
+            for operation, expected in [('K', math.comb(n, r)), ('Q', math.perm(n, r))]:
+                check(f'#{n},#{r},{operation},#1,+', expected + 1)
+                count += 1
+    for n, r in [(1000, 0), (1000, 1), (1000, 500), (1000, 1000)]:
+        for operation, expected in [('K', math.comb(n, r)), ('Q', math.perm(n, r))]:
+            check(f'#{n},#{r},{operation},#1,+', expected + 1)
+            count += 1
     check('#10,#1000,P,#1,+,#10,#1000,P,-', 1)
     check('#12,#3,/', 4)
     check('#5,#2,/', None, -8)
