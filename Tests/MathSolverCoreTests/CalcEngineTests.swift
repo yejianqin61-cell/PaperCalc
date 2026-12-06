@@ -1,4 +1,5 @@
 import XCTest
+import Foundation
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
@@ -12,13 +13,25 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testCompoundExactRatiosAgainstPythonReferences() throws {
+        struct Example: Decodable { let program: String; let expected: String }
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/compound-fractions.json")
+        let examples = try JSONDecoder().decode([Example].self, from: Data(contentsOf: fixture))
+        XCTAssertEqual(examples.count, 1200)
+        for example in examples {
+            XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram(example.program), example.expected, example.program)
+        }
+    }
+
     func testCompoundExactRatios() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/,#1,#3,/,+"), "153272826515128320005/6")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/,#3,#4,/,-"), "102181884343418879999/4")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,#4,/,*"), "3/8")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,#4,/,/"), "2/3")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,N,A"), "1/2")
-        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#0,/")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+        for program in ["#1,#2,/,#0,/", "#1,#2,/,#0,#0,/,+", "#1,#2,/,#1,#0,/,/"] {
+            XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram(program)) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+        }
         XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,F"))
     }
 

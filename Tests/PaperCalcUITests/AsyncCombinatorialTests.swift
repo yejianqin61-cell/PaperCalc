@@ -14,6 +14,25 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
     }
 
+    func testCompoundLargeRatioDisplaysAndToggles() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousRatioDecimal: { _, _ in "25545471085854720000.83333333333333333333" },
+                asynchronousExactIntegerProgram: { program in
+                    program == "#21,F,#1,+,#2,/,#1,#3,/,+" ? "153272826515128320005/6" : "wrong"
+                }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "+", "1", "/", "3", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "153272826515128320005/6")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.setDisplayPrecision(30)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "25545471085854720000.8333333333")
+        }
+    }
+
     func testLargeRatioRemainsAvailableWhenDecimalFails() async throws {
         enum DecimalError: Error { case failed }
         let model = await MainActor.run {

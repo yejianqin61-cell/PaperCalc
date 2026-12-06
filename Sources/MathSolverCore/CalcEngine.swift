@@ -31,29 +31,56 @@ public enum CalcEngine {
         }
     }
 
-    /// Handles a final ratio of two independently exact integer expressions.
+    /// Rewrites rational arithmetic into bounded exact integer programs.
     public static func exactIntegerOrRatioProgram(_ program: String) throws -> String {
         do { return try exactIntegerProgram(program) }
         catch CalculationError.nonIntegerResult {
             let tokens = program.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
-            guard tokens.count <= 512, program.utf8.count <= 8192, tokens.last == "/" else {
-                throw CalculationError.nonIntegerResult
-            }
-            var stack: [String] = []
-            for token in tokens.dropLast() {
+            guard tokens.count <= 512, program.utf8.count <= 8192 else { throw CalculationError.nonIntegerResult }
+            typealias RatioProgram = (numerator: [String], denominator: [String])
+            let one = ["#1"]
+            var stack: [RatioProgram] = []
+            var divisors: [[String]] = []
+            for token in tokens {
                 if token.hasPrefix("#"), token.count > 1 {
-                    stack.append(token)
+                    stack.append(([token], one))
                 } else if ["N", "A", "F"].contains(token), let value = stack.popLast() {
-                    stack.append(value + "," + token)
+                    if token == "F" && value.denominator != one { throw CalculationError.nonIntegerResult }
+                    let denominator = token == "A" && value.denominator != one ? value.denominator + ["A"] : value.denominator
+                    stack.append((value.numerator + [token], denominator))
                 } else if ["+", "-", "*", "/", "P", "K", "Q", "M"].contains(token),
                           let right = stack.popLast(), let left = stack.popLast() {
-                    stack.append(left + "," + right + "," + token)
+                    let result: RatioProgram
+                    if left.denominator == one && right.denominator == one && token != "/" {
+                        result = (left.numerator + right.numerator + [token], one)
+                    } else {
+                        switch token {
+                        case "+", "-":
+                            let top = left.numerator + right.denominator + ["*"] + right.numerator + left.denominator + ["*", token]
+                            result = (top, left.denominator + right.denominator + ["*"])
+                        case "*":
+                            result = (left.numerator + right.numerator + ["*"], left.denominator + right.denominator + ["*"])
+                        case "/":
+                            divisors.append(right.numerator)
+                            result = (left.numerator + right.denominator + ["*"], left.denominator + right.numerator + ["*"])
+                        default: throw CalculationError.nonIntegerResult
+                        }
+                    }
+                    guard result.numerator.count <= 512, result.denominator.count <= 512,
+                          result.numerator.joined(separator: ",").utf8.count <= 8192,
+                          result.denominator.joined(separator: ",").utf8.count <= 8192 else { throw CalculationError.outOfRange }
+                    stack.append(result)
                 } else { throw CalculationError.nonIntegerResult }
-                guard stack.count <= 128 else { throw CalculationError.nonIntegerResult }
+                guard stack.count <= 128 else { throw CalculationError.outOfRange }
             }
-            guard stack.count == 2 else { throw CalculationError.nonIntegerResult }
-            let numerator = try exactIntegerProgram(stack[0])
-            let denominator = try exactIntegerProgram(stack[1])
+            guard stack.count == 1, let result = stack.first else { throw CalculationError.nonIntegerResult }
+            for divisor in divisors {
+                let value = try exactIntegerProgram(divisor.joined(separator: ","))
+                guard value != "0", value != "-0" else { throw CalculationError.divisionByZero }
+            }
+            let denominator = try exactIntegerProgram(result.denominator.joined(separator: ","))
+            guard denominator != "0", denominator != "-0" else { throw CalculationError.divisionByZero }
+            let numerator = try exactIntegerProgram(result.numerator.joined(separator: ","))
             var output = [CChar](repeating: 0, count: 40000)
             let status = output.withUnsafeMutableBufferPointer { buffer in
                 numerator.withCString { top in
