@@ -3,6 +3,18 @@ import XCTest
 import MathEditorCore
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testPiKeyboardAndCompositePreview() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                try await Task.sleep(for: .milliseconds(30))
+                return program == "#2,p,*,E,+" ? "9.001467135638631712285574237911668266151" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["2", "π", "+", "e", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈9.001467136") }
+    }
+
     func testCompoundUnknownFailureAndStaleFailure() async throws {
         enum BackendFailure: Error { case other }
         let unknown = await MainActor.run {

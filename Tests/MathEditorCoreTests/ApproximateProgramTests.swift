@@ -43,6 +43,15 @@ final class ApproximateProgramTests: XCTestCase {
         XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: false), "#30,s,#1,+")
     }
 
+    func testCompilesConstantsAndImplicitMultiplication() throws {
+        var editor = MathEditor()
+        for key in ["2", "pi", "+", "e"] { editor.input(key) }
+        XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,p,*,E,+")
+        var unknown = MathEditor()
+        unknown.input("x")
+        XCTAssertThrowsError(try ApproximateProgram.compile(unknown.snapshot))
+    }
+
     func testCompilesPrecedenceAndStructuredRoots() throws {
         var editor = MathEditor()
         for key in ["sqrt", "2", "right", "+", "3", "*", "4"] { editor.input(key) }

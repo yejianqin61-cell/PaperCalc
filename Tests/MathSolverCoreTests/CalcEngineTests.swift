@@ -2,6 +2,13 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompositeConstants() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("p"), "3.141592653589793238462643383279502884197")
+        XCTAssertEqual(try CalcEngine.approximateProgram("E"), "2.718281828459045235360287471352662497757")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,p,*,E,+"), "9.001467135638631712285574237911668266151")
+        XCTAssertEqual(try CalcEngine.approximateProgram("p,#2,/,s"), "1.000000000000000000000000000000000000000")
+    }
+
     func testCompoundErrorsPreserveCategory() throws {
         for program in ["#2,S,#0,/", "#0,#1,N,P"] {
             XCTAssertThrowsError(try CalcEngine.approximateProgram(program)) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
