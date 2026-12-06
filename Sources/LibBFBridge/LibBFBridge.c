@@ -218,12 +218,13 @@ int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capaci
     return status;
 }
 
-int papercalc_libbf_logarithm(const char *numerator, const char *denominator,
-                              int base10, uint32_t precision_digits,
-                              char *output, size_t output_capacity) {
+static int papercalc_logarithm_impl(const char *numerator, const char *denominator,
+                                    const char *base_numerator, const char *base_denominator,
+                                    uint32_t precision_digits, char *output, size_t output_capacity) {
     if (numerator == NULL || denominator == NULL || output == NULL ||
         output_capacity == 0 || precision_digits == 0 ||
-        precision_digits > PAPERCALC_MAX_PRECISION || (base10 != 0 && base10 != 1)) {
+        precision_digits > PAPERCALC_MAX_PRECISION ||
+        ((base_numerator == NULL) != (base_denominator == NULL))) {
         return PAPERCALC_INVALID_ARGUMENT;
     }
     output[0] = '\0';
@@ -253,15 +254,28 @@ int papercalc_libbf_logarithm(const char *numerator, const char *denominator,
         if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
                      BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
     }
-    if (status == 0 && base10) {
-        int flags = bf_set_ui(&top, 10);
-        if (flags == 0) flags = bf_log(&divisor, &top, working_precision, BF_RNDN);
-        if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
-                       BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
-            flags = bf_div(&result, &result, &divisor, precision, BF_RNDN);
+    if (status == 0 && base_numerator != NULL) {
+        status = parse_decimal(&top, base_numerator, working_precision);
+        if (status == 0) status = parse_decimal(&bottom, base_denominator, working_precision);
+        if (status == 0) {
+            int flags = bf_div(&quotient, &top, &bottom, working_precision, BF_RNDN);
+            if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                         BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
         }
-        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
-                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+        if (status == 0 && (bf_is_zero(&quotient) || quotient.sign)) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        }
+        if (status == 0) {
+            int flags = bf_log(&divisor, &quotient, working_precision, BF_RNDN);
+            if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                         BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (bf_is_zero(&divisor)) status = PAPERCALC_ARITHMETIC_ERROR;
+        }
+        if (status == 0) {
+            int flags = bf_div(&result, &result, &divisor, precision, BF_RNDN);
+            if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                         BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+        }
     }
     if (status == 0) {
         char *formatted = bf_ftoa(NULL, &result, 10, precision_digits,
@@ -282,4 +296,21 @@ int papercalc_libbf_logarithm(const char *numerator, const char *denominator,
     bf_delete(&top);
     bf_context_end(&context);
     return status;
+}
+
+int papercalc_libbf_logarithm(const char *numerator, const char *denominator,
+                              int base10, uint32_t precision_digits,
+                              char *output, size_t output_capacity) {
+    if (base10 != 0 && base10 != 1) return PAPERCALC_INVALID_ARGUMENT;
+    return papercalc_logarithm_impl(numerator, denominator,
+                                   base10 ? "10" : NULL, base10 ? "1" : NULL,
+                                   precision_digits, output, output_capacity);
+}
+
+int papercalc_libbf_logarithm_base(const char *numerator, const char *denominator,
+                                   const char *base_numerator, const char *base_denominator,
+                                   uint32_t precision_digits, char *output, size_t output_capacity) {
+    if (base_numerator == NULL || base_denominator == NULL) return PAPERCALC_INVALID_ARGUMENT;
+    return papercalc_logarithm_impl(numerator, denominator, base_numerator, base_denominator,
+                                   precision_digits, output, output_capacity);
 }

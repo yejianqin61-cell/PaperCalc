@@ -39,6 +39,7 @@ import XCTest
 XCTMain([
     testCase([
         ("testPowerMatchesFortyDigitSquareRootOfTwoReference", CalcEngineTests.testPowerMatchesFortyDigitSquareRootOfTwoReference),
+        ("testArbitraryBaseLogarithm", CalcEngineTests.testArbitraryBaseLogarithm),
         ("testNaturalAndCommonLogarithms", CalcEngineTests.testNaturalAndCommonLogarithms),
         ("testLargeFactorialReturnsExactInteger", CalcEngineTests.testLargeFactorialReturnsExactInteger),
         ("testSquareRootOfFraction", CalcEngineTests.testSquareRootOfFraction),

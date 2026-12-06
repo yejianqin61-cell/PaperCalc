@@ -21,4 +21,8 @@ int papercalc_libbf_logarithm(const char *numerator, const char *denominator,
                               int base10, uint32_t precision_digits,
                               char *output, size_t output_capacity);
 
+int papercalc_libbf_logarithm_base(const char *numerator, const char *denominator,
+                                   const char *base_numerator, const char *base_denominator,
+                                   uint32_t precision_digits, char *output, size_t output_capacity);
+
 #endif
