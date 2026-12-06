@@ -160,6 +160,7 @@ public struct MathEditor {
         if key == "left" { moveCursorLeft(); return }
         if key == "right" { moveCursorRight(); return }
         if key == "backspace" { deleteBackward(); return }
+        if key == "neg" { insert(.operatorSymbol("-")); return }
         if key == "fraction" { insertFraction(selection: selected); return }
         if key == "nPr" || key == "nCr" || key == "mod" {
             insert(.operatorSymbol(key))
