@@ -224,6 +224,7 @@ public final class CalculatorScreenModel {
     private let asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)?
     private var scheduledIntegerProgram = false
     private let asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)?
+    private let asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)?
     private let asynchronousApproximateProgram: (@Sendable (String) async throws -> String)?
     private var scheduledRootExact: String?
     private let factorial: ((Int) throws -> String)?
@@ -311,6 +312,7 @@ public final class CalculatorScreenModel {
                 asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
                 asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
+                asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
@@ -337,6 +339,7 @@ public final class CalculatorScreenModel {
         self.asynchronousNthRoot = asynchronousNthRoot
         self.asynchronousRatioDecimal = asynchronousRatioDecimal
         self.asynchronousExactIntegerProgram = asynchronousExactIntegerProgram
+        self.asynchronousDifferentiation = asynchronousDifferentiation
         self.asynchronousApproximateProgram = asynchronousApproximateProgram
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
@@ -857,6 +860,11 @@ public final class CalculatorScreenModel {
             }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, let asynchronousDifferentiation,
+           let request = try? SymbolicDerivativeRequest.compile(snapshot) {
+            calculationScheduler.start { try await asynchronousDifferentiation(request.expression, request.variable) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,
            let asynchronousApproximateProgram,
            let program = try? ApproximateProgram.compile(snapshot, degrees: angleUnit == .deg) {
@@ -961,6 +969,21 @@ public final class CalculatorScreenModel {
                  let .paren(body, _), let .abs(body, _):
                 return containsVariable(body)
             case .number, .operatorSymbol: return false
+            }
+        }
+    }
+
+    private func containsDerivative(_ nodes: [FormulaNode]) -> Bool {
+        nodes.contains { node in
+            switch node {
+            case .derivative: return true
+            case let .fraction(a, b), let .power(a, b): return containsDerivative(a) || containsDerivative(b)
+            case let .radical(index, radicand): return containsDerivative(index ?? []) || containsDerivative(radicand)
+            case let .log(base, argument): return containsDerivative(base ?? []) || containsDerivative(argument)
+            case let .integral(lower, upper, body, _), let .sum(lower, upper, body):
+                return containsDerivative(lower) || containsDerivative(upper) || containsDerivative(body)
+            case let .function(_, body, _), let .paren(body, _), let .abs(body, _): return containsDerivative(body)
+            case .number, .variable, .operatorSymbol: return false
             }
         }
     }
@@ -1182,6 +1205,10 @@ public final class CalculatorScreenModel {
             case .undefined: calculationResult = "超出实数定义域"
             case .outOfRange: calculationResult = "计算超出范围"
             case .unsupported:
+                if containsDerivative(snapshot.expression) {
+                    calculationResult = "暂不支持此算式"
+                    return true
+                }
                 if containsVariable(resolvedSnapshot(snapshot).expression) { return false }
                 calculationResult = "暂不支持此算式"
             case nil: calculationResult = "无法计算"

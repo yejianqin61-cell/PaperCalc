@@ -19,6 +19,9 @@ g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared -I "$build_dir/module" \
   "$repo_root/Sources/SymEngineBridge/SymEngineBridge.cpp" \
   -L "$SYMENGINE_BUILD_DIR/symengine" -Wl,-rpath,"$SYMENGINE_BUILD_DIR/symengine" -lsymengine \
   -o "$build_dir/libPaperCalcSymEngine.so"
+swiftc -emit-library -emit-module -module-name MathEditorCore \
+  "$repo_root"/Sources/MathEditorCore/*.swift \
+  -emit-module-path "$build_dir/MathEditorCore.swiftmodule" -o "$build_dir/libMathEditorCore.so"
 swiftc -emit-library -emit-module -enable-testing -module-name MathSolverCore \
   -I "$build_dir/module" -L "$build_dir" -Xlinker -rpath -Xlinker "$build_dir" \
   "$repo_root/Sources/MathSolverCore/SymEngineDifferentiator.swift" \
@@ -36,11 +39,15 @@ XCTMain([testCase([
     ("testFactorsIntoTwoRealRoots", SymEnginePolynomialSolverTests.testFactorsIntoTwoRealRoots),
     ("testRepeatedRootIsReportedOnce", SymEnginePolynomialSolverTests.testRepeatedRootIsReportedOnce),
     ("testNonRealRootsAreOmittedInRealMode", SymEnginePolynomialSolverTests.testNonRealRootsAreOmittedInRealMode),
+]), testCase([
+    ("testEditorPolynomialThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testEditorPolynomialThroughRealSymEngine),
+    ("testPolynomialSemanticsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testPolynomialSemanticsThroughRealSymEngine),
 ])])
 RUNNER
-swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" -lMathSolverCore \
+swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" -lMathSolverCore -lMathEditorCore \
   -Xlinker -rpath -Xlinker "$build_dir" \
   "$repo_root/Tests/MathSolverCoreTests/SymEngineDifferentiatorTests.swift" \
   "$repo_root/Tests/MathSolverCoreTests/SymEnginePolynomialSolverTests.swift" \
+  "$repo_root/Tests/MathSolverCoreTests/SymbolicDerivativeIntegrationTests.swift" \
   "$build_dir/main.swift" -o "$build_dir/symengine-tests"
 "$build_dir/symengine-tests"

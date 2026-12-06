@@ -21,6 +21,9 @@ struct PaperCalcPrototypeApp: App {
                     catch CalcEngine.CalculationError.outOfRange { throw ExactCalculation.Failure.outOfRange }
                     catch CalcEngine.CalculationError.nonIntegerResult { throw ExactCalculation.Failure.unsupported }
                 },
+                asynchronousDifferentiation: { expression, variable in
+                    try SymEngineDifferentiator.differentiate(expression, variable: variable)
+                },
                 asynchronousApproximateProgram: { program in
                     do { return try CalcEngine.approximateProgram(program) }
                     catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }

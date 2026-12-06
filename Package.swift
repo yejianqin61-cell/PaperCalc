@@ -11,7 +11,7 @@ let solverTargets: [Target] = [
     .target(name: "SymEngineBridge", dependencies: ["SymEngine"], publicHeadersPath: "include"),
     .target(name: "LibBFBridge", dependencies: ["LibBF"], publicHeadersPath: "include"),
     .target(name: "MathSolverCore", dependencies: ["SymEngineBridge", "LibBFBridge"]),
-    .testTarget(name: "MathSolverCoreTests", dependencies: ["MathSolverCore"])
+    .testTarget(name: "MathSolverCoreTests", dependencies: ["MathSolverCore", "MathEditorCore"])
 ]
 #else
 let solverProducts: [Product] = []

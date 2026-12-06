@@ -1,0 +1,123 @@
+/// A conservative request for the first derivative of a single-variable polynomial.
+public struct SymbolicDerivativeRequest: Equatable, Sendable {
+    public enum Failure: Error, Equatable { case incomplete, unsupported, tooComplex }
+    public let expression: String
+    public let variable: String
+
+    public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
+        guard snapshot.expression.count == 1,
+              case let .derivative(variable, body) = snapshot.expression[0], variable == "x" else { throw Failure.unsupported }
+        var budget = 512
+        let term = try sequence(body, depth: 0, budget: &budget)
+        guard term.text.utf8.count <= 8192 else { throw Failure.tooComplex }
+        return Self(expression: term.text, variable: variable)
+    }
+
+    private struct Term {
+        let text: String
+        /// True only when this is a provably nonzero numeric literal.
+        let nonzeroConstant: Bool
+    }
+
+    private static func sequence(_ nodes: [FormulaNode], depth: Int, budget: inout Int) throws -> Term {
+        guard depth < 32 else { throw Failure.tooComplex }
+        guard !nodes.isEmpty else { throw Failure.incomplete }
+        guard nodes.count <= budget else { throw Failure.tooComplex }
+        budget -= nodes.count
+        var parser = Parser(nodes: nodes, depth: depth, budget: budget)
+        let result = try parser.sum()
+        guard parser.position == nodes.count else { throw Failure.unsupported }
+        budget = parser.budget
+        guard result.text.utf8.count <= 8192 else { throw Failure.tooComplex }
+        return result
+    }
+
+    private static func atom(_ node: FormulaNode, depth: Int, budget: inout Int) throws -> Term {
+        guard depth < 32 else { throw Failure.tooComplex }
+        switch node {
+        case let .number(text):
+            guard !text.isEmpty, text.utf8.count <= 128,
+                  text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
+                  text.utf8.contains(where: { (48...57).contains($0) }) else { throw Failure.unsupported }
+            let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count <= 2 else { throw Failure.unsupported }
+            let fractional = parts.count == 2 ? String(parts[1]) : ""
+            let digits = (String(parts[0]) + fractional).drop(while: { $0 == "0" })
+            let numerator = digits.isEmpty ? "0" : String(digits)
+            let text = fractional.isEmpty ? numerator : "(\(numerator)/1\(String(repeating: "0", count: fractional.count)))"
+            return Term(text: text, nonzeroConstant: numerator != "0")
+        case let .variable(name) where name == "x": return Term(text: "x", nonzeroConstant: false)
+        case let .paren(content, _):
+            let value = try sequence(content, depth: depth + 1, budget: &budget)
+            return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant)
+        case let .fraction(top, bottom):
+            let numerator = try sequence(top, depth: depth + 1, budget: &budget)
+            let denominator = try sequence(bottom, depth: depth + 1, budget: &budget)
+            guard denominator.nonzeroConstant else { throw Failure.unsupported }
+            return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false)
+        case let .power(base, exponent):
+            guard exponent.count == 1, case let .number(text) = exponent[0],
+                  !text.isEmpty, text.utf8.count <= 128, text.utf8.allSatisfy({ (48...57).contains($0) }),
+                  let value = Int(text), (0...16).contains(value) else { throw Failure.unsupported }
+            guard budget > 0 else { throw Failure.tooComplex }
+            budget -= 1
+            let base = try sequence(base, depth: depth + 1, budget: &budget)
+            return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false)
+        default: throw Failure.unsupported
+        }
+    }
+
+    private struct Parser {
+        let nodes: [FormulaNode]
+        let depth: Int
+        var budget: Int
+        var position = 0
+        var next: FormulaNode? { nodes.indices.contains(position) ? nodes[position] : nil }
+
+        mutating func sum() throws -> Term {
+            var result = try product()
+            while next == .operatorSymbol("+") || next == .operatorSymbol("-") {
+                let operation = next == .operatorSymbol("+") ? "+" : "-"
+                position += 1
+                let right = try product()
+                result = Term(text: "(\(result.text)\(operation)\(right.text))", nonzeroConstant: false)
+                guard result.text.utf8.count <= 8192 else { throw Failure.tooComplex }
+            }
+            return result
+        }
+
+        mutating func product() throws -> Term {
+            var result = try operand()
+            while let node = next {
+                if node == .operatorSymbol("*") || node == .operatorSymbol("/") {
+                    let divide = node == .operatorSymbol("/")
+                    position += 1
+                    let right = try operand()
+                    if divide && !right.nonzeroConstant { throw Failure.unsupported }
+                    result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false)
+                } else {
+                    switch node {
+                    case .number, .variable, .paren, .fraction, .power:
+                        let right = try operand()
+                        result = Term(text: "(\(result.text)*\(right.text))", nonzeroConstant: false)
+                    default: return result
+                    }
+                }
+                guard result.text.utf8.count <= 8192 else { throw Failure.tooComplex }
+            }
+            return result
+        }
+
+        mutating func operand() throws -> Term {
+            var negative = false
+            while next == .operatorSymbol("+") || next == .operatorSymbol("-") {
+                if next == .operatorSymbol("-") { negative.toggle() }
+                position += 1
+            }
+            guard let node = next else { throw Failure.incomplete }
+            position += 1
+            let value = try SymbolicDerivativeRequest.atom(node, depth: depth + 1, budget: &budget)
+            return negative ? Term(text: "(-\(value.text))", nonzeroConstant: value.nonzeroConstant) : value
+        }
+    }
+}

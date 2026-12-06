@@ -381,9 +381,10 @@ public enum FormulaValidator {
                     }
                 case .operatorSymbol("/"):
                     if let position = zeroRightOperand(after: index) { add(.zeroDenominator, path: path, position: position) }
+                case let .derivative(_, body): child(body, .body)
                 case let .number(text) where text.isEmpty || text == ".":
                     add(.missingOperand, path: path, position: index + 1)
-                case .number, .variable, .operatorSymbol, .integral, .sum, .derivative: break
+                case .number, .variable, .operatorSymbol, .integral, .sum: break
                 }
             }
         }
