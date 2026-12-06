@@ -15,6 +15,15 @@ final class PolynomialIntegralTests: XCTestCase {
         XCTAssertThrowsError(try integral(large, large, [.function("sin", [.variable("x")], close: .real)]))
     }
 
+    func testCancelledHighDegreeTermsAvoidUnneededPowers() throws {
+        let x = FormulaNode.variable("x")
+        let highPower = FormulaNode.power([x], [.number("16")])
+        let body: [FormulaNode] = [highPower, .operatorSymbol("-"), highPower, .operatorSymbol("+"), .number("1")]
+        XCTAssertEqual(try integral([.number("3000000000")], [.number("3000000001")], body), "1")
+        XCTAssertEqual(try integral([.operatorSymbol("-"), .number("9223372036854775807")], [.number("9223372036854775807")], [x, .operatorSymbol("-"), x]), "0")
+        XCTAssertThrowsError(try integral([.number("0")], [.number("1")], [highPower, .operatorSymbol("-"), highPower, .operatorSymbol("+"), .fraction([.number("1")], [.number("0")])]))
+    }
+
     func testPolynomialIntegrals() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

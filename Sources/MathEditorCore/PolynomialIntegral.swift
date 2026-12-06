@@ -124,10 +124,12 @@ public enum PolynomialIntegral {
         }
         let a = try ExactCalculation.evaluate(EditorSnapshot(expression: lower, cursor: Cursor()))
         let b = try ExactCalculation.evaluate(EditorSnapshot(expression: upper, cursor: Cursor()))
-        let coefficients = try parse(body)
+        var coefficients = try parse(body)
+        while coefficients.count > 1 && coefficients.last == "0" { coefficients.removeLast() }
         // Validate the integrand first, then avoid unnecessary powers when the
         // bounds coincide; those powers can overflow even though the result is zero.
         if a == b { return "0" }
+        if coefficients == ["0"] { return "0" }
         var result = "0", aPower = "1", bPower = "1"
         for (degree, coefficient) in coefficients.enumerated() {
             try Task<Never, Never>.checkCancellation()
