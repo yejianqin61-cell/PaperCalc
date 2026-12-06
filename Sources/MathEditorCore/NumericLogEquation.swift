@@ -69,15 +69,37 @@ public struct NumericLogEquation: Sendable {
 
     /// Prove the boundary from a bounded exact endpoint supplied by the caller.
     public func isExactDomainBoundary(endpoint text: String) -> Bool {
-        guard let endpoint = try? LinearSystemSolver.normalizedCoefficient(text) else { return false }
+        guard let endpoint = exactEndpoint(text) else { return false }
         return hasExactZeroArgument(endpoint: endpoint)
     }
 
     /// Prove that an exact endpoint is outside the positive logarithm domain.
     public func isExactDomainViolation(endpoint text: String) -> Bool {
-        guard let endpoint = try? LinearSystemSolver.normalizedCoefficient(text),
+        guard let endpoint = exactEndpoint(text),
               let value = exactArgument(endpoint: endpoint) else { return false }
         return value == "0" || value.hasPrefix("-")
+    }
+
+    /// Expand bounded scientific notation before the existing exact rational parser.
+    private func exactEndpoint(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let result = try? LinearSystemSolver.normalizedCoefficient(trimmed) { return result }
+        let unsignedPlus = trimmed.hasPrefix("+") ? String(trimmed.dropFirst()) : trimmed
+        guard !(trimmed.hasPrefix("+") && unsignedPlus.hasPrefix("-")) else { return nil }
+        guard unsignedPlus.lowercased().contains("e"), let literal = ApproximateLiteral(unsignedPlus),
+              (-128...128).contains(literal.exponent) else { return nil }
+        let parts = literal.mantissa.split(separator: ".", omittingEmptySubsequences: false)
+        let digits = parts.joined()
+        let position = parts[0].count + literal.exponent
+        let magnitude: String
+        if position <= 0 { magnitude = "0." + String(repeating: "0", count: -position) + digits }
+        else if position >= digits.count { magnitude = digits + String(repeating: "0", count: position - digits.count) }
+        else {
+            let index = digits.index(digits.startIndex, offsetBy: position)
+            magnitude = String(digits[..<index]) + "." + String(digits[index...])
+        }
+        guard magnitude.utf8.count <= 128 else { return nil }
+        return try? LinearSystemSolver.normalizedCoefficient((literal.negative ? "-" : "") + magnitude)
     }
 
     private func hasExactZeroArgument(endpoint: String) -> Bool {

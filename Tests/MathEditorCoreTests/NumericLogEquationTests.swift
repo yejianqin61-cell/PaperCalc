@@ -15,6 +15,16 @@ final class NumericLogEquationTests: XCTestCase {
         XCTAssertFalse(request.isExactDomainBoundary(endpoint: "1/0"))
         XCTAssertFalse(request.isExactDomainBoundary(endpoint: "3.333e-1"))
     }
+    func testScientificNotationBoundaryProof() throws {
+        let argument: [FormulaNode] = [.number("10"), .variable("x"), .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let request = try NumericLogEquation.compile(snapshot)
+        for value in ["1e-1", " +10E-2 ", ".1e0"] { XCTAssertTrue(request.isExactDomainBoundary(endpoint: value)) }
+        XCTAssertTrue(request.isExactDomainViolation(endpoint: "9e-2"))
+        XCTAssertFalse(request.isExactDomainViolation(endpoint: "10000000000000001e-17"))
+        XCTAssertFalse(request.isExactDomainViolation(endpoint: "1e-1000"))
+        XCTAssertFalse(request.isExactDomainViolation(endpoint: "+-1e-1"))
+    }
     func testNaturalLogAndSwappedSides() throws {
         let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
         for nodes: [FormulaNode] in [[logarithm, .operatorSymbol("="), .number("1")], [.number("1"), .operatorSymbol("="), logarithm]] {
