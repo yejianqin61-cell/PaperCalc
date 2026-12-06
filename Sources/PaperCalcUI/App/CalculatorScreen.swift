@@ -16,6 +16,7 @@ public struct CalculatorScreen: View {
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
+                asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -24,7 +25,7 @@ public struct CalculatorScreen: View {
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
-            factorial: factorial, combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
+            factorial: factorial, asynchronousFactorial: asynchronousFactorial, combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
@@ -193,7 +194,12 @@ public struct CalculatorScreen: View {
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("trackpad-diagnostic")
             Spacer()
-            if model.calculationResult == nil, let preview = model.calculationPreview {
+            if model.isCalculationLoading {
+                ProgressView().controlSize(.small).accessibilityLabel("正在计算")
+                Button("取消") { model.cancelCalculation() }
+                    .font(.system(size: 14))
+                    .accessibilityIdentifier("calculation-cancel")
+            } else if model.calculationResult == nil, let preview = model.calculationPreview {
                 Text(preview)
                     .font(.system(size: 14))
                     .foregroundStyle(SemanticColors.inkSecondary)

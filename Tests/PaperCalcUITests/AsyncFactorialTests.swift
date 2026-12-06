@@ -2,6 +2,26 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncFactorialTests: XCTestCase {
+    private nonisolated static func blockingFactorial(_ value: Int) -> String {
+        Thread.sleep(forTimeInterval: 0.15)
+        return "done"
+    }
+
+    func testBlockingBackendDoesNotBlockInput() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { value in
+                Self.blockingFactorial(value)
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["2", "1", "n!"] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(20))
+        let isLoading = await MainActor.run { model.isCalculationLoading }
+        XCTAssertTrue(isLoading)
+        await MainActor.run { model.sendKey("AC"); model.sendKey("2") }
+        try await Task.sleep(for: .milliseconds(180))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "2") }
+    }
+
     func testPendingEqualsAndResult() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in

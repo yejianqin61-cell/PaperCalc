@@ -219,6 +219,11 @@ public final class CalculatorScreenModel {
     private let squareRoot: ((String) throws -> String)?
     private let squareRootFraction: ((String, String) throws -> String)?
     private let factorial: ((Int) throws -> String)?
+    private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
+    private let calculationScheduler: CalculationScheduler
+    private var pendingCalculationSubmission = false
+    public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
+
     private let combinatorial: ((Int, Int, Bool) throws -> String)?
     private let logarithm: ((String, String, Bool) throws -> String)?
     private let arbitraryLogarithm: ((String, String, String, String) throws -> String)?
@@ -274,6 +279,8 @@ public final class CalculatorScreenModel {
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
+                asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
+                calculationScheduler: CalculationScheduler? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -283,6 +290,8 @@ public final class CalculatorScreenModel {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
+        self.asynchronousFactorial = asynchronousFactorial
+        self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
         self.arbitraryLogarithm = arbitraryLogarithm
@@ -291,6 +300,23 @@ public final class CalculatorScreenModel {
         self.exponential = exponential
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
+        self.calculationScheduler.onStateChange = { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case let .success(value):
+                self.largeFactorialResult = value
+                if self.pendingCalculationSubmission { self.calculationResult = value }
+                self.pendingCalculationSubmission = false
+            case .timedOut:
+                self.calculationResult = "计算超时"
+                self.pendingCalculationSubmission = false
+            case .failure:
+                self.calculationResult = "无法计算"
+                self.pendingCalculationSubmission = false
+            default: break
+            }
+            self.onStateChange?()
+        }
         self.animator.onStageChange = { [weak self] in
             self?.onStateChange?()
         }
@@ -406,6 +432,8 @@ public final class CalculatorScreenModel {
     }
 
     private func refreshCalculation(for snapshot: EditorSnapshot) {
+        pendingCalculationSubmission = false
+        calculationScheduler.cancel()
         evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
         submittedValue = nil
         rootResult = nil
@@ -417,11 +445,15 @@ public final class CalculatorScreenModel {
            snapshot.expression.count == 2,
            case let .number(text) = snapshot.expression[0],
            snapshot.expression[1] == .operatorSymbol("!"),
-           let number = Int(text), (21...1000).contains(number), let factorial {
-            do {
-                largeFactorialResult = try factorial(number)
-            } catch {
-                evaluation = .failure(error)
+           let number = Int(text), (21...1000).contains(number) {
+            if let asynchronousFactorial {
+                calculationScheduler.start { try await asynchronousFactorial(number) }
+            } else if let factorial {
+                do {
+                    largeFactorialResult = try factorial(number)
+                } catch {
+                    evaluation = .failure(error)
+                }
             }
         }
         if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
@@ -656,8 +688,27 @@ public final class CalculatorScreenModel {
         }
     }
 
+    public func cancelCalculation() {
+        pendingCalculationSubmission = false
+        calculationScheduler.cancel()
+        calculationResult = nil
+        onStateChange?()
+    }
+
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
+        if calculationScheduler.state == .working || calculationScheduler.state == .loading {
+            pendingCalculationSubmission = true
+            return true
+        }
+        if calculationScheduler.state == .timedOut {
+            calculationResult = "计算超时"
+            return true
+        }
+        if calculationScheduler.state == .failure {
+            calculationResult = "无法计算"
+            return true
+        }
         if let approximateResult {
             approximateSubmitted = true
             calculationResult = "≈" + roundedApproximation(approximateResult)

@@ -11,7 +11,7 @@ struct PaperCalcPrototypeApp: App {
             CalculatorScreen(
                 squareRoot: { try CalcEngine.squareRoot($0) },
                 squareRootFraction: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
-                factorial: { try CalcEngine.factorial($0) },
+                asynchronousFactorial: { try CalcEngine.factorial($0) },
                 combinatorial: { try CalcEngine.combinatorial(n: $0, r: $1, combination: $2) },
                 logarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
                 arbitraryLogarithm: {
