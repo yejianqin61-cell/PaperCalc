@@ -5,6 +5,7 @@ import MathEditorCore
 struct LinearSystemView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var model: LinearSystemModel
+    let onPrecisionChange: (Int) -> Void
     private let variables = ["x", "y", "z"]
 
     var body: some View {
@@ -45,7 +46,10 @@ struct LinearSystemView: View {
                         if model.canToggleFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }
                                 .accessibilityIdentifier("linear-system-format-toggle")
-                            Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: { model.setDisplayPrecision($0) })) {
+                            Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
+                                model.setDisplayPrecision($0)
+                                onPrecisionChange($0)
+                            })) {
                                 ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { precision in
                                     Text("\(precision) 位").tag(precision)
                                 }

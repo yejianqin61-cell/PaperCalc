@@ -216,7 +216,12 @@ public struct CalculatorScreen: View {
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
         }
-        .sheet(isPresented: $isShowingLinearSystem) { LinearSystemView(model: $linearSystemModel) }
+        .sheet(isPresented: $isShowingLinearSystem) {
+            LinearSystemView(model: $linearSystemModel) { precision in
+                model.setDisplayPrecision(precision)
+                revision &+= 1
+            }
+        }
         .onAppear {
             model.onStateChange = {
                 revision &+= 1
@@ -251,7 +256,10 @@ public struct CalculatorScreen: View {
                 model.toggleAngleUnit()
             }
 
-            Button("方程组") { isShowingLinearSystem = true }
+            Button("方程组") {
+                linearSystemModel.setDisplayPrecision(model.displayPrecision)
+                isShowingLinearSystem = true
+            }
                 .font(.system(size: 12))
                 .accessibilityIdentifier("linear-system-open")
 
