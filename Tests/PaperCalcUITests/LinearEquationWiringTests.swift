@@ -41,6 +41,33 @@ final class LinearEquationWiringTests: XCTestCase {
         }
         XCTAssertTrue(try history.load().contains { $0.result == "x = 1/3" })
     }
+    func testScalarLeftDegenerateExplanationThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in
+                XCTFail("degenerate equations must not reach the solver")
+                return []
+            })
+        }
+        for (keys, expected, scaled) in [
+            (["3", "方程＝", "0", "x", "+", "3", "="], "无穷多解", false),
+            (["3", "方程＝", "0", "x", "+", "4", "="], "无解", false),
+            (["0", ".", "2", "5", "方程＝", "0", "x", "+", "0", ".", "2", "5", "="], "无穷多解", true),
+            (["0", ".", "2", "5", "方程＝", "0", "x", "+", "0", ".", "5", "0", "="], "无解", true)
+        ] {
+            await MainActor.run {
+                model.sendKey("AC")
+                for key in keys { model.sendKey(key) }
+            }
+            try await Task.sleep(for: .milliseconds(100))
+            await MainActor.run {
+                XCTAssertEqual(model.calculationResult, expected)
+                let steps = model.equationExplanation ?? []
+                XCTAssertEqual(steps.count, scaled ? 5 : 4)
+                if scaled { XCTAssertTrue(steps.first?.contains("乘以 100") == true) }
+                XCTAssertTrue(steps.dropFirst(scaled ? 1 : 0).first?.contains("交换") == true)
+            }
+        }
+    }
     func testExplicitRelationAllowsScalarLeftWithoutChangingEquals() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((2*x)+(1)-(3))" ? ["1"] : [] })
