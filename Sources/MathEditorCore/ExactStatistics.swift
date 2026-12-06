@@ -71,13 +71,22 @@ public enum ExactStatistics {
             }
             return try calculate(total, "/", String(values.count))
         } catch ExactCalculation.Failure.outOfRange {
-            let anchor = values[0]
-            var offsets = "0"
-            for value in values {
-                try Task<Never, Never>.checkCancellation()
-                offsets = try calculate(offsets, "+", calculate(value, "-", anchor))
+            do {
+                let anchor = values[0]
+                var offsets = "0"
+                for value in values {
+                    try Task<Never, Never>.checkCancellation()
+                    offsets = try calculate(offsets, "+", calculate(value, "-", anchor))
+                }
+                return try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
+            } catch ExactCalculation.Failure.outOfRange {
+                var total = "0"
+                for value in values {
+                    try Task<Never, Never>.checkCancellation()
+                    total = try calculate(total, "+", calculate(value, "/", String(values.count)))
+                }
+                return total
             }
-            return try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
         }
     }
     public static func summarize(_ inputs: [String]) throws -> Result {

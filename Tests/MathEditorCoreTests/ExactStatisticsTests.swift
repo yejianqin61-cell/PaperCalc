@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testMeanAvoidsOrderDependentIntermediateOverflow() throws {
+        let large = "8000000000000000000"
+        for x in [[large, large, "-" + large, "-" + large], ["-" + large, "-" + large, large, large]] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: ["7", "7", "7", "7"])
+            XCTAssertEqual(result.meanX, "0")
+            XCTAssertEqual(result.populationCovariance, "0")
+            XCTAssertEqual(result.slope, "0")
+            XCTAssertEqual(result.intercept, "7")
+        }
+    }
     func testConstantXWithOverflowingYDeviation() throws {
         let maximum = "9223372036854775807"
         let result = try ExactStatistics.summarizePairs(x: ["2", "2", "2"], y: ["-" + maximum, maximum, maximum])
