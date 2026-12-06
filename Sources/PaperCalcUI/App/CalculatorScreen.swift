@@ -12,6 +12,8 @@ public struct CalculatorScreen: View {
     @State private var matrixModel = MatrixCalculatorModel()
     @State private var isShowingVector = false
     @State private var vectorModel = VectorCalculatorModel()
+    @State private var isShowingStatistics = false
+    @State private var statisticsModel = StatisticsModel()
     @State private var isShowingNumericEquation = false
     @State private var numericLowerDraft = ""
     @State private var numericUpperDraft = ""
@@ -238,6 +240,7 @@ public struct CalculatorScreen: View {
         }
         .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
+        .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
         .sheet(isPresented: $isShowingNumericEquation) {
             if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
                 NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
@@ -291,6 +294,8 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("matrix-open")
                 Button("向量") { isShowingVector = true }
                     .accessibilityIdentifier("vector-open")
+                Button("单变量统计") { isShowingStatistics = true }
+                    .accessibilityIdentifier("statistics-open")
             } label: {
                 Text("工具").font(.system(size: 12))
             }
