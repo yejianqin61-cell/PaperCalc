@@ -115,6 +115,16 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             }
         }
     }
+    func testSignedConstantExplanationsMatchRealKernel() throws {
+        for sign in ["+", "-"] {
+            for node: FormulaNode in [.number("0"), .number("3"), .number("0.5"), .variable("e"), .variable("pi")] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.operatorSymbol(sign), node])], cursor: Cursor())
+                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                XCTAssertEqual(result, "0")
+                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+            }
+        }
+    }
     func testVariableAndConstantExplanationsMatchRealKernel() throws {
         for node: FormulaNode in [.number("5"), .number("0.5"), .variable("e"), .variable("pi"), .variable("π"), .variable("x")] {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())

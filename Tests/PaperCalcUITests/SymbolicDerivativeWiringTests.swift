@@ -20,6 +20,12 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(80))
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2*x"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
+    func testSignedConstantExplanationThroughEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "0" }) }
+        await MainActor.run { for key in ["d/dx", "-", "3", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "0"); XCTAssertEqual(model.derivativeExplanation?.count, 2) }
+    }
     func testImplicitLinearExplanationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "1" })

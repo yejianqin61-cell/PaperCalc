@@ -90,6 +90,14 @@ public enum DerivativeExplanation {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
               !body.isEmpty, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
+        if body.count == 2, body[0] == .operatorSymbol("-") || body[0] == .operatorSymbol("+") {
+            switch body[1] {
+            case .number, .variable("e"), .variable("pi"), .variable("π"):
+                guard kernelResult == "0" else { return nil }
+                return ["带正负号的常数不随 x 变化。", "常数的导数为 0。"]
+            default: break
+            }
+        }
         if body.count > 1 {
             return scaledPowerSteps(body, kernelResult: kernelResult) ?? powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult)
         }

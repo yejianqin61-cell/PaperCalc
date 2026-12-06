@@ -120,6 +120,15 @@ final class DerivativeExplanationTests: XCTestCase {
         let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
         XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
     }
+    func testSignedConstantExplanationRequiresMatchingResult() throws {
+        for sign in ["+", "-"] {
+            for node: FormulaNode in [.number("3"), .number("0.5"), .variable("e"), .variable("pi")] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.operatorSymbol(sign), node])], cursor: Cursor())
+                XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "0")).count, 2)
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+    }
     func testVariableAndConstantsRequireMatchingKernelResults() throws {
         for node: FormulaNode in [.number("5"), .number("0.5"), .variable("e"), .variable("pi"), .variable("π")] {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
