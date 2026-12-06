@@ -1,0 +1,48 @@
+import Foundation
+import XCTest
+@testable import MathEditorCore
+
+final class CalculationHistoryStoreTests: XCTestCase {
+    func testRoundTripAndSearchAcrossInstances() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("data/history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let snapshot = EditorSnapshot(expression: [.fraction([.number("2")], [.number("3")])], cursor: Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 1))
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "2/3", result: "2/3", angleUnit: "RAD", displayPrecision: 20)
+        try store.append(entry)
+        let reopened = CalculationHistoryStore(fileURL: url)
+        XCTAssertEqual(try reopened.load(), [entry])
+        XCTAssertEqual(try reopened.search("2/3"), [entry])
+        XCTAssertEqual(try reopened.search("missing"), [])
+        try reopened.append(entry)
+        XCTAssertEqual(try reopened.load().count, 1)
+    }
+
+    func testCorruptAndUnknownVersionsAreNeverOverwritten() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        for payload in [Data("not json".utf8), Data("{\"version\":999,\"entries\":[]}".utf8)] {
+            try payload.write(to: url)
+            XCTAssertThrowsError(try store.append(entry))
+            XCTAssertEqual(try Data(contentsOf: url), payload)
+        }
+    }
+
+    func testMissingFileIsEmptyAndUnwritableDestinationFails() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertEqual(try CalculationHistoryStore(fileURL: root.appendingPathComponent("missing")).load(), [])
+        let blocker = root.appendingPathComponent("file")
+        let bytes = Data("keep".utf8)
+        try bytes.write(to: blocker)
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        XCTAssertThrowsError(try CalculationHistoryStore(fileURL: blocker.appendingPathComponent("history.json")).append(entry))
+        XCTAssertEqual(try Data(contentsOf: blocker), bytes)
+    }
+}
