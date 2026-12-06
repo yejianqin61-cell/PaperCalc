@@ -2,6 +2,16 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundInverseTrigonometryAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#.5,I,#1,+"), "31.00000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1,I"), "90.00000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1,N,J"), "180.0000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1,K"), "45.00000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1,k,#1,+"), "1.785398163397448309615660845819875721049")
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#2,I"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#2,N,j"))
+    }
+
     func testCompoundTrigonometryAndDegreePoles() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#30,u,#1,+"), "1.500000000000000000000000000000000000000")
         XCTAssertEqual(try CalcEngine.approximateProgram("#180,u"), "0.000000000000000000000000000000000000000")

@@ -19,6 +19,13 @@ final class ApproximateProgramTests: XCTestCase {
         }
     }
 
+    func testCompilesInverseTrigonometry() throws {
+        let nodes: [FormulaNode] = [.function("asin", [.number(".5")], close: .real), .operatorSymbol("+"), .number("1")]
+        let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: true), "#.5,I,#1,+")
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: false), "#.5,i,#1,+")
+    }
+
     func testCompilesTrigonometryForAngleMode() throws {
         let nested = EditorSnapshot(expression: [.radical(index: nil, radicand: [.function("sin", [.number("1")], close: .real)])], cursor: Cursor())
         XCTAssertEqual(try ApproximateProgram.compile(nested, degrees: true), "#1,u,S")
