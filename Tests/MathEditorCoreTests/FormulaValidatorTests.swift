@@ -90,6 +90,44 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty) }
     }
 
+    func testModuloLiteralDomainsAndSafeCases() {
+        let bad: [[FormulaNode]] = [
+            [.number("7"), .operatorSymbol("mod"), .number("0")],
+            [.number("7"), .operatorSymbol("mod"), .operatorSymbol("-"), .number("0.0")],
+            [.number("7"), .operatorSymbol("mod"), .number("1.5")],
+            [.number("1.5"), .operatorSymbol("mod"), .number("2")]
+        ]
+        for nodes in bad { XCTAssertFalse(validate(nodes).isEmpty) }
+        XCTAssertEqual(validate(bad[0]).first?.kind, .zeroDivisor)
+        let good: [[FormulaNode]] = [
+            [.number("7"), .operatorSymbol("mod"), .number("2")],
+            [.operatorSymbol("-"), .number("7"), .operatorSymbol("mod"), .number("3")],
+            [.number("1"), .operatorSymbol("mod"), .number("0"), .operatorSymbol("!")],
+            [.number("2"), .operatorSymbol("*"), .number("0.5"), .operatorSymbol("mod"), .number("2")],
+            [.variable("x"), .operatorSymbol("mod"), .number("2")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
+    func testCombinatorialLiteralDomainsAndPrecedence() {
+        let bad: [[FormulaNode]] = [
+            [.number("2"), .operatorSymbol("nCr"), .number("3")],
+            [.operatorSymbol("-"), .number("1"), .operatorSymbol("nPr"), .number("0")],
+            [.number("3.5"), .operatorSymbol("nCr"), .number("1")],
+            [.number("4"), .operatorSymbol("nPr"), .operatorSymbol("-"), .number("1")],
+            [.number("999999999999999999999"), .operatorSymbol("nCr"), .number("1000000000000000000000")]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain, "\(nodes)") }
+        let good: [[FormulaNode]] = [
+            [.number("5"), .operatorSymbol("nCr"), .number("2")],
+            [.number("5"), .operatorSymbol("-"), .number("3"), .operatorSymbol("nCr"), .number("2")],
+            [.number("2"), .operatorSymbol("nCr"), .number("1"), .operatorSymbol("nCr"), .number("2")],
+            [.number("1"), .operatorSymbol("nCr"), .number("0"), .operatorSymbol("!")],
+            [.variable("x"), .operatorSymbol("nCr"), .number("2")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
     func testTrailingOperatorsAndLegalExpressions() {
         for op in ["+", "-", "/", "nCr"] {
             XCTAssertEqual(validate([.number("2"), .operatorSymbol(op)]).first?.kind, .missingOperand)
