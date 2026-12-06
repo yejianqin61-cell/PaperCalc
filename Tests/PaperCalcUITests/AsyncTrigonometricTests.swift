@@ -2,6 +2,29 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncTrigonometricTests: XCTestCase {
+    func testIgnoredDecimalDoesNotRestartRunningCalculation() async throws {
+        actor Counter {
+            private(set) var calls = 0
+            func increment() { calls += 1 }
+        }
+        let counter = Counter()
+        let started = expectation(description: "calculation started")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in
+                await counter.increment()
+                started.fulfill()
+                try await Task.sleep(for: .milliseconds(70))
+                return "0.1"
+            })
+        }
+        await MainActor.run { for key in ["sin", ".", "5", "="] { model.sendKey(key) } }
+        await fulfillment(of: [started], timeout: 2)
+        await MainActor.run { model.sendKey(".") }
+        try await Task.sleep(for: .milliseconds(120))
+        let count = await counter.calls
+        XCTAssertEqual(count, 1)
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.1") }
+    }
     func testApproximateDisplayRoundingAndPrecisionChanges() async throws {
         let examples: [(String, String, String)] = [
             ("9.9999999995", "≈10", "≈9.9999999995"),

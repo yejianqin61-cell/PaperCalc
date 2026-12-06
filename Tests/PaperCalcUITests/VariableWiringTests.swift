@@ -4,6 +4,25 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class VariableWiringTests: XCTestCase {
+    func testIgnoredDecimalKeepsRestoredVariableBindings() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "5")
+        let snapshot = EditorSnapshot(expression: [.variable("A"), .operatorSymbol("+"), .number("1.2")], cursor: Cursor(position: 3))
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "A+1.2", result: "16/5", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "2"])
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: variables)
+            model.restoreHistory(entry)
+            XCTAssertTrue(model.isUsingHistoricalVariables)
+            XCTAssertEqual(model.calculationPreview, "16/5")
+            model.sendKey(".")
+            XCTAssertTrue(model.isUsingHistoricalVariables)
+            XCTAssertEqual(model.calculationPreview, "16/5")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "16/5")
+        }
+    }
     func testStoreRecallAndClearAcrossRestart() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
