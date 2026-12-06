@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testPositiveLogDerivativeUsesEditorInput() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                expression == "log(((x^2)+1))" ? "2*x/(1 + x**2)" : "unexpected"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "ln", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "2*x/(1 + x**2)") }
+    }
     func testPiCoefficientDerivativeUsesEditorInput() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in

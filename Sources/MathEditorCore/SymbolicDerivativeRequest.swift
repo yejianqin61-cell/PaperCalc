@@ -13,10 +13,31 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         return Self(expression: term.text, variable: variable)
     }
 
+    private enum Sign {
+        case positive, nonnegative, unknown
+
+        static func adding(_ left: Sign, _ right: Sign) -> Sign {
+            if left == .unknown || right == .unknown { return .unknown }
+            return left == .positive || right == .positive ? .positive : .nonnegative
+        }
+
+        static func multiplying(_ left: Sign, _ right: Sign) -> Sign {
+            if left == .unknown || right == .unknown { return .unknown }
+            return left == .positive && right == .positive ? .positive : .nonnegative
+        }
+    }
+
     private struct Term {
         let text: String
         /// True only when this is a provably nonzero supported constant.
         let nonzeroConstant: Bool
+        let sign: Sign
+
+        init(text: String, nonzeroConstant: Bool, sign: Sign = .unknown) {
+            self.text = text
+            self.nonzeroConstant = nonzeroConstant
+            self.sign = sign
+        }
     }
 
     private static func sequence(_ nodes: [FormulaNode], depth: Int, budget: inout Int, degrees: Bool) throws -> Term {
@@ -45,18 +66,19 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             let digits = (String(parts[0]) + fractional).drop(while: { $0 == "0" })
             let numerator = digits.isEmpty ? "0" : String(digits)
             let text = fractional.isEmpty ? numerator : "(\(numerator)/1\(String(repeating: "0", count: fractional.count)))"
-            return Term(text: text, nonzeroConstant: numerator != "0")
+            return Term(text: text, nonzeroConstant: numerator != "0", sign: numerator == "0" ? .nonnegative : .positive)
         case let .variable(name) where name == "x": return Term(text: "x", nonzeroConstant: false)
-        case let .variable(name) where name == "e": return Term(text: "E", nonzeroConstant: true)
-        case let .variable(name) where name == "pi" || name == "π": return Term(text: "pi", nonzeroConstant: true)
+        case let .variable(name) where name == "e": return Term(text: "E", nonzeroConstant: true, sign: .positive)
+        case let .variable(name) where name == "pi" || name == "π": return Term(text: "pi", nonzeroConstant: true, sign: .positive)
         case let .paren(content, _):
             let value = try sequence(content, depth: depth + 1, budget: &budget, degrees: degrees)
-            return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant)
+            return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant, sign: value.sign)
         case let .fraction(top, bottom):
             let numerator = try sequence(top, depth: depth + 1, budget: &budget, degrees: degrees)
             let denominator = try sequence(bottom, depth: depth + 1, budget: &budget, degrees: degrees)
             guard denominator.nonzeroConstant else { throw Failure.unsupported }
-            return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false)
+            return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false,
+                        sign: denominator.sign == .positive ? numerator.sign : .unknown)
         case let .power(base, exponent):
             if exponent.count == 1, case let .number(text) = exponent[0],
                !text.isEmpty, text.utf8.count <= 128, text.utf8.allSatisfy({ (48...57).contains($0) }),
@@ -64,7 +86,9 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                 guard budget > 0 else { throw Failure.tooComplex }
                 budget -= 1
                 let base = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
-                return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false)
+                let sign: Sign = value == 0 || base.sign == .positive ? .positive :
+                    (value.isMultiple(of: 2) || base.sign == .nonnegative ? .nonnegative : .unknown)
+                return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false, sign: sign)
             }
             guard base.count == 1 else { throw Failure.unsupported }
             switch base[0] {
@@ -76,7 +100,16 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             let base = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
             guard base.nonzeroConstant else { throw Failure.unsupported }
             let exponent = try sequence(exponent, depth: depth + 1, budget: &budget, degrees: degrees)
-            return Term(text: "(\(base.text)^\(exponent.text))", nonzeroConstant: false)
+            return Term(text: "(\(base.text)^\(exponent.text))", nonzeroConstant: false, sign: .positive)
+        case let .log(base, argument) where base == nil:
+            let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
+            guard value.sign == .positive else { throw Failure.unsupported }
+            return Term(text: "log(\(value.text))", nonzeroConstant: false)
+        case let .function(name, argument, _) where name == "ln" || name == "log":
+            let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
+            guard value.sign == .positive else { throw Failure.unsupported }
+            let natural = "log(\(value.text))"
+            return Term(text: name == "log" ? "(\(natural)/log(10))" : natural, nonzeroConstant: false)
         case let .function(name, argument, _) where name == "sin" || name == "cos":
             let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
             let radians = degrees ? "((\(value.text)*pi)/180)" : value.text
@@ -84,7 +117,8 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         case let .function(name, argument, _) where ["sinh", "cosh", "tanh", "asinh", "atan"].contains(name):
             let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
             let function = "\(name)(\(value.text))"
-            return Term(text: name == "atan" && degrees ? "((\(function)*180)/pi)" : function, nonzeroConstant: false)
+            return Term(text: name == "atan" && degrees ? "((\(function)*180)/pi)" : function,
+                        nonzeroConstant: false, sign: name == "cosh" ? .positive : .unknown)
         default: throw Failure.unsupported
         }
     }
@@ -103,7 +137,8 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                 let operation = next == .operatorSymbol("+") ? "+" : "-"
                 position += 1
                 let right = try product()
-                result = Term(text: "(\(result.text)\(operation)\(right.text))", nonzeroConstant: false)
+                result = Term(text: "(\(result.text)\(operation)\(right.text))", nonzeroConstant: false,
+                              sign: operation == "+" ? Sign.adding(result.sign, right.sign) : .unknown)
                 guard result.text.utf8.count <= 8192 else { throw Failure.tooComplex }
             }
             return result
@@ -117,12 +152,14 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                     position += 1
                     let right = try operand()
                     if divide && !right.nonzeroConstant { throw Failure.unsupported }
-                    result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false)
+                    result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false,
+                                  sign: divide ? (right.sign == .positive ? result.sign : .unknown) : Sign.multiplying(result.sign, right.sign))
                 } else {
                     switch node {
-                    case .number, .variable, .paren, .fraction, .power, .function:
+                    case .number, .variable, .paren, .fraction, .power, .function, .log:
                         let right = try operand()
-                        result = Term(text: "(\(result.text)*\(right.text))", nonzeroConstant: false)
+                        result = Term(text: "(\(result.text)*\(right.text))", nonzeroConstant: false,
+                                      sign: Sign.multiplying(result.sign, right.sign))
                     default: return result
                     }
                 }

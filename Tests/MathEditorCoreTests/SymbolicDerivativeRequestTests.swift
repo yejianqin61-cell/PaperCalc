@@ -59,6 +59,26 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         ] { XCTAssertThrowsError(try request(body), "\(body)") }
     }
 
+    func testLogarithmsRequireProvablyPositiveArguments() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive: [FormulaNode] = [square, .operatorSymbol("+"), .number("1")]
+        XCTAssertEqual(try request([.log(base: nil, argument: positive)]).expression, "log(((x^2)+1))")
+        XCTAssertEqual(try request([.function("log", positive, close: .real)]).expression, "(log(((x^2)+1))/log(10))")
+        XCTAssertEqual(try request([.log(base: nil, argument: [.power([.variable("e")], [x])])]).expression, "log((E^x))")
+        XCTAssertEqual(try request([.log(base: nil, argument: [.function("cosh", [x], close: .real)])]).expression, "log(cosh(x))")
+        let rejected: [[FormulaNode]] = [
+            [x], [square], [square, .operatorSymbol("+"), .number("0")],
+            [square, .operatorSymbol("-"), .number("1")],
+            [.operatorSymbol("-"), .number("1")],
+            [.function("sinh", [x], close: .real)],
+            [.paren(positive, close: .real), .operatorSymbol("*"), .number("0")],
+            [.paren(positive, close: .real), .operatorSymbol("*"), .operatorSymbol("-"), .number("1")]
+        ]
+        for argument in rejected { XCTAssertThrowsError(try request([.log(base: nil, argument: argument)]), "\(argument)") }
+        XCTAssertNoThrow(try request([.log(base: nil, argument: [.paren(positive, close: .real), .operatorSymbol("*"), .number("2")])]))
+    }
+
     func testUnsupportedAndIncompleteInput() {
         let rejected: [[FormulaNode]] = [
             [.variable("y")], [.function("tan", [.variable("x")], close: .real)],
