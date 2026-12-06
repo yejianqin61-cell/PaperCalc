@@ -46,6 +46,29 @@ final class CalculationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), corrupted)
     }
 
+    func testRejectsInvalidApproximationWithoutOverwritingHistory() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let snapshot = EditorSnapshot(expression: [.number("1")], cursor: Cursor())
+        let valid = CalculationHistoryEntry(snapshot: snapshot, formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        try store.append(valid)
+        let before = try Data(contentsOf: url)
+        let invalid = CalculationHistoryEntry(snapshot: snapshot, formulaText: "1", result: "≈1", angleUnit: "DEG", displayPrecision: 10, approximateValue: "NaN")
+        XCTAssertThrowsError(try store.append(invalid)) { XCTAssertEqual($0 as? CalculationHistoryStore.Failure, .invalidApproximation) }
+        XCTAssertEqual(try Data(contentsOf: url), before)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: before) as? [String: Any])
+        var entries = try XCTUnwrap(json["entries"] as? [[String: Any]])
+        entries[0]["approximateValue"] = "NaN"
+        json["entries"] = entries
+        let corrupted = try JSONSerialization.data(withJSONObject: json)
+        try corrupted.write(to: url)
+        XCTAssertThrowsError(try store.load())
+        XCTAssertThrowsError(try store.append(valid))
+        XCTAssertEqual(try Data(contentsOf: url), corrupted)
+    }
+
     func testConcurrentInstancesDoNotLoseEntries() throws {
         final class FailureBox: @unchecked Sendable {
             private let lock = NSLock()

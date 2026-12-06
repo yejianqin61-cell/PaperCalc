@@ -79,6 +79,8 @@ public enum ApproximateProgram {
             default: operation = "g"
             }
             return try compile(arguments[0], depth: depth + 1, degrees: degrees, integerCombinatorics: integerCombinatorics) + [operation]
+        case let .call("approx", arguments) where arguments.count == 1:
+            return try compile(arguments[0], depth: depth + 1, degrees: degrees, integerCombinatorics: integerCombinatorics) + ["~"]
         case let .call("abs", arguments) where arguments.count == 1:
             return try compile(arguments[0], depth: depth + 1, degrees: degrees, integerCombinatorics: integerCombinatorics) + ["A"]
         case .hole: throw Failure.incomplete

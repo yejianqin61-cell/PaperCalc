@@ -997,6 +997,8 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             }
             if (flags & mask) status = papercalc_program_error(flags);
             else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
+        } else if (length == 1 && cursor[0] == '~') {
+            if (!depth) status = PAPERCALC_INVALID_ARGUMENT;
         } else if (length == 1 && strchr("NSALD", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             if (cursor[0] == 'N') bf_neg(&stack[depth - 1]);

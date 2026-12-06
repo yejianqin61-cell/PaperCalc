@@ -139,6 +139,7 @@ final class CalcEngineTests: XCTestCase {
 
     func testApproximationMarkerPreservesValue() throws {
         XCTAssertTrue(try CalcEngine.approximateProgram("#1.234567890123456789,~,#1,+").hasPrefix("2.234567890123456789"))
+        XCTAssertTrue(try CalcEngine.approximateProgram("#1.234,N,#10,#5,N,P,*,~,#1,+").hasPrefix("0.99998766"))
         XCTAssertThrowsError(try CalcEngine.approximateProgram("~"))
     }
 

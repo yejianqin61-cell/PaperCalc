@@ -11,10 +11,12 @@ public struct CalculationHistoryEntry: Codable, Equatable, Sendable, Identifiabl
     public let displayPrecision: Int
     /// nil denotes an older record without a binding snapshot.
     public let variableBindings: [String: String]?
+    /// Full internal approximation, if retained for a non-exact result.
+    public let approximateValue: String?
 
     public init(id: UUID = UUID(), createdAt: Date = Date(), snapshot: EditorSnapshot,
                 formulaText: String, result: String, angleUnit: String, displayPrecision: Int,
-                variableBindings: [String: String]? = nil) {
+                variableBindings: [String: String]? = nil, approximateValue: String? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.snapshot = snapshot
@@ -23,12 +25,13 @@ public struct CalculationHistoryEntry: Codable, Equatable, Sendable, Identifiabl
         self.angleUnit = angleUnit
         self.displayPrecision = displayPrecision
         self.variableBindings = variableBindings
+        self.approximateValue = approximateValue
     }
 }
 
 /// Serializes access inside this process and replaces the file atomically.
 public final class CalculationHistoryStore: @unchecked Sendable {
-    public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier, invalidBindings }
+    public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier, invalidBindings, invalidApproximation }
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable { let version: Int; let entries: [CalculationHistoryEntry] }
     private static let version = 1
@@ -53,6 +56,7 @@ public final class CalculationHistoryStore: @unchecked Sendable {
     /// A repeated identifier is a no-op, allowing safe retries after uncertain saves.
     public func append(_ entry: CalculationHistoryEntry) throws {
         guard Self.validBindings(entry.variableBindings) else { throw Failure.invalidBindings }
+        guard entry.approximateValue.map({ ApproximateLiteral($0) != nil }) ?? true else { throw Failure.invalidApproximation }
         try Self.lock.withLock {
             var entries = try loadUnlocked()
             if let existing = entries.first(where: { $0.id == entry.id }) {
@@ -79,6 +83,7 @@ public final class CalculationHistoryStore: @unchecked Sendable {
         guard header.version == Self.version else { throw Failure.unsupportedVersion(header.version) }
         let entries = try decoder.decode(Archive.self, from: data).entries
         guard entries.allSatisfy({ Self.validBindings($0.variableBindings) }) else { throw Failure.invalidBindings }
+        guard entries.allSatisfy({ $0.approximateValue.map { ApproximateLiteral($0) != nil } ?? true }) else { throw Failure.invalidApproximation }
         return entries
     }
 }

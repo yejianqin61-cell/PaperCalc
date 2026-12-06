@@ -240,6 +240,7 @@ public final class CalculatorScreenModel {
     public private(set) var historyError: String?
     public private(set) var answerError: String?
     private var lastAnswer: String?
+    private var lastAnswerApproximation: String?
     private enum VariableAction { case store, recall, clear }
     private var variableAction: VariableAction?
     private let variableStore: CalculationVariableStore?
@@ -362,8 +363,11 @@ public final class CalculatorScreenModel {
             catch { self.variableMessage = "变量读取失败" }
         }
         if let historyStore {
-            do { self.lastAnswer = try historyStore.load().first?.result }
-            catch { self.historyError = "历史读取失败" }
+            do {
+                let latest = try historyStore.load().first
+                self.lastAnswer = latest?.result
+                self.lastAnswerApproximation = latest?.approximateValue
+            } catch { self.historyError = "历史读取失败" }
         }
         self.calculationScheduler.onStateChange = { [weak self] state in
             guard let self else { return }
@@ -948,12 +952,15 @@ public final class CalculatorScreenModel {
 
     private func recordHistory() {
         guard let result = calculationResult else { return }
-        guard let historyStore else { lastAnswer = result; return }
+        let candidate = approximateSubmitted ? approximateResult :
+            (rootSubmitted && exactOperand(result) == nil ? rootResult?.decimal : nil)
+        let approximation = candidate.flatMap { ApproximateLiteral($0) == nil ? nil : $0 }
+        guard let historyStore else { lastAnswer = result; lastAnswerApproximation = approximation; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
             angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision,
-            variableBindings: restoredVariableBindings ?? variableValues)
-        do { try historyStore.append(entry); lastAnswer = result; historyError = nil }
+            variableBindings: restoredVariableBindings ?? variableValues, approximateValue: approximation)
+        do { try historyStore.append(entry); lastAnswer = result; lastAnswerApproximation = approximation; historyError = nil }
         catch { historyError = "历史保存失败" }
     }
 
@@ -968,9 +975,23 @@ public final class CalculatorScreenModel {
         return .paren(content, close: .real)
     }
 
+    private func approximateOperand(_ text: String) -> FormulaNode? {
+        guard let literal = ApproximateLiteral(text) else { return nil }
+        var nodes: [FormulaNode] = literal.negative ? [.operatorSymbol("-")] : []
+        nodes.append(.number(literal.mantissa))
+        if literal.exponent != 0 {
+            let exponent: [FormulaNode] = literal.exponent < 0 ?
+                [.operatorSymbol("-"), .number(String(literal.exponent.magnitude))] : [.number(String(literal.exponent))]
+            nodes += [.operatorSymbol("*"), .power([.number("10")], exponent)]
+        }
+        return .function("approx", nodes, close: .real)
+    }
+
     private func insertAnswer() {
         guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
-        guard let operand = exactOperand(text) else { answerError = "此结果暂不支持 ANS"; return }
+        guard let operand = exactOperand(text) ?? lastAnswerApproximation.flatMap({ approximateOperand($0) }) else {
+            answerError = "此结果暂不支持 ANS"; return
+        }
         restoredVariableBindings = nil
         editor.insertOperand(operand)
         answerError = nil

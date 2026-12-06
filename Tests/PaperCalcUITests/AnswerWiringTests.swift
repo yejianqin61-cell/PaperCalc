@@ -39,6 +39,22 @@ final class AnswerWiringTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.23456789") }
     }
 
+    func testScientificApproximateAnswerKeepsSignAndExponent() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: "1", result: "≈-0.00001234", angleUnit: "DEG", displayPrecision: 10, approximateValue: "-1.234e-5")
+        try store.append(entry)
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                program == "#1.234,N,#10,#5,N,P,*,~,#1,+" ? "0.99998766" : "999"
+            }, historyStore: store)
+        }
+        await MainActor.run { for key in ["ANS", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.99998766") }
+    }
+
     func testMissingAndUnsupportedAnswersDoNotInsert() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
