@@ -41,17 +41,26 @@ public struct ExactVector: Equatable, Sendable {
         }
         do { return try ExactComplex.principalSquareRootText(ofReal: dot(self)) }
         catch ExactCalculation.Failure.outOfRange {
-            let integers = values.compactMap(Int64.init)
-            guard integers.count == values.count else { throw ExactCalculation.Failure.outOfRange }
+            let components: [(numerator: Int64, denominator: Int64)] = values.compactMap { value in
+                let parts = value.split(separator: "/")
+                guard (1...2).contains(parts.count), let numerator = Int64(parts[0]),
+                      let denominator = parts.count == 2 ? Int64(parts[1]) : 1, denominator > 0 else { return nil }
+                return (numerator, denominator)
+            }
+            guard components.count == values.count,
+                  let denominator = components.first(where: { $0.numerator != 0 })?.denominator,
+                  components.allSatisfy({ $0.numerator == 0 || $0.denominator == denominator }) else {
+                throw ExactCalculation.Failure.outOfRange
+            }
             func gcd(_ a: UInt64, _ b: UInt64) -> UInt64 {
                 var x = a, y = b
                 while y != 0 { (x, y) = (y, x % y) }
                 return x
             }
-            let factor = integers.reduce(UInt64(0)) { gcd($0, $1.magnitude) }
-            guard factor > 1, factor <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+            let factor = components.reduce(UInt64(0)) { gcd($0, $1.numerator.magnitude) }
+            guard (factor > 1 || denominator > 1), factor <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
             try Task<Never, Never>.checkCancellation()
-            let reduced = try ExactVector(integers.map { String($0 / Int64(factor)) })
+            let reduced = try ExactVector(components.map { String($0.numerator / Int64(factor)) })
             let root = try ExactComplex.principalSquareRootText(ofReal: reduced.dot(reduced))
             let parts = root.split(separator: "*", omittingEmptySubsequences: false)
             let coefficient: String
@@ -63,7 +72,8 @@ public struct ExactVector: Equatable, Sendable {
             } else if parts.count == 1 {
                 coefficient = root; radical = nil
             } else { throw ExactCalculation.Failure.unsupported }
-            let scaled = try ExactMatrix(rows: [[coefficient]]).scaled(by: String(factor)).rows[0][0]
+            let scale = denominator == 1 ? String(factor) : "\(factor)/\(denominator)"
+            let scaled = try ExactMatrix(rows: [[coefficient]]).scaled(by: scale).rows[0][0]
             guard let radical else { return scaled }
             return scaled == "1" ? radical : scaled + "*" + radical
         }
