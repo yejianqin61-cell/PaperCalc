@@ -34,7 +34,8 @@ public enum CalcEngine {
     /// Rewrites rational arithmetic into bounded exact integer programs.
     public static func exactIntegerOrRatioProgram(_ program: String) throws -> String {
         do { return try exactIntegerProgram(program) }
-        catch CalculationError.nonIntegerResult {
+        catch let error as CalculationError where error == .nonIntegerResult ||
+            (error == .undefined && program.split(separator: ",").contains("P")) {
             let tokens = program.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
             guard tokens.count <= 512, program.utf8.count <= 8192 else { throw CalculationError.nonIntegerResult }
             typealias RatioProgram = (numerator: [String], denominator: [String])
@@ -51,7 +52,7 @@ public enum CalcEngine {
                 } else if ["+", "-", "*", "/", "P", "K", "Q", "M"].contains(token),
                           let right = stack.popLast(), let left = stack.popLast() {
                     let result: RatioProgram
-                    if left.denominator == one && right.denominator == one && token != "/" {
+                    if left.denominator == one && right.denominator == one && token != "/" && token != "P" {
                         result = (left.numerator + right.numerator + [token], one)
                     } else {
                         switch token {
@@ -63,6 +64,23 @@ public enum CalcEngine {
                         case "/":
                             divisors.append(right.numerator)
                             result = (left.numerator + right.denominator + ["*"], left.denominator + right.numerator + ["*"])
+                        case "P":
+                            for divisor in divisors {
+                                let value = try exactIntegerProgram(divisor.joined(separator: ","))
+                                guard value != "0", value != "-0" else { throw CalculationError.divisionByZero }
+                            }
+                            guard right.denominator == one else { throw CalculationError.nonIntegerResult }
+                            let exponentText = try exactIntegerProgram(right.numerator.joined(separator: ","))
+                            guard let exponent = Int(exponentText), (-1000...1000).contains(exponent) else {
+                                throw CalculationError.outOfRange
+                            }
+                            let power = ["#" + String(exponent.magnitude), "P"]
+                            if exponent < 0 {
+                                divisors.append(left.numerator)
+                                result = (left.denominator + power, left.numerator + power)
+                            } else {
+                                result = (left.numerator + power, left.denominator + power)
+                            }
                         default: throw CalculationError.nonIntegerResult
                         }
                     }
