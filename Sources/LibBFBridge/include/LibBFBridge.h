@@ -29,4 +29,7 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
                                   int degrees, uint32_t precision_digits,
                                   char *output, size_t output_capacity);
 
+int papercalc_libbf_hyperbolic(int operation, const char *numerator, const char *denominator,
+                               uint32_t precision_digits, char *output, size_t output_capacity);
+
 #endif

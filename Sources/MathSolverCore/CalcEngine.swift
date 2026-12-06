@@ -10,6 +10,41 @@ public enum CalcEngine {
         case outputBufferTooSmall
     }
 
+    public enum HyperbolicFunction {
+        case sinh
+        case cosh
+        case tanh
+    }
+
+    public static func hyperbolic(_ function: HyperbolicFunction,
+                                  numerator: String, denominator: String,
+                                  precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        let operation: Int32
+        switch function {
+        case .sinh: operation = 0
+        case .cosh: operation = 1
+        case .tanh: operation = 2
+        }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            numerator.withCString { top in
+                denominator.withCString { bottom in
+                    papercalc_libbf_hyperbolic(operation, top, bottom, UInt32(precision),
+                                               buffer.baseAddress!, buffer.count)
+                }
+            }
+        }
+        guard status == 0 else {
+            switch status {
+            case -2: throw CalculationError.invalidDecimal
+            case -4: throw CalculationError.outputBufferTooSmall
+            default: throw CalculationError.arithmeticFailure(status)
+            }
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public enum TrigonometricFunction {
         case sin
         case cos

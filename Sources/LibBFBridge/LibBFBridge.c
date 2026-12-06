@@ -458,3 +458,83 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_hyperbolic(int operation, const char *numerator, const char *denominator,
+                               uint32_t precision_digits, char *output, size_t output_capacity) {
+    if (output == NULL || output_capacity == 0 || operation < 0 || operation > 2 ||
+        precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    int64_t top, bottom;
+    int status = parse_integer64(numerator, &top);
+    if (status == 0) status = parse_integer64(denominator, &bottom);
+    if (status != 0) return status;
+    if (bottom <= 0) return PAPERCALC_ARITHMETIC_ERROR;
+
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
+    limb_t working_precision = precision + 128;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t a, b, input, positive, negative, sum, difference, result;
+    bf_init(&context, &a);
+    bf_init(&context, &b);
+    bf_init(&context, &input);
+    bf_init(&context, &positive);
+    bf_init(&context, &negative);
+    bf_init(&context, &sum);
+    bf_init(&context, &difference);
+    bf_init(&context, &result);
+
+    const int error_mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                           BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
+    __int128 magnitude = top < 0 ? -(__int128)top : (__int128)top;
+    int flags = 0;
+    if (operation == 2 && magnitude > (__int128)2 * precision_digits * bottom) {
+        flags = bf_set_ui(&result, 1);
+    } else {
+        flags = bf_set_si(&a, top);
+        if (!(flags & error_mask)) flags = bf_set_si(&b, bottom);
+        if (!(flags & error_mask)) flags = bf_div(&input, &a, &b, working_precision, BF_RNDN);
+        if (top < 0) bf_neg(&input);
+        if (!(flags & error_mask)) flags = bf_exp(&positive, &input, working_precision, BF_RNDN);
+        bf_neg(&input);
+        if (!(flags & error_mask)) flags = bf_exp(&negative, &input, working_precision, BF_RNDN);
+        if (!(flags & error_mask)) flags = bf_add(&sum, &positive, &negative, working_precision, BF_RNDN);
+        if (!(flags & error_mask)) flags = bf_sub(&difference, &positive, &negative, working_precision, BF_RNDN);
+        if (!(flags & error_mask)) {
+            if (operation == 2) {
+                flags = bf_div(&result, &difference, &sum, precision, BF_RNDN);
+            } else {
+                flags = bf_set_ui(&b, 2);
+                if (!(flags & error_mask)) {
+                    flags = bf_div(&result, operation == 0 ? &difference : &sum,
+                                   &b, precision, BF_RNDN);
+                }
+            }
+        }
+    }
+    if (flags & error_mask) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (status == 0 && top < 0 && operation != 1) bf_neg(&result);
+    if (status == 0) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result);
+    bf_delete(&difference);
+    bf_delete(&sum);
+    bf_delete(&negative);
+    bf_delete(&positive);
+    bf_delete(&input);
+    bf_delete(&b);
+    bf_delete(&a);
+    bf_context_end(&context);
+    return status;
+}
