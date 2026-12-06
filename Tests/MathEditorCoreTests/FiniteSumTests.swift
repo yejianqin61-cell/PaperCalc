@@ -24,6 +24,19 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertThrowsError(try sum(ascending, [.number("9223372036854775807")], [.variable("k")]))
     }
 
+    func testEmptySumRejectsIncompleteBodyWithoutEvaluatingTerms() throws {
+        let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("0")]
+        let upper: [FormulaNode] = [.operatorSymbol("-"), .number("1")]
+        for body: [FormulaNode] in [
+            [.variable("k"), .operatorSymbol("+")],
+            [.fraction([.number("1")], [])],
+            [.paren([.variable("k"), .operatorSymbol("*")], close: .real)]
+        ] {
+            XCTAssertThrowsError(try sum(lower, upper, body))
+        }
+        XCTAssertEqual(try sum(lower, upper, [.fraction([.number("1")], [.variable("k")])]), "0")
+    }
+
     func testRejectsInvalidBoundsTermsAndExcessiveRange() {
         let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try sum(lower, [.number("1.5")], [.variable("k")]))

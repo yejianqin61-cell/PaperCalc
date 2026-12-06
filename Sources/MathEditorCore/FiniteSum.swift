@@ -31,8 +31,11 @@ public enum FiniteSum {
                 }
             }
         }
-        // Validate the structure even for an empty interval.
-        _ = try substitute(body, start)
+        // Check syntax without evaluating a term outside the interval.
+        let sample = EditorSnapshot(expression: try substitute(body, start), cursor: Cursor())
+        if let diagnostic = FormulaValidator.validate(sample).first(where: { $0.kind == .missingOperand || $0.kind == .tooComplex }) {
+            throw diagnostic.kind == .tooComplex ? ExactCalculation.Failure.outOfRange : ExactCalculation.Failure.incomplete
+        }
         if start > end { return "0" }
         let (distance, overflow) = end.subtractingReportingOverflow(start)
         guard !overflow, distance < 10_000 else { throw ExactCalculation.Failure.outOfRange }
