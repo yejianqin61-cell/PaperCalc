@@ -94,5 +94,15 @@ final class ExactUnitConversionTests: XCTestCase {
         XCTAssertThrowsError(try ExactUnitConversion.convert("-1/100", from: .kelvin, to: .kelvin)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero) }
         XCTAssertThrowsError(try ExactUnitConversion.convert("1/0", from: .metre, to: .centimetre))
         XCTAssertThrowsError(try ExactUnitConversion.convert("9223372036854775807", from: .kilometre, to: .metre))
+        for unit: ExactUnitConversion.Unit in [.celsius, .fahrenheit, .kelvin] {
+            for destination: ExactUnitConversion.Unit in [.celsius, .fahrenheit, .kelvin] {
+                XCTAssertThrowsError(try ExactUnitConversion.convert("-9223372036854775807", from: unit, to: destination)) {
+                    XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+                }
+            }
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-2731500000000000001/10000000000000000", from: .celsius, to: .fahrenheit)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+        }
     }
 }

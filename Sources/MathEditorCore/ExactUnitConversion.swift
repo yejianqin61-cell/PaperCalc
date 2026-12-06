@@ -46,10 +46,8 @@ public enum ExactUnitConversion {
     public static func convert(_ input: String, from: Unit, to: Unit) throws -> String {
         guard from.category == to.category else { throw Failure.incompatibleUnits }
         let value = try LinearSystemSolver.normalizedCoefficient(input)
-        if from == to {
-            if from.category == .temperature && belowAbsoluteZero(value, unit: from) { throw Failure.belowAbsoluteZero }
-            return value
-        }
+        if from.category == .temperature && belowAbsoluteZero(value, unit: from) { throw Failure.belowAbsoluteZero }
+        if from == to { return value }
         let canonical: String
         switch from {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value
@@ -72,7 +70,6 @@ public enum ExactUnitConversion {
         case .litre: canonical = try calculate(value, "/", "1000")
         case .millilitre: canonical = try calculate(value, "/", "1000000")
         }
-        if from.category == .temperature && canonical.hasPrefix("-") { throw Failure.belowAbsoluteZero }
         switch to {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: return canonical
         case .centimetre: return try calculate(canonical, "*", "100")
