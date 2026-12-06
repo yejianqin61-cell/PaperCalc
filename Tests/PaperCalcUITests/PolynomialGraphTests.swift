@@ -35,6 +35,62 @@ final class PolynomialGraphTests: XCTestCase {
         let line = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("2"), x, .operatorSymbol("-"), .number("1")], cursor: Cursor()))
         XCTAssertEqual(line.features(in: .defaultViewport).map(\.x), [0.5])
     }
+    func testFactoredQuadraticsAgainstKnownRootsAndVertex() throws {
+        let viewport = GraphViewport(xMin: -10, xMax: 10, yMin: -100, yMax: 100)
+        func factor(_ root: Int) -> FormulaNode {
+            .paren([.variable("x"), .operatorSymbol(root < 0 ? "+" : "-"), .number(String(abs(root)))], close: .real)
+        }
+        for r in -9...9 {
+            for s in -9...9 {
+                let snapshot = EditorSnapshot(expression: [factor(r), factor(s)], cursor: Cursor())
+                let graph = try PolynomialGraph(snapshot: snapshot)
+                let features = graph.features(in: viewport)
+                let roots = features.filter { $0.kind == .root }.map(\.x).sorted()
+                let expected = r == s ? [Double(r)] : [Double(min(r, s)), Double(max(r, s))]
+                XCTAssertEqual(roots.count, expected.count, "roots \(r), \(s)")
+                for (actual, reference) in zip(roots, expected) { XCTAssertEqual(actual, reference, accuracy: 1e-10) }
+                let vertex = try XCTUnwrap(features.first { $0.kind == .minimum })
+                XCTAssertEqual(vertex.x, Double(r + s) / 2, accuracy: 1e-10)
+                XCTAssertEqual(vertex.y, -Double((r - s) * (r - s)) / 4, accuracy: 1e-10)
+            }
+        }
+    }
+    func testDownwardVertexAndConstantDegeneracy() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let downward = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), square, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        let features = downward.features(in: .defaultViewport)
+        XCTAssertEqual(Set(features.filter { $0.kind == .root }.map(\.x)), Set([-1, 1]))
+        let vertex = try XCTUnwrap(features.first { $0.kind == .maximum })
+        XCTAssertEqual(vertex.x, 0, accuracy: 1e-12)
+        XCTAssertEqual(vertex.y, 1, accuracy: 1e-12)
+        let constant = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        XCTAssertTrue(constant.features(in: .defaultViewport).isEmpty)
+    }
+    func testNearRepeatedRootsUseExactDiscriminantSign() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        func graph(_ constant: String) throws -> PolynomialGraph {
+            try PolynomialGraph(snapshot: EditorSnapshot(expression: [square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number(constant)], cursor: Cursor()))
+        }
+        let noRoots = try graph("1.000000000000000001")
+        XCTAssertTrue(noRoots.features(in: .defaultViewport).filter { $0.kind == .root }.isEmpty)
+        let twoRoots = try graph("0.999999999999999999")
+        let roots = twoRoots.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted()
+        XCTAssertEqual(roots.count, 2)
+        if roots.count == 2 {
+            XCTAssertEqual(roots[0], 1 - 1e-9, accuracy: 1e-12)
+            XCTAssertEqual(roots[1], 1 + 1e-9, accuracy: 1e-12)
+        }
+    }
+    func testDiscriminantOverflowDoesNotAssertRoots() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let nodes: [FormulaNode] = [.number("4000000000"), square, .operatorSymbol("+"), .number("4000000000"), x, .operatorSymbol("+"), .number("1")]
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -2, xMax: 2, yMin: -5e9, yMax: 5e9)
+        XCTAssertTrue(graph.features(in: viewport).filter { $0.kind == .root }.isEmpty)
+    }
     func testGraphModelUsesEditorPolynomialAndCanReturnToDemo() throws {
         let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
         let polynomial = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
