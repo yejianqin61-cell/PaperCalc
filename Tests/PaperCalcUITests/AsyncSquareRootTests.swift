@@ -39,6 +39,21 @@ final class AsyncSquareRootTests: XCTestCase {
         await MainActor.run { for key in ["√", "4", "="] { exact.sendKey(key) }; XCTAssertEqual(exact.calculationResult, "2") }
     }
 
+    func testExplicitCancellationAndNegativeDomain() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "late"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["√", "2", "="] { model.sendKey(key) }; model.cancelCalculation() }
+        try await Task.sleep(for: .milliseconds(130))
+        await MainActor.run { XCTAssertNil(model.calculationResult); XCTAssertNil(model.calculationPreview) }
+        let negative = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { _, _ in XCTFail("negative radicand"); return "" })
+        }
+        await MainActor.run { for key in ["√", "(−)", "2", "="] { negative.sendKey(key) }; XCTAssertEqual(negative.calculationResult, "超出实数定义域") }
+    }
+
     func testTimeoutAndCancelledRootDoNotPublish() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { _, _ in

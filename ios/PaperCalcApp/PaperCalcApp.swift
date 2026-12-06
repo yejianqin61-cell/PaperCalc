@@ -9,8 +9,7 @@ struct PaperCalcPrototypeApp: App {
     var body: some Scene {
         WindowGroup {
             CalculatorScreen(
-                squareRoot: { try CalcEngine.squareRoot($0) },
-                squareRootFraction: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
+                asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousFactorial: { try CalcEngine.factorial($0) },
                 asynchronousCombinatorial: { try CalcEngine.combinatorial(n: $0, r: $1, combination: $2) },
                 asynchronousTrigonometric: {

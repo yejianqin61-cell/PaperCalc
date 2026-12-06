@@ -218,6 +218,8 @@ public final class CalculatorScreenModel {
     private var submittedValue: ExactCalculation.Value?
     private let squareRoot: ((String) throws -> String)?
     private let squareRootFraction: ((String, String) throws -> String)?
+    private let asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)?
+    private var scheduledRootExact: String?
     private let factorial: ((Int) throws -> String)?
     private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
     private let asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)?
@@ -285,6 +287,7 @@ public final class CalculatorScreenModel {
     public init(enableAnimation: Bool = true, reduceMotion: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
+                asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
@@ -302,6 +305,7 @@ public final class CalculatorScreenModel {
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
+        self.asynchronousSquareRoot = asynchronousSquareRoot
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
         self.asynchronousCombinatorial = asynchronousCombinatorial
@@ -323,7 +327,14 @@ public final class CalculatorScreenModel {
             guard let self else { return }
             switch state {
             case let .success(value):
-                if self.scheduledApproximation {
+                if let exact = self.scheduledRootExact {
+                    self.rootResult = (exact: exact, decimal: value)
+                    if self.pendingCalculationSubmission {
+                        self.rootSubmitted = true
+                        self.isShowingDecimal = false
+                        self.calculationResult = exact
+                    }
+                } else if self.scheduledApproximation {
                     self.approximateResult = value
                     if self.pendingCalculationSubmission {
                         self.approximateSubmitted = true
@@ -462,6 +473,7 @@ public final class CalculatorScreenModel {
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
+        scheduledRootExact = nil
         evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
         submittedValue = nil
         rootResult = nil
@@ -530,7 +542,12 @@ public final class CalculatorScreenModel {
            let argument = try? ExactCalculation.value(for: EditorSnapshot(expression: radicand, cursor: Cursor())) {
             let parts = argument.exact.split(separator: "/", omittingEmptySubsequences: false)
             do {
-                if parts.count == 2, let squareRootFraction {
+                if let asynchronousSquareRoot {
+                    let numerator = String(parts[0])
+                    let denominator = parts.count == 2 ? String(parts[1]) : "1"
+                    scheduledRootExact = parts.count == 2 ? "√(" + argument.exact + ")" : "√" + argument.exact
+                    calculationScheduler.start { try await asynchronousSquareRoot(numerator, denominator) }
+                } else if parts.count == 2, let squareRootFraction {
                     let result = try squareRootFraction(String(parts[0]), String(parts[1]))
                     rootResult = (exact: "√(" + argument.exact + ")", decimal: result)
                 } else if parts.count == 1, let squareRoot {
