@@ -4,6 +4,39 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class AnswerWiringTests: XCTestCase {
+    func testVerifiedEquationRootIsReusableAcrossRestart() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let first = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/2"] }, historyStore: store) }
+        await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { first.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(try store.load().first?.result, "x = 1/2")
+        let reopened = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        let storage = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["AC", "ANS", "+", "1", "="] { first.sendKey(key) }
+            XCTAssertEqual(first.calculationResult, "3/2")
+            for key in ["ANS", "+", "1", "="] { reopened.sendKey(key) }
+            XCTAssertEqual(reopened.calculationResult, "3/2")
+            for key in ["STO→", "A", "AC", "A", "="] { storage.sendKey(key) }
+            XCTAssertEqual(storage.calculationResult, "1/2")
+        }
+    }
+
+    func testMismatchedHistoryEquationRootIsNotReusable() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let snapshot = EditorSnapshot(expression: [.number("2"), .variable("x"), .operatorSymbol("+"), .number("3"), .operatorSymbol("="), .number("4")], cursor: Cursor())
+        try store.append(CalculationHistoryEntry(snapshot: snapshot, formulaText: "2x+3=4", result: "x = 5", angleUnit: "DEG", displayPrecision: 10))
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            model.sendKey("ANS")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+            XCTAssertNotNil(model.answerError)
+        }
+    }
     func testExactAnswerSurvivesRestartAndMaintainsPrecedence() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

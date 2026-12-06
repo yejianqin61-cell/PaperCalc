@@ -388,7 +388,7 @@ public final class CalculatorScreenModel {
         if let historyStore {
             do {
                 let latest = try historyStore.load().first
-                self.lastAnswer = latest?.result
+                self.lastAnswer = latest.map { Self.reusableAnswer(result: $0.result, snapshot: $0.snapshot) }
                 self.lastAnswerApproximation = latest?.approximateValue
             } catch { self.historyError = "历史读取失败" }
         }
@@ -1058,17 +1058,25 @@ public final class CalculatorScreenModel {
         }
     }
 
+    private static func reusableAnswer(result: String, snapshot: EditorSnapshot) -> String {
+        if let equation = try? LinearEquationRequest.compile(snapshot), result == "x = \(equation.root)" {
+            return equation.root
+        }
+        return result
+    }
+
     private func recordHistory() {
         guard let result = calculationResult else { return }
         let candidate = approximateSubmitted ? approximateResult :
             (rootSubmitted && exactOperand(result) == nil ? rootResult?.decimal : nil)
         let approximation = candidate.flatMap { ApproximateLiteral($0) == nil ? nil : $0 }
-        guard let historyStore else { lastAnswer = result; lastAnswerApproximation = approximation; return }
+        let answer = Self.reusableAnswer(result: result, snapshot: snapshot)
+        guard let historyStore else { lastAnswer = answer; lastAnswerApproximation = approximation; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
             angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision,
             variableBindings: restoredVariableBindings ?? variableValues, approximateValue: approximation)
-        do { try historyStore.append(entry); lastAnswer = result; lastAnswerApproximation = approximation; historyError = nil }
+        do { try historyStore.append(entry); lastAnswer = answer; lastAnswerApproximation = approximation; historyError = nil }
         catch { historyError = "历史保存失败" }
     }
 
