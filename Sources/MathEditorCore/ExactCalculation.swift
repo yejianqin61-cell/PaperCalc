@@ -1,0 +1,151 @@
+/// Evaluates the exact integer and fraction operations supported by the first calculation flow.
+public enum ExactCalculation {
+    public enum Failure: Error, Equatable {
+        case incomplete
+        case unsupported
+        case divisionByZero
+        case outOfRange
+    }
+
+    public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
+        let value = try evaluate(.sequence(snapshot.expression.map(\.ir)))
+        return value.denominator == 1
+            ? String(value.numerator)
+            : "\(value.numerator)/\(value.denominator)"
+    }
+
+    private static func evaluate(_ expression: MathIR) throws -> Rational {
+        switch expression {
+        case let .literal(text):
+            guard !text.isEmpty else { throw Failure.incomplete }
+            guard text.utf8.allSatisfy({ (48...57).contains($0) }) else { throw Failure.unsupported }
+            guard let number = Int64(text) else { throw Failure.outOfRange }
+            return try Rational(number, 1)
+        case let .fraction(numerator, denominator):
+            return try evaluate(numerator).divided(by: evaluate(denominator))
+        case let .sequence(nodes):
+            var parser = SequenceParser(nodes: nodes)
+            let result = try parser.sum()
+            guard parser.position == nodes.count else { throw Failure.unsupported }
+            return result
+        case .hole:
+            throw Failure.incomplete
+        case .call, .symbol:
+            throw Failure.unsupported
+        }
+    }
+
+    private struct SequenceParser {
+        let nodes: [MathIR]
+        var position = 0
+
+        mutating func sum() throws -> Rational {
+            var value = try product()
+            while let operation = next, operation == .symbol("+") || operation == .symbol("-") {
+                position += 1
+                let term = try product()
+                value = try value.adding(operation == .symbol("-") ? term.negated() : term)
+            }
+            return value
+        }
+
+        private mutating func product() throws -> Rational {
+            var value = try operand()
+            while let node = next {
+                switch node {
+                case .symbol("*"), .symbol("/"):
+                    position += 1
+                    let factor = try operand()
+                    value = try node == .symbol("/") ? value.divided(by: factor) : value.multiplied(by: factor)
+                case .literal, .fraction, .sequence, .call, .hole:
+                    let factor = try operand()
+                    value = try value.multiplied(by: factor)
+                default:
+                    return value
+                }
+            }
+            return value
+        }
+
+        private mutating func operand() throws -> Rational {
+            var negative = false
+            while let node = next, node == .symbol("+") || node == .symbol("-") {
+                if node == .symbol("-") { negative.toggle() }
+                position += 1
+            }
+            guard let node = next else { throw Failure.incomplete }
+            position += 1
+            let value = try ExactCalculation.evaluate(node)
+            return try negative ? value.negated() : value
+        }
+
+        private var next: MathIR? {
+            nodes.indices.contains(position) ? nodes[position] : nil
+        }
+    }
+
+    private struct Rational {
+        let numerator: Int64
+        let denominator: Int64
+
+        init(_ numerator: Int64, _ denominator: Int64) throws {
+            guard denominator != 0 else { throw Failure.divisionByZero }
+            if numerator == 0 {
+                self.numerator = 0
+                self.denominator = 1
+                return
+            }
+            let divisor = Self.gcd(numerator.magnitude, denominator.magnitude)
+            if divisor > UInt64(Int64.max) {
+                // Both operands are Int64.min.
+                self.numerator = 1
+                self.denominator = 1
+                return
+            }
+            let sign: Int64 = denominator < 0 ? -1 : 1
+            self.numerator = try Self.checked((numerator / Int64(divisor)).multipliedReportingOverflow(by: sign))
+            self.denominator = try Self.checked((denominator / Int64(divisor)).multipliedReportingOverflow(by: sign))
+        }
+
+        func adding(_ other: Self) throws -> Self {
+            let divisor = Int64(Self.gcd(denominator.magnitude, other.denominator.magnitude))
+            let lhsScale = other.denominator / divisor
+            let rhsScale = denominator / divisor
+            let lhs = try Self.checked(numerator.multipliedReportingOverflow(by: lhsScale))
+            let rhs = try Self.checked(other.numerator.multipliedReportingOverflow(by: rhsScale))
+            let sum = try Self.checked(lhs.addingReportingOverflow(rhs))
+            let commonDenominator = try Self.checked(denominator.multipliedReportingOverflow(by: lhsScale))
+            return try Self(sum, commonDenominator)
+        }
+
+        func multiplied(by other: Self) throws -> Self {
+            let left = try Self(numerator, other.denominator)
+            let right = try Self(other.numerator, denominator)
+            let product = try Self.checked(left.numerator.multipliedReportingOverflow(by: right.numerator))
+            let commonDenominator = try Self.checked(left.denominator.multipliedReportingOverflow(by: right.denominator))
+            return try Self(product, commonDenominator)
+        }
+
+        func divided(by other: Self) throws -> Self {
+            try multiplied(by: Self(other.denominator, other.numerator))
+        }
+
+        func negated() throws -> Self {
+            try Self(Self.checked(Int64.zero.subtractingReportingOverflow(numerator)), denominator)
+        }
+
+        private static func checked(_ result: (partialValue: Int64, overflow: Bool)) throws -> Int64 {
+            guard !result.overflow else { throw Failure.outOfRange }
+            return result.partialValue
+        }
+
+        private static func gcd(_ lhs: UInt64, _ rhs: UInt64) -> UInt64 {
+            var a = lhs
+            var b = rhs
+            while b != 0 {
+                (a, b) = (b, a % b)
+            }
+            return a
+        }
+    }
+}

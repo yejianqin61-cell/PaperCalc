@@ -63,7 +63,7 @@ private struct EditorSelection: Equatable {
     var range: Range<Int>
 }
 
-/// IR boundary draft only; evaluation and operator semantics are intentionally deferred.
+/// Structural IR. Calculation applies operator semantics when evaluating a snapshot.
 public indirect enum MathIR: Codable, Equatable, Sendable {
     case literal(String)
     case symbol(String)
