@@ -2,6 +2,13 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testLargeCombinatorialResults() throws {
+        XCTAssertEqual(try CalcEngine.combinatorial(n: 100, r: 50, combination: true), "100891344545564193334812497256")
+        XCTAssertEqual(try CalcEngine.combinatorial(n: 100, r: 50, combination: false), "3068518756254966037202730459529469739228459721684688959447786986982158958772355072000000000000")
+        XCTAssertThrowsError(try CalcEngine.combinatorial(n: 2, r: 3, combination: true))
+        XCTAssertThrowsError(try CalcEngine.combinatorial(n: 1001, r: 1, combination: false))
+    }
+
     func testExponentialFunctions() throws {
         XCTAssertEqual(try CalcEngine.exponential(base10: false, numerator: "1", denominator: "1"),
                        "2.718281828459045235360287471352662497757")

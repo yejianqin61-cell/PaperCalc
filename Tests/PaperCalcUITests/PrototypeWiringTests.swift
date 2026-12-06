@@ -3,6 +3,21 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testLargeCombinatorialPreviewAndResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in
+                XCTAssertEqual(n, 100)
+                XCTAssertEqual(r, 50)
+                XCTAssertTrue(combination)
+                return "100891344545564193334812497256"
+            })
+            for key in ["1", "0", "0", "nCr", "5", "0"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "100891344545564193334812497256")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "100891344545564193334812497256")
+        }
+    }
+
     func testCombinatorialKeyboardOperations() async {
         await MainActor.run {
             for (keys, result) in [(["5", "nCr", "2", "="], "10"), (["5", "nPr", "2", "="], "20")] {
