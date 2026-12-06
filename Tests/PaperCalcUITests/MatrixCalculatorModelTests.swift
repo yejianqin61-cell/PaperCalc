@@ -30,6 +30,15 @@ final class MatrixCalculatorModelTests: XCTestCase {
         model.setOperation(.determinant)
         model.calculate()
         XCTAssertEqual(model.result, [["-4"]])
+        model.setOperation(.inverse)
+        model.calculate()
+        XCTAssertEqual(model.result, [["-1", "1/2"], ["3/4", "-1/8"]])
+        model.setValue("4", matrix: .a, row: 0, column: 1)
+        model.setValue("8", matrix: .a, row: 1, column: 1)
+        model.setValue("1", matrix: .a, row: 1, column: 0)
+        model.calculate()
+        XCTAssertEqual(model.error, "矩阵不可逆")
+        XCTAssertNil(model.result)
     }
 
     func testResizeRetainsVisibleEntriesAndRejectsInvalidSizes() {

@@ -1,7 +1,7 @@
 /// A bounded matrix of exact rational values. Arithmetic failures are propagated;
 /// results are never silently rounded.
 public struct ExactMatrix: Equatable, Sendable {
-    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions, requiresSquareMatrix }
+    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions, requiresSquareMatrix, singular, verificationFailed }
     public let rows: [[String]]
     public var rowCount: Int { rows.count }
     public var columnCount: Int { rows[0].count }
@@ -79,5 +79,35 @@ public struct ExactMatrix: Equatable, Sendable {
             }
         }
         return swapped ? try Self.calculate("0", "-", product) : product
+    }
+
+    /// Exact Gauss–Jordan elimination, checked against the original matrix.
+    public func inverted() throws -> ExactMatrix {
+        guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
+        let n = rowCount
+        var left = rows
+        var right = (0..<n).map { i in (0..<n).map { j in i == j ? "1" : "0" } }
+        for column in 0..<n {
+            try Task<Never, Never>.checkCancellation()
+            guard let pivotRow = (column..<n).first(where: { left[$0][column] != "0" }) else { throw Failure.singular }
+            if pivotRow != column { left.swapAt(pivotRow, column); right.swapAt(pivotRow, column) }
+            let pivot = left[column][column]
+            for j in 0..<n {
+                left[column][j] = try Self.calculate(left[column][j], "/", pivot)
+                right[column][j] = try Self.calculate(right[column][j], "/", pivot)
+            }
+            for i in 0..<n where i != column {
+                let factor = left[i][column]
+                if factor == "0" { continue }
+                for j in 0..<n {
+                    left[i][j] = try Self.calculate(left[i][j], "-", Self.calculate(factor, "*", left[column][j]))
+                    right[i][j] = try Self.calculate(right[i][j], "-", Self.calculate(factor, "*", right[column][j]))
+                }
+            }
+        }
+        let inverse = try ExactMatrix(rows: right)
+        let identity = (0..<n).map { i in (0..<n).map { j in i == j ? "1" : "0" } }
+        guard try multiplied(by: inverse).rows == identity else { throw Failure.verificationFailed }
+        return inverse
     }
 }

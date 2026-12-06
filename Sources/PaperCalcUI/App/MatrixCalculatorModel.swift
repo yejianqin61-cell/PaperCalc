@@ -3,7 +3,7 @@ import MathEditorCore
 /// State for a bounded square-matrix entry form.
 public struct MatrixCalculatorModel {
     public enum Operation: String, CaseIterable, Sendable {
-        case add = "A + B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)"
+        case add = "A + B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
     }
     public enum Matrix: Sendable { case a, b }
     public struct Cell: Equatable, Sendable {
@@ -47,7 +47,7 @@ public struct MatrixCalculatorModel {
     }
     public mutating func calculate() {
         invalidate()
-        let inputs: [(Matrix, [[String]])] = operation == .transpose || operation == .determinant ? [(.a, a)] : [(.a, a), (.b, b)]
+        let inputs: [(Matrix, [[String]])] = operation == .transpose || operation == .determinant || operation == .inverse ? [(.a, a)] : [(.a, a), (.b, b)]
         for (matrix, values) in inputs {
             for (row, cells) in values.enumerated() {
                 for (column, input) in cells.enumerated() {
@@ -67,7 +67,9 @@ public struct MatrixCalculatorModel {
             case .multiply: result = try first.multiplied(by: ExactMatrix(rows: b)).rows
             case .transpose: result = try first.transposed().rows
             case .determinant: result = [[try first.determinant()]]
+            case .inverse: result = try first.inverted().rows
             }
-        } catch { self.error = "计算超出支持范围" }
+        } catch ExactMatrix.Failure.singular { self.error = "矩阵不可逆" }
+        catch { self.error = "计算超出支持范围" }
     }
 }

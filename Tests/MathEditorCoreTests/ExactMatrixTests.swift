@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testExactInversePivotingAndSingularity() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2"]]).inverted().rows, [["2"]])
+        let matrix = try ExactMatrix(rows: [["0", "2"], ["3", "4"]])
+        let inverse = try matrix.inverted()
+        XCTAssertEqual(inverse.rows, [["-2/3", "1/3"], ["1/2", "0"]])
+        XCTAssertEqual(try inverse.multiplied(by: matrix).rows, [["1", "0"], ["0", "1"]])
+        let identity = (0..<6).map { i in (0..<6).map { j in i == j ? "1" : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: identity).inverted().rows, identity)
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"], ["2", "4"]]).inverted()) { XCTAssertEqual($0 as? ExactMatrix.Failure, .singular) }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).inverted()) { XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix) }
+    }
     func testDeterminantsWithPivotingSingularityAndFractions() throws {
         XCTAssertEqual(try ExactMatrix(rows: [["-2/3"]]).determinant(), "-2/3")
         XCTAssertEqual(try ExactMatrix(rows: [["0", "2"], ["3", "4"]]).determinant(), "-6")
