@@ -7,6 +7,14 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testSquareRootMatchesFortyDigitReference() throws {
+        XCTAssertEqual(try CalcEngine.squareRoot("2"), "1.414213562373095048801688724209698078570")
+        XCTAssertEqual(try CalcEngine.squareRoot("4"), "2.000000000000000000000000000000000000000")
+        XCTAssertThrowsError(try CalcEngine.squareRoot("-4"))
+        XCTAssertThrowsError(try CalcEngine.squareRoot("invalid"))
+        XCTAssertThrowsError(try CalcEngine.squareRoot("2", precision: 0))
+    }
+
     func testZeroPrecisionIsRejected() {
         XCTAssertThrowsError(try CalcEngine.power(base: "2", exponent: "0.5", precision: 0))
     }
