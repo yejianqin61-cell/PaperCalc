@@ -63,6 +63,40 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testDecimalLiteralsAreExact() throws {
+        XCTAssertEqual(try calculate(["0", ".", "1", "+", "0", ".", "2"]), "3/10")
+        XCTAssertEqual(try calculate([".", "5", "+", "2", "."]), "5/2")
+        XCTAssertThrowsError(try calculate(["."])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .incomplete)
+        }
+    }
+
+    func testIntegerPowerSupportsNegativeExponents() throws {
+        XCTAssertEqual(try calculate(["2", "pow", "-", "3"]), "1/8")
+        XCTAssertEqual(try calculate(["-", "3", "sq"]), "-9")
+        XCTAssertThrowsError(try calculate(["0", "pow", "-", "1"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero)
+        }
+        XCTAssertThrowsError(try calculate(["2", "pow", "6", "3"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
+
+    func testRationalRootsAndRealDomain() throws {
+        XCTAssertEqual(try calculate(["sqrt", "4", "fraction", "9"]), "2/3")
+        let cubeRoot = EditorSnapshot(
+            expression: [.radical(index: [.number("3")], radicand: [.operatorSymbol("-"), .number("8")])],
+            cursor: Cursor()
+        )
+        XCTAssertEqual(try ExactCalculation.evaluate(cubeRoot), "-2")
+        XCTAssertThrowsError(try calculate(["sqrt", "-", "4"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined)
+        }
+        XCTAssertThrowsError(try calculate(["sqrt", "2"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported)
+        }
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {
