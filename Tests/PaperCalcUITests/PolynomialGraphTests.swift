@@ -39,7 +39,27 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertEqual(points.first?.x, 1)
         XCTAssertEqual(points.first?.y, 2)
         let nonCancelling = try PolynomialGraph(snapshot: EditorSnapshot(expression: [x], cursor: Cursor()))
-        XCTAssertTrue(first.intersections(with: nonCancelling, in: .defaultViewport).isEmpty)
+        let zeroIntersection = first.intersections(with: nonCancelling, in: .defaultViewport)
+        XCTAssertEqual(zeroIntersection.count, 1)
+        XCTAssertEqual(zeroIntersection.first?.x, 0)
+        XCTAssertEqual(zeroIntersection.first?.y, 0)
+        XCTAssertTrue(first.intersections(with: first, in: .defaultViewport).isEmpty)
+    }
+    func testHighDegreeIntersectionZeroFactorAndPartialResults() throws {
+        let x = FormulaNode.variable("x")
+        func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
+        let first = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4), .operatorSymbol("-"), power(2)], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let points = first.intersections(with: zero, in: .defaultViewport).sorted { $0.x < $1.x }
+        XCTAssertEqual(points.map(\.x), [-1, 0, 1])
+        let shifted = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(16), .operatorSymbol("-"), power(14), .operatorSymbol("+"), .number("2")], cursor: Cursor()))
+        let two = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("2")], cursor: Cursor()))
+        let shiftedViewport = GraphViewport(xMin: -2, xMax: 2, yMin: 1, yMax: 3)
+        let shiftedPoints = shifted.intersections(with: two, in: shiftedViewport).sorted { $0.x < $1.x }
+        XCTAssertEqual(shiftedPoints.map(\.x), [-1, 0, 1])
+        XCTAssertTrue(shiftedPoints.allSatisfy { $0.y == 2 })
+        let partial = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(5), .operatorSymbol("+"), power(2)], cursor: Cursor()))
+        XCTAssertEqual(partial.intersections(with: zero, in: .defaultViewport).map(\.x), [0])
         XCTAssertTrue(first.intersections(with: first, in: .defaultViewport).isEmpty)
     }
     func testRationalHigherTermsCancelExactly() throws {
