@@ -8,12 +8,23 @@ final class PaperCalcAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 15))
 
-        for label in ["1", "▭/▭", "2", "→", "+", "1", "▭/▭", "3", "="] {
+        for label in ["1", "▭/▭", "2", "→", "+", "1", "▭/▭", "3"] {
             app.buttons["key-\(label)"].tap()
         }
 
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "5/6")
+        app.buttons["key-="].tap()
+
         let result = app.staticTexts["calculation-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "5/6")
+
+        let format = app.buttons["calculation-format-toggle"]
+        format.tap()
+        XCTAssertEqual(result.label, "0.8333333333")
+        format.tap()
         XCTAssertEqual(result.label, "5/6")
 
         app.buttons["key-AC"].tap()
