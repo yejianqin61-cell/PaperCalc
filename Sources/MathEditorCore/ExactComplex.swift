@@ -67,6 +67,11 @@ public struct ExactComplex: Equatable, Sendable {
     }
     public func divided(by other: ExactComplex) throws -> ExactComplex {
         guard other.real != "0" || other.imaginary != "0" else { throw Failure.divisionByZero }
+        if self == other { return try ExactComplex(real: "1", imaginary: "0") }
+        if other.imaginary == "0" {
+            return try ExactComplex(real: Self.calculate(real, "/", other.real),
+                                    imaginary: Self.calculate(imaginary, "/", other.real))
+        }
         let cc = try Self.calculate(other.real, "*", other.real), dd = try Self.calculate(other.imaginary, "*", other.imaginary)
         let denominator = try Self.calculate(cc, "+", dd)
         let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)

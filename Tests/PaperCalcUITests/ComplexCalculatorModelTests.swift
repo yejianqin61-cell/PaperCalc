@@ -48,4 +48,12 @@ final class ComplexCalculatorModelTests: XCTestCase {
         XCTAssertEqual(model.invalidField, .realA)
         XCTAssertNotNil(model.error)
     }
+    func testLargeRealDivisor() {
+        var model = ComplexCalculatorModel()
+        model.setValue("6000000000", field: .realA); model.setValue("8000000000", field: .imaginaryA)
+        model.setValue("4000000000", field: .realB); model.setValue("0", field: .imaginaryB)
+        model.setOperation(.divide); model.calculate()
+        XCTAssertEqual(model.result, "3/2 + 2i")
+        XCTAssertNil(model.error)
+    }
 }

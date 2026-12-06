@@ -45,6 +45,15 @@ final class ExactComplexTests: XCTestCase {
         XCTAssertEqual(try ExactComplex(real: "1/2", imaginary: "0").formatted, "1/2")
         XCTAssertEqual(try a.divided(by: a).formatted, "1")
     }
+    func testDivisionAvoidsUnnecessaryIntermediateOverflow() throws {
+        let value = try ExactComplex(real: "6000000000", imaginary: "8000000000")
+        let divisor = try ExactComplex(real: "4000000000", imaginary: "0")
+        XCTAssertEqual(try value.divided(by: divisor).formatted, "3/2 + 2i")
+        let large = try ExactComplex(real: "9223372036854775807", imaginary: "-9223372036854775807")
+        XCTAssertEqual(try large.divided(by: large).formatted, "1")
+        let zero = try ExactComplex(real: "0", imaginary: "0")
+        XCTAssertThrowsError(try zero.divided(by: zero)) { XCTAssertEqual($0 as? ExactComplex.Failure, .divisionByZero) }
+    }
     func testZeroDivisorAndRange() throws {
         let a = try ExactComplex(real: "1", imaginary: "2")
         let zero = try ExactComplex(real: "0", imaginary: "-0")
