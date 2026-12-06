@@ -1,6 +1,7 @@
 /// A bounded exact finite sum with an integer index and rational terms.
 public enum FiniteSum {
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
+        try CalculusInputLimits.check(snapshot)
         guard snapshot.expression.count == 1,
               case let .sum(lower, upper, body) = snapshot.expression[0],
               lower.count >= 3, case let .variable(index) = lower[0],

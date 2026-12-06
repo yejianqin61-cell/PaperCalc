@@ -23,6 +23,7 @@ public enum PolynomialIntegral {
         guard a.count + b.count - 2 <= 16 else { throw ExactCalculation.Failure.outOfRange }
         var result = Array(repeating: "0", count: a.count + b.count - 1)
         for i in a.indices {
+            try Task<Never, Never>.checkCancellation()
             for j in b.indices {
                 result[i + j] = try calculate(result[i + j], "+", calculate(a[i], "*", b[j]))
             }
@@ -69,6 +70,7 @@ public enum PolynomialIntegral {
         }
 
         mutating func term() throws -> Polynomial {
+            try Task<Never, Never>.checkCancellation()
             var negative = false
             while next == .operatorSymbol("+") || next == .operatorSymbol("-") {
                 if next == .operatorSymbol("-") { negative.toggle() }
@@ -109,6 +111,7 @@ public enum PolynomialIntegral {
     }
 
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
+        try CalculusInputLimits.check(snapshot)
         guard snapshot.expression.count == 1,
               case let .integral(lower, upper, body, variable) = snapshot.expression[0], variable == "x" else {
             throw ExactCalculation.Failure.unsupported
