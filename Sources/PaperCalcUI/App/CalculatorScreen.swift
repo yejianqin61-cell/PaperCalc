@@ -34,6 +34,7 @@ public struct CalculatorScreen: View {
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 historyStore: CalculationHistoryStore? = nil,
+                variableStore: CalculationVariableStore? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -51,7 +52,7 @@ public struct CalculatorScreen: View {
             asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,
             asynchronousRationalPower: asynchronousRationalPower, asynchronousIntegerPower: asynchronousIntegerPower,
             asynchronousLogarithm: asynchronousLogarithm, asynchronousArbitraryLogarithm: asynchronousArbitraryLogarithm,
-            historyStore: historyStore,
+            historyStore: historyStore, variableStore: variableStore,
             combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))
@@ -104,6 +105,10 @@ public struct CalculatorScreen: View {
                     .padding(.horizontal, 16)
                 }
 
+                if let message = model.variableMessage {
+                    Text(message).font(.caption).foregroundStyle(SemanticColors.inkSecondary)
+                        .accessibilityIdentifier("variable-message")
+                }
                 if let error = model.answerError {
                     Text(error).font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("answer-error")

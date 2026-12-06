@@ -240,6 +240,11 @@ public final class CalculatorScreenModel {
     public private(set) var historyError: String?
     public private(set) var answerError: String?
     private var lastAnswer: String?
+    private enum VariableAction { case store, recall, clear }
+    private var variableAction: VariableAction?
+    private let variableStore: CalculationVariableStore?
+    private var variableValues: [String: String] = [:]
+    public private(set) var variableMessage: String?
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
@@ -313,6 +318,7 @@ public final class CalculatorScreenModel {
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
                 historyStore: CalculationHistoryStore? = nil,
+                variableStore: CalculationVariableStore? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -337,6 +343,7 @@ public final class CalculatorScreenModel {
         self.asynchronousLogarithm = asynchronousLogarithm
         self.asynchronousArbitraryLogarithm = asynchronousArbitraryLogarithm
         self.historyStore = historyStore
+        self.variableStore = variableStore
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
@@ -346,6 +353,10 @@ public final class CalculatorScreenModel {
         self.exponential = exponential
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
+        if let variableStore {
+            do { self.variableValues = try variableStore.load() }
+            catch { self.variableMessage = "变量读取失败" }
+        }
         if let historyStore {
             do { self.lastAnswer = try historyStore.load().first?.result }
             catch { self.historyError = "历史读取失败" }
@@ -472,6 +483,22 @@ public final class CalculatorScreenModel {
 
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
+        if ["STO→", "RCL", "Clr"].contains(uiLabel) {
+            variableAction = uiLabel == "STO→" ? .store : uiLabel == "RCL" ? .recall : .clear
+            variableMessage = "请选择变量 A–F"
+            onStateChange?()
+            return
+        }
+        if let action = variableAction {
+            variableAction = nil
+            if CalculationVariableStore.validName(uiLabel) {
+                performVariableAction(action, name: uiLabel)
+                onStateChange?()
+                return
+            }
+            variableMessage = nil
+            if mapped == "ac" { onStateChange?(); return }
+        }
         if mapped == "ans" {
             insertAnswer()
             onStateChange?()
@@ -922,24 +949,49 @@ public final class CalculatorScreenModel {
         catch { historyError = "历史保存失败" }
     }
 
-    private func insertAnswer() {
-        guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
+    private func exactOperand(_ text: String) -> FormulaNode? {
+        guard CalculationVariableStore.validValue(text) else { return nil }
         let negative = text.hasPrefix("-")
         let unsigned = negative ? String(text.dropFirst()) : text
         let parts = unsigned.split(separator: "/", omittingEmptySubsequences: false)
-        guard (1...2).contains(parts.count), parts.allSatisfy({ value in
-            !value.isEmpty && value.utf8.count <= 128 && value.utf8.allSatisfy { (48...57).contains($0) }
-        }),
-              parts.count == 1 || parts[1].utf8.contains(where: { $0 != 48 }) else {
-            answerError = "此结果暂不支持 ANS"
-            return
-        }
         let value: FormulaNode = parts.count == 1 ? .number(String(parts[0])) :
             .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
         let content: [FormulaNode] = negative ? [.operatorSymbol("-"), value] : [value]
-        editor.insertOperand(.paren(content, close: .real))
+        return .paren(content, close: .real)
+    }
+
+    private func insertAnswer() {
+        guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
+        guard let operand = exactOperand(text) else { answerError = "此结果暂不支持 ANS"; return }
+        editor.insertOperand(operand)
         answerError = nil
         refreshCalculation(for: editor.snapshot)
+    }
+
+    private func performVariableAction(_ action: VariableAction, name: String) {
+        do {
+            switch action {
+            case .store:
+                guard let value = lastAnswer, exactOperand(value) != nil else {
+                    variableMessage = "没有可保存的精确结果"; return
+                }
+                try variableStore?.set(name, value: value)
+                variableValues[name] = value
+                variableMessage = "已保存 \(name)"
+            case .clear:
+                try variableStore?.clear(name)
+                variableValues.removeValue(forKey: name)
+                variableMessage = "已清除 \(name)"
+            case .recall:
+                if let variableStore { variableValues = try variableStore.load() }
+                guard let value = variableValues[name], let operand = exactOperand(value) else {
+                    variableMessage = "变量 \(name) 尚未设置"; return
+                }
+                editor.insertOperand(operand)
+                refreshCalculation(for: editor.snapshot)
+                variableMessage = nil
+            }
+        } catch { variableMessage = "变量存储或读取失败" }
     }
 
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {

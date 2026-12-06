@@ -64,6 +64,10 @@ struct PaperCalcPrototypeApp: App {
                 historyStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
                     CalculationHistoryStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
                         .appendingPathComponent("history.json"))
+                },
+                variableStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
+                    CalculationVariableStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
+                        .appendingPathComponent("variables.json"))
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
