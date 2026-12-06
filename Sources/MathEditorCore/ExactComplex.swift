@@ -61,8 +61,15 @@ public struct ExactComplex: Equatable, Sendable {
             guard LinearSystemSolver.isValidCoefficient(magnitude) else { throw ExactCalculation.Failure.unsupported }
             norm = magnitude
         }
-        let realSquare = try Self.calculate(Self.calculate(norm, "+", real), "/", "2")
-        let imaginarySquare = try Self.calculate(Self.calculate(norm, "-", real), "/", "2")
+        func halfCombination(_ operation: String) throws -> String {
+            do {
+                return try Self.calculate(Self.calculate(norm, operation, real), "/", "2")
+            } catch ExactCalculation.Failure.outOfRange {
+                return try Self.calculate(Self.calculate(norm, "/", "2"), operation, Self.calculate(real, "/", "2"))
+            }
+        }
+        let realSquare = try halfCombination("+")
+        let imaginarySquare = try halfCombination("-")
         let rootReal = try Self.principalSquareRoot(ofReal: realSquare).real
         let imaginaryMagnitude = try Self.principalSquareRoot(ofReal: imaginarySquare).real
         let rootImaginary = imaginary.hasPrefix("-") && imaginaryMagnitude != "0" ? "-" + imaginaryMagnitude : imaginaryMagnitude

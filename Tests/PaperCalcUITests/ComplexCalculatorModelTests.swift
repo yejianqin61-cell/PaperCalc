@@ -18,6 +18,9 @@ final class ComplexCalculatorModelTests: XCTestCase {
         model.setValue("3000000000000000000", field: .realA); model.setValue("4000000000000000000", field: .imaginaryA)
         model.calculate()
         XCTAssertEqual(model.result, "2000000000 + 1000000000i")
+        model.setValue("4590000000000000000", field: .realA); model.setValue("2200000000000000000", field: .imaginaryA)
+        model.calculate()
+        XCTAssertEqual(model.result, "2200000000 + 500000000i")
     }
     func testSquareRootNeedsOnlyRealInput() {
         var model = ComplexCalculatorModel()
