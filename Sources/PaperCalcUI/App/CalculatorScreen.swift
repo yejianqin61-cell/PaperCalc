@@ -247,7 +247,9 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
         .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
-        .sheet(isPresented: $isShowingBinomial) { BinomialView(model: $binomialModel) }
+        .sheet(isPresented: $isShowingBinomial) {
+            BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
+        }
         .sheet(isPresented: $isShowingComplex) { ComplexCalculatorView(model: $complexModel) }
         .sheet(isPresented: $isShowingUnitConversion) {
             UnitConversionView(model: $unitConversionModel) { precision in
@@ -312,7 +314,7 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("statistics-open")
                 Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
                     .accessibilityIdentifier("unit-open")
-                Button("二项分布") { isShowingBinomial = true }
+                Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
                     .accessibilityIdentifier("binomial-open")
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")

@@ -1,9 +1,11 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import MathEditorCore
 
 struct BinomialView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var model: BinomialModel
+    let onPrecisionChange: (Int) -> Void
     var body: some View {
         NavigationStack {
             Form {
@@ -23,7 +25,18 @@ struct BinomialView: View {
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("binomial-error") }
                 }
                 if let result = model.result {
-                    Section("精确结果") { Text("P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k) = \(result)").textSelection(.enabled).accessibilityIdentifier("binomial-result") }
+                    Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
+                        Text("P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k) \(model.isShowingDecimal ? "" : "= ")\(result)")
+                            .textSelection(.enabled).accessibilityIdentifier("binomial-result")
+                        if model.canToggleFormat {
+                            Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }.accessibilityIdentifier("binomial-format-toggle")
+                            Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
+                                model.setDisplayPrecision($0); onPrecisionChange($0)
+                            })) {
+                                ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { Text("\($0) 位").tag($0) }
+                            }
+                        }
+                    }
                 }
             }.navigationTitle("二项分布").toolbar { Button("完成") { dismiss() } }
         }
