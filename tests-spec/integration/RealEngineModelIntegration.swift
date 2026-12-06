@@ -35,9 +35,10 @@ struct RealEngineModelIntegration {
             guard saved.count == 1, saved[0].approximateValue == "0.7853981633974483096156608458198757210493" else {
                 fatalError("history lost the internal approximation")
             }
+            let variables = CalculationVariableStore(fileURL: URL(fileURLWithPath: CommandLine.arguments[2]).deletingLastPathComponent().appendingPathComponent("pi-sum-variables.json"))
             let sum = await MainActor.run {
                 CalculatorScreenModel(enableAnimation: false,
-                    asynchronousApproximateProgram: { try CalcEngine.approximateProgram($0) })
+                    asynchronousApproximateProgram: { try CalcEngine.approximateProgram($0) }, variableStore: variables)
             }
             await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { sum.sendKey(key) } }
             let exactSum = try await result(from: sum)
@@ -55,7 +56,12 @@ struct RealEngineModelIntegration {
                 precondition(sum.calculationResult == "18.849555921538759431", "unexpected 20-digit pi sum decimal")
                 sum.toggleCalculationFormat()
                 precondition(sum.calculationResult == "6π", "pi sum did not return to exact form")
+                for key in ["STO→", "A"] { sum.sendKey(key) }
             }
+            guard try variables.load()["A"] == "≈18.84955592153875943077586029967701730518" else {
+                fatalError("pi sum variable lost its internal approximation")
+            }
+            print("real engine pi sum variable storage: passed")
             print("real engine pi sum format switching: passed")
             print("real engine history write: passed")
         case "read":
