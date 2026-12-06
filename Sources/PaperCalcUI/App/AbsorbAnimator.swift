@@ -974,7 +974,17 @@ public final class CalculatorScreenModel {
            let request = try? SymbolicDerivativeRequest.compile(snapshot, degrees: angleUnit == .deg) {
             calculationScheduler.start { try await asynchronousDifferentiation(request.expression, request.variable) }
         }
-        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+        let mayUseApproximateProgram: Bool
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation {
+            mayUseApproximateProgram = true
+        } else if case .failure(ExactCalculation.Failure.outOfRange) = evaluation {
+            // Retain the exact path for expressions it can compile; only mixed
+            // expressions outside that path may fall back to approximation.
+            mayUseApproximateProgram = (try? ExactIntegerProgram.compile(snapshot)) == nil
+        } else {
+            mayUseApproximateProgram = false
+        }
+        if mayUseApproximateProgram,
            calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,
            let asynchronousApproximateProgram,
            let program = try? ApproximateProgram.compile(snapshot, degrees: angleUnit == .deg) {

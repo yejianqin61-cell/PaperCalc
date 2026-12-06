@@ -1,3 +1,4 @@
+import MathEditorCore
 import XCTest
 @testable import PaperCalcUI
 
@@ -47,6 +48,25 @@ final class AsyncTrigonometricTests: XCTestCase {
             }
         }
     }
+    func testLargeIntegerWithInverseTrigFallsBackToApproximateProgram() async throws {
+        let started = expectation(description: "mixed approximate program")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousExactIntegerProgram: { _ in XCTFail("inverse trig must not use integer program"); return "0" },
+                asynchronousApproximateProgram: { program in
+                    XCTAssertEqual(program, "#9223372036854775808,#1,K,+")
+                    started.fulfill()
+                    return "9223372036854775853"
+                })
+        }
+        let snapshot = EditorSnapshot(expression: [.number("9223372036854775808"), .operatorSymbol("+"), .function("atan", [.number("1")], close: .real)], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "large+atan(1)", result: "", angleUnit: "DEG", displayPrecision: 10)
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        await fulfillment(of: [started], timeout: 2)
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertTrue(model.calculationResult?.hasPrefix("≈") == true) }
+    }
+
     func testCompoundInverseModeSwitchDiscardsOldResult() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
