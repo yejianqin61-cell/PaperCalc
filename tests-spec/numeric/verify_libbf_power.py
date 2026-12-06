@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the production libbf power bridge with independent numeric cases."""
+"""Compare production libbf operations with independent numeric cases."""
 
 import ctypes
 from decimal import Decimal, localcontext
@@ -16,12 +16,20 @@ URL = "https://bellard.org/libbf/libbf-2025-06-03.tar.gz"
 SHA256 = "4b23394d67a4a3c3266a38b66831094523fffb5d01974a5c05a0327b36b0a340"
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
 POWER = re.compile(rf"^({NUMBER})\^({NUMBER})$")
+ROOT_EXPRESSION = re.compile(rf"^sqrt\(({NUMBER})\)$")
 
 
 def main():
     cases = json.loads((ROOT / "tests-spec/numeric/numeric_cases.json").read_text())["cases"]
-    selected = [(case, POWER.fullmatch(case["expression"])) for case in cases]
-    selected = [(case, match) for case, match in selected if match]
+    selected = []
+    for case in cases:
+        match = POWER.fullmatch(case["expression"])
+        if match:
+            selected.append((case, "power", match.groups()))
+            continue
+        match = ROOT_EXPRESSION.fullmatch(case["expression"])
+        if match:
+            selected.append((case, "sqrt", match.groups()))
     if not selected:
         raise SystemExit("No directly supported power cases were found")
 
@@ -43,12 +51,19 @@ def main():
         power.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32,
                           ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
         power.restype = ctypes.c_int
+        square_root = ctypes.CDLL(str(library)).papercalc_libbf_sqrt
+        square_root.argtypes = [ctypes.c_char_p, ctypes.c_uint32,
+                                ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+        square_root.restype = ctypes.c_int
         failures = []
         with localcontext() as context:
             context.prec = 100
-            for case, match in selected:
+            for case, operation, operands in selected:
                 output = ctypes.create_string_buffer(8192)
-                status = power(match[1].encode(), match[2].encode(), 40, output, len(output))
+                if operation == "power":
+                    status = power(operands[0].encode(), operands[1].encode(), 40, output, len(output))
+                else:
+                    status = square_root(operands[0].encode(), 40, output, len(output))
                 if status:
                     failures.append(f"{case['id']}: status {status}")
                     continue
@@ -62,7 +77,7 @@ def main():
                     failures.append(f"{case['id']}: {actual} expected {expected}")
         for failure in failures:
             print(failure)
-        print(f"libbf power reference cases: {len(selected) - len(failures)}/{len(selected)} passed")
+        print(f"libbf power and square root reference cases: {len(selected) - len(failures)}/{len(selected)} passed")
         if failures:
             raise SystemExit(1)
 
