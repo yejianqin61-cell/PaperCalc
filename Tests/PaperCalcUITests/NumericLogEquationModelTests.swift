@@ -27,6 +27,6 @@ final class NumericLogEquationModelTests: XCTestCase {
         model.setLower("-1"); XCTAssertNil(model.result); model.solve()
         XCTAssertEqual(model.result, "区间包含对数未定义的值")
         model.setLower("0"); model.solve()
-        XCTAssertEqual(model.result, "在此区间内未收敛，或数值精度不足")
+        XCTAssertEqual(model.result, "区间包含对数未定义的值")
     }
 }

@@ -51,6 +51,19 @@ public struct NumericLogEquation: Sendable {
         return value.isFinite ? value : nil
     }
 
+    /// Prove a zero argument at an integer endpoint without relying on Double cancellation.
+    private func hasExactZeroArgument(at x: Double) -> Bool {
+        guard x.isFinite, abs(x) <= 1_000_000, x.rounded(.towardZero) == x else { return false }
+        func operand(_ value: String) -> FormulaNode {
+            let negative = value.hasPrefix("-")
+            let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+            let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+            return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+        }
+        let nodes: [FormulaNode] = [operand(slope), .operatorSymbol("*"), operand(String(Int(x))), .operatorSymbol("+"), operand(offset)]
+        return (try? ExactCalculation.evaluate(EditorSnapshot(expression: nodes, cursor: Cursor()))) == "0"
+    }
+
     /// Check a displayed candidate with the same conservative affine error estimate.
     public func residual(at x: Double, tolerance: Double = 1e-10) -> Double? {
         guard x.isFinite, tolerance.isFinite, tolerance > 0 else { return nil }
@@ -73,6 +86,7 @@ public struct NumericLogEquation: Sendable {
         let magnitude = max(abs(lower), abs(upper))
         let argumentRisk = 8 * Double.ulpOfOne * (abs(a) * magnitude + abs(b) + 1)
         let minimum = min(first, last)
+        if hasExactZeroArgument(at: lower) || hasExactZeroArgument(at: upper) { return .nonFiniteValue }
         if minimum < -argumentRisk { return .nonFiniteValue }
         guard minimum > argumentRisk else { return .notConverged }
         let rhsRisk = 8 * Double.ulpOfOne * (abs(c) * magnitude + abs(d) + 1)

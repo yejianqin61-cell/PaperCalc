@@ -16,7 +16,8 @@ final class NumericLogEquationTests: XCTestCase {
         let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
         let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("1")], cursor: Cursor()))
         XCTAssertEqual(request.solve(lower: -1, upper: 4), .nonFiniteValue)
-        XCTAssertEqual(request.solve(lower: 0, upper: 4), .notConverged)
+        XCTAssertEqual(request.solve(lower: 0, upper: 4), .nonFiniteValue)
+        XCTAssertEqual(request.solve(lower: Double.leastNonzeroMagnitude, upper: 4), .notConverged)
         XCTAssertEqual(request.solve(lower: 1, upper: 1), .invalidInput)
         XCTAssertEqual(request.solve(lower: 1, upper: 2), .notBracketed)
     }
@@ -30,6 +31,12 @@ final class NumericLogEquationTests: XCTestCase {
         XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [ghost, .operatorSymbol("="), .number("1")], cursor: Cursor())))
         let based = FormulaNode.log(base: [.number("2")], argument: [.variable("x")])
         XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [based, .operatorSymbol("="), .number("1")], cursor: Cursor())))
+    }
+    func testExactNonzeroIntegerBoundary() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("2")]
+        let logarithm = FormulaNode.function("ln", argument, close: .real)
+        let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("0")], cursor: Cursor()))
+        XCTAssertEqual(request.solve(lower: 1, upper: 3), .nonFiniteValue)
     }
     func testInteriorRootWhenEndpointSignsMatch() throws {
         let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
