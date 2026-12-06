@@ -4,6 +4,32 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testFractionalRootSwitchesFormatWithoutLosingExplanationOrHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/3"] }, historyStore: history) }
+        await MainActor.run { for key in ["3", "x", "=", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 1/3")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ 0.3333333333")
+            XCTAssertEqual(model.equationExplanation?.count, 3)
+            model.setDisplayPrecision(15)
+            XCTAssertEqual(model.calculationResult, "x ≈ 0.333333333333333")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = 1/3")
+            model.toggleCalculationFormat()
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "x = 1/3")
+            XCTAssertFalse(model.isShowingDecimal)
+            for key in ["AC", "ANS", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "4/3")
+        }
+        XCTAssertTrue(try history.load().contains { $0.result == "x = 1/3" })
+    }
     func testExplicitRelationAllowsScalarLeftWithoutChangingEquals() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((2*x)+(1)-(3))" ? ["1"] : [] })
@@ -101,7 +127,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in XCTFail("equal coefficients must not reach solver"); return [] }) }
         await MainActor.run { for key in ["x", "+", "1", "=", "x", "+", "1", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(100))
-        await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解"); XCTAssertEqual(model.equationExplanation?.count, 3) }
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解"); XCTAssertEqual(model.equationExplanation?.count, 3); XCTAssertFalse(model.canToggleCalculationFormat) }
     }
     func testTwoDigitEquationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["-2"] }) }
@@ -128,7 +154,7 @@ final class LinearEquationWiringTests: XCTestCase {
         }
         await MainActor.run { for key in ["x", "=", "3", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(100))
-        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3"); XCTAssertEqual(model.equationExplanation?.count, 3) }
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3"); XCTAssertEqual(model.equationExplanation?.count, 3); XCTAssertFalse(model.canToggleCalculationFormat) }
     }
     func testEquationInputSolutionAndExplanation() async throws {
         let model = await MainActor.run {

@@ -267,10 +267,18 @@ public final class CalculatorScreenModel {
         return DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: angleUnit == .deg)
     }
     public var equationExplanation: [String]? {
-        guard case let .success(value) = calculationScheduler.state, calculationResult == value else { return nil }
-        if let degenerate = try? DegenerateLinearEquation.classify(snapshot), value == degenerate.result { return degenerate.steps }
-        guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)" else { return nil }
+        guard case let .success(value) = calculationScheduler.state, calculationResult != nil else { return nil }
+        if calculationResult == value, let degenerate = try? DegenerateLinearEquation.classify(snapshot), value == degenerate.result { return degenerate.steps }
+        guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
+              calculationResult == value || (isShowingDecimal && submittedEquationValue != nil) else { return nil }
         return request.steps
+    }
+
+    private var submittedEquationValue: ExactCalculation.Value? {
+        guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
+              let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
+              let operand = exactOperand(request.root) else { return nil }
+        return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
     }
 
     private let combinatorial: ((Int, Int, Bool) throws -> String)?
@@ -295,6 +303,7 @@ public final class CalculatorScreenModel {
 
     public var canToggleCalculationFormat: Bool {
         if rootSubmitted { return rootResult != nil }
+        if let value = submittedEquationValue { return value.exact != value.decimal(significantDigits: displayPrecision) }
         guard let value = submittedValue else { return false }
         return value.exact != value.decimal(significantDigits: displayPrecision)
     }
@@ -449,6 +458,12 @@ public final class CalculatorScreenModel {
     }
 
     public func toggleCalculationFormat() {
+        if let value = submittedEquationValue, canToggleCalculationFormat {
+            isShowingDecimal.toggle()
+            calculationResult = isShowingDecimal ? "x ≈ " + value.decimal(significantDigits: displayPrecision) : "x = " + value.exact
+            onStateChange?()
+            return
+        }
         if rootSubmitted, let rootResult {
             isShowingDecimal.toggle()
             calculationResult = isShowingDecimal ? roundedApproximation(rootResult.decimal) : rootResult.exact
@@ -467,6 +482,8 @@ public final class CalculatorScreenModel {
         displayPrecision = precision
         if approximateSubmitted, let approximateResult {
             calculationResult = "≈" + roundedApproximation(approximateResult)
+        } else if isShowingDecimal, let value = submittedEquationValue {
+            calculationResult = "x ≈ " + value.decimal(significantDigits: precision)
         } else if isShowingDecimal, rootSubmitted, let rootResult {
             calculationResult = roundedApproximation(rootResult.decimal)
         } else if isShowingDecimal, let value = submittedValue {
@@ -1248,6 +1265,7 @@ public final class CalculatorScreenModel {
             return true
         }
         if let largeIntegerResult {
+            isShowingDecimal = false
             calculationResult = largeIntegerResult
             recordHistory()
             return true
