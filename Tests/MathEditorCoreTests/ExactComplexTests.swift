@@ -2,6 +2,14 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactComplexTests: XCTestCase {
+    func testPrincipalSquareRootOfRealRational() throws {
+        XCTAssertEqual(try ExactComplex.principalSquareRoot(ofReal: "-4").formatted, "2i")
+        XCTAssertEqual(try ExactComplex.principalSquareRoot(ofReal: "-1/4").formatted, "1/2i")
+        XCTAssertEqual(try ExactComplex.principalSquareRoot(ofReal: "9/16").formatted, "3/4")
+        XCTAssertEqual(try ExactComplex.principalSquareRoot(ofReal: "0").formatted, "0")
+        XCTAssertThrowsError(try ExactComplex.principalSquareRoot(ofReal: "-2")) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
+        XCTAssertThrowsError(try ExactComplex.principalSquareRoot(ofReal: "1/0"))
+    }
     func testArithmeticAndFormatting() throws {
         let a = try ExactComplex(real: "1", imaginary: "2")
         let b = try ExactComplex(real: "3", imaginary: "-4")

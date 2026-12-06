@@ -11,11 +11,15 @@ struct ComplexCalculatorView: View {
                     Picker("操作", selection: Binding(get: { model.operation }, set: { model.setOperation($0) })) {
                         ForEach(ComplexCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented)
-                    Text("输入实部和虚部，支持整数、小数或分数。")
+                    Text(model.operation == .squareRoot ? "输入实数，计算主平方根；目前支持完全平方的有理数。" : "输入实部和虚部，支持整数、小数或分数。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Section("复数 A") { field(.realA, label: "A 的实部"); field(.imaginaryA, label: "A 的虚部") }
-                Section("复数 B") { field(.realB, label: "B 的实部"); field(.imaginaryB, label: "B 的虚部") }
+                if model.operation == .squareRoot {
+                    Section("实数被开方数") { field(.realA, label: "被开方数") }
+                } else {
+                    Section("复数 A") { field(.realA, label: "A 的实部"); field(.imaginaryA, label: "A 的虚部") }
+                    Section("复数 B") { field(.realB, label: "B 的实部"); field(.imaginaryB, label: "B 的虚部") }
+                }
                 Section {
                     Button("计算") { model.calculate() }.accessibilityIdentifier("complex-calculate")
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("complex-error") }

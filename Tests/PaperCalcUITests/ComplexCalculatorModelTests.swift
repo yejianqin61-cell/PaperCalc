@@ -2,6 +2,20 @@ import XCTest
 import PaperCalcUI
 
 final class ComplexCalculatorModelTests: XCTestCase {
+    func testSquareRootNeedsOnlyRealInput() {
+        var model = ComplexCalculatorModel()
+        model.setOperation(.squareRoot)
+        model.setValue("-4", field: .realA)
+        model.calculate()
+        XCTAssertEqual(model.result, "2i")
+        model.setValue("-2", field: .realA)
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.error, "暂不支持非完全平方根")
+        model.setOperation(.add)
+        model.calculate()
+        XCTAssertEqual(model.invalidField, .imaginaryA)
+    }
     func testInputOperationAndErrors() {
         var model = ComplexCalculatorModel()
         model.setValue("1", field: .realA); model.setValue("2", field: .imaginaryA)

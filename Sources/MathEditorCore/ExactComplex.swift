@@ -7,6 +7,15 @@ public struct ExactComplex: Equatable, Sendable {
         self.real = try LinearSystemSolver.normalizedCoefficient(real)
         self.imaginary = try LinearSystemSolver.normalizedCoefficient(imaginary)
     }
+    /// Principal square root of a real rational when its magnitude is a rational square.
+    public static func principalSquareRoot(ofReal input: String) throws -> ExactComplex {
+        let value = try LinearSystemSolver.normalizedCoefficient(input)
+        let negative = value.hasPrefix("-")
+        let magnitude = negative ? String(value.dropFirst()) : value
+        let expression: [FormulaNode] = [.radical(index: nil, radicand: [operand(magnitude)])]
+        let root = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
+        return try negative ? ExactComplex(real: "0", imaginary: root) : ExactComplex(real: root, imaginary: "0")
+    }
     private static func operand(_ value: String) -> FormulaNode {
         let negative = value.hasPrefix("-")
         let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
