@@ -77,6 +77,16 @@ final class LinearEquationWiringTests: XCTestCase {
             XCTAssertTrue(model.equationExplanation?.first?.contains("展开") == true)
         }
     }
+    func testQuadraticEquationThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+                expression == "((1)*x**2+(0)*x+(-4))" ? ["2", "-2"] : []
+            })
+        }
+        await MainActor.run { for key in ["x", "x²", "=", "4", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = -2, 2") }
+    }
     func testFourDigitCoefficientThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in

@@ -1,0 +1,46 @@
+import XCTest
+@testable import MathEditorCore
+
+final class QuadraticEquationRequestTests: XCTestCase {
+    func testExactRationalRootsAndNoRealRoots() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let cases: [([FormulaNode], [String], String)] = [
+            ([square, .operatorSymbol("-"), .number("5"), x, .operatorSymbol("+"), .number("6"), .operatorSymbol("="), .number("0")], ["2", "3"], "x = 2, 3"),
+            ([square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], ["1"], "x = 1"),
+            ([square, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], [], "无实数解"),
+            ([.number("4"), square, .operatorSymbol("="), .number("1")], ["-1/2", "1/2"], "x = -1/2, 1/2")
+        ]
+        for (nodes, expected, display) in cases {
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.roots, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: expected.reversed()), display)
+            XCTAssertThrowsError(try request.verifiedResult(roots: ["999"]))
+        }
+    }
+    func testConstructedIntegerRoots() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for first in -5...5 {
+            for second in -5...5 {
+                let linear = -(first + second)
+                let constant = first * second
+                let nodes: [FormulaNode] = [square, .operatorSymbol(linear < 0 ? "-" : "+"), .number(String(abs(linear))), x, .operatorSymbol(constant < 0 ? "-" : "+"), .number(String(abs(constant))), .operatorSymbol("="), .number("0")]
+                let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+                XCTAssertEqual(request.roots, Array(Set([String(first), String(second)])).sorted(), "roots \(first), \(second)")
+            }
+        }
+    }
+    func testRejectsUnverifiedOrInvalidCases() {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let examples: [[FormulaNode]] = [
+            [square, .operatorSymbol("="), .number("2")],
+            [.power([x], [.number("3")]), .operatorSymbol("="), .number("1")],
+            [.fraction([.number("1")], [x]), .operatorSymbol("="), square],
+            [.paren([square], close: .ghost), .operatorSymbol("="), .number("1")],
+            [x, .operatorSymbol("="), .number("1")]
+        ]
+        for nodes in examples { XCTAssertThrowsError(try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))) }
+    }
+}

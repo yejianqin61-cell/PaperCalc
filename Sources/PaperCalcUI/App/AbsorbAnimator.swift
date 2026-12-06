@@ -952,6 +952,15 @@ public final class CalculatorScreenModel {
             }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, let asynchronousEquationSolver,
+           let request = try? QuadraticEquationRequest.compile(snapshot) {
+            calculationScheduler.start {
+                let roots = try await asynchronousEquationSolver(request.expression, "x")
+                try Task<Never, Never>.checkCancellation()
+                return try request.verifiedResult(roots: roots)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, NumericTrigonometricIntegral.supports(snapshot) {
             let degrees = angleUnit == .deg
             scheduledApproximation = true

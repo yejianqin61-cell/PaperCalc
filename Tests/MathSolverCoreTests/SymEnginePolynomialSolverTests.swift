@@ -136,6 +136,20 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             }
         }
     }
+    func testQuadraticRequestsMatchRealKernel() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for nodes: [FormulaNode] in [
+            [square, .operatorSymbol("="), .number("4")],
+            [square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")],
+            [square, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")],
+            [.number("4"), square, .operatorSymbol("="), .number("1")]
+        ] {
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            let roots = try SymEnginePolynomialSolver.solveRealPolynomial(request.expression)
+            XCTAssertNoThrow(try request.verifiedResult(roots: roots))
+        }
+    }
     func testFourDigitLinearEquationsMatchRealKernel() throws {
         let cases: [([FormulaNode], String)] = [
             ([.number("9999"), .variable("x"), .operatorSymbol("="), .number("1")], "1/9999"),
