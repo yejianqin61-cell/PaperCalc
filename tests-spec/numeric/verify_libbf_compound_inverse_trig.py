@@ -75,6 +75,46 @@ with tempfile.TemporaryDirectory(prefix="papercalc-compound-inverse-trig-") as d
                     error = abs(actual - reference)
                     if reference: error /= abs(reference)
                     if error > Decimal("1e-38"): failures.append((program, str(actual), str(reference)))
+    # Exercise the large-literal fallback through the production postfix executor.
+    with localcontext() as context, mpmath.workdps(120):
+        context.prec = 110
+        for integer in ("9223372036854775808", "1234567890123456789012345678901234"):
+            for numerator, denominator in ((1, 1), (-1, 2), (2, 1)):
+                for degrees in (False, True):
+                    for operation, function in enumerate((mpmath.asin, mpmath.acos, mpmath.atan)):
+                        opcode = ("IJK" if degrees else "ijk")[operation]
+                        sign = ",N" if numerator < 0 else ""
+                        program = f"#{integer},#{abs(numerator)}{sign},#{denominator},/,{opcode},+"
+                        output = ctypes.create_string_buffer(8192)
+                        status = calculate(program.encode(), 40, output, len(output))
+                        total += 1
+                        if operation < 2 and abs(numerator) > denominator:
+                            if not status: failures.append((program, "invalid accepted"))
+                            continue
+                        if status:
+                            failures.append((program, status)); continue
+                        value = function(mpmath.mpf(numerator) / denominator)
+                        if degrees: value = value * 180 / mpmath.pi
+                        reference = Decimal(str(mpmath.mpf(integer) + value))
+                        actual = Decimal(output.value.decode())
+                        if abs(actual - reference) / abs(reference) > Decimal("1e-38"):
+                            failures.append((program, str(actual), str(reference)))
+    # Cancellation exposes loss of the small trigonometric contribution.
+    with localcontext() as context, mpmath.workdps(120):
+        context.prec = 110
+        for integer in ("9223372036854775808", "1234567890123456789012345678901234"):
+            for degrees, opcode in ((False, "k"), (True, "K")):
+                program = f"#{integer},#1,{opcode},+,#{integer},-"
+                output = ctypes.create_string_buffer(8192)
+                status = calculate(program.encode(), 40, output, len(output))
+                total += 1
+                if status:
+                    failures.append((program, status)); continue
+                reference = mpmath.atan(1) * (180 / mpmath.pi if degrees else 1)
+                actual = Decimal(output.value.decode())
+                expected = Decimal(str(reference))
+                if abs(actual - expected) / abs(expected) > Decimal("1e-38"):
+                    failures.append((program, str(actual), str(expected)))
     for failure in failures[:10]: print("compound inverse trigonometry mismatch:", failure)
     print(f"libbf compound inverse trigonometry: {total} references checked; {len(failures)} failures")
     if failures: raise SystemExit(1)
