@@ -10,8 +10,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
     public init?(snapshot: EditorSnapshot, degrees: Bool) {
         guard snapshot.expression.count == 1,
               case let .function(name, argument, close) = snapshot.expression[0],
-              (name == "sin" || name == "cos" || name == "tan"), close == .real,
-              name != "tan" || argument == [.variable("x")] else { return nil }
+              (name == "sin" || name == "cos" || name == "tan"), close == .real else { return nil }
         func closed(_ nodes: [FormulaNode]) -> Bool {
             nodes.allSatisfy { node in
                 switch node {
@@ -23,6 +22,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
             }
         }
         guard let polynomial = try? PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor())),
+              name != "tan" || polynomial.exactCoefficients == ["0", "1"] || polynomial.exactCoefficients == ["0", "-1"],
               closed(argument) else { return nil }
         self.name = name
         self.degrees = degrees

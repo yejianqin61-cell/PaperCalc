@@ -94,10 +94,14 @@ final class GraphDemoTests: XCTestCase {
     func testTangentDomainsExcludePoles() throws {
         let snapshot = EditorSnapshot(expression: [.function("tan", [.variable("x")], close: .real)], cursor: Cursor())
         let degrees = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        let negativeSnapshot = EditorSnapshot(expression: [.function("tan", [.operatorSymbol("-"), .variable("x")], close: .real)], cursor: Cursor())
+        let negative = try XCTUnwrap(TrigonometricGraph(snapshot: negativeSnapshot, degrees: true))
+        XCTAssertEqual(negative.value(at: 45), -1, accuracy: 1e-12)
         XCTAssertEqual(degrees.value(at: 45), 1, accuracy: 1e-12)
         XCTAssertTrue(degrees.value(at: 90).isNaN)
         let viewport = GraphViewport(xMin: -100, xMax: 100, yMin: -10, yMax: 10)
         let domains = degrees.plotDomains(in: viewport)
+        XCTAssertEqual(negative.plotDomains(in: viewport), domains)
         XCTAssertEqual(domains.count, 3)
         for domain in domains { XCTAssertFalse(domain.contains(-90)); XCTAssertFalse(domain.contains(90)) }
         let edge = GraphViewport(xMin: 90.0.nextUp, xMax: 91, yMin: -10, yMax: 10)

@@ -86,7 +86,7 @@ private struct GraphDemoContentView: View {
                 Text("函数图像")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SemanticColors.ink)
-                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持多项式、sin、cos 和 tan(x)")
+                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持多项式、sin、cos 和 tan(±x)")
                     .font(.system(size: 12))
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
