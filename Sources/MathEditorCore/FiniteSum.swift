@@ -22,7 +22,16 @@ public enum FiniteSum {
                 case let .variable(name) where name == index:
                     let literal: [FormulaNode] = value < 0 ? [.operatorSymbol("-"), .number(String(value.magnitude))] : [.number(String(value))]
                     return .paren(literal, close: .real)
-                case .number: return node
+                case let .number(text):
+                    let bytes = text.utf8
+                    guard bytes.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
+                          bytes.filter({ $0 == 46 }).count <= 1 else {
+                        throw ExactCalculation.Failure.unsupported
+                    }
+                    guard bytes.contains(where: { (48...57).contains($0) }) else {
+                        throw ExactCalculation.Failure.incomplete
+                    }
+                    return node
                 case let .operatorSymbol(symbol):
                     guard ["+", "-", "*", "/", "mod", "nPr", "nCr", "%", "!"].contains(symbol) else {
                         throw ExactCalculation.Failure.unsupported

@@ -37,6 +37,17 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertEqual(try sum(lower, upper, [.fraction([.number("1")], [.variable("k")])]), "0")
     }
 
+    func testEmptySumValidatesNumberSyntax() throws {
+        let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("2")]
+        for text in ["1.2.3", "12x", "-3", ".", ""] {
+            XCTAssertThrowsError(try sum(lower, [.number("1")], [.number(text)]), text)
+            XCTAssertThrowsError(try sum(lower, [.number("1")], [.fraction([.number("1")], [.number(text)])]), text)
+        }
+        for text in ["0", ".5", "1.", "12.34"] {
+            XCTAssertEqual(try sum(lower, [.number("1")], [.number(text)]), "0")
+        }
+    }
+
     func testEmptySumRejectsUnsupportedOperators() throws {
         let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("2")]
         for symbol in ["=", "^", "unknown"] {
