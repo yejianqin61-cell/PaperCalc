@@ -54,6 +54,13 @@ final class LinearSystemModelTests: XCTestCase {
         model.setValue("0.1.2", row: 0, column: 0)
         model.solve()
         XCTAssertEqual(model.result, "请输入整数、小数或分数，分母不能为零")
+        XCTAssertEqual(model.invalidCell?.row, 0)
+        XCTAssertEqual(model.invalidCell?.column, 0)
+        model.setValue("0.5", row: 0, column: 0)
+        model.setValue("1/0", row: 1, column: 2)
+        model.solve()
+        XCTAssertEqual(model.invalidCell?.row, 1)
+        XCTAssertEqual(model.invalidCell?.column, 2)
     }
     func testSolveAndEditingInvalidatesResult() {
         var model = LinearSystemModel()
@@ -71,8 +78,15 @@ final class LinearSystemModelTests: XCTestCase {
         var model = LinearSystemModel()
         model.solve()
         XCTAssertEqual(model.result, "请输入整数、小数或分数，分母不能为零")
+        XCTAssertEqual(model.invalidCell?.row, 0)
+        XCTAssertEqual(model.invalidCell?.column, 0)
+        model.setValue("1", row: 0, column: 0)
+        XCTAssertNil(model.invalidCell)
+        model.solve()
+        XCTAssertEqual(model.invalidCell?.column, 1)
         model.setDimension(3)
         XCTAssertNil(model.result)
+        XCTAssertNil(model.invalidCell)
         XCTAssertEqual(model.rows.count, 3)
         for (i, row) in [["1", "0", "0", "1"], ["0", "1", "0", "2"], ["0", "0", "1", "3"]].enumerated() {
             for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
@@ -80,7 +94,7 @@ final class LinearSystemModelTests: XCTestCase {
         model.solve()
         XCTAssertEqual(model.result, "x = 1，y = 2，z = 3")
         model.setDimension(2)
-        XCTAssertEqual(model.rows, [["", "", ""], ["", "", ""]])
+        XCTAssertEqual(model.rows, [["1", "", ""], ["", "", ""]])
         XCTAssertNil(model.result)
     }
     func testSingularAndOverflow() {

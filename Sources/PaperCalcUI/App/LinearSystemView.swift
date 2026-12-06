@@ -27,6 +27,11 @@ struct LinearSystemView: View {
                                     .textFieldStyle(.roundedBorder)
                                     .accessibilityLabel("方程 \(row + 1)，\(label)")
                                     .accessibilityIdentifier("linear-system-\(row)-\(column)")
+                                if model.invalidCell?.row == row && model.invalidCell?.column == column {
+                                    Text("请检查此项：输入整数、小数或分数")
+                                        .font(.caption).foregroundStyle(.red)
+                                        .accessibilityIdentifier("linear-system-invalid-cell")
+                                }
                             }
                         }
                     }

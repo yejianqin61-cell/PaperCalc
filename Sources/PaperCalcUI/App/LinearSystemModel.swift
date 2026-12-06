@@ -2,9 +2,14 @@ import MathEditorCore
 
 /// State for the coefficient-entry form. Editing invalidates the previous result.
 public struct LinearSystemModel {
+    public struct Cell: Equatable, Sendable {
+        public let row: Int
+        public let column: Int
+    }
     public private(set) var dimension = 2
     public private(set) var rows = Array(repeating: Array(repeating: "", count: 3), count: 2)
     public private(set) var result: String?
+    public private(set) var invalidCell: Cell?
     public private(set) var displayPrecision = 10
     public private(set) var isShowingDecimal = false
     private var solution: [ExactCalculation.Value]?
@@ -36,6 +41,7 @@ public struct LinearSystemModel {
 
     private mutating func clearResult() {
         result = nil
+        invalidCell = nil
         solution = nil
         isShowingDecimal = false
     }
@@ -70,6 +76,13 @@ public struct LinearSystemModel {
 
     public mutating func solve() {
         clearResult()
+        for (row, values) in rows.enumerated() {
+            if let column = values.firstIndex(where: { !LinearSystemSolver.isValidCoefficient($0) }) {
+                invalidCell = Cell(row: row, column: column)
+                result = "请输入整数、小数或分数，分母不能为零"
+                return
+            }
+        }
         do {
             switch try LinearSystemSolver.solve(augmentedRows: rows) {
             case let .unique(values):
