@@ -2,6 +2,14 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundNthRootsAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#3,#2,R,#1,+"), "2.259921049894873164767210607278228350570")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#3,#2,N,R,#1,+"), "-0.2599210498948731647672106072782283505703")
+        for program in ["#2,#2,N,R", "#0,#2,R", "#1.5,#2,R", "#3,N,#2,R"] {
+            XCTAssertThrowsError(try CalcEngine.approximateProgram(program)) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .undefined) }
+        }
+    }
+
     func testCompositeConstants() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,p,*"), "6.283185307179586476925286766559005768394")
         XCTAssertEqual(try CalcEngine.approximateProgram("p"), "3.141592653589793238462643383279502884197")

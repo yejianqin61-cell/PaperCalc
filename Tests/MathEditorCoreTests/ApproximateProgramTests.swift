@@ -52,6 +52,13 @@ final class ApproximateProgramTests: XCTestCase {
         XCTAssertThrowsError(try ApproximateProgram.compile(unknown.snapshot))
     }
 
+    func testCompilesCompoundNthRootsAndExactRoots() throws {
+        let irrational: [FormulaNode] = [.radical(index: [.number("3")], radicand: [.number("2")]), .operatorSymbol("+"), .number("1")]
+        XCTAssertEqual(try ApproximateProgram.compile(EditorSnapshot(expression: irrational, cursor: Cursor())), "#3,#2,R,#1,+")
+        let exact: [FormulaNode] = [.radical(index: [.number("3")], radicand: [.operatorSymbol("-"), .number("8")]), .operatorSymbol("+"), .radical(index: nil, radicand: [.number("2")])]
+        XCTAssertEqual(try ApproximateProgram.compile(EditorSnapshot(expression: exact, cursor: Cursor())), "#2,N,#2,S,+")
+    }
+
     func testCompilesPrecedenceAndStructuredRoots() throws {
         var editor = MathEditor()
         for key in ["sqrt", "2", "right", "+", "3", "*", "4"] { editor.input(key) }
