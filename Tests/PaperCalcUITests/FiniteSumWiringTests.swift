@@ -5,12 +5,16 @@ import MathEditorCore
 
 final class FiniteSumWiringTests: XCTestCase {
     func testPiSumDecimalIsOptionalAndInvalidatedOnEdit() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let variables = CalculationVariableStore(fileURL: folder.appendingPathComponent("variables.json"))
+        let raw = "18.84955592153875943077586029967701730518"
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
                 guard program == "#6,p,*" else { throw ExactCalculation.Failure.unsupported }
                 try await Task.sleep(for: .milliseconds(30))
-                return "18.84955592153875943077586029967701730518"
-            })
+                return raw
+            }, variableStore: variables)
         }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(150))
@@ -21,9 +25,11 @@ final class FiniteSumWiringTests: XCTestCase {
             XCTAssertEqual(model.calculationResult, "18.84955592")
             model.toggleCalculationFormat()
             XCTAssertEqual(model.calculationResult, "6π")
+            for key in ["STO→", "A"] { model.sendKey(key) }
             model.sendKey("AC")
             XCTAssertFalse(model.canToggleCalculationFormat)
         }
+        XCTAssertEqual(try variables.load()["A"], "≈" + raw)
         let failure = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in throw ExactCalculation.Failure.outOfRange })
         }

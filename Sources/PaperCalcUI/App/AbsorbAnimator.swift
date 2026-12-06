@@ -1321,6 +1321,7 @@ public final class CalculatorScreenModel {
                 self.rootResult = (exact: exact, decimal: decimal)
                 self.rootSubmitted = true
                 self.largeIntegerResult = nil
+                if self.lastAnswer == exact { self.lastAnswerApproximation = decimal }
                 self.onStateChange?()
             } catch { /* The exact result remains available. */ }
         }
