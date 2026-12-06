@@ -5,9 +5,11 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 
-archive="$build_dir/libbf.tar.gz"
-curl --fail --location --silent --show-error \
-  https://bellard.org/libbf/libbf-2025-06-03.tar.gz --output "$archive"
+archive="${PAPERCALC_LIBBF_ARCHIVE:-$build_dir/libbf.tar.gz}"
+if [[ -z "${PAPERCALC_LIBBF_ARCHIVE:-}" ]]; then
+  curl --fail --location --silent --show-error \
+    https://bellard.org/libbf/libbf-2025-06-03.tar.gz --output "$archive"
+fi
 printf '%s  %s\n' \
   4b23394d67a4a3c3266a38b66831094523fffb5d01974a5c05a0327b36b0a340 "$archive" | sha256sum -c -
 mkdir "$build_dir/source" "$build_dir/module"
