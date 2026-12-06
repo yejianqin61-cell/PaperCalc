@@ -1,11 +1,17 @@
 /// A definite calculation error and the cursor location that can be edited to fix it.
 public struct FormulaDiagnostic: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator }
+    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, invalidDomain }
     public enum Severity: Equatable, Sendable { case l1 }
     public let kind: Kind
     public let cursor: Cursor
     public var severity: Severity { .l1 }
-    public var message: String { kind == .missingOperand ? "请补齐算式" : "分母不能为零" }
+    public var message: String {
+        switch kind {
+        case .missingOperand: return "请补齐算式"
+        case .zeroDenominator: return "分母不能为零"
+        case .invalidDomain: return "超出实数定义域"
+        }
+    }
 }
 
 public enum FormulaValidator {
@@ -25,6 +31,37 @@ public enum FormulaValidator {
                   text.utf8.allSatisfy({ $0 == 48 || $0 == 46 }),
                   text.filter({ $0 == "." }).count <= 1 else { return false }
             return true
+        }
+        struct Literal {
+            let negative: Bool
+            let isZero: Bool
+            let isInteger: Bool
+            let isOne: Bool
+            let lastDigit: Int
+        }
+        func literal(_ nodes: [FormulaNode], depth: Int = 0) -> Literal? {
+            guard depth < 8 else { return nil }
+            if nodes.count == 1, case let .paren(content, _) = nodes[0] { return literal(content, depth: depth + 1) }
+            var negative = false
+            let number: FormulaNode
+            if nodes.count == 1 { number = nodes[0] }
+            else if nodes.count == 2, nodes[0] == .operatorSymbol("-") || nodes[0] == .operatorSymbol("+") {
+                negative = nodes[0] == .operatorSymbol("-")
+                number = nodes[1]
+            } else { return nil }
+            guard case let .number(text) = number, !text.isEmpty,
+                  text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
+                  text.utf8.contains(where: { (48...57).contains($0) }) else { return nil }
+            let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count <= 2 else { return nil }
+            let whole = String(parts[0])
+            let fraction = parts.count == 2 ? String(parts[1]) : ""
+            let isZero = text.utf8.allSatisfy { $0 == 48 || $0 == 46 }
+            let isInteger = fraction.utf8.allSatisfy { $0 == 48 }
+            let stripped = whole.drop(while: { $0 == "0" })
+            let lastDigit = whole.utf8.last.map { Int($0 - 48) } ?? 0
+            return Literal(negative: negative && !isZero, isZero: isZero, isInteger: isInteger,
+                           isOne: !negative && isInteger && stripped == "1", lastDigit: lastDigit)
         }
         func walk(_ nodes: [FormulaNode], path: [CursorPath], required: Bool, depth: Int) {
             guard depth < 64, diagnostics.count < 32 else { return }
@@ -47,14 +84,46 @@ public enum FormulaValidator {
                     if zero(denominator) { add(.zeroDenominator, path: denPath, position: 0) }
                     else { child(denominator, .denominator) }
                 case let .power(base, exponent): child(base, .base); child(exponent, .exponent)
-                case let .radical(index, radicand):
-                    if let index { child(index, .index) }
+                case let .radical(rootIndex, radicand):
+                    let indexValue = rootIndex.flatMap { literal($0) }
+                    if let rootIndex {
+                        if let indexValue, indexValue.negative || indexValue.isZero || !indexValue.isInteger {
+                            add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .index)], position: 0)
+                        }
+                        child(rootIndex, .index)
+                    }
+                    let even = rootIndex == nil || (indexValue.map { !$0.negative && !$0.isZero && $0.isInteger && $0.lastDigit.isMultiple(of: 2) } ?? false)
+                    if even, let value = literal(radicand), value.negative {
+                        add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .radicand)], position: 0)
+                    }
                     child(radicand, .radicand)
                 case let .log(base, argument):
-                    if let base { child(base, .base) }
+                    if let base {
+                        if let value = literal(base), value.negative || value.isZero || value.isOne {
+                            add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .base)], position: 0)
+                        }
+                        child(base, .base)
+                    }
+                    if let value = literal(argument), value.negative || value.isZero {
+                        add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
+                    }
                     child(argument, .argument)
-                case let .function(_, argument, _): child(argument, .argument)
+                case let .function(name, argument, _):
+                    if ["ln", "log"].contains(name), let value = literal(argument), value.negative || value.isZero {
+                        add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
+                    }
+                    child(argument, .argument)
                 case let .paren(content, _), let .abs(content, _): child(content, .content)
+                case .operatorSymbol("!"):
+                    if index > 0 {
+                        let operand = nodes[index - 1]
+                        if let value = literal([operand]), !value.isInteger || (value.negative && {
+                            if case .paren = operand { return true }
+                            return false
+                        }()) {
+                            add(.invalidDomain, path: path, position: index - 1)
+                        }
+                    }
                 case .operatorSymbol("/"):
                     var operand = index + 1
                     if operand < nodes.count && (nodes[operand] == .operatorSymbol("-") || nodes[operand] == .operatorSymbol("+")) { operand += 1 }

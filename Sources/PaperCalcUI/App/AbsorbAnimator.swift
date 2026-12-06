@@ -560,7 +560,11 @@ public final class CalculatorScreenModel {
         scheduledIntegerProgram = false
         scheduledRootExact = nil
         if let diagnostic = diagnostics.first {
-            evaluation = .failure(diagnostic.kind == .missingOperand ? ExactCalculation.Failure.incomplete : ExactCalculation.Failure.divisionByZero)
+            switch diagnostic.kind {
+            case .missingOperand: evaluation = .failure(ExactCalculation.Failure.incomplete)
+            case .zeroDenominator: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
+            case .invalidDomain: evaluation = .failure(ExactCalculation.Failure.undefined)
+            }
         } else {
             evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
         }
