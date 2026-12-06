@@ -66,7 +66,7 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
-    private func cubicExtrema(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
+    private func polynomialExtrema(degree: Int, in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
@@ -74,8 +74,8 @@ extension PolynomialGraph {
             return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
         }
         var derivative: [String] = []
-        for degree in 1...3 {
-            let expression: [FormulaNode] = [operand(exactCoefficients[degree]), .operatorSymbol("*"), .number(String(degree))]
+        for index in 1...degree {
+            let expression: [FormulaNode] = [operand(exactCoefficients[index]), .operatorSymbol("*"), .number(String(index))]
             guard let value = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else { return [] }
             derivative.append(value)
         }
@@ -83,10 +83,13 @@ extension PolynomialGraph {
         let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
         return graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
             guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
-            let left = 6 * coefficients[3] * root.x
-            let right = 2 * coefficients[2]
-            let curvature = left + right
-            let scale = abs(left) + abs(right)
+            var curvature = 0.0
+            var scale = 0.0
+            for index in stride(from: degree, through: 2, by: -1) {
+                let term = coefficients[index] * Double(index * (index - 1))
+                curvature = curvature * root.x + term
+                scale = scale * abs(root.x) + abs(term)
+            }
             guard curvature.isFinite, scale.isFinite, abs(curvature) > max(scale, 1) * 1e-12 else { return nil }
             return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
         }
@@ -100,7 +103,7 @@ extension PolynomialGraph {
         if degree > 2 {
             var zeros = 0
             while zeros < degree && exactCoefficients[zeros] == "0" { zeros += 1 }
-            var roots: [PolynomialGraphFeature] = degree == 3 ? cubicExtrema(in: viewport) : []
+            var roots: [PolynomialGraphFeature] = degree <= 4 ? polynomialExtrema(degree: degree, in: viewport) : []
             guard zeros > 0 else { return roots }
             if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0 {
                 roots.append(.init(kind: .root, x: 0, y: 0))
@@ -112,7 +115,7 @@ extension PolynomialGraph {
                     var scale = 0.0
                     for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
                     guard scale.isFinite, abs(residual) <= max(scale, 1) * 1e-12,
-                          !roots.contains(where: { $0.x == feature.x }) else { continue }
+                          !roots.contains(where: { $0.kind == .root && $0.x == feature.x }) else { continue }
                     roots.append(feature)
                 }
             }

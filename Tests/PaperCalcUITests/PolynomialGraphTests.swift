@@ -13,6 +13,51 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.value(at: .infinity))
         XCTAssertNil(graph.value(at: .greatestFiniteMagnitude))
     }
+    func testQuarticExtremaAndFlatPoints() throws {
+        let x = FormulaNode.variable("x")
+        func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4), .operatorSymbol("-"), .number("2"), power(2)], cursor: Cursor()))
+        let features = graph.features(in: .defaultViewport)
+        let minima = features.filter { $0.kind == .minimum }.sorted { $0.x < $1.x }
+        XCTAssertEqual(minima.count, 2)
+        if minima.count == 2 {
+            XCTAssertEqual(minima[0].x, -1, accuracy: 1e-12)
+            XCTAssertEqual(minima[1].x, 1, accuracy: 1e-12)
+            XCTAssertEqual(minima[0].y, -1, accuracy: 1e-12)
+            XCTAssertEqual(minima[1].y, -1, accuracy: 1e-12)
+        }
+        let maximum = try XCTUnwrap(features.first { $0.kind == .maximum })
+        XCTAssertEqual(maximum.x, 0, accuracy: 1e-12)
+        XCTAssertEqual(maximum.y, 0, accuracy: 1e-12)
+        let flat = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4)], cursor: Cursor()))
+        XCTAssertTrue(flat.features(in: .defaultViewport).allSatisfy { $0.kind == .root })
+        let repeated = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4), .operatorSymbol("-"), .number("2"), power(3), .operatorSymbol("+"), power(2)], cursor: Cursor()))
+        let repeatedFeatures = repeated.features(in: .defaultViewport)
+        XCTAssertTrue(repeatedFeatures.contains { $0.kind == .root && $0.x == 1 })
+        XCTAssertTrue(repeatedFeatures.contains { $0.kind == .minimum && $0.x == 1 })
+    }
+    func testQuarticExtremaAgainstConstructedReference() throws {
+        let x = FormulaNode.variable("x")
+        let fourth = FormulaNode.power([x], [.number("4")])
+        let square = FormulaNode.power([x], [.number("2")])
+        let viewport = GraphViewport(xMin: -6, xMax: 6, yMin: -1, yMax: 1000)
+        for a in 1...5 {
+            let nodes: [FormulaNode] = [fourth, .operatorSymbol("-"), .number(String(2 * a * a)), square, .operatorSymbol("+"), .number(String(a * a * a * a))]
+            let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
+            let features = graph.features(in: viewport)
+            let minima = features.filter { $0.kind == .minimum }.sorted { $0.x < $1.x }
+            XCTAssertEqual(minima.count, 2, "a=\(a)")
+            if minima.count == 2 {
+                XCTAssertEqual(minima[0].x, Double(-a), accuracy: 1e-10)
+                XCTAssertEqual(minima[1].x, Double(a), accuracy: 1e-10)
+                XCTAssertEqual(minima[0].y, 0, accuracy: 1e-10)
+                XCTAssertEqual(minima[1].y, 0, accuracy: 1e-10)
+            }
+            let maximum = try XCTUnwrap(features.first { $0.kind == .maximum })
+            XCTAssertEqual(maximum.x, 0, accuracy: 1e-10)
+            XCTAssertEqual(maximum.y, Double(a * a * a * a), accuracy: 1e-10)
+        }
+    }
     func testCubicExtremaAndStationaryInflection() throws {
         let x = FormulaNode.variable("x")
         let cube = FormulaNode.power([x], [.number("3")])
@@ -70,7 +115,7 @@ final class PolynomialGraphTests: XCTestCase {
         let noZero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(3), .operatorSymbol("+"), .number("1")], cursor: Cursor()))
         XCTAssertTrue(noZero.features(in: .defaultViewport).isEmpty)
         let outside = GraphViewport(xMin: 0.5, xMax: 2, yMin: -2, yMax: 2)
-        XCTAssertEqual(factorable.features(in: outside).map(\.x), [1])
+        XCTAssertEqual(factorable.features(in: outside).filter { $0.kind == .root }.map(\.x), [1])
     }
     func testHigherTermsCancelBeforeIntersectionAnalysis() throws {
         let x = FormulaNode.variable("x")
