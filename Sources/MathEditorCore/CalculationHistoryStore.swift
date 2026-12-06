@@ -34,7 +34,7 @@ public final class CalculationHistoryStore: @unchecked Sendable {
     public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier, invalidBindings, invalidApproximation }
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable { let version: Int; let entries: [CalculationHistoryEntry] }
-    private static let version = 1
+    private static let maximumVersion = 2
     private static let lock = NSLock()
     private let fileURL: URL
 
@@ -64,7 +64,10 @@ public final class CalculationHistoryStore: @unchecked Sendable {
                 return
             }
             entries.insert(entry, at: 0)
-            let data = try JSONEncoder().encode(Archive(version: Self.version, entries: entries))
+            let hasApproximateBinding = entries.contains { entry in
+                entry.variableBindings?.values.contains(where: { $0.hasPrefix("≈") }) ?? false
+            }
+            let data = try JSONEncoder().encode(Archive(version: hasApproximateBinding ? 2 : 1, entries: entries))
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: fileURL, options: .atomic)
         }
@@ -80,9 +83,12 @@ public final class CalculationHistoryStore: @unchecked Sendable {
         let data = try Data(contentsOf: fileURL)
         let decoder = JSONDecoder()
         let header = try decoder.decode(Header.self, from: data)
-        guard header.version == Self.version else { throw Failure.unsupportedVersion(header.version) }
+        guard (1...Self.maximumVersion).contains(header.version) else { throw Failure.unsupportedVersion(header.version) }
         let entries = try decoder.decode(Archive.self, from: data).entries
-        guard entries.allSatisfy({ Self.validBindings($0.variableBindings) }) else { throw Failure.invalidBindings }
+        guard entries.allSatisfy({ entry in
+            Self.validBindings(entry.variableBindings) && (header.version != 1 ||
+                (entry.variableBindings?.values.allSatisfy { CalculationVariableStore.validExactValue($0) } ?? true))
+        }) else { throw Failure.invalidBindings }
         guard entries.allSatisfy({ $0.approximateValue.map { ApproximateLiteral($0) != nil } ?? true }) else { throw Failure.invalidApproximation }
         return entries
     }

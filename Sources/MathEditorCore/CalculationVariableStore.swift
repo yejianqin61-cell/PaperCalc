@@ -1,6 +1,6 @@
 import Foundation
 
-/// Durable A–F values. Only exact bounded integer ratios are accepted.
+/// Durable A–F values with explicit exact or approximate provenance.
 public final class CalculationVariableStore: @unchecked Sendable {
     public enum Failure: Error, Equatable { case invalidName, invalidValue, unsupportedVersion(Int) }
     private struct Header: Decodable { let version: Int }
@@ -11,6 +11,10 @@ public final class CalculationVariableStore: @unchecked Sendable {
 
     public static func validName(_ name: String) -> Bool { ["A", "B", "C", "D", "E", "F"].contains(name) }
     public static func validValue(_ text: String) -> Bool {
+        if text.hasPrefix("≈") { return ApproximateLiteral(String(text.dropFirst())) != nil }
+        return validExactValue(text)
+    }
+    public static func validExactValue(_ text: String) -> Bool {
         let unsigned = text.hasPrefix("-") ? String(text.dropFirst()) : text
         let parts = unsigned.split(separator: "/", omittingEmptySubsequences: false)
         return (1...2).contains(parts.count) && parts.allSatisfy { part in
@@ -40,13 +44,15 @@ public final class CalculationVariableStore: @unchecked Sendable {
         let data = try Data(contentsOf: fileURL)
         let decoder = JSONDecoder()
         let header = try decoder.decode(Header.self, from: data)
-        guard header.version == 1 else { throw Failure.unsupportedVersion(header.version) }
+        guard (1...2).contains(header.version) else { throw Failure.unsupportedVersion(header.version) }
         let archive = try decoder.decode(Archive.self, from: data)
-        guard archive.values.allSatisfy({ Self.validName($0.key) && Self.validValue($0.value) }) else { throw Failure.invalidValue }
+        guard archive.values.allSatisfy({ Self.validName($0.key) && Self.validValue($0.value) }),
+              header.version != 1 || archive.values.values.allSatisfy({ Self.validExactValue($0) }) else { throw Failure.invalidValue }
         return archive.values
     }
     private func writeUnlocked(_ values: [String: String]) throws {
-        let data = try JSONEncoder().encode(Archive(version: 1, values: values))
+        let version = values.values.contains(where: { $0.hasPrefix("≈") }) ? 2 : 1
+        let data = try JSONEncoder().encode(Archive(version: version, values: values))
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: fileURL, options: .atomic)
     }

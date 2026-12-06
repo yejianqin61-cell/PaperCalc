@@ -201,6 +201,31 @@ final class VariableWiringTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.23456789") }
     }
 
+    func testHistoricalApproximateBindingsRemainFrozenUntilEdit() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "≈2.5")
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.variable("A")], cursor: Cursor()), formulaText: "A", result: "≈1.25", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "≈1.25"], approximateValue: "1.25")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                if program == "#1.25,~" { return "1.25" }
+                if program == "#2.5,~,#1,+" { return "3.5" }
+                return "999"
+            }, variableStore: variables)
+        }
+        await MainActor.run { model.restoreHistory(entry) }
+        try await Task.sleep(for: .milliseconds(60))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationPreview, "≈1.25")
+            XCTAssertTrue(model.isUsingHistoricalVariables)
+            for key in ["+", "1"] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(60))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈3.5"); XCTAssertFalse(model.isUsingHistoricalVariables) }
+        XCTAssertEqual(try variables.load()["A"], "≈2.5")
+    }
+
     func testVariableFileMigratesBetweenExactAndApproximateVersions() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -217,6 +242,11 @@ final class VariableWiringTests: XCTestCase {
         let exact = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         XCTAssertEqual(exact["version"] as? Int, 1)
         XCTAssertEqual(try store.load()["A"], "2")
+        let malformed = Data("{\"version\":1,\"values\":{\"A\":\"≈2\"}}".utf8)
+        try malformed.write(to: url)
+        XCTAssertThrowsError(try store.load())
+        XCTAssertThrowsError(try store.set("B", value: "3"))
+        XCTAssertEqual(try Data(contentsOf: url), malformed)
     }
 
     func testAllSlotsOverwriteAndInvalidValues() throws {

@@ -69,6 +69,29 @@ final class CalculationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), corrupted)
     }
 
+    func testHistoryVersionChangesOnlyForApproximateBindings() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let snapshot = EditorSnapshot(expression: [.variable("A")], cursor: Cursor())
+        let exact = CalculationHistoryEntry(snapshot: snapshot, formulaText: "A", result: "2", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "2"])
+        try store.append(exact)
+        let initial = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(initial["version"] as? Int, 1)
+        let approx = CalculationHistoryEntry(snapshot: snapshot, formulaText: "A", result: "≈1.25", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "≈1.25"], approximateValue: "1.25")
+        try store.append(approx)
+        var migrated = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(migrated["version"] as? Int, 2)
+        XCTAssertEqual(try store.load(), [approx, exact])
+        migrated["version"] = 1
+        let malformed = try JSONSerialization.data(withJSONObject: migrated)
+        try malformed.write(to: url)
+        XCTAssertThrowsError(try store.load())
+        XCTAssertThrowsError(try store.append(exact))
+        XCTAssertEqual(try Data(contentsOf: url), malformed)
+    }
+
     func testConcurrentInstancesDoNotLoseEntries() throws {
         final class FailureBox: @unchecked Sendable {
             private let lock = NSLock()

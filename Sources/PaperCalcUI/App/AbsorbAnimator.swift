@@ -965,7 +965,7 @@ public final class CalculatorScreenModel {
     }
 
     private func exactOperand(_ text: String) -> FormulaNode? {
-        guard CalculationVariableStore.validValue(text) else { return nil }
+        guard CalculationVariableStore.validExactValue(text) else { return nil }
         let negative = text.hasPrefix("-")
         let unsigned = negative ? String(text.dropFirst()) : text
         let parts = unsigned.split(separator: "/", omittingEmptySubsequences: false)
@@ -987,6 +987,11 @@ public final class CalculatorScreenModel {
         return .function("approx", nodes, close: .real)
     }
 
+    private func variableOperand(_ text: String) -> FormulaNode? {
+        if text.hasPrefix("≈") { return approximateOperand(String(text.dropFirst())) }
+        return exactOperand(text)
+    }
+
     private func insertAnswer() {
         guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
         guard let operand = exactOperand(text) ?? lastAnswerApproximation.flatMap({ approximateOperand($0) }) else {
@@ -1004,7 +1009,7 @@ public final class CalculatorScreenModel {
             nodes.map { node in
                 switch node {
                 case let .variable(name):
-                    guard let text = bindings[name], let operand = exactOperand(text) else { return node }
+                    guard let text = bindings[name], let operand = variableOperand(text) else { return node }
                     return operand
                 case let .fraction(a, b): return .fraction(resolve(a, bindings: bindings), resolve(b, bindings: bindings))
                 case let .power(a, b): return .power(resolve(a, bindings: bindings), resolve(b, bindings: bindings))
@@ -1036,9 +1041,10 @@ public final class CalculatorScreenModel {
         do {
             switch action {
             case .store:
-                guard let value = lastAnswer, exactOperand(value) != nil else {
-                    variableMessage = "没有可保存的精确结果"; return
-                }
+                let value: String
+                if let exact = lastAnswer, exactOperand(exact) != nil { value = exact }
+                else if let approximate = lastAnswerApproximation, ApproximateLiteral(approximate) != nil { value = "≈" + approximate }
+                else { variableMessage = "没有可保存的结果"; return }
                 try variableStore?.set(name, value: value)
                 variableValues[name] = value
                 restoredVariableBindings = nil
@@ -1052,7 +1058,7 @@ public final class CalculatorScreenModel {
                 if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .recall:
                 if let variableStore { variableValues = try variableStore.load() }
-                guard let value = variableValues[name], let operand = exactOperand(value) else {
+                guard let value = variableValues[name], let operand = variableOperand(value) else {
                     variableMessage = "变量 \(name) 尚未设置"; return
                 }
                 restoredVariableBindings = nil
