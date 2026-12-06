@@ -128,6 +128,23 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testFactorialAndPostfixPrecedence() throws {
+        XCTAssertEqual(try calculate(["0", "!"]), "1")
+        XCTAssertEqual(try calculate(["5", "!"]), "120")
+        XCTAssertEqual(try calculate(["5", "!", "%"]), "6/5")
+        XCTAssertEqual(try calculate(["-", "3", "!"]), "-6")
+        XCTAssertEqual(try calculate(["2", "0", "!"]), "2432902008176640000")
+        XCTAssertThrowsError(try calculate(["2", "1", "!"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+        XCTAssertThrowsError(try calculate(["(", "-", "3", ")", "!"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined)
+        }
+        XCTAssertThrowsError(try calculate(["2", ".", "5", "!"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined)
+        }
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {

@@ -2,6 +2,15 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testFactorialOperandCanBeAbsorbedIntoFraction() throws {
+        var editor = MathEditor()
+        for key in ["5", "!", "fraction", "2"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .fraction([.number("5"), .operatorSymbol("!")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "60")
+    }
+
     func testReciprocalWrapsThePreviousOperandAndPreservesUndo() throws {
         var editor = MathEditor()
         for key in ["5", "0", "%", "reciprocal"] { editor.input(key) }
