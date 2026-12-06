@@ -38,4 +38,7 @@ int papercalc_libbf_exponential(int base10, const char *numerator, const char *d
 int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
                                   char *output, size_t output_capacity);
 
+int papercalc_libbf_nth_root(const char *numerator, const char *denominator, uint64_t index,
+                             uint32_t precision_digits, char *output, size_t output_capacity);
+
 #endif

@@ -178,6 +178,24 @@ public enum CalcEngine {
         return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     }
 
+    public static func nthRoot(numerator: String, denominator: String, index: Int64,
+                               precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        guard index > 0 else { throw CalculationError.invalidDecimal }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            numerator.withCString { top in denominator.withCString { bottom in
+                papercalc_libbf_nth_root(top, bottom, UInt64(index), UInt32(precision), buffer.baseAddress!, buffer.count)
+            }}
+        }
+        guard status == 0 else {
+            if status == -2 { throw CalculationError.invalidDecimal }
+            if status == -4 { throw CalculationError.outputBufferTooSmall }
+            throw CalculationError.arithmeticFailure(status)
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func factorial(_ value: Int) throws -> String {
         guard (0...1000).contains(value) else { throw CalculationError.invalidFactorial }
         var output = [CChar](repeating: 0, count: 8192)

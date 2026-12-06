@@ -10,6 +10,7 @@ struct PaperCalcPrototypeApp: App {
         WindowGroup {
             CalculatorScreen(
                 asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
+                asynchronousNthRoot: { try CalcEngine.nthRoot(numerator: $0, denominator: $1, index: $2) },
                 asynchronousFactorial: { try CalcEngine.factorial($0) },
                 asynchronousCombinatorial: { try CalcEngine.combinatorial(n: $0, r: $1, combination: $2) },
                 asynchronousTrigonometric: {

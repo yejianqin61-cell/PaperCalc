@@ -2,6 +2,26 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testNthRootNegativeDomainAndExactBypass() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousNthRoot: { n, d, index in
+                try await Task.sleep(for: .milliseconds(20))
+                return n == "-2" && d == "1" && index == 3 ? "-1.259921049894873164767210607278228350570" : "0"
+            })
+        }
+        await MainActor.run { for key in ["ⁿ√", "←", "3", "→", "(−)", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "3√(-2)"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "-1.25992105") }
+        await MainActor.run {
+            let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousNthRoot: { _, _, _ in XCTFail("invalid root"); return "" })
+            for key in ["ⁿ√", "←", "2", "→", "(−)", "2", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+            let exact = CalculatorScreenModel(enableAnimation: false, asynchronousNthRoot: { _, _, _ in XCTFail("exact root"); return "" })
+            for key in ["ⁿ√", "←", "3", "→", "8", "="] { exact.sendKey(key) }
+            XCTAssertEqual(exact.calculationResult, "2")
+        }
+    }
+
     func testNthRootPreviewAndToggle() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousNthRoot: { n, d, index in

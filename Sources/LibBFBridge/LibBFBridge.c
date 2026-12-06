@@ -659,3 +659,45 @@ int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_nth_root(const char *numerator, const char *denominator, uint64_t index,
+                             uint32_t precision_digits, char *output, size_t output_capacity) {
+    if (!output || !output_capacity || index == 0 || index > INT64_MAX ||
+        precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    int64_t top, bottom;
+    int status = parse_integer64(numerator, &top);
+    if (status == 0) status = parse_integer64(denominator, &bottom);
+    if (status) return status;
+    if (bottom <= 0 || (top < 0 && index % 2 == 0)) return PAPERCALC_ARITHMETIC_ERROR;
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 130;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t a, b, x, exponent, result;
+    bf_init(&context, &a); bf_init(&context, &b); bf_init(&context, &x);
+    bf_init(&context, &exponent); bf_init(&context, &result);
+    const int mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
+    int flags = bf_set_si(&a, top);
+    if (top < 0) bf_neg(&a);
+    if (!(flags & mask)) flags = bf_set_si(&b, bottom);
+    if (!(flags & mask)) flags = bf_div(&x, &a, &b, precision, BF_RNDN);
+    if (!(flags & mask)) flags = bf_set_ui(&a, 1);
+    if (!(flags & mask)) flags = bf_set_ui(&b, index);
+    if (!(flags & mask)) flags = bf_div(&exponent, &a, &b, precision, BF_RNDN);
+    if (!(flags & mask)) flags = bf_pow(&result, &x, &exponent, precision, BF_RNDN);
+    if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (!status && top < 0) bf_neg(&result);
+    if (!status) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result); bf_delete(&exponent); bf_delete(&x); bf_delete(&b); bf_delete(&a);
+    bf_context_end(&context);
+    return status;
+}

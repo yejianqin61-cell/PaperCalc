@@ -16,6 +16,7 @@ public struct CalculatorScreen: View {
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
@@ -32,7 +33,7 @@ public struct CalculatorScreen: View {
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
-            asynchronousSquareRoot: asynchronousSquareRoot,
+            asynchronousSquareRoot: asynchronousSquareRoot, asynchronousNthRoot: asynchronousNthRoot,
             factorial: factorial, asynchronousFactorial: asynchronousFactorial,
             asynchronousCombinatorial: asynchronousCombinatorial, asynchronousTrigonometric: asynchronousTrigonometric,
             asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,

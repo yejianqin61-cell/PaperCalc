@@ -219,6 +219,7 @@ public final class CalculatorScreenModel {
     private let squareRoot: ((String) throws -> String)?
     private let squareRootFraction: ((String, String) throws -> String)?
     private let asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)?
+    private let asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)?
     private var scheduledRootExact: String?
     private let factorial: ((Int) throws -> String)?
     private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
@@ -288,6 +289,7 @@ public final class CalculatorScreenModel {
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
@@ -306,6 +308,7 @@ public final class CalculatorScreenModel {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.asynchronousSquareRoot = asynchronousSquareRoot
+        self.asynchronousNthRoot = asynchronousNthRoot
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
         self.asynchronousCombinatorial = asynchronousCombinatorial
@@ -535,6 +538,18 @@ public final class CalculatorScreenModel {
             } catch {
                 evaluation = .failure(error)
             }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .radical(index: index?, radicand: radicand) = snapshot.expression[0],
+           let asynchronousNthRoot,
+           let indexValue = try? ExactCalculation.value(for: EditorSnapshot(expression: index, cursor: Cursor())),
+           let degree = Int64(indexValue.exact), degree > 0,
+           let value = try? ExactCalculation.value(for: EditorSnapshot(expression: radicand, cursor: Cursor())) {
+            let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
+            let numerator = String(parts[0]), denominator = parts.count == 2 ? String(parts[1]) : "1"
+            scheduledRootExact = String(degree) + "√(" + value.exact + ")"
+            calculationScheduler.start { try await asynchronousNthRoot(numerator, denominator, degree) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
