@@ -16,7 +16,13 @@ final class CalcEngineTests: XCTestCase {
                        "1.000000000000000000000000000000000000000")
         XCTAssertEqual(try CalcEngine.trigonometric(.cos, numerator: "90", denominator: "1", degrees: true),
                        "0")
+        XCTAssertEqual(try CalcEngine.trigonometric(.sin, numerator: "-90", denominator: "1", degrees: true),
+                       "-1.000000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.trigonometric(.cos, numerator: "360", denominator: "1", degrees: true),
+                       "1.000000000000000000000000000000000000000")
         XCTAssertThrowsError(try CalcEngine.trigonometric(.sin, numerator: "1", denominator: "0", degrees: false))
+        XCTAssertThrowsError(try CalcEngine.trigonometric(.sin, numerator: "0.5", denominator: "1", degrees: false))
+        XCTAssertThrowsError(try CalcEngine.trigonometric(.sin, numerator: "1", denominator: "-1", degrees: false))
     }
 
     func testArbitraryBaseLogarithm() throws {
