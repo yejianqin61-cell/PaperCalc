@@ -1,4 +1,26 @@
 import Foundation
+import MathEditorCore
+
+/// A deliberately narrow, continuous editor function with explicit angle mode.
+public struct TrigonometricGraph: Equatable, Sendable {
+    private let name: String
+    private let degrees: Bool
+
+    public init?(snapshot: EditorSnapshot, degrees: Bool) {
+        guard snapshot.expression.count == 1,
+              case let .function(name, argument, close) = snapshot.expression[0],
+              (name == "sin" || name == "cos"), close == .real,
+              argument == [.variable("x")] else { return nil }
+        self.name = name
+        self.degrees = degrees
+    }
+
+    public func value(at x: Double) -> Double {
+        guard x.isFinite else { return .nan }
+        let angle = degrees ? x * (.pi / 180) : x
+        return name == "sin" ? sin(angle) : cos(angle)
+    }
+}
 
 public enum DemoFunction: String, CaseIterable, Equatable, Sendable, Identifiable {
     case quadratic = "quadratic"
@@ -80,6 +102,7 @@ public struct GraphDemoModel: Equatable, Sendable {
     public var selectedFunction: DemoFunction
     public var viewport: GraphViewport
     public var editorPolynomial: PolynomialGraph?
+    public var editorTrigonometric: TrigonometricGraph?
     public var showingEditorPolynomial: Bool
     public var showingQuadraticComparison = false
     public var historyComparison: PolynomialGraph?
@@ -89,12 +112,14 @@ public struct GraphDemoModel: Equatable, Sendable {
         selectedFunction: DemoFunction = .quadratic,
         viewport: GraphViewport = .defaultViewport,
         editorPolynomial: PolynomialGraph? = nil,
-        showingEditorPolynomial: Bool = false
+        showingEditorPolynomial: Bool = false,
+        editorTrigonometric: TrigonometricGraph? = nil
     ) {
         self.selectedFunction = selectedFunction
         self.viewport = viewport
         self.editorPolynomial = editorPolynomial
-        self.showingEditorPolynomial = showingEditorPolynomial && editorPolynomial != nil
+        self.editorTrigonometric = editorTrigonometric
+        self.showingEditorPolynomial = showingEditorPolynomial && (editorPolynomial != nil || editorTrigonometric != nil)
     }
 
     public var comparisonIntersections: [PolynomialGraphIntersection] {
@@ -117,7 +142,7 @@ public struct GraphDemoModel: Equatable, Sendable {
     }
 
     public func evaluate(at x: Double) -> Double {
-        if showingEditorPolynomial { return editorPolynomial?.value(at: x) ?? .nan }
+        if showingEditorPolynomial { return editorPolynomial?.value(at: x) ?? editorTrigonometric?.value(at: x) ?? .nan }
         return selectedFunction.value(at: x)
     }
 

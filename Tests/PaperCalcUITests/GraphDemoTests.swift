@@ -1,7 +1,27 @@
 import XCTest
+import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testEditorTrigonometricGraphsRespectAngleMode() throws {
+        func snapshot(_ name: String, _ argument: [FormulaNode] = [.variable("x")], _ close: CloseState = .real) -> EditorSnapshot {
+            EditorSnapshot(expression: [.function(name, argument, close: close)], cursor: Cursor())
+        }
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot("sin"), degrees: true))
+        let cosine = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot("cos"), degrees: false))
+        XCTAssertEqual(sine.value(at: 90), 1, accuracy: 1e-12)
+        XCTAssertEqual(cosine.value(at: .pi), -1, accuracy: 1e-12)
+        XCTAssertTrue(sine.value(at: .infinity).isNaN)
+        XCTAssertNil(TrigonometricGraph(snapshot: snapshot("tan"), degrees: true))
+        XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.number("2"), .variable("x")]), degrees: true))
+        XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.variable("x")], .ghost), degrees: true))
+        var model = GraphDemoModel(showingEditorPolynomial: true, editorTrigonometric: sine)
+        XCTAssertEqual(model.evaluate(at: 90), 1, accuracy: 1e-12)
+        XCTAssertEqual(model.continuousPlotDomains, [model.viewport.xDomain])
+        XCTAssertTrue(model.editorFeatures.isEmpty)
+        model.showingEditorPolynomial = false
+        XCTAssertEqual(model.evaluate(at: 0), -1, accuracy: 1e-12)
+    }
 
     func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {
         var model = GraphDemoModel()

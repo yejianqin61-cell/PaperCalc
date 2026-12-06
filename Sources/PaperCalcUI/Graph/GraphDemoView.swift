@@ -7,13 +7,15 @@ public struct GraphDemoSheet: View {
     private let onDismiss: () -> Void
     private let snapshot: EditorSnapshot?
     private let displaySnapshot: EditorSnapshot?
+    private let degrees: Bool
     private let comparison: PolynomialGraph?
     private let comparisonFormula: String?
     private let onPin: ((PolynomialGraph, String) -> Void)?
 
-    public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, comparison: PolynomialGraph? = nil, comparisonFormula: String? = nil, onPin: ((PolynomialGraph, String) -> Void)? = nil, onDismiss: @escaping () -> Void) {
+    public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, degrees: Bool = true, comparison: PolynomialGraph? = nil, comparisonFormula: String? = nil, onPin: ((PolynomialGraph, String) -> Void)? = nil, onDismiss: @escaping () -> Void) {
         self.snapshot = snapshot
         self.displaySnapshot = displaySnapshot ?? snapshot
+        self.degrees = degrees
         self.comparison = comparison
         self.comparisonFormula = comparisonFormula
         self.onPin = onPin
@@ -22,7 +24,7 @@ public struct GraphDemoSheet: View {
 
     public var body: some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
+            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: degrees, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
         }
@@ -36,22 +38,25 @@ private struct GraphDemoContentView: View {
     @State private var model: GraphDemoModel
     private let editorFormula: String?
     private let editorUnsupported: Bool
+    private let angleLabel: String
     private let comparisonFormula: String?
     private let onPin: ((PolynomialGraph, String) -> Void)?
     @State private var pinnedMessage = false
     @State private var dragBaseViewport: GraphViewport?
     @State private var magnifyBaseViewport: GraphViewport?
 
-    init(snapshot: EditorSnapshot?, displaySnapshot: EditorSnapshot?, comparison: PolynomialGraph?, comparisonFormula: String?, onPin: ((PolynomialGraph, String) -> Void)?, onDismiss: @escaping () -> Void) {
+    init(snapshot: EditorSnapshot?, displaySnapshot: EditorSnapshot?, degrees: Bool, comparison: PolynomialGraph?, comparisonFormula: String?, onPin: ((PolynomialGraph, String) -> Void)?, onDismiss: @escaping () -> Void) {
         self.onDismiss = onDismiss
         self.onPin = onPin
+        self.angleLabel = degrees ? "DEG" : "RAD"
         self.comparisonFormula = comparisonFormula
         let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
-        var initial = GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil)
+        let trigonometric = snapshot.flatMap { TrigonometricGraph(snapshot: $0, degrees: degrees) }
+        var initial = GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil || trigonometric != nil, editorTrigonometric: trigonometric)
         initial.historyComparison = comparison
         self._model = State(initialValue: initial)
-        self.editorFormula = polynomial == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
-        self.editorUnsupported = snapshot != nil && polynomial == nil
+        self.editorFormula = polynomial == nil && trigonometric == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
+        self.editorUnsupported = snapshot != nil && polynomial == nil && trigonometric == nil
     }
 
     var body: some View {
@@ -81,7 +86,7 @@ private struct GraphDemoContentView: View {
                 Text("函数图像")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SemanticColors.ink)
-                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持编辑器中的有理系数多项式")
+                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持有理系数多项式及 sin(x)、cos(x)")
                     .font(.system(size: 12))
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
@@ -108,7 +113,7 @@ private struct GraphDemoContentView: View {
 
     private var functionSelector: some View {
         HStack(spacing: 8) {
-            if model.editorPolynomial != nil {
+            if model.editorPolynomial != nil || model.editorTrigonometric != nil {
                 Button("当前算式") {
                     dragBaseViewport = nil
                     magnifyBaseViewport = nil
@@ -154,7 +159,13 @@ private struct GraphDemoContentView: View {
                 .foregroundStyle(SemanticColors.ink)
                 .accessibilityIdentifier("graph-function-subtitle")
 
-            if model.showingEditorPolynomial {
+            if model.showingEditorPolynomial && model.editorTrigonometric != nil {
+                Text("角度模式：\(angleLabel)；暂不标记根和极值。")
+                    .font(.caption2)
+                    .foregroundStyle(SemanticColors.inkSecondary)
+            }
+
+            if model.showingEditorPolynomial && model.editorPolynomial != nil {
                 if model.editorPolynomial?.hasHighDegree == true {
                     Text("高次式可能有其他根或极值未标记。")
                         .font(.caption2)

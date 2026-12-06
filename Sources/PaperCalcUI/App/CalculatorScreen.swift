@@ -271,7 +271,7 @@ public struct CalculatorScreen: View {
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
                 pinnedGraphPolynomial = polynomial
                 pinnedGraphFormula = formula
             }) {
@@ -281,7 +281,7 @@ public struct CalculatorScreen: View {
         }
         #elseif canImport(Charts)
         .sheet(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
                 pinnedGraphPolynomial = polynomial
                 pinnedGraphFormula = formula
             }) {
