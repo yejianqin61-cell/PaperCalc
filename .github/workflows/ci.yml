@@ -33,7 +33,7 @@ jobs:
         run: python -I tests-spec/input-order/validate_input_order_cases.py
 
       - name: Build and test with Swift on Linux
-        run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test'
+        run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test && bash scripts/test-libbf-linux.sh'
 
   macos:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'feat/a1-symengine-ios') || startsWith(github.head_ref, 'feat/phase2-libbf-ios') || startsWith(github.head_ref, 'feat/a2-chart') || startsWith(github.head_ref, 'feat/m1-p3') || startsWith(github.head_ref, 'fix/m1-p3')))

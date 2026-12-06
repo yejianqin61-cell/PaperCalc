@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+build_dir="$(mktemp -d)"
+trap 'rm -rf "$build_dir"' EXIT
+
+archive="$build_dir/libbf.tar.gz"
+curl --fail --location --silent --show-error \
+  https://bellard.org/libbf/libbf-2025-06-03.tar.gz --output "$archive"
+printf '%s  %s\n' \
+  4b23394d67a4a3c3266a38b66831094523fffb5d01974a5c05a0327b36b0a340 "$archive" | sha256sum -c -
+mkdir "$build_dir/source" "$build_dir/module"
+tar -xzf "$archive" -C "$build_dir/source" --strip-components=1
+cp "$repo_root/Sources/LibBFBridge/include/LibBFBridge.h" "$build_dir/module/"
+cat > "$build_dir/module/module.modulemap" <<'MODULE'
+module LibBFBridge {
+    header "LibBFBridge.h"
+    link "bfbridge"
+    export *
+}
+MODULE
+
+cc -shared -fPIC -O2 -I "$build_dir/source" -I "$build_dir/module" \
+  "$repo_root/Sources/LibBFBridge/LibBFBridge.c" \
+  "$build_dir/source/libbf.c" "$build_dir/source/cutils.c" \
+  -lm -o "$build_dir/libbfbridge.so"
+
+swiftc -emit-library -emit-module -enable-testing -module-name MathSolverCore \
+  -I "$build_dir/module" -L "$build_dir" \
+  -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/Sources/MathSolverCore/CalcEngine.swift" \
+  -emit-module-path "$build_dir/MathSolverCore.swiftmodule" \
+  -o "$build_dir/libMathSolverCore.so"
+
+cat > "$build_dir/main.swift" <<'RUNNER'
+import XCTest
+
+XCTMain([
+    testCase([
+        ("testPowerMatchesFortyDigitSquareRootOfTwoReference", CalcEngineTests.testPowerMatchesFortyDigitSquareRootOfTwoReference),
+        ("testSquareRootOfFraction", CalcEngineTests.testSquareRootOfFraction),
+        ("testSquareRootMatchesFortyDigitReference", CalcEngineTests.testSquareRootMatchesFortyDigitReference),
+        ("testZeroPrecisionIsRejected", CalcEngineTests.testZeroPrecisionIsRejected),
+        ("testInvalidDecimalIsRejected", CalcEngineTests.testInvalidDecimalIsRejected),
+    ])
+])
+RUNNER
+swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" \
+  -lMathSolverCore -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/Tests/MathSolverCoreTests/CalcEngineTests.swift" \
+  "$build_dir/main.swift" -o "$build_dir/libbf-tests"
+"$build_dir/libbf-tests"
