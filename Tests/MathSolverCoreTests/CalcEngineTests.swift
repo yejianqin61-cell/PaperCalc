@@ -2,6 +2,15 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundTrigonometryAndDegreePoles() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#30,u,#1,+"), "1.500000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#180,u"), "0")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#90,v"), "0")
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#90,w"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#270,N,w"))
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1,s,#1,+"), "1.841470984807896506652502321630298999623")
+    }
+
     func testCompoundLogarithms() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,L,#1,+"), "1.346573590279972654708616060729088284038")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,L,#1,+"), "1.693147180559945309417232121458176568076")

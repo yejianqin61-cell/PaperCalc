@@ -2,6 +2,19 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncTrigonometricTests: XCTestCase {
+    func testCompoundModeChangeRejectsOldResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                if program == "#1,u,#1,+" { try? await Task.sleep(for: .milliseconds(100)); return "1.0174524064372835" }
+                try await Task.sleep(for: .milliseconds(30))
+                return program == "#1,s,#1,+" ? "1.8414709848078965" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sin", "1", "→", "+", "1"] { model.sendKey(key) }; model.toggleAngleUnit() }
+        try await Task.sleep(for: .milliseconds(140))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈1.841470985") }
+    }
+
     func testPendingEqualsAndPrecision() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { name, n, d, degrees in

@@ -19,6 +19,13 @@ final class ApproximateProgramTests: XCTestCase {
         }
     }
 
+    func testCompilesTrigonometryForAngleMode() throws {
+        let nodes: [FormulaNode] = [.function("sin", [.number("30")], close: .real), .operatorSymbol("+"), .number("1")]
+        let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: true), "#30,u,#1,+")
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: false), "#30,s,#1,+")
+    }
+
     func testCompilesPrecedenceAndStructuredRoots() throws {
         var editor = MathEditor()
         for key in ["sqrt", "2", "right", "+", "3", "*", "4"] { editor.input(key) }
