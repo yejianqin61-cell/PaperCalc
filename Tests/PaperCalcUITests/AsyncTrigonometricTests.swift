@@ -1,0 +1,54 @@
+import XCTest
+@testable import PaperCalcUI
+
+final class AsyncTrigonometricTests: XCTestCase {
+    func testPendingEqualsAndPrecision() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { name, n, d, degrees in
+                try await Task.sleep(for: .milliseconds(50))
+                return name == "sin" && n == "1" && d == "1" && degrees
+                    ? "0.01745240643728351281941897851631619247225" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
+        try await Task.sleep(for: .milliseconds(90))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "≈0.01745240644")
+            model.setDisplayPrecision(20)
+            XCTAssertEqual(model.calculationResult, "≈0.017452406437283512819")
+        }
+    }
+
+    func testAngleChangeRejectsOldResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, degrees in
+                if degrees { try? await Task.sleep(for: .milliseconds(100)); return "0.0174524064372835" }
+                try await Task.sleep(for: .milliseconds(30)); return "0.8414709848078965"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sin", "1"] { model.sendKey(key) }; model.toggleAngleUnit() }
+        try await Task.sleep(for: .milliseconds(140))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈0.8414709848") }
+    }
+
+    func testInvalidDomainAndTimeout() async throws {
+        let invalid = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in
+                XCTFail("out of domain")
+                return "0"
+            })
+        }
+        await MainActor.run {
+            for key in ["sin⁻¹", "2", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+        let timeout = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "late"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
+        }
+        await MainActor.run { for key in ["sin", "1", "="] { timeout.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(timeout.calculationResult, "计算超时") }
+    }
+}
