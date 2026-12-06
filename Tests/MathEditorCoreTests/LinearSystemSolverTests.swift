@@ -1,7 +1,29 @@
 import XCTest
+import Foundation
 @testable import MathEditorCore
 
 final class LinearSystemSolverTests: XCTestCase {
+    func testThreeVariableIndependentReferences() throws {
+        struct Reference: Decodable {
+            struct Example: Decodable { let rows: [[Int]]; let kind: String; let values: [String] }
+            let cases: [Example]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/linear-system-3-reference.json"))
+        let reference = try JSONDecoder().decode(Reference.self, from: data)
+        XCTAssertEqual(reference.cases.count, 300)
+        for example in reference.cases {
+            let expected: LinearSystemSolver.Result
+            switch example.kind {
+            case "unique": expected = .unique(example.values)
+            case "infinite": expected = .infinitelyMany
+            case "inconsistent": expected = .inconsistent
+            default: XCTFail("unexpected reference kind: \(example.kind)"); continue
+            }
+            let rows = example.rows.map { $0.map(String.init) }
+            XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: rows), expected, "\(rows)")
+        }
+    }
     func testAllSmallTwoVariableSystemsAgainstDeterminants() throws {
         func rational(_ numerator: Int, _ denominator: Int) -> String {
             if numerator == 0 { return "0" }
