@@ -571,3 +571,48 @@ int papercalc_libbf_hyperbolic(int operation, const char *numerator, const char 
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_exponential(int base10, const char *numerator, const char *denominator,
+                                 uint32_t precision_digits, char *output, size_t output_capacity) {
+    if (!output || output_capacity == 0 || (base10 != 0 && base10 != 1) ||
+        precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    int64_t top, bottom;
+    int status = parse_integer64(numerator, &top);
+    if (status == 0) status = parse_integer64(denominator, &bottom);
+    if (status != 0) return status;
+    if (bottom <= 0) return PAPERCALC_ARITHMETIC_ERROR;
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 130;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t a, b, input, multiplier, result;
+    bf_init(&context, &a); bf_init(&context, &b); bf_init(&context, &input);
+    bf_init(&context, &multiplier); bf_init(&context, &result);
+    const int mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
+    int flags = bf_set_si(&a, top);
+    if (!(flags & mask)) flags = bf_set_si(&b, bottom);
+    if (!(flags & mask)) flags = bf_div(&input, &a, &b, precision, BF_RNDN);
+    if (base10) {
+        if (!(flags & mask)) flags = bf_set_ui(&b, 10);
+        if (!(flags & mask)) flags = bf_log(&multiplier, &b, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_mul(&input, &input, &multiplier, precision, BF_RNDN);
+    }
+    if (!(flags & mask)) flags = bf_exp(&result, &input, precision, BF_RNDN);
+    if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (status == 0) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result); bf_delete(&multiplier); bf_delete(&input); bf_delete(&b); bf_delete(&a);
+    bf_context_end(&context);
+    return status;
+}

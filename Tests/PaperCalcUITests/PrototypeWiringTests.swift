@@ -29,6 +29,24 @@ final class PrototypeWiringTests: XCTestCase {
         }
     }
 
+    func testNegativeAndIncompleteExponential() async {
+        await MainActor.run {
+            let negative = CalculatorScreenModel(enableAnimation: false, exponential: { base10, numerator, denominator in
+                XCTAssertFalse(base10)
+                XCTAssertEqual([numerator, denominator], ["-1", "1"])
+                return "0.3678794411714423215955237701614608674458"
+            })
+            for key in ["eˣ", "−", "1", "="] { negative.sendKey(key) }
+            XCTAssertEqual(negative.calculationResult, "≈0.3678794412")
+            let incomplete = CalculatorScreenModel(enableAnimation: false, exponential: { _, _, _ in
+                XCTFail("incomplete exponent must not reach backend")
+                return ""
+            })
+            for key in ["eˣ", "="] { incomplete.sendKey(key) }
+            XCTAssertNotNil(incomplete.calculationResult)
+        }
+    }
+
     func testInverseHyperbolicFractionAndEndpoint() async {
         await MainActor.run {
             let fractional = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in

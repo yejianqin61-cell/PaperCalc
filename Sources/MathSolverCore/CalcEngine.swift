@@ -10,6 +10,28 @@ public enum CalcEngine {
         case outputBufferTooSmall
     }
 
+    public static func exponential(base10: Bool, numerator: String, denominator: String,
+                                   precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            numerator.withCString { top in
+                denominator.withCString { bottom in
+                    papercalc_libbf_exponential(base10 ? 1 : 0, top, bottom, UInt32(precision),
+                                                buffer.baseAddress!, buffer.count)
+                }
+            }
+        }
+        guard status == 0 else {
+            switch status {
+            case -2: throw CalculationError.invalidDecimal
+            case -4: throw CalculationError.outputBufferTooSmall
+            default: throw CalculationError.arithmeticFailure(status)
+            }
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public enum HyperbolicFunction {
         case sinh
         case cosh

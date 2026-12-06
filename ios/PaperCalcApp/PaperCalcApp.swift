@@ -40,7 +40,8 @@ struct PaperCalcPrototypeApp: App {
                     default: function = .atanh
                     }
                     return try CalcEngine.hyperbolic(function, numerator: $1, denominator: $2)
-                }
+                },
+                exponential: { try CalcEngine.exponential(base10: $0, numerator: $1, denominator: $2) }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
                     LibBFCalculationDemoView()

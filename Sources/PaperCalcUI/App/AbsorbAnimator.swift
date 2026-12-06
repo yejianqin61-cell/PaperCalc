@@ -223,6 +223,7 @@ public final class CalculatorScreenModel {
     private let arbitraryLogarithm: ((String, String, String, String) throws -> String)?
     private let trigonometric: ((String, String, String, Bool) throws -> String)?
     private let hyperbolic: ((String, String, String) throws -> String)?
+    private let exponential: ((Bool, String, String) throws -> String)?
     private var approximateResult: String?
     private var approximateSubmitted = false
     private var largeFactorialResult: String?
@@ -275,7 +276,8 @@ public final class CalculatorScreenModel {
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
                 trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
-                hyperbolic: ((String, String, String) throws -> String)? = nil) {
+                hyperbolic: ((String, String, String) throws -> String)? = nil,
+                exponential: ((Bool, String, String) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
@@ -283,6 +285,7 @@ public final class CalculatorScreenModel {
         self.arbitraryLogarithm = arbitraryLogarithm
         self.trigonometric = trigonometric
         self.hyperbolic = hyperbolic
+        self.exponential = exponential
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -414,6 +417,19 @@ public final class CalculatorScreenModel {
            let number = Int(text), (21...1000).contains(number), let factorial {
             do {
                 largeFactorialResult = try factorial(number)
+            } catch {
+                evaluation = .failure(error)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .power(base, exponent) = snapshot.expression[0],
+           base == [.variable("e")] || base == [.number("10")], let exponential {
+            do {
+                let value = try ExactCalculation.value(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+                let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
+                approximateResult = try exponential(base == [.number("10")], String(parts[0]),
+                                                    parts.count == 2 ? String(parts[1]) : "1")
             } catch {
                 evaluation = .failure(error)
             }
