@@ -2,6 +2,13 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testLargeTemperatureConversionAvoidsKelvinIntermediate() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("5000000000000000000", from: .celsius, to: .fahrenheit), "9000000000000000032")
+        XCTAssertEqual(try ExactUnitConversion.convert("9000000000000000032", from: .fahrenheit, to: .celsius), "5000000000000000000")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-273.16", from: .celsius, to: .fahrenheit)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+        }
+    }
     func testNonTemperatureUnitAnchors() throws {
         let anchors: [(ExactUnitConversion.Unit, ExactUnitConversion.Unit, String)] = [
             (.centimetre, .metre, "1/100"), (.kilometre, .metre, "1000"),

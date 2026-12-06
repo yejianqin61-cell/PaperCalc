@@ -70,6 +70,14 @@ public enum ExactUnitConversion {
         let value = try LinearSystemSolver.normalizedCoefficient(input)
         if from.category == .temperature && belowAbsoluteZero(value, unit: from) { throw Failure.belowAbsoluteZero }
         if from == to { return value }
+        if from == .celsius && to == .fahrenheit {
+            do { return try calculate(calculate(value, "*", "9/5"), "+", "32") }
+            catch ExactCalculation.Failure.outOfRange { /* Try the canonical route below. */ }
+        }
+        if from == .fahrenheit && to == .celsius {
+            do { return try calculate(calculate(value, "-", "32"), "*", "5/9") }
+            catch ExactCalculation.Failure.outOfRange { /* Try the canonical route below. */ }
+        }
         if let source = scale(from), let destination = scale(to) {
             do { return try calculate(value, "*", calculate(source, "/", destination)) }
             catch ExactCalculation.Failure.outOfRange { /* Try the canonical route below. */ }
