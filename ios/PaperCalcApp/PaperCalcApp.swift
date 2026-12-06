@@ -1,6 +1,7 @@
 import SwiftUI
 import PaperCalcUI
 import MathSolverCore
+import MathEditorCore
 
 @main
 struct PaperCalcPrototypeApp: App {
@@ -11,7 +12,11 @@ struct PaperCalcPrototypeApp: App {
             CalculatorScreen(
                 asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousNthRoot: { try CalcEngine.nthRoot(numerator: $0, denominator: $1, index: $2) },
-                asynchronousApproximateProgram: { try CalcEngine.approximateProgram($0) },
+                asynchronousApproximateProgram: { program in
+                    do { return try CalcEngine.approximateProgram(program) }
+                    catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }
+                    catch CalcEngine.CalculationError.undefined { throw ExactCalculation.Failure.undefined }
+                },
                 asynchronousFactorial: { try CalcEngine.factorial($0) },
                 asynchronousCombinatorial: { try CalcEngine.combinatorial(n: $0, r: $1, combination: $2) },
                 asynchronousTrigonometric: {

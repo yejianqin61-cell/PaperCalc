@@ -3,6 +3,26 @@ import XCTest
 import MathEditorCore
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testCompoundUnknownFailureAndStaleFailure() async throws {
+        enum BackendFailure: Error { case other }
+        let unknown = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
+                try await Task.sleep(for: .milliseconds(20)); throw BackendFailure.other
+            })
+        }
+        await MainActor.run { for key in ["√", "2", "→", "+", "1", "="] { unknown.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(60))
+        await MainActor.run { XCTAssertEqual(unknown.calculationResult, "无法计算") }
+        let stale = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
+                try? await Task.sleep(for: .milliseconds(100)); throw ExactCalculation.Failure.undefined
+            })
+        }
+        await MainActor.run { for key in ["√", "2", "→", "+", "1", "=", "AC", "2"] { stale.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(130))
+        await MainActor.run { XCTAssertNil(stale.calculationResult); XCTAssertEqual(stale.calculationPreview, "2") }
+    }
+
     func testCompoundFailureShowsSpecificErrorAndRepeatsOnEquals() async throws {
         for (failure, expected) in [(ExactCalculation.Failure.divisionByZero, "分母不能为零"), (.undefined, "超出实数定义域")] {
             let model = await MainActor.run {

@@ -11,6 +11,8 @@ enum {
     PAPERCALC_INVALID_DECIMAL = -2,
     PAPERCALC_ARITHMETIC_ERROR = -3,
     PAPERCALC_OUTPUT_TOO_SMALL = -4,
+    PAPERCALC_DIVISION_BY_ZERO = -5,
+    PAPERCALC_UNDEFINED = -6,
     PAPERCALC_MAX_PRECISION = 1000
 };
 
@@ -851,6 +853,13 @@ done:
     return flags;
 }
 
+static int papercalc_program_error(int flags) {
+    if (flags & (BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) return PAPERCALC_ARITHMETIC_ERROR;
+    if (flags & BF_ST_INVALID_OP) return PAPERCALC_UNDEFINED;
+    if (flags & BF_ST_DIVIDE_ZERO) return PAPERCALC_DIVISION_BY_ZERO;
+    return PAPERCALC_ARITHMETIC_ERROR;
+}
+
 int papercalc_libbf_program(const char *program, uint32_t precision_digits, char *output, size_t output_capacity) {
     if (!program || !output || !output_capacity || !precision_digits || precision_digits > PAPERCALC_MAX_PRECISION ||
         !*program || strlen(program) > 8192) return PAPERCALC_INVALID_ARGUMENT;
@@ -886,7 +895,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
         } else if (length == 1 && strchr("HCThfg", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             int flags = papercalc_program_hyperbolic(&temp, &stack[depth - 1], cursor[0], precision);
-            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (flags & mask) status = papercalc_program_error(flags);
             else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("ijkIJK", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
@@ -918,7 +927,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
                     if (!(flags & mask)) flags = bf_set(&temp, &scratch);
                 }
             }
-            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (flags & mask) status = papercalc_program_error(flags);
             else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("sctuvw", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
@@ -957,7 +966,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
                 else if (op == 'c' || op == 'v') flags = bf_cos(&temp, input, precision, BF_RNDN);
                 else flags = bf_tan(&temp, input, precision, BF_RNDN);
             }
-            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (flags & mask) status = papercalc_program_error(flags);
             else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("NSALD", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
@@ -966,7 +975,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             else {
                 if ((cursor[0] == 'L' || cursor[0] == 'D') &&
                     (bf_is_zero(&stack[depth - 1]) || stack[depth - 1].sign)) {
-                    status = PAPERCALC_ARITHMETIC_ERROR;
+                    status = PAPERCALC_UNDEFINED;
                     break;
                 }
                 int flags = cursor[0] == 'S' ? bf_sqrt(&temp, &stack[depth - 1], precision, BF_RNDN)
@@ -977,12 +986,17 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
                     if (!(flags & mask)) flags = bf_div(&scratch, &temp, &aux, precision, BF_RNDN);
                     if (!(flags & mask)) flags = bf_set(&temp, &scratch);
                 }
-                if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+                if (flags & mask) status = papercalc_program_error(flags);
                 else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
             }
         } else if (length == 1 && strchr("+-*/PB", cursor[0])) {
             if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             bf_t *lhs = &stack[depth - 2], *rhs = &stack[depth - 1];
+            if (cursor[0] == '/' && bf_is_zero(rhs)) { status = PAPERCALC_DIVISION_BY_ZERO; break; }
+            if (cursor[0] == 'P' && bf_is_zero(lhs) && rhs->sign && !bf_is_zero(rhs)) {
+                status = PAPERCALC_DIVISION_BY_ZERO;
+                break;
+            }
             int flags;
             switch (cursor[0]) {
             case '+': flags = bf_add(&temp, lhs, rhs, precision, BF_RNDN); break;
@@ -1002,7 +1016,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
                 break;
             default: flags = bf_div(&temp, lhs, rhs, precision, BF_RNDN); break;
             }
-            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (flags & mask) status = papercalc_program_error(flags);
             else if (bf_set(lhs, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
             else depth--;
         } else status = PAPERCALC_INVALID_ARGUMENT;

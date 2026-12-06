@@ -359,7 +359,7 @@ public final class CalculatorScreenModel {
                 self.calculationResult = "计算超时"
                 self.pendingCalculationSubmission = false
             case .failure:
-                self.calculationResult = "无法计算"
+                self.calculationResult = self.calculationFailureText(self.calculationScheduler.failure)
                 self.pendingCalculationSubmission = false
             default: break
             }
@@ -842,6 +842,14 @@ public final class CalculatorScreenModel {
         }
     }
 
+    private func calculationFailureText(_ error: (any Error)?) -> String {
+        switch error as? ExactCalculation.Failure {
+        case .divisionByZero: return "分母不能为零"
+        case .undefined: return "超出实数定义域"
+        default: return "无法计算"
+        }
+    }
+
     public func cancelCalculation() {
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
@@ -860,7 +868,7 @@ public final class CalculatorScreenModel {
             return true
         }
         if calculationScheduler.state == .failure {
-            calculationResult = "无法计算"
+            calculationResult = calculationFailureText(calculationScheduler.failure)
             return true
         }
         if let approximateResult {

@@ -17,6 +17,7 @@ public final class CalculationScheduler {
         didSet { onStateChange?(state) }
     }
     public var onStateChange: (@MainActor (State) -> Void)?
+    public private(set) var failure: (any Error)?
     private let loadingDelay: Duration
     private let timeout: Duration
     private var generation: UInt64 = 0
@@ -31,6 +32,7 @@ public final class CalculationScheduler {
 
     public func start(_ operation: @escaping @Sendable () async throws -> String) {
         invalidate()
+        failure = nil
         let request = generation
         state = .working
         guard generation == request else { return }
@@ -39,7 +41,7 @@ public final class CalculationScheduler {
                 let value = try await operation()
                 await self?.finish(request, result: .success(value))
             } catch {
-                await self?.finish(request, result: .failure)
+                await self?.finish(request, result: .failure, error: error)
             }
         }
         loadingTimer = Task { [weak self, loadingDelay] in
@@ -57,12 +59,14 @@ public final class CalculationScheduler {
 
     public func cancel() {
         invalidate()
+        failure = nil
         state = .idle
     }
 
-    private func finish(_ request: UInt64, result: State) {
+    private func finish(_ request: UInt64, result: State, error: (any Error)? = nil) {
         guard generation == request else { return }
         invalidate()
+        failure = error
         state = result
     }
 
