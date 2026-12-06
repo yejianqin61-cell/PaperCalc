@@ -3,6 +3,28 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testCubicBoundedRationalAndLargeIntegerFactors() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ coefficient: String, _ constant: String) -> FormulaNode {
+            .paren([.number(coefficient), x, .operatorSymbol("-"), .number(constant)], close: .real)
+        }
+        let rational = try PolynomialGraph(snapshot: EditorSnapshot(expression: [factor("2", "1"), factor("3", "1"), factor("4", "1")], cursor: Cursor()))
+        let view = GraphViewport(xMin: 0, xMax: 1, yMin: -2, yMax: 2)
+        let roots = rational.features(in: view).filter { $0.kind == .root }.map(\.x).sorted()
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let intersections = rational.intersections(with: zero, in: view).map(\.x).sorted()
+        XCTAssertEqual(roots.count, 3)
+        XCTAssertEqual(intersections.count, 3)
+        if roots.count == 3 {
+            for (actual, expected) in zip(roots, [0.25, 1.0 / 3, 0.5]) { XCTAssertEqual(actual, expected, accuracy: 1e-12) }
+        }
+        if intersections.count == 3 {
+            for (actual, expected) in zip(intersections, [0.25, 1.0 / 3, 0.5]) { XCTAssertEqual(actual, expected, accuracy: 1e-12) }
+        }
+        let single = try PolynomialGraph(snapshot: EditorSnapshot(expression: [factor("1", "50"), .paren([.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")], close: .real)], cursor: Cursor()))
+        let wide = GraphViewport(xMin: -60, xMax: 60, yMin: -1, yMax: 1)
+        XCTAssertEqual(single.features(in: wide).filter { $0.kind == .root }.map(\.x), [50])
+    }
     func testQuarticDistinctDoubleRootsAgainstConstructedReference() throws {
         let x = FormulaNode.variable("x")
         func square(_ root: Int) -> FormulaNode {

@@ -82,12 +82,21 @@ extension PolynomialGraph {
         if let centered = try? calculate(calculate("0", "-", exactCoefficients[2]), "/", calculate("3", "*", a)), centered != "0" {
             candidates.append(centered)
         }
-        for integer in -10...10 where integer != 0 {
-            let x = Double(integer)
-            guard let residual = value(at: x) else { continue }
+        func addCandidate(_ text: String, _ x: Double) {
+            guard let residual = value(at: x) else { return }
             var scale = 0.0
             for coefficient in coefficients.reversed() { scale = scale * abs(x) + abs(coefficient) }
-            if scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12 { candidates.append(String(integer)) }
+            if scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12 { candidates.append(text) }
+        }
+        for integer in -100...100 where integer != 0 {
+            addCandidate(String(integer), Double(integer))
+        }
+        for denominator in 2...10 {
+            for numerator in -10...10 where numerator != 0 {
+                var a = abs(numerator), b = denominator
+                while b != 0 { (a, b) = (b, a % b) }
+                if a == 1 { addCandidate("\(numerator)/\(denominator)", Double(numerator) / Double(denominator)) }
+            }
         }
         for root in candidates {
             do {
