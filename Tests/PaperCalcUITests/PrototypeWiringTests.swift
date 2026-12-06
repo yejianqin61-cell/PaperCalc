@@ -4,6 +4,21 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testApproximateResultFormatsExtremeExponentsAndRounding() async {
+        await MainActor.run {
+            let values = [
+                ("1.234567890123456789e+200", "≈1.23456789e+200"),
+                ("-9.9999999996e+200", "≈-1e+201"),
+                ("1.234567890500000000001e-200", "≈1.234567891e-200")
+            ]
+            for (source, expected) in values {
+                let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, _, _, _ in source })
+                for key in ["sin", "1", "="] { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, expected)
+            }
+        }
+    }
+
     func testInverseTrigonometricVariantsAndBoundaryInputs() async {
         await MainActor.run {
             let cases = [
