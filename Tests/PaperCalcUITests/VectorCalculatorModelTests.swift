@@ -16,6 +16,9 @@ final class VectorCalculatorModelTests: XCTestCase {
         model.calculate()
         XCTAssertEqual(model.result, "5000000000")
         XCTAssertNil(model.error)
+        model.setValue("3000000000", vector: .a, index: 1)
+        model.calculate()
+        XCTAssertEqual(model.result, "3000000000*sqrt(2)")
     }
     func testScalarMultiplicationDoesNotRequireB() {
         var model = VectorCalculatorModel()

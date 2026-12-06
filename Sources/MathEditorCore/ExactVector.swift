@@ -52,8 +52,20 @@ public struct ExactVector: Equatable, Sendable {
             guard factor > 1, factor <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
             try Task<Never, Never>.checkCancellation()
             let reduced = try ExactVector(integers.map { String($0 / Int64(factor)) })
-            let root = try ExactComplex.principalSquareRoot(ofReal: reduced.dot(reduced)).real
-            return try ExactMatrix(rows: [[root]]).scaled(by: String(factor)).rows[0][0]
+            let root = try ExactComplex.principalSquareRootText(ofReal: reduced.dot(reduced))
+            let parts = root.split(separator: "*", omittingEmptySubsequences: false)
+            let coefficient: String
+            let radical: String?
+            if parts.count == 1, root.hasPrefix("sqrt(") {
+                coefficient = "1"; radical = root
+            } else if parts.count == 2, parts[1].hasPrefix("sqrt(") {
+                coefficient = String(parts[0]); radical = String(parts[1])
+            } else if parts.count == 1 {
+                coefficient = root; radical = nil
+            } else { throw ExactCalculation.Failure.unsupported }
+            let scaled = try ExactMatrix(rows: [[coefficient]]).scaled(by: String(factor)).rows[0][0]
+            guard let radical else { return scaled }
+            return scaled == "1" ? radical : scaled + "*" + radical
         }
     }
 
