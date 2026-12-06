@@ -294,7 +294,7 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("matrix-open")
                 Button("向量") { isShowingVector = true }
                     .accessibilityIdentifier("vector-open")
-                Button("单变量统计") { isShowingStatistics = true }
+                Button("统计") { isShowingStatistics = true }
                     .accessibilityIdentifier("statistics-open")
             } label: {
                 Text("工具").font(.system(size: 12))

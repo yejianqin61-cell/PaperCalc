@@ -2,6 +2,23 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testPairedInputAndSwitching() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("1,2,3")
+        model.setPairedInput("3,5,7")
+        model.calculate()
+        XCTAssertEqual(model.pairedResult?.slope, "2")
+        XCTAssertEqual(model.pairedResult?.intercept, "1")
+        model.setPairedInput("1,2")
+        XCTAssertNil(model.pairedResult)
+        model.calculate()
+        XCTAssertEqual(model.error, "两列数据数量必须相同")
+        model.setMode(.single)
+        model.calculate()
+        XCTAssertEqual(model.result?.mean, "2")
+        XCTAssertNil(model.pairedResult)
+    }
     func testInputCalculationAndInvalidation() {
         var model = StatisticsModel()
         model.setInput("1，2\n3")

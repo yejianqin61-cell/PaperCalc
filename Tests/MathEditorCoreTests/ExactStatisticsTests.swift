@@ -2,6 +2,28 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testPairedCovarianceAndRegression() throws {
+        let positive = try ExactStatistics.summarizePairs(x: ["1", "2", "3"], y: ["3", "5", "7"])
+        XCTAssertEqual(positive.meanX, "2")
+        XCTAssertEqual(positive.meanY, "5")
+        XCTAssertEqual(positive.populationCovariance, "4/3")
+        XCTAssertEqual(positive.sampleCovariance, "2")
+        XCTAssertEqual(positive.slope, "2")
+        XCTAssertEqual(positive.intercept, "1")
+        let negative = try ExactStatistics.summarizePairs(x: ["0", "1/2", "1"], y: ["1", "0", "-1"])
+        XCTAssertEqual(negative.slope, "-2")
+        XCTAssertEqual(negative.intercept, "1")
+        let constant = try ExactStatistics.summarizePairs(x: ["2", "2"], y: ["1", "3"])
+        XCTAssertEqual(constant.populationCovariance, "0")
+        XCTAssertNil(constant.slope)
+        XCTAssertNil(constant.intercept)
+        let singleton = try ExactStatistics.summarizePairs(x: ["1"], y: ["2"])
+        XCTAssertNil(singleton.sampleCovariance)
+        XCTAssertNil(singleton.slope)
+        XCTAssertThrowsError(try ExactStatistics.summarizePairs(x: ["1"], y: [])) { XCTAssertEqual($0 as? ExactStatistics.Failure, .mismatchedCount) }
+        XCTAssertThrowsError(try ExactStatistics.summarizePairs(x: [], y: [])) { XCTAssertEqual($0 as? ExactStatistics.Failure, .invalidCount) }
+        XCTAssertThrowsError(try ExactStatistics.summarizePairs(x: ["1/0"], y: ["2"]))
+    }
     func testCancelledStatisticsStops() async {
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }

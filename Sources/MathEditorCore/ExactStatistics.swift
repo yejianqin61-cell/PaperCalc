@@ -1,6 +1,6 @@
 /// Exact one-variable summary for a bounded data set.
 public enum ExactStatistics {
-    public enum Failure: Error, Equatable { case invalidCount }
+    public enum Failure: Error, Equatable { case invalidCount, mismatchedCount }
     public struct Result: Equatable, Sendable {
         public let count: Int
         public let mean: String
@@ -10,6 +10,16 @@ public enum ExactStatistics {
         public let populationVariance: String
         /// Undefined for a single observation.
         public let sampleVariance: String?
+    }
+    public struct PairedResult: Equatable, Sendable {
+        public let count: Int
+        public let meanX: String
+        public let meanY: String
+        public let populationCovariance: String
+        public let sampleCovariance: String?
+        /// Least-squares y = slope*x + intercept; nil when x has no variation.
+        public let slope: String?
+        public let intercept: String?
     }
     private static func operand(_ value: String) -> FormulaNode {
         let negative = value.hasPrefix("-")
@@ -62,5 +72,32 @@ public enum ExactStatistics {
             : ordered[middle].text
         return Result(count: values.count, mean: mean, minimum: ordered[0].text, maximum: ordered[ordered.count - 1].text,
                       median: median, populationVariance: population, sampleVariance: sample)
+    }
+    public static func summarizePairs(x: [String], y: [String]) throws -> PairedResult {
+        guard x.count == y.count else { throw Failure.mismatchedCount }
+        guard (1...100).contains(x.count) else { throw Failure.invalidCount }
+        let xs = try x.map(LinearSystemSolver.normalizedCoefficient)
+        let ys = try y.map(LinearSystemSolver.normalizedCoefficient)
+        var sumX = "0", sumY = "0"
+        for (a, b) in zip(xs, ys) {
+            try Task<Never, Never>.checkCancellation()
+            sumX = try calculate(sumX, "+", a)
+            sumY = try calculate(sumY, "+", b)
+        }
+        let meanX = try calculate(sumX, "/", String(xs.count))
+        let meanY = try calculate(sumY, "/", String(xs.count))
+        var sxx = "0", sxy = "0"
+        for (a, b) in zip(xs, ys) {
+            try Task<Never, Never>.checkCancellation()
+            let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
+            sxx = try calculate(sxx, "+", calculate(dx, "*", dx))
+            sxy = try calculate(sxy, "+", calculate(dx, "*", dy))
+        }
+        let population = try calculate(sxy, "/", String(xs.count))
+        let sample = xs.count > 1 ? try calculate(sxy, "/", String(xs.count - 1)) : nil
+        let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)
+        let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
+        return PairedResult(count: xs.count, meanX: meanX, meanY: meanY, populationCovariance: population,
+                            sampleCovariance: sample, slope: slope, intercept: intercept)
     }
 }

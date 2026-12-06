@@ -23,11 +23,21 @@ struct StatisticsView: View {
         NavigationStack {
             Form {
                 Section("数据") {
+                    Picker("统计类型", selection: Binding(get: { model.mode }, set: { cancelCalculation(); model.setMode($0) })) {
+                        ForEach(StatisticsModel.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.segmented)
                     Text("输入 1 至 100 个整数、小数或分数，用逗号或换行分隔。")
                         .font(.caption).foregroundStyle(.secondary)
+                    if model.mode == .paired { Text("X 数据") }
                     TextEditor(text: Binding(get: { model.input }, set: { cancelCalculation(); model.setInput($0) }))
                         .frame(minHeight: 120).accessibilityLabel("统计数据")
                         .accessibilityIdentifier("statistics-input")
+                    if model.mode == .paired {
+                        Text("Y 数据（与 X 按顺序配对）")
+                        TextEditor(text: Binding(get: { model.pairedInput }, set: { cancelCalculation(); model.setPairedInput($0) }))
+                            .frame(minHeight: 120).accessibilityLabel("Y 统计数据")
+                            .accessibilityIdentifier("statistics-paired-input")
+                    }
                     Button("计算") { calculate() }.accessibilityIdentifier("statistics-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
@@ -47,8 +57,20 @@ struct StatisticsView: View {
                         Text("样本方差：\(result.sampleVariance ?? "至少需要两个数据")")
                     }.accessibilityIdentifier("statistics-result")
                 }
+                if let result = model.pairedResult {
+                    Section("精确配对统计") {
+                        Text("数量：\(result.count)")
+                        Text("X 均值：\(result.meanX)")
+                        Text("Y 均值：\(result.meanY)")
+                        Text("总体协方差：\(result.populationCovariance)")
+                        Text("样本协方差：\(result.sampleCovariance ?? "至少需要两个数据")")
+                        if let slope = result.slope, let intercept = result.intercept {
+                            Text("回归：y = (\(slope))x + (\(intercept))")
+                        } else { Text("回归不可确定：X 数据没有变化") }
+                    }.accessibilityIdentifier("statistics-paired-result")
+                }
             }
-            .navigationTitle("单变量统计")
+            .navigationTitle("统计")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear {
                 coordinator.onStateChange = { state in
