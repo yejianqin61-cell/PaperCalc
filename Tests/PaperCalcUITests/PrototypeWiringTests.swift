@@ -4,6 +4,28 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testInverseTrigonometricVariantAndModeSwitch() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in
+                XCTAssertEqual([name, numerator, denominator], ["asin", "1", "1"])
+                return degrees ? "90.00000000000000000000000000000000000000"
+                               : "1.570796326794896619231321691639751442099"
+            })
+            for key in ["sin⁻¹", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈90")
+            model.toggleAngleUnit()
+            XCTAssertNil(model.calculationResult)
+            XCTAssertEqual(model.calculationPreview, "≈1.570796327")
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, _, _, _ in
+                XCTFail("invalid inverse trigonometric argument")
+                return ""
+            })
+            for key in ["cos⁻¹", "2", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testTangentRejectsPositiveNegativeAndFractionalPoleInputs() async {
         await MainActor.run {
             let cases = [

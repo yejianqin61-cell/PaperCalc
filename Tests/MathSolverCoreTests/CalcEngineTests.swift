@@ -7,6 +7,17 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testInverseTrigonometryAndDomain() throws {
+        XCTAssertEqual(try CalcEngine.trigonometric(.asin, numerator: "1", denominator: "1", degrees: true),
+                       "90.00000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.trigonometric(.acos, numerator: "0", denominator: "1", degrees: true),
+                       "90.00000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.trigonometric(.atan, numerator: "1", denominator: "1", degrees: false),
+                       "0.7853981633974483096156608458198757210493")
+        XCTAssertThrowsError(try CalcEngine.trigonometric(.asin, numerator: "2", denominator: "1", degrees: true))
+        XCTAssertThrowsError(try CalcEngine.trigonometric(.acos, numerator: "-2", denominator: "1", degrees: false))
+    }
+
     func testTangentAndDegreePoles() throws {
         XCTAssertEqual(try CalcEngine.trigonometric(.tan, numerator: "1", denominator: "1", degrees: false),
                        "1.557407724654902230506974807458360173087")
