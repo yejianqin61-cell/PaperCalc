@@ -79,6 +79,23 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         XCTAssertNoThrow(try request([.log(base: nil, argument: [.paren(positive, close: .real), .operatorSymbol("*"), .number("2")])]))
     }
 
+    func testDivisionRequiresProvablyNonzeroDenominator() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive: [FormulaNode] = [square, .operatorSymbol("+"), .number("1")]
+        let fraction = FormulaNode.fraction([x], positive)
+        XCTAssertEqual(try request([fraction]).expression, "(x/((x^2)+1))")
+        XCTAssertEqual(try request([x, .operatorSymbol("/"), .paren(positive, close: .real)]).expression, "(x/(((x^2)+1)))")
+        let exponential = FormulaNode.power([.variable("e")], [x])
+        XCTAssertEqual(try request([.fraction([x], [exponential])]).expression, "(x/(E^x))")
+        let positiveFraction = FormulaNode.fraction([.number("1")], positive)
+        XCTAssertEqual(try request([.log(base: nil, argument: [positiveFraction])]).expression, "log((1/((x^2)+1)))")
+        for denominator: [FormulaNode] in [[x], [square], [square, .operatorSymbol("-"), .number("1")], [.function("sin", [x], close: .real)]] {
+            XCTAssertThrowsError(try request([.fraction([x], denominator)]), "\(denominator)")
+        }
+        XCTAssertNoThrow(try request([.fraction([x], [.operatorSymbol("-"), .number("2")])]))
+    }
+
     func testUnsupportedAndIncompleteInput() {
         let rejected: [[FormulaNode]] = [
             [.variable("y")], [.function("tan", [.variable("x")], close: .real)],

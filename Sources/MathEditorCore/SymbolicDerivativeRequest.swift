@@ -76,7 +76,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         case let .fraction(top, bottom):
             let numerator = try sequence(top, depth: depth + 1, budget: &budget, degrees: degrees)
             let denominator = try sequence(bottom, depth: depth + 1, budget: &budget, degrees: degrees)
-            guard denominator.nonzeroConstant else { throw Failure.unsupported }
+            guard denominator.nonzeroConstant || denominator.sign == .positive else { throw Failure.unsupported }
             return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false,
                         sign: denominator.sign == .positive ? numerator.sign : .unknown)
         case let .power(base, exponent):
@@ -151,7 +151,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                     let divide = node == .operatorSymbol("/")
                     position += 1
                     let right = try operand()
-                    if divide && !right.nonzeroConstant { throw Failure.unsupported }
+                    if divide && !right.nonzeroConstant && right.sign != .positive { throw Failure.unsupported }
                     result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false,
                                   sign: divide ? (right.sign == .positive ? result.sign : .unknown) : Sign.multiplying(result.sign, right.sign))
                 } else {
