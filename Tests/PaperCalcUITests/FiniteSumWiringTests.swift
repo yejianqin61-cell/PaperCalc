@@ -4,6 +4,20 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FiniteSumWiringTests: XCTestCase {
+    func testPiSumDecimalTimeoutKeepsExactResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
+                try? await Task.sleep(for: .seconds(6))
+                return "18.84955592153875943077586029967701730518"
+            })
+        }
+        await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(5200))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "6π")
+            XCTAssertFalse(model.canToggleCalculationFormat)
+        }
+    }
     func testPiSumPreviewThenSubmitStartsDecimalWithoutPrematureHistory() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
