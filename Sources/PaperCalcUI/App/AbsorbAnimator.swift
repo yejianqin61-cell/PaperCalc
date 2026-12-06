@@ -523,12 +523,21 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .function(name, argument, _) = snapshot.expression[0],
-           ["sinh", "cosh", "tanh"].contains(name), let hyperbolic {
+           ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"].contains(name), let hyperbolic {
             do {
                 let value = try ExactCalculation.value(
                     for: EditorSnapshot(expression: argument, cursor: Cursor())
                 )
                 let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
+                if let numerator = Int64(parts[0]),
+                   let denominator = Int64(parts.count == 2 ? String(parts[1]) : "1") {
+                    if name == "acosh", numerator < denominator {
+                        throw ExactCalculation.Failure.undefined
+                    }
+                    if name == "atanh", numerator.magnitude >= UInt64(denominator) {
+                        throw ExactCalculation.Failure.undefined
+                    }
+                }
                 approximateResult = try hyperbolic(
                     name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1"
                 )

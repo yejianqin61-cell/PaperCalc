@@ -34,7 +34,10 @@ struct PaperCalcPrototypeApp: App {
                     switch $0 {
                     case "sinh": function = .sinh
                     case "cosh": function = .cosh
-                    default: function = .tanh
+                    case "tanh": function = .tanh
+                    case "asinh": function = .asinh
+                    case "acosh": function = .acosh
+                    default: function = .atanh
                     }
                     return try CalcEngine.hyperbolic(function, numerator: $1, denominator: $2)
                 }

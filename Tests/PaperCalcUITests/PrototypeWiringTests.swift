@@ -4,6 +4,31 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testInverseHyperbolicFractionAndEndpoint() async {
+        await MainActor.run {
+            let fractional = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["atanh", "1", "2"])
+                return "0.5493061443340548456976226184612628523237"
+            })
+            for key in ["tanh⁻¹", ".", "5", "="] { fractional.sendKey(key) }
+            XCTAssertEqual(fractional.calculationResult, "≈0.5493061443")
+
+            let endpoint = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["acosh", "1", "1"])
+                return "0"
+            })
+            for key in ["cosh⁻¹", "1", "="] { endpoint.sendKey(key) }
+            XCTAssertEqual(endpoint.calculationResult, "≈0")
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, hyperbolic: { _, _, _ in
+                XCTFail("domain endpoint must not reach backend")
+                return ""
+            })
+            for key in ["tanh⁻¹", "−", "1", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testInverseHyperbolicVariantsAndDomains() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
