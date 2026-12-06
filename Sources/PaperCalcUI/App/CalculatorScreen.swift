@@ -18,6 +18,8 @@ public struct CalculatorScreen: View {
     @State private var unitConversionModel = UnitConversionModel()
     @State private var isShowingBinomial = false
     @State private var binomialModel = BinomialModel()
+    @State private var isShowingComplex = false
+    @State private var complexModel = ComplexCalculatorModel()
     @State private var isShowingNumericEquation = false
     @State private var numericLowerDraft = ""
     @State private var numericUpperDraft = ""
@@ -246,6 +248,7 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
         .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
         .sheet(isPresented: $isShowingBinomial) { BinomialView(model: $binomialModel) }
+        .sheet(isPresented: $isShowingComplex) { ComplexCalculatorView(model: $complexModel) }
         .sheet(isPresented: $isShowingUnitConversion) {
             UnitConversionView(model: $unitConversionModel) { precision in
                 model.setDisplayPrecision(precision)
@@ -311,6 +314,8 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("unit-open")
                 Button("二项分布") { isShowingBinomial = true }
                     .accessibilityIdentifier("binomial-open")
+                Button("复数") { isShowingComplex = true }
+                    .accessibilityIdentifier("complex-open")
             } label: {
                 Text("工具").font(.system(size: 12))
             }

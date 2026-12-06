@@ -1,0 +1,44 @@
+/// A complex value with bounded exact rational real and imaginary parts.
+public struct ExactComplex: Equatable, Sendable {
+    public enum Failure: Error, Equatable { case divisionByZero }
+    public let real: String
+    public let imaginary: String
+    public init(real: String, imaginary: String) throws {
+        self.real = try LinearSystemSolver.normalizedCoefficient(real)
+        self.imaginary = try LinearSystemSolver.normalizedCoefficient(imaginary)
+    }
+    private static func operand(_ value: String) -> FormulaNode {
+        let negative = value.hasPrefix("-")
+        let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+    }
+    private static func calculate(_ a: String, _ operation: String, _ b: String) throws -> String {
+        try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(operation), operand(b)], cursor: Cursor()))
+    }
+    public func adding(_ other: ExactComplex) throws -> ExactComplex {
+        try ExactComplex(real: Self.calculate(real, "+", other.real), imaginary: Self.calculate(imaginary, "+", other.imaginary))
+    }
+    public func multiplied(by other: ExactComplex) throws -> ExactComplex {
+        let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)
+        let ad = try Self.calculate(real, "*", other.imaginary), bc = try Self.calculate(imaginary, "*", other.real)
+        return try ExactComplex(real: Self.calculate(ac, "-", bd), imaginary: Self.calculate(ad, "+", bc))
+    }
+    public func divided(by other: ExactComplex) throws -> ExactComplex {
+        guard other.real != "0" || other.imaginary != "0" else { throw Failure.divisionByZero }
+        let cc = try Self.calculate(other.real, "*", other.real), dd = try Self.calculate(other.imaginary, "*", other.imaginary)
+        let denominator = try Self.calculate(cc, "+", dd)
+        let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)
+        let bc = try Self.calculate(imaginary, "*", other.real), ad = try Self.calculate(real, "*", other.imaginary)
+        return try ExactComplex(real: Self.calculate(Self.calculate(ac, "+", bd), "/", denominator),
+                                imaginary: Self.calculate(Self.calculate(bc, "-", ad), "/", denominator))
+    }
+    public var formatted: String {
+        guard imaginary != "0" else { return real }
+        let negative = imaginary.hasPrefix("-")
+        let magnitude = negative ? String(imaginary.dropFirst()) : imaginary
+        let coefficient = magnitude == "1" ? "" : magnitude
+        if real == "0" { return (negative ? "-" : "") + coefficient + "i" }
+        return real + (negative ? " - " : " + ") + coefficient + "i"
+    }
+}
