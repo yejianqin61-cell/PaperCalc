@@ -1,6 +1,12 @@
 #include "SymEngineBridge.h"
 
 #include <symengine/cwrapper.h>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#include <symengine/number.h>
+#include <symengine/parser.h>
+#include <symengine/tribool.h>
+#pragma GCC diagnostic pop
 
 #include <cstring>
 #include <memory>
@@ -102,13 +108,25 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
     for (size_t index = 0; index < solution_count; ++index) {
         BasicStack root;
         setbasic_get(solutions.get(), static_cast<int>(index), root.value);
-        auto type = basic_get_type(root.value);
-        if (type == SYMENGINE_COMPLEX || type == SYMENGINE_COMPLEX_DOUBLE) {
-            continue;
-        }
-
         char *text = basic_str(root.value);
         if (text == nullptr) {
+            return SYMENGINE_RUNTIME_ERROR;
+        }
+        try {
+            // Complex values can be nested in products such as I*sqrt(2),
+            // so their top-level type alone does not establish realness.
+            const auto parsed = SymEngine::parse(text);
+            const auto real = SymEngine::is_real(*parsed);
+            if (SymEngine::is_false(real)) {
+                basic_str_free(text);
+                continue;
+            }
+            if (!SymEngine::is_true(real)) {
+                basic_str_free(text);
+                return SYMENGINE_RUNTIME_ERROR;
+            }
+        } catch (...) {
+            basic_str_free(text);
             return SYMENGINE_RUNTIME_ERROR;
         }
         if (!result.empty()) {

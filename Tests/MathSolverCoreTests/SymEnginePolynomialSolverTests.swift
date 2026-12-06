@@ -136,6 +136,23 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             }
         }
     }
+    func testQuadraticReferencesMatchRealKernel() throws {
+        struct Reference: Decodable {
+            struct Case: Decodable { let a, b, c: Int; let roots: [String] }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let reference = try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/quadratic-rational-reference.json")))
+        XCTAssertEqual(reference.schema, "papercalc.quadratic-rational-reference/1")
+        XCTAssertEqual(reference.cases.count, 300)
+        for (index, item) in reference.cases.enumerated() {
+            let expression = "((\(item.a))*x**2+(\(item.b))*x+(\(item.c)))"
+            let roots = try SymEnginePolynomialSolver.solveRealPolynomial(expression)
+            XCTAssertEqual(roots.count, item.roots.count, "case \(index)")
+            XCTAssertEqual(Set(roots), Set(item.roots), "case \(index)")
+        }
+    }
     func testQuadraticRequestsMatchRealKernel() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
@@ -279,7 +296,11 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
     }
 
     func testNonRealRootsAreOmittedInRealMode() throws {
-        let roots = try SymEnginePolynomialSolver.solveRealPolynomial("x**2 + 1", variable: "x")
-        XCTAssertEqual(roots, [])
+        for expression in ["x**2 + 1", "x**2 + 2", "4*x**2 + 3", "7*x**2 + 3"] {
+            XCTAssertEqual(try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: "x"), [], expression)
+        }
+        let irrational = try SymEnginePolynomialSolver.solveRealPolynomial("x**2 - 2", variable: "x")
+        XCTAssertEqual(Set(irrational), Set(["sqrt(2)", "-sqrt(2)"]))
+        XCTAssertThrowsError(try SymEnginePolynomialSolver.solveRealPolynomial("x**2 - y", variable: "x"))
     }
 }
