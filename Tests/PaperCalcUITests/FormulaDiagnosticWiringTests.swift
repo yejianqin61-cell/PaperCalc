@@ -19,6 +19,17 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testNegativeRootDiagnosticCanBeLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["√", "(−)", "2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .invalidDomain)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .radicand)
+        }
+    }
+
     func testMissingCellCanBeLocatedAndBlocksCalculation() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

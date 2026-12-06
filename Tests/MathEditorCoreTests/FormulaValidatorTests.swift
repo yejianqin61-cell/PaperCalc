@@ -40,6 +40,56 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(validate(negativeZero).first?.kind, .zeroDenominator)
     }
 
+    func testRootDomainAndConservativeCases() {
+        let bad: [[FormulaNode]] = [
+            [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2")])],
+            [.radical(index: [.number("4")], radicand: [.operatorSymbol("-"), .number("1")])],
+            [.radical(index: [.number("0")], radicand: [.number("1")])],
+            [.radical(index: [.number("1.5")], radicand: [.number("1")])]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain) }
+        let good: [[FormulaNode]] = [
+            [.radical(index: [.number("3")], radicand: [.operatorSymbol("-"), .number("2")])],
+            [.radical(index: nil, radicand: [.number("0")])],
+            [.radical(index: nil, radicand: [.variable("x")])],
+            [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2"), .operatorSymbol("+"), .number("3")])]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty) }
+    }
+
+    func testLogDomainAndConservativeCases() {
+        let bad: [[FormulaNode]] = [
+            [.function("ln", [.number("0")], close: .real)],
+            [.function("log", [.operatorSymbol("-"), .number("2")], close: .real)],
+            [.log(base: [.number("1.0")], argument: [.number("2")])],
+            [.log(base: [.operatorSymbol("-"), .number("2")], argument: [.number("2")])]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain) }
+        let good: [[FormulaNode]] = [
+            [.function("ln", [.number("1")], close: .real)],
+            [.log(base: [.number("0.1")], argument: [.number("2")])],
+            [.function("ln", [.variable("x")], close: .real)],
+            [.function("ln", [.number("0"), .operatorSymbol("+"), .number("1")], close: .real)]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty) }
+    }
+
+    func testFactorialDomainAndUnaryPrecedence() {
+        let bad: [[FormulaNode]] = [
+            [.number("1.5"), .operatorSymbol("!")],
+            [.paren([.operatorSymbol("-"), .number("2")], close: .real), .operatorSymbol("!")],
+            [.paren([.operatorSymbol("-"), .number("0.1")], close: .real), .operatorSymbol("!")]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain) }
+        let good: [[FormulaNode]] = [
+            [.number("0"), .operatorSymbol("!")],
+            [.operatorSymbol("-"), .number("3"), .operatorSymbol("!")],
+            [.number("3.0"), .operatorSymbol("!")],
+            [.variable("x"), .operatorSymbol("!")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty) }
+    }
+
     func testTrailingOperatorsAndLegalExpressions() {
         for op in ["+", "-", "/", "nCr"] {
             XCTAssertEqual(validate([.number("2"), .operatorSymbol(op)]).first?.kind, .missingOperand)
