@@ -6,6 +6,15 @@ final class PolynomialIntegralTests: XCTestCase {
         try PolynomialIntegral.evaluate(EditorSnapshot(expression: [.integral(lower: lower, upper: upper, body: body, variable: "x")], cursor: Cursor()))
     }
 
+    func testEqualLargeBoundsAvoidOverflowButStillValidateIntegrand() throws {
+        let large: [FormulaNode] = [.number("9223372036854775807")]
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        XCTAssertEqual(try integral(large, large, [square]), "0")
+        XCTAssertEqual(try integral([.fraction([.number("2")], [.number("4")])], [.number("0.5")], [square]), "0")
+        XCTAssertThrowsError(try integral(large, large, [.fraction([.number("1")], [.number("0")])]))
+        XCTAssertThrowsError(try integral(large, large, [.function("sin", [.variable("x")], close: .real)]))
+    }
+
     func testPolynomialIntegrals() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
