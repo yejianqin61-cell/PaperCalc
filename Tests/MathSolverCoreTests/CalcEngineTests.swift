@@ -1,5 +1,6 @@
 import XCTest
 import Foundation
+import LibBFBridge
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
@@ -42,6 +43,53 @@ final class CalcEngineTests: XCTestCase {
         for example in examples {
             XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram(example.program), example.expected, example.program)
         }
+    }
+
+    func testNativeCancellationPollingDuringRealWork() {
+        let callback: @convention(c) (UnsafeMutableRawPointer?) -> Int32 = { raw in
+            let count = raw!.assumingMemoryBound(to: Int32.self)
+            count.pointee += 1
+            return count.pointee >= 8 ? 1 : 0
+        }
+        func run(_ operation: (UnsafeMutablePointer<CChar>, Int, UnsafeMutableRawPointer) -> Int32) {
+            var count: Int32 = 0
+            var output = [CChar](repeating: 0, count: 24000)
+            let status = withUnsafeMutablePointer(to: &count) { pointer in
+                output.withUnsafeMutableBufferPointer { buffer in
+                    operation(buffer.baseAddress!, buffer.count, UnsafeMutableRawPointer(pointer))
+                }
+            }
+            XCTAssertEqual(status, -9)
+            XCTAssertGreaterThanOrEqual(count, 8)
+            XCTAssertEqual(output[0], 0)
+        }
+        run { output, size, state in papercalc_libbf_factorial_cancellable(1000, output, size, callback, state) }
+        run { output, size, state in papercalc_libbf_combinatorial_cancellable(1000, 500, 1, output, size, callback, state) }
+        run { output, size, state in papercalc_libbf_integer_program_cancellable("#1000,F", output, size, callback, state) }
+        run { output, size, state in papercalc_libbf_program_cancellable("#1000,F", 40, output, size, callback, state) }
+        run { output, size, state in papercalc_libbf_integer_ratio_cancellable("354224848179261915075", "218922995834555169026", output, size, callback, state) }
+    }
+
+    func testCancelledSwiftTaskDoesNotEnterNativeCalculation() {
+        final class Box: @unchecked Sendable {
+            private let lock = NSLock()
+            private var cancelled = false
+            func mark() { lock.withLock { cancelled = true } }
+            var value: Bool { lock.withLock { cancelled } }
+        }
+        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let box = Box()
+        let task = Task.detached {
+            gate.wait()
+            do { _ = try CalcEngine.exactIntegerProgram("#1") }
+            catch is CancellationError { box.mark() }
+            catch { }
+            finished.signal()
+        }
+        task.cancel()
+        gate.signal()
+        XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
+        XCTAssertTrue(box.value)
     }
 
     func testExactRatioIntegerPowers() throws {
