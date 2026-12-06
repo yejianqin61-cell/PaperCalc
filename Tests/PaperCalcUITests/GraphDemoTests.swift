@@ -84,6 +84,14 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertTrue(sine.intersections(with: zero, in: GraphViewport(xMin: -4, xMax: 4, yMin: 0.5, yMax: 1)).isEmpty)
         let constant = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.number("0")], close: .real)], cursor: Cursor()), degrees: false))
         XCTAssertTrue(constant.intersections(with: zero, in: viewport).isEmpty)
+        let one = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()))
+        let tangent = sine.intersections(with: one, in: viewport)
+        XCTAssertEqual(tangent.count, 1)
+        XCTAssertEqual(try XCTUnwrap(tangent.first?.x), .pi / 2, accuracy: 1e-10)
+        XCTAssertEqual(tangent.first?.y, 1)
+        let boundary = sine.intersections(with: zero, in: GraphViewport(xMin: 0, xMax: 1, yMin: -1, yMax: 1))
+        XCTAssertEqual(boundary.count, 1)
+        XCTAssertEqual(boundary.first?.x, 0)
     }
 
     func testTrigonometricFeaturesRespectViewportAndMode() throws {

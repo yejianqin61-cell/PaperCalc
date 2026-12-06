@@ -39,6 +39,12 @@ public struct TrigonometricGraph: Equatable, Sendable {
     /// Finds a bounded subset of crossings; tangencies and dense crossings may be missed.
     public func intersections(with other: PolynomialGraph, in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
         guard viewport.isValid, viewport.xSpan <= 10_000 else { return [] }
+        if argument.exactCoefficients.count == 2, other.exactCoefficients.count == 1,
+           ["-1", "0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {
+            return features(in: viewport).filter { $0.y == level }.prefix(32).map {
+                PolynomialGraphIntersection(x: $0.x, y: $0.y)
+            }
+        }
         func difference(_ x: Double) -> Double {
             guard let otherValue = other.value(at: x) else { return .nan }
             return value(at: x) - otherValue
