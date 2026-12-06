@@ -2,6 +2,23 @@ import XCTest
 @testable import PaperCalcUI
 
 final class CalculationSchedulerTests: XCTestCase {
+    func testFailureAndReentrantCancellation() async throws {
+        enum ExampleFailure: Error { case expected }
+        let scheduler = await MainActor.run { CalculationScheduler() }
+        await MainActor.run { scheduler.start { throw ExampleFailure.expected } }
+        try await Task.sleep(for: .milliseconds(40))
+        await MainActor.run { XCTAssertEqual(scheduler.state, .failure) }
+        await MainActor.run {
+            scheduler.onStateChange = { state in
+                if state == .working { scheduler.cancel() }
+            }
+            scheduler.start { "must not publish" }
+            XCTAssertEqual(scheduler.state, .idle)
+        }
+        try await Task.sleep(for: .milliseconds(40))
+        await MainActor.run { XCTAssertEqual(scheduler.state, .idle) }
+    }
+
     func testSuccessAndLoading() async throws {
         let scheduler = await MainActor.run { CalculationScheduler(loadingDelay: .milliseconds(10), timeout: .seconds(1)) }
         await MainActor.run {
