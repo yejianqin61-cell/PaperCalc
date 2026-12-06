@@ -3,6 +3,34 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testCubicRootsAgainstConstructedIntegerReference() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ root: Int) -> FormulaNode {
+            if root == 0 { return x }
+            return .paren([x, .operatorSymbol(root > 0 ? "-" : "+"), .number(String(abs(root)))], close: .real)
+        }
+        let viewport = GraphViewport(xMin: -4, xMax: 4, yMin: -10, yMax: 10)
+        for a in -3...3 {
+            for b in a...3 {
+                for c in b...3 {
+                    let snapshot = EditorSnapshot(expression: [factor(a), factor(b), factor(c)], cursor: Cursor())
+                    let graph = try PolynomialGraph(snapshot: snapshot)
+                    let actual = graph.features(in: viewport).filter { $0.kind == .root }.map(\.x).sorted()
+                    let expected = Array(Set([a, b, c])).sorted().map(Double.init)
+                    XCTAssertEqual(actual.count, expected.count, "roots: \(a), \(b), \(c); got \(actual)")
+                    if actual.count == expected.count {
+                        for (found, reference) in zip(actual, expected) {
+                            XCTAssertEqual(found, reference, accuracy: 1e-10, "roots: \(a), \(b), \(c)")
+                        }
+                    }
+                    if a == -1 && b == 0 && c == 1 {
+                        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+                        XCTAssertEqual(graph.intersections(with: zero, in: viewport).map(\.x).sorted(), [-1, 0, 1])
+                    }
+                }
+            }
+        }
+    }
     func testQuarticRationalStationaryRootsAndIntersections() throws {
         let x = FormulaNode.variable("x")
         func squared(_ sign: String, _ numerator: String) -> FormulaNode {

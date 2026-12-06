@@ -335,7 +335,8 @@ extension PolynomialGraph {
                 roots.append(.init(kind: exactCoefficients[order].hasPrefix("-") ? .maximum : .minimum, x: 0, y: y))
             }
             guard zeros > 0 else { return roots }
-            if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0 {
+            if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0,
+               !roots.contains(where: { $0.kind == .root && $0.x == 0 }) {
                 roots.append(.init(kind: .root, x: 0, y: 0))
             }
             let reduced = PolynomialGraph(exactCoefficients: Array(exactCoefficients[zeros...]), coefficients: Array(coefficients[zeros...]))
