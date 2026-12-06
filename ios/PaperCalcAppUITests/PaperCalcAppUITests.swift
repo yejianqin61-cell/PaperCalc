@@ -3,6 +3,37 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testVectorDotProductFromToolsMenu() {
+        let app = XCUIApplication()
+        app.launch()
+        let tools = app.buttons["advanced-tools-open"]
+        XCTAssertTrue(tools.waitForExistence(timeout: 15))
+        tools.tap()
+        let open = app.buttons["vector-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.waitForExistence(timeout: 5))
+            XCTAssertTrue(element.isHittable)
+        }
+        for (name, values) in [("A", ["1", "2", "3"]), ("B", ["4", "5", "6"])] {
+            for (index, value) in values.enumerated() {
+                let field = app.textFields["vector-\(name)-\(index)"]
+                reveal(field)
+                field.tap()
+                field.typeText(value)
+            }
+        }
+        let calculate = app.buttons["vector-calculate"]
+        reveal(calculate)
+        calculate.tap()
+        let result = app.staticTexts["vector-result"]
+        reveal(result)
+        XCTAssertEqual(result.label, "32")
+    }
+
+    @MainActor
     func testNaturalLogEquationIntervalSearch() {
         let app = XCUIApplication()
         app.launch()

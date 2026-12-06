@@ -286,13 +286,15 @@ public struct CalculatorScreen: View {
                 .font(.system(size: 12))
                 .accessibilityIdentifier("linear-system-open")
 
-            Button("矩阵") { isShowingMatrix = true }
-                .font(.system(size: 12))
-                .accessibilityIdentifier("matrix-open")
-
-            Button("向量") { isShowingVector = true }
-                .font(.system(size: 12))
-                .accessibilityIdentifier("vector-open")
+            Menu {
+                Button("矩阵") { isShowingMatrix = true }
+                    .accessibilityIdentifier("matrix-open")
+                Button("向量") { isShowingVector = true }
+                    .accessibilityIdentifier("vector-open")
+            } label: {
+                Text("工具").font(.system(size: 12))
+            }
+            .accessibilityIdentifier("advanced-tools-open")
 
             Button {
                 let comparison = model.latestGraphComparison()
