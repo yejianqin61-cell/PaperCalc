@@ -238,6 +238,8 @@ public final class CalculatorScreenModel {
     private var scheduledApproximation = false
     private let historyStore: CalculationHistoryStore?
     public private(set) var historyError: String?
+    public private(set) var answerError: String?
+    private var lastAnswer: String?
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
@@ -344,6 +346,10 @@ public final class CalculatorScreenModel {
         self.exponential = exponential
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
+        if let historyStore {
+            do { self.lastAnswer = try historyStore.load().first?.result }
+            catch { self.historyError = "历史读取失败" }
+        }
         self.calculationScheduler.onStateChange = { [weak self] state in
             guard let self else { return }
             switch state {
@@ -466,6 +472,12 @@ public final class CalculatorScreenModel {
 
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
+        if mapped == "ans" {
+            insertAnswer()
+            onStateChange?()
+            return
+        }
+        answerError = nil
         if mapped == "=", !editor.isEditingSummationLowerBound, submitCalculation() {
             onStateChange?()
             return
@@ -901,12 +913,33 @@ public final class CalculatorScreenModel {
     }
 
     private func recordHistory() {
-        guard let historyStore, let result = calculationResult else { return }
+        guard let result = calculationResult else { return }
+        guard let historyStore else { lastAnswer = result; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
             angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision)
-        do { try historyStore.append(entry); historyError = nil }
+        do { try historyStore.append(entry); lastAnswer = result; historyError = nil }
         catch { historyError = "历史保存失败" }
+    }
+
+    private func insertAnswer() {
+        guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
+        let negative = text.hasPrefix("-")
+        let unsigned = negative ? String(text.dropFirst()) : text
+        let parts = unsigned.split(separator: "/", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count), parts.allSatisfy({ value in
+            !value.isEmpty && value.utf8.count <= 128 && value.utf8.allSatisfy { (48...57).contains($0) }
+        }),
+              parts.count == 1 || parts[1].utf8.contains(where: { $0 != 48 }) else {
+            answerError = "此结果暂不支持 ANS"
+            return
+        }
+        let value: FormulaNode = parts.count == 1 ? .number(String(parts[0])) :
+            .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        let content: [FormulaNode] = negative ? [.operatorSymbol("-"), value] : [value]
+        editor.insertOperand(.paren(content, close: .real))
+        answerError = nil
+        refreshCalculation(for: editor.snapshot)
     }
 
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {

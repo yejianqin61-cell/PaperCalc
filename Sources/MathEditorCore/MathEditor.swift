@@ -141,6 +141,17 @@ public struct MathEditor {
         redoHistory.removeAll()
     }
 
+    /// Inserts a structured operand at the cursor as one undoable edit.
+    public mutating func insertOperand(_ node: FormulaNode) {
+        let before = snapshot
+        selection = nil
+        insert(node)
+        guard snapshot != before else { return }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+    }
+
     public mutating func undo() {
         guard let previous = undoHistory.popLast() else { return }
         redoHistory.append(snapshot)

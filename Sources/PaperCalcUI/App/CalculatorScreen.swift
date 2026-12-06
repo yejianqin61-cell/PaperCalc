@@ -104,6 +104,10 @@ public struct CalculatorScreen: View {
                     .padding(.horizontal, 16)
                 }
 
+                if let error = model.answerError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                        .accessibilityIdentifier("answer-error")
+                }
                 if let error = model.historyError {
                     Text(error).font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("history-error")
