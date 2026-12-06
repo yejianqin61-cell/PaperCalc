@@ -144,6 +144,40 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(FormulaValidator.validate(negative).first?.kind, .invalidDomain)
     }
 
+    func testRadianTangentPiPolesAndSafeCases() {
+        let pi: FormulaNode = .variable("pi")
+        let poles: [[FormulaNode]] = [
+            [pi, .operatorSymbol("/"), .number("2")],
+            [.operatorSymbol("-"), pi, .operatorSymbol("/"), .number("2")],
+            [.number("3"), pi, .operatorSymbol("/"), .number("2")],
+            [.fraction([.number("5"), pi], [.number("2")])],
+            [pi, .operatorSymbol("/"), .number("2"), .operatorSymbol("+"), pi]
+        ]
+        for argument in poles {
+            let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
+            let result = FormulaValidator.validate(snapshot, degrees: false)
+            XCTAssertEqual(result.first?.kind, .invalidDomain, "\(argument)")
+            XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .argument)], position: 0))
+            XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true).isEmpty)
+        }
+        let safe: [[FormulaNode]] = [[pi], [.number("2"), pi], [pi, .operatorSymbol("/"), .number("3")],
+            [pi, .operatorSymbol("/"), .number("2"), .operatorSymbol("+"), .number("1")],
+            [.number("0.499999"), pi], [.variable("x")]]
+        for argument in safe {
+            XCTAssertTrue(FormulaValidator.validate(EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor()), degrees: false).isEmpty, "\(argument)")
+        }
+    }
+
+    func testRadianTangentWithBoundVariable() {
+        let argument: [FormulaNode] = [.variable("A"), .variable("pi")]
+        let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
+        XCTAssertEqual(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "1/2"]).first?.kind, .invalidDomain)
+        XCTAssertEqual(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "-3/2"]).first?.kind, .invalidDomain)
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "1/3"]).isEmpty)
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "≈0.5"]).isEmpty)
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "1/2"]).isEmpty)
+    }
+
     func testBoundExactFractionDomainsAndZeroDivisors() {
         func diagnostic(_ name: String, _ value: String) -> [FormulaDiagnostic] {
             let snapshot = EditorSnapshot(expression: [.function(name, [.variable("A")], close: .real)], cursor: Cursor())

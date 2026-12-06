@@ -31,6 +31,20 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testRadianTangentPiPoleRechecksAngleMode() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.toggleAngleUnit()
+            for key in ["tan", "π", "/", "2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .invalidDomain)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .argument)
+            model.toggleAngleUnit()
+            XCTAssertTrue(model.diagnostics.isEmpty)
+        }
+    }
+
     func testBoundFractionZeroDivisorIsLocated() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
