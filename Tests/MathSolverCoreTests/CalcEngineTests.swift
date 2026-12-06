@@ -13,6 +13,17 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testIntegerValuedRatiosInIntegerOperations() throws {
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#6,#3,/,F,+"), "5/2")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#10,#2,/,#4,#2,/,K,+"), "21/2")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#14,N,#2,/,#6,#2,/,M,+"), "5/2")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#6,#3,/,P"), "1/4")
+        for program in ["#1,#2,/,#3,#2,/,F,+", "#1,#2,/,#3,#2,/,#1,K,+", "#1,#2,/,#3,#2,/,#1,M,+"] {
+            XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram(program)) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .undefined) }
+        }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#1,#0,/,F,+")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+    }
+
     func testFractionPowersAgainstPythonReferences() throws {
         struct Example: Decodable { let program: String; let expected: String }
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/fraction-powers.json")
