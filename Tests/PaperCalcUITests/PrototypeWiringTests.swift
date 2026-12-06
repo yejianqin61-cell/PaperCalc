@@ -3,6 +3,32 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testLargeCombinatorialFractionAndOuterOperation() async {
+        await MainActor.run {
+            var calls = 0
+            let fractional = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in
+                calls += 1
+                XCTAssertEqual(n, 100)
+                XCTAssertEqual(r, 50)
+                XCTAssertTrue(combination)
+                return "100891344545564193334812497256"
+            })
+            for key in ["1", "0", "0", "nCr", "1", "0", "0", "▭/▭", "2"] { fractional.sendKey(key) }
+            XCTAssertEqual(fractional.calculationPreview, "100891344545564193334812497256")
+            XCTAssertGreaterThan(calls, 0)
+            calls = 0
+            let outer = CalculatorScreenModel(enableAnimation: false, combinatorial: { _, _, _ in
+                calls += 1
+                return "100891344545564193334812497256"
+            })
+            for key in ["1", "0", "0", "nCr", "5", "0"] { outer.sendKey(key) }
+            calls = 0
+            for key in ["+", "1"] { outer.sendKey(key) }
+            XCTAssertEqual(calls, 0)
+            XCTAssertNil(outer.calculationPreview)
+        }
+    }
+
     func testLargeCombinatorialStructuredOperands() async {
         await MainActor.run {
             var calls: [(Int, Int, Bool)] = []

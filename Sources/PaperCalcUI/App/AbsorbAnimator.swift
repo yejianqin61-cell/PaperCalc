@@ -426,11 +426,11 @@ public final class CalculatorScreenModel {
         }
         if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
            snapshot.expression.count == 3,
-           case let .number(nText) = snapshot.expression[0],
            case let .operatorSymbol(operation) = snapshot.expression[1],
            operation == "nCr" || operation == "nPr",
-           case let .number(rText) = snapshot.expression[2],
-           let n = Int(nText), let r = Int(rText),
+           let nValue = try? ExactCalculation.value(for: EditorSnapshot(expression: [snapshot.expression[0]], cursor: Cursor())),
+           let rValue = try? ExactCalculation.value(for: EditorSnapshot(expression: [snapshot.expression[2]], cursor: Cursor())),
+           let n = Int(nValue.exact), let r = Int(rValue.exact),
            (0...1000).contains(n), (0...n).contains(r), let combinatorial {
             do {
                 largeFactorialResult = try combinatorial(n, r, operation == "nCr")
