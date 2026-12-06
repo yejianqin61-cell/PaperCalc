@@ -294,11 +294,18 @@ private struct GeneralLinearEquation {
     init(_ snapshot: EditorSnapshot) throws {
         let equals = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard equals.count == 1, let equal = equals.first else { throw ExactCalculation.Failure.unsupported }
-        func containsScaledGroup(_ nodes: [FormulaNode]) -> Bool {
+        func containsScaledGroup(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
+            guard depth < 32 else { return false }
             for index in nodes.indices {
-                guard case .paren(_, .real) = nodes[index], index > 0 else { continue }
-                if case .number = nodes[index - 1] { return true }
-                if index > 1, nodes[index - 1] == .operatorSymbol("*"), case .number = nodes[index - 2] { return true }
+                switch nodes[index] {
+                case let .paren(content, .real):
+                    if index > 0, case .number = nodes[index - 1] { return true }
+                    if index > 1, nodes[index - 1] == .operatorSymbol("*"), case .number = nodes[index - 2] { return true }
+                    if containsScaledGroup(content, depth: depth + 1) { return true }
+                case let .power(base, exponent):
+                    if containsScaledGroup(base, depth: depth + 1) || containsScaledGroup(exponent, depth: depth + 1) { return true }
+                default: break
+                }
             }
             return false
         }

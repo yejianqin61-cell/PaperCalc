@@ -179,6 +179,23 @@ final class LinearEquationRequestTests: XCTestCase {
         let zeroDenominator: [FormulaNode] = [.fraction([x], [.number("0")]), .operatorSymbol("="), .number("2")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: zeroDenominator, cursor: Cursor())))
     }
+    func testNestedScaledGroupsInLinearEquations() throws {
+        let x = FormulaNode.variable("x")
+        func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
+        let scaled = group([.number("2"), group([x, .operatorSymbol("+"), .number("1")])])
+        let nodes: [FormulaNode] = [x, .operatorSymbol("+"), scaled, .operatorSymbol("="), .number("8")]
+        let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        XCTAssertEqual(request.root, "2")
+        XCTAssertEqual(try request.verifiedResult(roots: ["2"]), "x = 2")
+        for (constant, expected) in [("2", "无穷多解"), ("3", "无解")] {
+            let degenerate: [FormulaNode] = [x, .operatorSymbol("+"), scaled, .operatorSymbol("="), .number("3"), x, .operatorSymbol("+"), .number(constant)]
+            XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: degenerate, cursor: Cursor())).result, expected)
+        }
+        let nonlinear: [FormulaNode] = [x, .operatorSymbol("+"), group([.number("2"), group([.power([x], [.number("2")])])]), .operatorSymbol("="), .number("3")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nonlinear, cursor: Cursor())))
+        let unclosed: [FormulaNode] = [x, .operatorSymbol("+"), .paren([.number("2"), group([x])], close: .ghost), .operatorSymbol("="), .number("3")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: unclosed, cursor: Cursor())))
+    }
     func testScaledGroupsWrappedAroundEquationSides() throws {
         let x = FormulaNode.variable("x")
         func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
