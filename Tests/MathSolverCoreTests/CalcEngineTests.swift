@@ -80,6 +80,7 @@ final class CalcEngineTests: XCTestCase {
         }
         run { output, size, state in papercalc_libbf_factorial_cancellable(1000, output, size, callback, state) }
         run { output, size, state in papercalc_libbf_combinatorial_cancellable(1000, 500, 1, output, size, callback, state) }
+        run { output, size, state in papercalc_libbf_integer_power_cancellable("2", 1000, output, size, callback, state) }
         run { output, size, state in papercalc_libbf_integer_program_cancellable("#1000,F", output, size, callback, state) }
         run { output, size, state in papercalc_libbf_program_cancellable("#1000,F", 40, output, size, callback, state) }
         run { output, size, state in papercalc_libbf_integer_ratio_cancellable("354224848179261915075", "218922995834555169026", output, size, callback, state) }
@@ -133,6 +134,22 @@ final class CalcEngineTests: XCTestCase {
         gate.signal()
         XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
         XCTAssertTrue(box.value)
+    }
+
+    func testCancelledSwiftTaskDoesNotReturnIntegerPower() {
+        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let result = NativeCancellationGate()
+        let task = Task.detached {
+            gate.wait()
+            do { _ = try CalcEngine.integerPower(base: "2", exponent: 1000) }
+            catch is CancellationError { result.setResult(-9) }
+            catch { }
+            finished.signal()
+        }
+        task.cancel()
+        gate.signal()
+        XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
+        XCTAssertEqual(result.status, -9)
     }
 
     func testExactRatioIntegerPowers() throws {

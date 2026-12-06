@@ -366,10 +366,12 @@ public enum CalcEngine {
         var output = [CChar](repeating: 0, count: 24000)
         let status = output.withUnsafeMutableBufferPointer { buffer in
             base.withCString { input in
-                papercalc_libbf_integer_power(input, UInt32(exponent), buffer.baseAddress!, buffer.count)
+                papercalc_libbf_integer_power_cancellable(input, UInt32(exponent), buffer.baseAddress!, buffer.count, nativeCancellationCheck, nil)
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
+            if status == -9 { throw CancellationError() }
             if status == -2 { throw CalculationError.invalidDecimal }
             if status == -4 { throw CalculationError.outputBufferTooSmall }
             throw CalculationError.arithmeticFailure(status)

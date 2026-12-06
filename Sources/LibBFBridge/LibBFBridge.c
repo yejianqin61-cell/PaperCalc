@@ -776,8 +776,13 @@ int papercalc_libbf_rational_power(const char *bn, const char *bd, const char *e
 }
 
 int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *output, size_t output_capacity) {
+    return papercalc_libbf_integer_power_cancellable(base, exponent, output, output_capacity, NULL, NULL);
+}
+
+int papercalc_libbf_integer_power_cancellable(const char *base, uint32_t exponent, char *output, size_t output_capacity, papercalc_cancel_check check, void *cancel_context) {
     if (!output || !output_capacity || exponent > 1000) return PAPERCALC_INVALID_ARGUMENT;
     output[0] = '\0';
+    if (papercalc_cancelled(check, cancel_context)) return PAPERCALC_CANCELLED;
     int64_t number;
     int status = parse_integer64(base, &number);
     if (status) return status;
@@ -789,12 +794,13 @@ int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *out
     if (!flags) flags = bf_set_si(&factor, number);
     uint32_t remaining = exponent;
     while (remaining && !flags) {
+        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
         if (remaining & 1) flags = bf_mul(&result, &result, &factor, BF_PREC_INF, BF_RNDN);
         remaining >>= 1;
         if (remaining && !flags) flags = bf_mul(&factor, &factor, &factor, BF_PREC_INF, BF_RNDN);
     }
     if (flags) status = PAPERCALC_ARITHMETIC_ERROR;
-    else {
+    else if (!status) {
         char *formatted = bf_ftoa(NULL, &result, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
         if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
         else {
@@ -805,6 +811,7 @@ int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *out
         }
     }
     bf_delete(&factor); bf_delete(&result); bf_context_end(&context);
+    if (!status && papercalc_cancelled(check, cancel_context)) { output[0] = '\0'; status = PAPERCALC_CANCELLED; }
     return status;
 }
 
