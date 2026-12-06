@@ -139,6 +139,26 @@ final class LinearEquationRequestTests: XCTestCase {
         let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
     }
+    func testScaledGroupsWrappedAroundEquationSides() throws {
+        let x = FormulaNode.variable("x")
+        func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
+        let scaled = group([.number("2"), group([x, .operatorSymbol("+"), .number("1")])])
+        let cases: [([FormulaNode], String)] = [
+            ([scaled, .operatorSymbol("="), .number("6")], "2"),
+            ([group([.number("6")]), .operatorSymbol("="), group([scaled])], "2")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+        for (constant, expected) in [("2", "无穷多解"), ("3", "无解")] {
+            let nodes: [FormulaNode] = [scaled, .operatorSymbol("="), group([.number("2"), x, .operatorSymbol("+"), .number(constant)])]
+            XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor())).result, expected)
+        }
+        let open: [FormulaNode] = [.paren([.number("2"), group([x])], close: .ghost), .operatorSymbol("="), .number("2")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: open, cursor: Cursor())))
+    }
     func testScaledParenthesesLinearizationAndDomain() throws {
         let x = FormulaNode.variable("x")
         func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }

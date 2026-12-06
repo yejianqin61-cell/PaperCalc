@@ -123,6 +123,7 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         let cases: [([FormulaNode], String)] = [
             ([.number("9999"), .variable("x"), .operatorSymbol("="), .number("1")], "1/9999"),
             ([.paren([.number("0.5"), .variable("x")], close: .real), .operatorSymbol("="), .paren([.number("100")], close: .real)], "200"),
+            ([.paren([.number("2"), .paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)], close: .real), .operatorSymbol("="), .number("6")], "2"),
             ([.number("2"), .paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real), .operatorSymbol("="), .number("6")], "2"),
             ([.number("0.5"), .paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real), .operatorSymbol("="), .number("2")], "3"),
             ([.number("0.5"), .variable("x"), .operatorSymbol("="), .number("100")], "200"),

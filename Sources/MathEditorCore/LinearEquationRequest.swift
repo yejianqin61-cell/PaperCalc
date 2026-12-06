@@ -212,7 +212,7 @@ public struct LinearEquationRequest: Sendable {
     public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
         let values: (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool)
         do { values = try coefficients(snapshot) }
-        catch ExactCalculation.Failure.unsupported { return try generalized(snapshot) }
+        catch ExactCalculation.Failure.unsupported { return try generalized(unwrappedSides(snapshot) ?? snapshot) }
         let (a, b, d, c, hasConstant) = values
         let coefficient = a - d
         guard coefficient != 0 else { throw ExactCalculation.Failure.unsupported }
@@ -254,7 +254,7 @@ public struct DegenerateLinearEquation: Sendable {
         let values: (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool)
         do { values = try LinearEquationRequest.coefficients(snapshot) }
         catch ExactCalculation.Failure.unsupported {
-            let equation = try GeneralLinearEquation(snapshot)
+            let equation = try GeneralLinearEquation(LinearEquationRequest.unwrappedSides(snapshot) ?? snapshot)
             guard equation.coefficient == "0" else { throw ExactCalculation.Failure.unsupported }
             let result = equation.constant == "0" ? "无穷多解" : "无解"
             return Self(result: result, steps: ["展开并合并同类项，得到 0x = \(equation.constant)。", "因此\(result)。"])

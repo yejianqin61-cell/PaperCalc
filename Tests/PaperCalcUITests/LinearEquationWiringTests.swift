@@ -24,6 +24,16 @@ final class LinearEquationWiringTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2") }
     }
+    func testWrappedScaledParenthesesThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+                expression == "((2)*x+(2))-((0)*x+(6))" ? ["2"] : []
+            })
+        }
+        await MainActor.run { for key in ["(", "2", "(", "x", "+", "1", ")", ")", "=", "6", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2") }
+    }
     func testScaledParenthesesThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
