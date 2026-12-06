@@ -19,6 +19,9 @@ final class ExactVectorTests: XCTestCase {
         XCTAssertEqual(try ExactVector(["0", "0", "0"]).magnitude(), "0")
         XCTAssertEqual(try ExactVector(["-9223372036854775807"]).magnitude(), "9223372036854775807")
         XCTAssertEqual(try ExactVector(["0", "-9223372036854775807/3", "0"]).magnitude(), "9223372036854775807/3")
+        XCTAssertEqual(try ExactVector(["3000000000", "4000000000"]).magnitude(), "5000000000")
+        XCTAssertEqual(try ExactVector(["-3000000000", "0", "4000000000"]).magnitude(), "5000000000")
+        XCTAssertThrowsError(try ExactVector(["9223372036854775807", "9223372036854775807"]).magnitude())
         XCTAssertThrowsError(try ExactVector(["1001", "1"]).magnitude()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
     }
     func testExactArithmeticAndCrossProductOrientation() throws {

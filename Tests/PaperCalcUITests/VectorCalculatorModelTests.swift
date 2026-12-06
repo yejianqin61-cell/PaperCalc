@@ -11,6 +11,11 @@ final class VectorCalculatorModelTests: XCTestCase {
         model.setValue("1001", vector: .a, index: 0); model.calculate()
         XCTAssertNil(model.result)
         XCTAssertEqual(model.error, "向量模长的根式超出精确支持范围")
+        model.setValue("3000000000", vector: .a, index: 0)
+        model.setValue("4000000000", vector: .a, index: 1)
+        model.calculate()
+        XCTAssertEqual(model.result, "5000000000")
+        XCTAssertNil(model.error)
     }
     func testScalarMultiplicationDoesNotRequireB() {
         var model = VectorCalculatorModel()

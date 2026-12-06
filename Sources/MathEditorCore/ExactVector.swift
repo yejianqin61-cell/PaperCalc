@@ -39,7 +39,22 @@ public struct ExactVector: Equatable, Sendable {
             let value = nonzero[0]
             return value.hasPrefix("-") ? String(value.dropFirst()) : value
         }
-        return try ExactComplex.principalSquareRootText(ofReal: dot(self))
+        do { return try ExactComplex.principalSquareRootText(ofReal: dot(self)) }
+        catch ExactCalculation.Failure.outOfRange {
+            let integers = values.compactMap(Int64.init)
+            guard integers.count == values.count else { throw ExactCalculation.Failure.outOfRange }
+            func gcd(_ a: UInt64, _ b: UInt64) -> UInt64 {
+                var x = a, y = b
+                while y != 0 { (x, y) = (y, x % y) }
+                return x
+            }
+            let factor = integers.reduce(UInt64(0)) { gcd($0, $1.magnitude) }
+            guard factor > 1, factor <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+            try Task<Never, Never>.checkCancellation()
+            let reduced = try ExactVector(integers.map { String($0 / Int64(factor)) })
+            let root = try ExactComplex.principalSquareRoot(ofReal: reduced.dot(reduced)).real
+            return try ExactMatrix(rows: [[root]]).scaled(by: String(factor)).rows[0][0]
+        }
     }
 
     public func cross(_ other: ExactVector) throws -> ExactVector {
