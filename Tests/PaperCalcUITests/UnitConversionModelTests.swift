@@ -2,6 +2,26 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testLargeTemperatureConversionAndErrorRecovery() {
+        var model = UnitConversionModel()
+        model.setCategory(.temperature)
+        model.setInput("5000000000000000000")
+        model.calculate()
+        XCTAssertEqual(model.result, "9000000000000000032")
+        XCTAssertNil(model.error)
+        model.swapUnits()
+        model.setInput("9000000000000000032")
+        model.calculate()
+        XCTAssertEqual(model.result, "5000000000000000000")
+        model.setInput("-459.68")
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.error, "温度不能低于绝对零度")
+        model.setInput("32")
+        model.calculate()
+        XCTAssertEqual(model.result, "0")
+        XCTAssertNil(model.error)
+    }
     func testImperialMassConversion() {
         var model = UnitConversionModel()
         model.setCategory(.mass)
