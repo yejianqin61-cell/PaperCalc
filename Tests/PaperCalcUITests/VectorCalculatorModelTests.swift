@@ -2,6 +2,16 @@ import XCTest
 import PaperCalcUI
 
 final class VectorCalculatorModelTests: XCTestCase {
+    func testMagnitudeNeedsOnlyA() {
+        var model = VectorCalculatorModel()
+        model.setDimension(2)
+        model.setValue("1", vector: .a, index: 0); model.setValue("1", vector: .a, index: 1)
+        model.setOperation(.magnitude); model.calculate()
+        XCTAssertEqual(model.result, "sqrt(2)")
+        model.setValue("1001", vector: .a, index: 0); model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.error, "向量模长的根式超出精确支持范围")
+    }
     func testScalarMultiplicationDoesNotRequireB() {
         var model = VectorCalculatorModel()
         for (index, value) in ["1", "-2", "1/2"].enumerated() { model.setValue(value, vector: .a, index: index) }

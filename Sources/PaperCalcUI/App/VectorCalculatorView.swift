@@ -17,7 +17,7 @@ struct VectorCalculatorView: View {
                     Text("输入整数、小数或分数；叉积限三维。 ").font(.caption).foregroundStyle(.secondary)
                 }
                 vectorSection(.a, name: "A")
-                if model.operation != .scale { vectorSection(.b, name: "B") }
+                if model.operation != .scale && model.operation != .magnitude { vectorSection(.b, name: "B") }
                 if model.operation == .scale {
                     Section("系数") {
                         TextField("数乘系数 c", text: Binding(get: { model.scalar }, set: { model.setScalar($0) }))

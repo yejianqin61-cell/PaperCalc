@@ -30,6 +30,10 @@ public struct ExactVector: Equatable, Sendable {
         let right = try ExactMatrix(rows: other.values.map { [$0] })
         return try left.multiplied(by: right).rows[0][0]
     }
+    /// Exact Euclidean norm when its rational or radical form is supported.
+    public func magnitude() throws -> String {
+        try ExactComplex.principalSquareRootText(ofReal: dot(self))
+    }
 
     public func cross(_ other: ExactVector) throws -> ExactVector {
         guard dimension == 3, other.dimension == 3 else { throw Failure.crossRequiresThreeDimensions }

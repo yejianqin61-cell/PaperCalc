@@ -2,6 +2,13 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactVectorTests: XCTestCase {
+    func testExactMagnitude() throws {
+        XCTAssertEqual(try ExactVector(["3", "4"]).magnitude(), "5")
+        XCTAssertEqual(try ExactVector(["1", "1"]).magnitude(), "sqrt(2)")
+        XCTAssertEqual(try ExactVector(["1/2", "-1/2"]).magnitude(), "1/2*sqrt(2)")
+        XCTAssertEqual(try ExactVector(["0", "0", "0"]).magnitude(), "0")
+        XCTAssertThrowsError(try ExactVector(["1001", "1"]).magnitude()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
+    }
     func testExactArithmeticAndCrossProductOrientation() throws {
         let a = try ExactVector(["1/2", "-2", "3"])
         let b = try ExactVector(["4", "1/2", "-1"])

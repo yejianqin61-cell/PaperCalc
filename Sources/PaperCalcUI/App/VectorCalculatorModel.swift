@@ -1,7 +1,7 @@
 import MathEditorCore
 
 public struct VectorCalculatorModel {
-    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", scale = "c × A", dot = "A · B", cross = "A × B" }
+    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", scale = "c × A", magnitude = "|A|", dot = "A · B", cross = "A × B" }
     public enum Vector: Sendable { case a, b }
     public struct Cell: Equatable, Sendable { public let vector: Vector; public let index: Int }
     public private(set) var dimension = 3
@@ -45,7 +45,7 @@ public struct VectorCalculatorModel {
                 return
             }
         }
-        let inputs: [(Vector, [String])] = operation == .scale ? [(.a, a)] : [(.a, a), (.b, b)]
+        let inputs: [(Vector, [String])] = operation == .scale || operation == .magnitude ? [(.a, a)] : [(.a, a), (.b, b)]
         for (vector, items) in inputs {
             for (index, input) in items.enumerated() {
                 do { _ = try LinearSystemSolver.normalizedCoefficient(input) }
@@ -59,14 +59,16 @@ public struct VectorCalculatorModel {
         do {
             let first = try ExactVector(a)
             if operation == .scale { result = "(" + (try first.scaled(by: scalar)).values.joined(separator: ", ") + ")"; return }
+            if operation == .magnitude { result = try first.magnitude(); return }
             let second = try ExactVector(b)
             switch operation {
             case .add: result = "(" + (try first.adding(second)).values.joined(separator: ", ") + ")"
             case .subtract: result = "(" + (try first.subtracting(second)).values.joined(separator: ", ") + ")"
             case .dot: result = try first.dot(second)
             case .cross: result = "(" + (try first.cross(second)).values.joined(separator: ", ") + ")"
-            case .scale: return
+            case .scale, .magnitude: return
             }
-        } catch { self.error = "计算超出支持范围" }
+        } catch ExactCalculation.Failure.unsupported { self.error = "向量模长的根式超出精确支持范围" }
+        catch { self.error = "计算超出支持范围" }
     }
 }
