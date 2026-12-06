@@ -2,6 +2,12 @@ import XCTest
 @testable import MathEditorCore
 
 final class CubicEquationRequestTests: XCTestCase {
+    func testPrescreenRejectsUnsafeScaling() {
+        XCTAssertEqual(CubicEquationRequest.integerPrescreenCoefficients(["1/2", "-1/3", "0", "2"]), [3, -2, 0, 12])
+        XCTAssertNil(CubicEquationRequest.integerPrescreenCoefficients(["1/3037000500", "1/3037000501"]))
+        XCTAssertNil(CubicEquationRequest.integerPrescreenCoefficients(["9223372036854775807", "1/2"]))
+        XCTAssertEqual(CubicEquationRequest.integerPrescreenCoefficients(["-9223372036854775808"]), [Int64.min])
+    }
     func testConstructedIntegerAndRationalCoefficientReferences() throws {
         let x = FormulaNode.variable("x")
         func factor(_ root: Int) -> FormulaNode {
@@ -19,6 +25,22 @@ final class CubicEquationRequestTests: XCTestCase {
         let half = FormulaNode.fraction([.number("1")], [.number("2")])
         let scaled = EditorSnapshot(expression: [half, factor(1), factor(2), factor(3), .operatorSymbol("="), .number("0")], cursor: Cursor())
         XCTAssertEqual(try CubicEquationRequest.compile(scaled).roots, ["1", "2", "3"])
+        for denominator in [2, 3, 7] {
+            let scale = FormulaNode.fraction([.number("1")], [.number(String(denominator))])
+            for a in -2...2 {
+                for b in a...2 {
+                    for c in b...2 {
+                        let nodes: [FormulaNode] = [scale, factor(a), factor(b), factor(c), .operatorSymbol("="), .number("0")]
+                        let request = try CubicEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+                        XCTAssertEqual(request.roots, Array(Set([a, b, c])).sorted().map(String.init), "\(a), \(b), \(c), denominator \(denominator)")
+                    }
+                }
+            }
+        }
+        func fraction(_ denominator: String) -> FormulaNode { .fraction([.number("1")], [.number(denominator)]) }
+        let mixed = FormulaNode.paren([fraction("2"), .power([x], [.number("2")]), .operatorSymbol("+"), fraction("3"), x, .operatorSymbol("+"), fraction("6")], close: .real)
+        let mixedSnapshot = EditorSnapshot(expression: [factor(1), mixed, .operatorSymbol("="), .number("0")], cursor: Cursor())
+        XCTAssertEqual(try CubicEquationRequest.compile(mixedSnapshot).roots, ["1"])
     }
 
     func testCancelledCompilationDoesNotBecomeUnsupported() async throws {

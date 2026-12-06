@@ -33,6 +33,30 @@ public struct CubicEquationRequest: Sendable {
         return l.high != r.high ? l.high < r.high : l.low < r.low
     }
 
+    /// Scale rational coefficients by a positive common denominator when safe.
+    static func integerPrescreenCoefficients(_ values: [String]) -> [Int64]? {
+        var fractions: [(Int64, Int64)] = []
+        var common: Int64 = 1
+        for value in values {
+            let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+            guard (1...2).contains(parts.count), let numerator = Int64(parts[0]),
+                  let denominator = parts.count == 2 ? Int64(parts[1]) : 1, denominator > 0 else { return nil }
+            var a = common, b = denominator
+            while b != 0 { (a, b) = (b, a % b) }
+            let lcm = (common / a).multipliedReportingOverflow(by: denominator)
+            guard !lcm.overflow, lcm.partialValue > 0 else { return nil }
+            common = lcm.partialValue
+            fractions.append((numerator, denominator))
+        }
+        var result: [Int64] = []
+        for (numerator, denominator) in fractions {
+            let scaled = numerator.multipliedReportingOverflow(by: common / denominator)
+            guard !scaled.overflow else { return nil }
+            result.append(scaled.partialValue)
+        }
+        return result
+    }
+
     public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
         let indices = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard indices.count == 1, let equal = indices.first else { throw ExactCalculation.Failure.unsupported }
@@ -55,11 +79,11 @@ public struct CubicEquationRequest: Sendable {
         }
         guard coefficients.count >= 4, coefficients[3] != "0", coefficients.dropFirst(4).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
         let (c, b, a, leading) = (coefficients[0], coefficients[1], coefficients[2], coefficients[3])
-        let integerCoefficients = [leading, a, b, c].compactMap(Int64.init)
+        let integerCoefficients = integerPrescreenCoefficients([leading, a, b, c])
         let candidates = [0] + (1...100).flatMap { [$0, -$0] }
         for (index, integer) in candidates.enumerated() {
             if index.isMultiple(of: 16) { try Task<Never, Never>.checkCancellation() }
-            if integerCoefficients.count == 4 {
+            if let integerCoefficients {
                 var value = integerCoefficients[0]
                 var overflow = false
                 for coefficient in integerCoefficients.dropFirst() {
