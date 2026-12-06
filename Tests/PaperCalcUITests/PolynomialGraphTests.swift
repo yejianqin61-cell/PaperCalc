@@ -3,6 +3,21 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testShiftedHighDegreeExtremumAlsoMarksExactRootAndIntersection() throws {
+        let x = FormulaNode.variable("x")
+        let shifted = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("6")])
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [shifted], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let features = graph.features(in: .defaultViewport)
+        XCTAssertTrue(features.contains { $0.kind == .minimum && $0.x == 1 && $0.y == 0 })
+        XCTAssertTrue(features.contains { $0.kind == .root && $0.x == 1 && $0.y == 0 })
+        XCTAssertEqual(graph.intersections(with: zero, in: .defaultViewport).map(\.x), [1])
+        let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [shifted, .operatorSymbol("+"), .number("0.000001")], cursor: Cursor()))
+        XCTAssertFalse(positive.features(in: .defaultViewport).contains { $0.kind == .root })
+        XCTAssertTrue(positive.intersections(with: zero, in: .defaultViewport).isEmpty)
+        let aboveAxis = GraphViewport(xMin: 0, xMax: 2, yMin: 0.1, yMax: 2)
+        XCTAssertFalse(graph.features(in: aboveAxis).contains { $0.kind == .root || $0.kind == .minimum })
+    }
     func testShiftedHighDegreeFlatExtrema() throws {
         let x = FormulaNode.variable("x")
         func power(_ sign: String, _ offset: String, _ exponent: String) -> FormulaNode {
