@@ -3,6 +3,16 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testZeroFactorRetainsSupportedHighDegreeRoots() throws {
+        let x = FormulaNode.variable("x")
+        let shifted = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("5")])
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [x, shifted], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        XCTAssertEqual(graph.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted(), [0, 1])
+        XCTAssertEqual(graph.intersections(with: zero, in: .defaultViewport).map(\.x).sorted(), [0, 1])
+        let outside = GraphViewport(xMin: 0.5, xMax: 2, yMin: -2, yMax: 2)
+        XCTAssertEqual(graph.features(in: outside).filter { $0.kind == .root }.map(\.x), [1])
+    }
     func testShiftedOddDegreeCrossingRootAndIntersection() throws {
         let x = FormulaNode.variable("x")
         let shifted = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("5")])

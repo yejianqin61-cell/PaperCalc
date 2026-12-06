@@ -207,16 +207,14 @@ extension PolynomialGraph {
             if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0 {
                 roots.append(.init(kind: .root, x: 0, y: 0))
             }
-            if degree - zeros <= 2 {
-                let reduced = PolynomialGraph(exactCoefficients: Array(exactCoefficients[zeros...]), coefficients: Array(coefficients[zeros...]))
-                for feature in reduced.features(in: viewport) where feature.kind == .root {
-                    guard let residual = value(at: feature.x) else { continue }
-                    var scale = 0.0
-                    for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
-                    guard scale.isFinite, abs(residual) <= max(scale, 1) * 1e-12,
-                          !roots.contains(where: { $0.kind == .root && $0.x == feature.x }) else { continue }
-                    roots.append(feature)
-                }
+            let reduced = PolynomialGraph(exactCoefficients: Array(exactCoefficients[zeros...]), coefficients: Array(coefficients[zeros...]))
+            for feature in reduced.features(in: viewport) where feature.kind == .root {
+                guard let residual = value(at: feature.x) else { continue }
+                var scale = 0.0
+                for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
+                guard scale.isFinite, abs(residual) <= max(scale, 1) * 1e-12,
+                      !roots.contains(where: { $0.kind == .root && $0.x == feature.x }) else { continue }
+                roots.append(feature)
             }
             return roots
         }
