@@ -66,9 +66,9 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
-    /// Verify a maximally flat even-degree extremum using exact derivatives.
+    /// Verify an extremum at the candidate from the highest two coefficients.
     private func shiftedFlatExtremum(degree: Int, in viewport: GraphViewport) -> PolynomialGraphFeature? {
-        guard degree > 4, degree.isMultiple(of: 2) else { return nil }
+        guard degree > 4 else { return nil }
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
@@ -88,20 +88,26 @@ extension PolynomialGraph {
             let candidate = try calculate(calculate("0", "-", exactCoefficients[degree - 1]), "/", calculate(String(degree), "*", exactCoefficients[degree]))
             guard candidate != "0", let x = double(candidate), x >= viewport.xMin, x <= viewport.xMax else { return nil }
             var order = Array(exactCoefficients.prefix(degree + 1))
-            for _ in 1..<degree {
+            var extremum: PolynomialGraphFeature.Kind?
+            for level in 1...degree {
                 var next: [String] = []
                 for index in 1..<order.count { next.append(try calculate(order[index], "*", String(index))) }
                 order = next
                 var value = "0"
                 for coefficient in order.reversed() { value = try calculate(calculate(value, "*", candidate), "+", coefficient) }
-                guard value == "0" else { return nil }
+                if value != "0" {
+                    guard level.isMultiple(of: 2) else { return nil }
+                    extremum = value.hasPrefix("-") ? .maximum : .minimum
+                    break
+                }
             }
+            guard let extremum else { return nil }
             var exactY = "0"
             for coefficient in exactCoefficients.prefix(degree + 1).reversed() {
                 exactY = try calculate(calculate(exactY, "*", candidate), "+", coefficient)
             }
             guard let y = double(exactY), y >= viewport.yMin, y <= viewport.yMax else { return nil }
-            return .init(kind: exactCoefficients[degree].hasPrefix("-") ? .maximum : .minimum, x: x, y: y)
+            return .init(kind: extremum, x: x, y: y)
         } catch { return nil }
     }
 
