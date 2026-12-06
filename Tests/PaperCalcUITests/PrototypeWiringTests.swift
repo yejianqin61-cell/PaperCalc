@@ -4,6 +4,17 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testUnsupportedNumericCalculationShowsFeedbackWithoutChangingFormula() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["√", "2"] { model.sendKey(key) }
+            let expression = model.snapshot.expression
+            model.sendKey("=")
+            XCTAssertEqual(model.snapshot.expression, expression)
+            XCTAssertEqual(model.calculationResult, "暂不支持此算式")
+        }
+    }
+
     func testScientificInputsUseTheSamePreviewAndSubmission() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
