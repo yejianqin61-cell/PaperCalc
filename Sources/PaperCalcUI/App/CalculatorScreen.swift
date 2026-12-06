@@ -16,6 +16,8 @@ public struct CalculatorScreen: View {
     @State private var statisticsModel = StatisticsModel()
     @State private var isShowingUnitConversion = false
     @State private var unitConversionModel = UnitConversionModel()
+    @State private var isShowingBinomial = false
+    @State private var binomialModel = BinomialModel()
     @State private var isShowingNumericEquation = false
     @State private var numericLowerDraft = ""
     @State private var numericUpperDraft = ""
@@ -243,6 +245,7 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
         .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
+        .sheet(isPresented: $isShowingBinomial) { BinomialView(model: $binomialModel) }
         .sheet(isPresented: $isShowingUnitConversion) {
             UnitConversionView(model: $unitConversionModel) { precision in
                 model.setDisplayPrecision(precision)
@@ -306,6 +309,8 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("statistics-open")
                 Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
                     .accessibilityIdentifier("unit-open")
+                Button("二项分布") { isShowingBinomial = true }
+                    .accessibilityIdentifier("binomial-open")
             } label: {
                 Text("工具").font(.system(size: 12))
             }
