@@ -1,7 +1,23 @@
+import Foundation
 import XCTest
 @testable import MathEditorCore
 
 final class ExactVectorTests: XCTestCase {
+    func testIndependentScaledPythagoreanReferences() throws {
+        struct References: Decodable {
+            struct Case: Decodable { let components: [String]; let norm: String }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/vector-norm-reference.json"))
+        let references = try JSONDecoder().decode(References.self, from: data)
+        XCTAssertEqual(references.schema, "papercalc.vector-norm-reference/1")
+        XCTAssertEqual(references.cases.count, 128)
+        for item in references.cases {
+            XCTAssertEqual(try ExactVector(item.components).magnitude(), item.norm, "\(item.components)")
+        }
+    }
     func testCancelledSingleComponentMagnitudeStops() async throws {
         let vector = try ExactVector(["-9223372036854775807", "0"])
         let task = Task {
