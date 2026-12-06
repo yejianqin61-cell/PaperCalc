@@ -4,6 +4,26 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testScientificInputsUseTheSamePreviewAndSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["0", ".", "1", "+", ".", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "3/10")
+            model.sendKey("=")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.3")
+
+            model.sendKey("AC")
+            for key in ["2", "xⁿ", "−", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1/8")
+
+            model.sendKey("AC")
+            for key in ["√", "−", "4", "="] { model.sendKey(key) }
+            XCTAssertNil(model.calculationPreview)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testDisplayPrecisionUpdatesSubmittedDecimal() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
