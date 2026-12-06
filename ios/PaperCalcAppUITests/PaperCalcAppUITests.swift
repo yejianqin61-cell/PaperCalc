@@ -3,6 +3,21 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testLargeFactorialKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-4"].waitForExistence(timeout: 15))
+        for key in ["4", "0", "n!"] { app.buttons["key-\(key)"].tap() }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        let expected = "815915283247897734345611269596115894272000000000"
+        XCTAssertEqual(preview.label, expected)
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, expected)
+        XCTAssertTrue(app.scrollViews["calculation-result-scroll"].exists)
+    }
+
+    @MainActor
     func testAbsoluteValueKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
