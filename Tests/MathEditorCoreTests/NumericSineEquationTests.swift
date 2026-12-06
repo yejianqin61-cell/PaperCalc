@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericSineEquationTests: XCTestCase {
+    func testLinearArgumentsAndBounds() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1")]
+        let sine = FormulaNode.function("sin", argument, close: .real)
+        let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let request = try NumericTrigonometricEquation.compile(snapshot, degrees: false)
+        XCTAssertEqual(request.slope, "2")
+        XCTAssertEqual(request.offset, "1")
+        XCTAssertEqual(request.argumentDescription, "(2)x + (1)")
+        guard case let .root(value, _) = request.solve(lower: -1, upper: 0) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, -0.5, accuracy: 1e-10)
+        XCTAssertEqual(request.solve(lower: 500_000, upper: 600_000), .invalidInput)
+        XCTAssertThrowsError(try NumericSineEquation.compile(snapshot, degrees: false))
+        let quadratic = FormulaNode.function("sin", [.power([.variable("x")], [.number("2")])], close: .real)
+        XCTAssertThrowsError(try NumericTrigonometricEquation.compile(EditorSnapshot(expression: [quadratic, .operatorSymbol("="), .number("0")], cursor: Cursor()), degrees: false))
+    }
     func testCosineEquationInBothAngleModes() throws {
         let cosine = FormulaNode.function("cos", [.variable("x")], close: .real)
         let half = FormulaNode.fraction([.number("1")], [.number("2")])

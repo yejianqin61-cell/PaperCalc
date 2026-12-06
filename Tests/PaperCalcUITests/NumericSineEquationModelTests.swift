@@ -3,6 +3,13 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testLinearArgumentThroughModel() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: false))
+        model.setLower("-1"); model.setUpper("0"); model.solve()
+        XCTAssertEqual(model.result, "x ≈ -0.5")
+    }
     func testCosineThroughModel() throws {
         let cosine = FormulaNode.function("cos", [.variable("x")], close: .real)
         let half = FormulaNode.fraction([.number("1")], [.number("2")])
@@ -24,6 +31,6 @@ final class NumericSineEquationModelTests: XCTestCase {
         model.setUpper("10"); XCTAssertNil(model.result)
         model.solve(); XCTAssertEqual(model.result, "区间两端未形成夹逼，无法判断是否有解")
         model.setLower("20"); model.solve()
-        XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点绝对值不超过 1000000")
+        XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点及函数参数绝对值不超过 1000000")
     }
 }

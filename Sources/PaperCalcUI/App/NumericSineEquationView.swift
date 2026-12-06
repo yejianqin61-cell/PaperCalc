@@ -14,7 +14,7 @@ struct NumericSineEquationView: View {
         NavigationStack {
             Form {
                 Section("搜索区间") {
-                    Text("\(model.equation.function.rawValue)(x) = \(model.equation.constant)（\(model.equation.degrees ? "角度" : "弧度")）")
+                    Text("\(model.equation.function.rawValue)(\(model.equation.argumentDescription)) = \(model.equation.constant)（\(model.equation.degrees ? "角度" : "弧度")）")
                     TextField("下限", text: Binding(get: { model.lower }, set: { model.setLower($0) }))
                         .accessibilityIdentifier("numeric-equation-lower")
                     TextField("上限", text: Binding(get: { model.upper }, set: { model.setUpper($0) }))

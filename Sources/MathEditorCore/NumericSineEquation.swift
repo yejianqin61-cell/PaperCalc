@@ -1,21 +1,43 @@
 import Foundation
 
-/// A deliberately limited continuous equation: sin(x) or cos(x) equals a rational constant.
+/// A continuous sine or cosine of a bounded linear expression equals a rational constant.
 public struct NumericTrigonometricEquation: Sendable {
     public enum Function: String, Sendable { case sine = "sin", cosine = "cos" }
     public let function: Function
     public let constant: String
     public let degrees: Bool
+    public let slope: String
+    public let offset: String
     private let target: Double
+    private let numericSlope: Double
+    private let numericOffset: Double
+
+    public var argumentDescription: String {
+        slope == "1" && offset == "0" ? "x" : "(\(slope))x + (\(offset))"
+    }
 
     public static func compile(_ snapshot: EditorSnapshot, degrees: Bool) throws -> Self {
         let equals = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard equals.count == 1, let index = equals.first else { throw ExactCalculation.Failure.unsupported }
         let left = Array(snapshot.expression[..<index]), right = Array(snapshot.expression.dropFirst(index + 1))
-        func trigonometricFunction(_ nodes: [FormulaNode]) -> Function? {
+        func argumentClosed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
+            guard depth < 32 else { return false }
+            return nodes.allSatisfy { node in
+                switch node {
+                case .number, .operatorSymbol: return true
+                case let .variable(name): return name == "x"
+                case let .paren(body, close): return close == .real && argumentClosed(body, depth: depth + 1)
+                case let .fraction(a, b), let .power(a, b): return argumentClosed(a, depth: depth + 1) && argumentClosed(b, depth: depth + 1)
+                default: return false
+                }
+            }
+        }
+        func trigonometricFunction(_ nodes: [FormulaNode]) -> (Function, [String])? {
             guard nodes.count == 1, case let .function(name, argument, close) = nodes[0],
-                  close == .real, argument == [.variable("x")] else { return nil }
-            return Function(rawValue: name)
+                  close == .real, argumentClosed(argument), let function = Function(rawValue: name),
+                  let coefficients = try? PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor())),
+                  coefficients.count >= 2, coefficients[1] != "0", coefficients.dropFirst(2).allSatisfy({ $0 == "0" }) else { return nil }
+            return (function, coefficients)
         }
         func closed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
             guard depth < 32 else { return false }
@@ -31,25 +53,33 @@ public struct NumericTrigonometricEquation: Sendable {
         }
         let constantNodes: [FormulaNode]
         let function: Function
-        if let found = trigonometricFunction(left) { function = found; constantNodes = right }
-        else if let found = trigonometricFunction(right) { function = found; constantNodes = left }
+        let coefficients: [String]
+        if let found = trigonometricFunction(left) { (function, coefficients) = found; constantNodes = right }
+        else if let found = trigonometricFunction(right) { (function, coefficients) = found; constantNodes = left }
         else { throw ExactCalculation.Failure.unsupported }
         guard closed(constantNodes) else { throw ExactCalculation.Failure.unsupported }
         let constant = try ExactCalculation.evaluate(EditorSnapshot(expression: constantNodes, cursor: Cursor()))
-        let parts = constant.split(separator: "/")
-        guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1 else { throw ExactCalculation.Failure.outOfRange }
-        let target = numerator / denominator
-        guard target.isFinite else { throw ExactCalculation.Failure.outOfRange }
-        return Self(function: function, constant: constant, degrees: degrees, target: target)
+        func numeric(_ value: String) throws -> Double {
+            let parts = value.split(separator: "/")
+            guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1 else { throw ExactCalculation.Failure.outOfRange }
+            let result = numerator / denominator
+            guard result.isFinite else { throw ExactCalculation.Failure.outOfRange }
+            return result
+        }
+        return try Self(function: function, constant: constant, degrees: degrees, slope: coefficients[1], offset: coefficients[0],
+                        target: numeric(constant), numericSlope: numeric(coefficients[1]), numericOffset: numeric(coefficients[0]))
     }
 
     /// Searches only the specified interval; callers must not interpret failure as no real solutions.
     public func solve(lower: Double, upper: Double, intervalTolerance: Double = 1e-10,
                       residualTolerance: Double = 1e-10) -> BracketedRootSolver.Result {
-        guard lower.isFinite, upper.isFinite, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000 else { return .invalidInput }
+        let first = numericSlope * lower + numericOffset, last = numericSlope * upper + numericOffset
+        guard lower.isFinite, upper.isFinite, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000,
+              first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000 else { return .invalidInput }
         return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
                                          residualTolerance: residualTolerance) { x in
-            let angle = self.degrees ? x * (.pi / 180) : x
+            let argument = self.numericSlope * x + self.numericOffset
+            let angle = self.degrees ? argument * (.pi / 180) : argument
             return (self.function == .sine ? sin(angle) : cos(angle)) - self.target
         }
     }
@@ -63,7 +93,7 @@ public struct NumericSineEquation: Sendable {
     public var degrees: Bool { equation.degrees }
     public static func compile(_ snapshot: EditorSnapshot, degrees: Bool) throws -> Self {
         let equation = try NumericTrigonometricEquation.compile(snapshot, degrees: degrees)
-        guard equation.function == .sine else { throw ExactCalculation.Failure.unsupported }
+        guard equation.function == .sine, equation.slope == "1", equation.offset == "0" else { throw ExactCalculation.Failure.unsupported }
         return Self(equation: equation)
     }
     public func solve(lower: Double, upper: Double, intervalTolerance: Double = 1e-10,
