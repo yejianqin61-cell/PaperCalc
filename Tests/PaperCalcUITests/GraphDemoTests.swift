@@ -47,7 +47,7 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(sine.value(at: 90), 1, accuracy: 1e-12)
         XCTAssertEqual(cosine.value(at: .pi), -1, accuracy: 1e-12)
         XCTAssertTrue(sine.value(at: .infinity).isNaN)
-        XCTAssertNil(TrigonometricGraph(snapshot: snapshot("tan"), degrees: true))
+        XCTAssertNotNil(TrigonometricGraph(snapshot: snapshot("tan"), degrees: true))
         let affine = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot("sin", [.number("2"), .variable("x"), .operatorSymbol("+"), .number("30")]), degrees: true))
         XCTAssertEqual(affine.value(at: 30), 1, accuracy: 1e-12)
         let fractional = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot("cos", [.fraction([.variable("x")], [.number("2")])]), degrees: false))
@@ -74,6 +74,30 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(DemoFunction.quadratic.value(at: 0), -1, accuracy: 1e-12)
         model.showingEditorPolynomial = false
         XCTAssertEqual(model.evaluate(at: 0), -1, accuracy: 1e-12)
+    }
+
+    func testTangentDomainsExcludePoles() throws {
+        let snapshot = EditorSnapshot(expression: [.function("tan", [.variable("x")], close: .real)], cursor: Cursor())
+        let degrees = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        XCTAssertEqual(degrees.value(at: 45), 1, accuracy: 1e-12)
+        XCTAssertTrue(degrees.value(at: 90).isNaN)
+        let viewport = GraphViewport(xMin: -100, xMax: 100, yMin: -10, yMax: 10)
+        let domains = degrees.plotDomains(in: viewport)
+        XCTAssertEqual(domains.count, 3)
+        for domain in domains { XCTAssertFalse(domain.contains(-90)); XCTAssertFalse(domain.contains(90)) }
+        let edge = GraphViewport(xMin: 90.0.nextUp, xMax: 91, yMin: -10, yMax: 10)
+        let edgeDomains = degrees.plotDomains(in: edge)
+        XCTAssertEqual(edgeDomains.count, 1)
+        XCTAssertGreaterThan(try XCTUnwrap(edgeDomains.first?.lowerBound), edge.xMin)
+        let model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: degrees)
+        XCTAssertEqual(model.continuousPlotDomains, domains)
+        let radians = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: false))
+        let radianDomains = radians.plotDomains(in: GraphViewport(xMin: -4, xMax: 4, yMin: -10, yMax: 10))
+        XCTAssertEqual(radianDomains.count, 3)
+        for domain in radianDomains { XCTAssertFalse(domain.contains(-.pi / 2)); XCTAssertFalse(domain.contains(.pi / 2)) }
+        XCTAssertTrue(degrees.plotDomains(in: GraphViewport(xMin: -10000, xMax: 10000, yMin: -10, yMax: 10)).isEmpty)
+        let compound = EditorSnapshot(expression: [.function("tan", [.number("2"), .variable("x")], close: .real)], cursor: Cursor())
+        XCTAssertNil(TrigonometricGraph(snapshot: compound, degrees: true))
     }
 
     func testTrigonometricPolynomialCrossings() throws {

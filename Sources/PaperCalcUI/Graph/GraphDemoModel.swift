@@ -10,7 +10,8 @@ public struct TrigonometricGraph: Equatable, Sendable {
     public init?(snapshot: EditorSnapshot, degrees: Bool) {
         guard snapshot.expression.count == 1,
               case let .function(name, argument, close) = snapshot.expression[0],
-              (name == "sin" || name == "cos"), close == .real else { return nil }
+              (name == "sin" || name == "cos" || name == "tan"), close == .real,
+              name != "tan" || argument == [.variable("x")] else { return nil }
         func closed(_ nodes: [FormulaNode]) -> Bool {
             nodes.allSatisfy { node in
                 switch node {
@@ -31,14 +32,43 @@ public struct TrigonometricGraph: Equatable, Sendable {
     public func value(at x: Double) -> Double {
         guard let input = argument.value(at: x) else { return .nan }
         let angle = degrees ? input * (.pi / 180) : input
+        if name == "tan" {
+            guard abs(cos(angle)) > 1e-12 else { return .nan }
+            return tan(angle)
+        }
         return name == "sin" ? sin(angle) : cos(angle)
     }
 
     public var hasNonlinearArgument: Bool { argument.exactCoefficients.count > 2 }
+    public var isTangent: Bool { name == "tan" }
+
+    /// Splits tan(x) around every visible pole; unsafe or dense ranges are omitted.
+    public func plotDomains(in viewport: GraphViewport) -> [ClosedRange<Double>] {
+        guard viewport.isValid else { return [] }
+        guard isTangent else { return [viewport.xMin...viewport.xMax] }
+        let halfPeriod = degrees ? 90.0 : Double.pi / 2
+        let period = halfPeriod * 2
+        let lowerIndex = floor((viewport.xMin - halfPeriod) / period) - 1
+        let upperIndex = ceil((viewport.xMax - halfPeriod) / period) + 1
+        guard lowerIndex.isFinite, upperIndex.isFinite, lowerIndex >= -1_000_000,
+              upperIndex <= 1_000_000, upperIndex >= lowerIndex, upperIndex - lowerIndex <= 64 else { return [] }
+        var start = viewport.xMin
+        var domains: [ClosedRange<Double>] = []
+        for index in Int(lowerIndex)...Int(upperIndex) {
+            let pole = halfPeriod + Double(index) * period
+            let gap = max(viewport.xSpan * 1e-10, pole.ulp * 32, Double.leastNonzeroMagnitude)
+            guard pole + gap >= viewport.xMin, pole - gap <= viewport.xMax else { continue }
+            let end = min(viewport.xMax, pole - gap)
+            if start < end { domains.append(start...end) }
+            start = max(start, pole + gap)
+        }
+        if start < viewport.xMax { domains.append(start...viewport.xMax) }
+        return domains
+    }
 
     /// Finds a bounded subset of crossings; tangencies and dense crossings may be missed.
     public func intersections(with other: PolynomialGraph, in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
-        guard viewport.isValid, viewport.xSpan <= 10_000 else { return [] }
+        guard !isTangent, viewport.isValid, viewport.xSpan <= 10_000 else { return [] }
         if argument.exactCoefficients.count == 2, other.exactCoefficients.count == 1,
            ["-1", "0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {
             let candidates = features(in: viewport)
@@ -91,7 +121,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
-        guard viewport.isValid else { return [] }
+        guard !isTangent, viewport.isValid else { return [] }
         if hasNonlinearArgument {
             let target = name == "sin" ? 0.0 : 1.0
             let searchViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax,
@@ -299,7 +329,10 @@ public struct GraphDemoModel: Equatable, Sendable {
         let lower = viewport.xMin
         let upper = viewport.xMax
         guard viewport.isValid else { return [] }
-        if showingEditorPolynomial { return [lower...upper] }
+        if showingEditorPolynomial {
+            if editorPolynomial == nil, let editorTrigonometric { return editorTrigonometric.plotDomains(in: viewport) }
+            return [lower...upper]
+        }
 
         switch selectedFunction {
         case .quadratic:

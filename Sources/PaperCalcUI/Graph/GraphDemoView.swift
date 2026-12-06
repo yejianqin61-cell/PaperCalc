@@ -86,7 +86,7 @@ private struct GraphDemoContentView: View {
                 Text("函数图像")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SemanticColors.ink)
-                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持有理系数多项式及多项式参数的 sin、cos")
+                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持多项式、sin、cos 和 tan(x)")
                     .font(.system(size: 12))
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
@@ -160,7 +160,7 @@ private struct GraphDemoContentView: View {
                 .accessibilityIdentifier("graph-function-subtitle")
 
             if model.showingEditorPolynomial && model.editorTrigonometric != nil {
-                Text(model.editorTrigonometric?.hasNonlinearArgument == true ? "角度模式：\(angleLabel)；非线性参数仅标记部分可验证特征。" : "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
+                Text(model.editorTrigonometric?.isTangent == true ? "角度模式：\(angleLabel)；极点过密或范围过大时不绘制，暂不标记特征。" : model.editorTrigonometric?.hasNonlinearArgument == true ? "角度模式：\(angleLabel)；非线性参数仅标记部分可验证特征。" : "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
                     .font(.caption2)
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
@@ -184,7 +184,7 @@ private struct GraphDemoContentView: View {
                     }
                 }
             }
-            if model.showingEditorPolynomial {
+            if model.showingEditorPolynomial && model.editorTrigonometric?.isTangent != true {
                 Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
                     model.showingQuadraticComparison.toggle()
                     model.showingHistoryComparison = false
@@ -244,14 +244,14 @@ private struct GraphDemoContentView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.0))
             }
 
-            if model.showingEditorPolynomial && model.showingQuadraticComparison {
+            if model.showingEditorPolynomial && model.editorTrigonometric?.isTangent != true && model.showingQuadraticComparison {
                 LinePlot(x: "x", y: "comparison", domain: vp.xDomain) { x in
                     DemoFunction.quadratic.value(at: x)
                 }
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
             }
-            if model.showingEditorPolynomial && model.showingHistoryComparison, let history = model.historyComparison {
+            if model.showingEditorPolynomial && model.editorTrigonometric?.isTangent != true && model.showingHistoryComparison, let history = model.historyComparison {
                 LinePlot(x: "x", y: "history", domain: vp.xDomain) { x in
                     history.value(at: x) ?? .nan
                 }
@@ -285,16 +285,8 @@ private struct GraphDemoContentView: View {
                     }
             }
 
-            if let firstDomain = domains.first {
-                LinePlot(x: "x", y: "y1", domain: firstDomain) { [graphModel] x in
-                    graphModel.evaluate(at: x)
-                }
-                .foregroundStyle(SemanticColors.accent)
-                .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
-            }
-
-            if domains.count > 1, let secondDomain = domains.dropFirst().first {
-                LinePlot(x: "x", y: "y2", domain: secondDomain) { [graphModel] x in
+            ForEach(Array(domains.enumerated()), id: \.offset) { index, domain in
+                LinePlot(x: "x", y: "y\(index)", domain: domain) { [graphModel] x in
                     graphModel.evaluate(at: x)
                 }
                 .foregroundStyle(SemanticColors.accent)
