@@ -2,6 +2,14 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testVarianceAvoidsOverflowingSquaredDeviationSum() throws {
+        let result = try ExactStatistics.summarize(["-2400000000", "0", "2400000000"])
+        XCTAssertEqual(result.mean, "0")
+        XCTAssertEqual(result.populationVariance, "3840000000000000000")
+        XCTAssertEqual(result.sampleVariance, "5760000000000000000")
+        XCTAssertEqual(result.sampleStandardDeviation, "2400000000")
+        XCTAssertEqual(result.median, "0")
+    }
     func testMeanAvoidsOrderDependentIntermediateOverflow() throws {
         let large = "8000000000000000000"
         for x in [[large, large, "-" + large, "-" + large], ["-" + large, "-" + large, large, large]] {

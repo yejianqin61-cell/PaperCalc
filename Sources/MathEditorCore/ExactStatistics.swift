@@ -108,14 +108,31 @@ public enum ExactStatistics {
                           populationStandardDeviation: "0", sampleStandardDeviation: sample)
         }
         let mean = try mean(values)
-        var squaredDeviations = "0"
-        for value in values {
-            try Task<Never, Never>.checkCancellation()
-            let delta = try calculate(value, "-", mean)
-            squaredDeviations = try calculate(squaredDeviations, "+", calculate(delta, "*", delta))
+        var population: String
+        let sample: String?
+        do {
+            var squaredDeviations = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                let delta = try calculate(value, "-", mean)
+                squaredDeviations = try calculate(squaredDeviations, "+", calculate(delta, "*", delta))
+            }
+            population = try calculate(squaredDeviations, "/", String(values.count))
+            sample = values.count > 1 ? try calculate(squaredDeviations, "/", String(values.count - 1)) : nil
+        } catch ExactCalculation.Failure.outOfRange {
+            func variance(divisor: Int) throws -> String {
+                var total = "0"
+                for value in values {
+                    try Task<Never, Never>.checkCancellation()
+                    let delta = try calculate(value, "-", mean)
+                    let square = try calculate(delta, "*", delta)
+                    total = try calculate(total, "+", calculate(square, "/", String(divisor)))
+                }
+                return total
+            }
+            population = try variance(divisor: values.count)
+            sample = values.count > 1 ? try variance(divisor: values.count - 1) : nil
         }
-        let population = try calculate(squaredDeviations, "/", String(values.count))
-        let sample = values.count > 1 ? try calculate(squaredDeviations, "/", String(values.count - 1)) : nil
         let populationDeviation = try standardDeviation(population)
         let sampleDeviation = try sample.flatMap { try standardDeviation($0) }
         let ordered = try values.map(orderedValue).sorted { a, b in
