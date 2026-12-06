@@ -1,0 +1,83 @@
+import Foundation
+
+/// A bounded equation ln(ax+b)=cx+d, with a nonzero rational a.
+public struct NumericLogEquation: Sendable {
+    public let slope: String
+    public let offset: String
+    public let targetSlope: String
+    public let constant: String
+    private let a: Double
+    private let b: Double
+    private let c: Double
+    private let d: Double
+
+    public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
+        let indices = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
+        guard indices.count == 1, let index = indices.first else { throw ExactCalculation.Failure.unsupported }
+        var left = Array(snapshot.expression[..<index]), right = Array(snapshot.expression.dropFirst(index + 1))
+        // Reuse the existing exact linear-expression parser, preserving the original close state.
+        func substitute(_ nodes: inout [FormulaNode]) -> Bool {
+            guard nodes.count == 1, case let .function(name, argument, close) = nodes[0], name == "ln" else { return false }
+            nodes[0] = .function("sin", argument, close: close)
+            return true
+        }
+        guard substitute(&left) || substitute(&right) else { throw ExactCalculation.Failure.unsupported }
+        let temporary = EditorSnapshot(expression: left + [.operatorSymbol("=")] + right, cursor: Cursor())
+        let linear = try NumericTrigonometricEquation.compile(temporary, degrees: false)
+        func number(_ value: String) throws -> Double {
+            let parts = value.split(separator: "/")
+            guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1,
+                  denominator != 0 else { throw ExactCalculation.Failure.outOfRange }
+            let result = numerator / denominator
+            guard result.isFinite else { throw ExactCalculation.Failure.outOfRange }
+            return result
+        }
+        return try Self(slope: linear.slope, offset: linear.offset, targetSlope: linear.targetSlope, constant: linear.constant,
+                        a: number(linear.slope), b: number(linear.offset), c: number(linear.targetSlope), d: number(linear.constant))
+    }
+
+    private func signedResidual(at x: Double) -> Double? {
+        let argument = a * x + b, rhs = c * x + d
+        guard x.isFinite, abs(x) <= 1_000_000, argument.isFinite, argument > 0, argument <= 1_000_000,
+              rhs.isFinite, abs(rhs) <= 1_000_000 else { return nil }
+        let value = log(argument) - rhs
+        return value.isFinite ? value : nil
+    }
+
+    /// A bounded search; a missing bracket does not prove there is no solution.
+    public func solve(lower: Double, upper: Double, intervalTolerance: Double = 1e-10,
+                      residualTolerance: Double = 1e-10) -> BracketedRootSolver.Result {
+        guard lower.isFinite, upper.isFinite, lower < upper, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000,
+              intervalTolerance.isFinite, intervalTolerance > 0, residualTolerance.isFinite, residualTolerance > 0 else { return .invalidInput }
+        let first = a * lower + b, last = a * upper + b
+        let firstRHS = c * lower + d, lastRHS = c * upper + d
+        guard first.isFinite, last.isFinite, firstRHS.isFinite, lastRHS.isFinite,
+              max(first, last) <= 1_000_000, abs(firstRHS) <= 1_000_000, abs(lastRHS) <= 1_000_000 else { return .invalidInput }
+        let magnitude = max(abs(lower), abs(upper))
+        let argumentRisk = 8 * Double.ulpOfOne * (abs(a) * magnitude + abs(b) + 1)
+        let minimum = min(first, last)
+        if minimum < -argumentRisk { return .nonFiniteValue }
+        guard minimum > argumentRisk else { return .notConverged }
+        let rhsRisk = 8 * Double.ulpOfOne * (abs(c) * magnitude + abs(d) + 1)
+        guard argumentRisk / minimum + rhsRisk <= residualTolerance / 4 else { return .notConverged }
+        func bisect(_ x: Double, _ y: Double) -> BracketedRootSolver.Result {
+            BracketedRootSolver.solve(lower: x, upper: y, intervalTolerance: intervalTolerance, residualTolerance: residualTolerance) {
+                self.signedResidual(at: $0) ?? .nan
+            }
+        }
+        let direct = bisect(lower, upper)
+        guard direct == .notBracketed else { return direct }
+        guard var previousValue = signedResidual(at: lower) else { return .nonFiniteValue }
+        var previous = lower
+        for i in 1...128 {
+            let point = i == 128 ? upper : lower + (upper - lower) * Double(i) / 128
+            guard point > previous else { continue }
+            guard let value = signedResidual(at: point) else { return .nonFiniteValue }
+            if value == 0 { return .root(value: point, residual: 0) }
+            if value.sign != previousValue.sign { return bisect(previous, point) }
+            previous = point
+            previousValue = value
+        }
+        return .notBracketed
+    }
+}

@@ -1,0 +1,40 @@
+import Foundation
+import XCTest
+@testable import MathEditorCore
+
+final class NumericLogEquationTests: XCTestCase {
+    func testNaturalLogAndSwappedSides() throws {
+        let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
+        for nodes: [FormulaNode] in [[logarithm, .operatorSymbol("="), .number("1")], [.number("1"), .operatorSymbol("="), logarithm]] {
+            let request = try NumericLogEquation.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            guard case let .root(value, residual) = request.solve(lower: 1, upper: 4) else { return XCTFail("missing root") }
+            XCTAssertEqual(value, Foundation.exp(1), accuracy: 1e-10)
+            XCTAssertLessThanOrEqual(residual, 1e-10)
+        }
+    }
+    func testDomainAndRoundingGuard() throws {
+        let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
+        let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("1")], cursor: Cursor()))
+        XCTAssertEqual(request.solve(lower: -1, upper: 4), .nonFiniteValue)
+        XCTAssertEqual(request.solve(lower: 0, upper: 4), .notConverged)
+        XCTAssertEqual(request.solve(lower: 1, upper: 1), .invalidInput)
+        XCTAssertEqual(request.solve(lower: 1, upper: 2), .notBracketed)
+    }
+    func testLinearTermsAndUnsupportedInput() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1")]
+        let logarithm = FormulaNode.function("ln", argument, close: .real)
+        let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("0")], cursor: Cursor()))
+        guard case let .root(value, _) = request.solve(lower: -0.25, upper: 0.5) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, 0, accuracy: 1e-10)
+        let ghost = FormulaNode.function("ln", [.variable("x")], close: .ghost)
+        XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [ghost, .operatorSymbol("="), .number("1")], cursor: Cursor())))
+    }
+    func testInteriorRootWhenEndpointSignsMatch() throws {
+        let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
+        let rhs = FormulaNode.fraction([.variable("x"), .operatorSymbol("-"), .number("1")], [.number("2")])
+        let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), rhs], cursor: Cursor()))
+        guard case let .root(value, residual) = request.solve(lower: 0.2, upper: 5) else { return XCTFail("missing interior root") }
+        XCTAssertEqual(value, 1, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(residual, 1e-10)
+    }
+}
