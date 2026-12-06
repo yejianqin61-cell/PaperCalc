@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testImplicitCoefficientAndNoConstant() throws {
+        for (nodes, expected) in [
+            ([FormulaNode.variable("x"), .operatorSymbol("="), .number("3")], "3"),
+            ([FormulaNode.operatorSymbol("-"), .variable("x"), .operatorSymbol("="), .number("3")], "-3"),
+            ([FormulaNode.number("2"), .variable("x"), .operatorSymbol("="), .number("3")], "3/2"),
+            ([FormulaNode.variable("x"), .operatorSymbol("+"), .number("2"), .operatorSymbol("="), .number("3")], "1")
+        ] {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+    }
     func testExactSolutionAndVerification() throws {
         let snapshot = EditorSnapshot(expression: [.number("2"), .variable("x"), .operatorSymbol("+"), .number("3"), .operatorSymbol("="), .number("4")], cursor: Cursor())
         let request = try LinearEquationRequest.compile(snapshot)

@@ -8,20 +8,26 @@ public struct LinearEquationRequest: Sendable {
         var nodes = snapshot.expression[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
-        guard let first = nodes.first, case let .number(text) = first,
-              text.utf8.count == 1, let magnitude = Int(text), (1...9).contains(magnitude) else { throw ExactCalculation.Failure.unsupported }
+        var magnitude = 1
+        if let first = nodes.first, case let .number(text) = first {
+            guard text.utf8.count == 1, let parsed = Int(text), (1...9).contains(parsed) else { throw ExactCalculation.Failure.unsupported }
+            magnitude = parsed
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        }
         let a = sign * magnitude
-        nodes = nodes.dropFirst()
-        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
         guard nodes.first == .variable("x") else { throw ExactCalculation.Failure.unsupported }
         nodes = nodes.dropFirst()
-        guard nodes.count >= 4, let operation = nodes.first,
-              operation == .operatorSymbol("+") || operation == .operatorSymbol("-") else { throw ExactCalculation.Failure.unsupported }
-        nodes = nodes.dropFirst()
-        guard let constantNode = nodes.first, case let .number(constantText) = constantNode,
-              constantText.utf8.count == 1, let magnitudeB = Int(constantText), (0...9).contains(magnitudeB) else { throw ExactCalculation.Failure.unsupported }
-        let b = operation == .operatorSymbol("-") ? -magnitudeB : magnitudeB
-        nodes = nodes.dropFirst()
+        var b = 0
+        var hasConstant = false
+        if let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") {
+            nodes = nodes.dropFirst()
+            guard let constantNode = nodes.first, case let .number(constantText) = constantNode,
+                  constantText.utf8.count == 1, let magnitudeB = Int(constantText), (0...9).contains(magnitudeB) else { throw ExactCalculation.Failure.unsupported }
+            b = operation == .operatorSymbol("-") ? -magnitudeB : magnitudeB
+            nodes = nodes.dropFirst()
+            hasConstant = true
+        }
         guard nodes.first == .operatorSymbol("=") else { throw ExactCalculation.Failure.unsupported }
         nodes = nodes.dropFirst()
         var rightSign = 1
@@ -40,7 +46,8 @@ public struct LinearEquationRequest: Sendable {
         let rootNumerator = Int(rootParts[0])!
         let rootDenominator = rootParts.count == 2 ? Int(rootParts[1])! : 1
         guard a * rootNumerator + b * rootDenominator == c * rootDenominator else { throw ExactCalculation.Failure.undefined }
-        let steps = ["两边减去 \(b)，得到 \(a)x = \(numerator)。",
+        let firstStep = hasConstant ? "两边减去 \(b)，得到 \(a)x = \(numerator)。" : "方程已整理为 \(a)x = \(c)。"
+        let steps = [firstStep,
                      "因为 \(a) ≠ 0，两边除以 \(a)，得到 x = \(root)。",
                      "将 x = \(root) 代回原方程，两边均为 \(c)。"]
         return Self(expression: expression, root: root, steps: steps)
