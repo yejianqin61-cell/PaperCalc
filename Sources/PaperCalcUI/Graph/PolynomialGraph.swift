@@ -192,8 +192,17 @@ extension PolynomialGraph {
             return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
         }
         if viewport.yMin <= 0, viewport.yMax >= 0 {
-            for root in stationary where root.x != 0 && root.x.isFinite && abs(root.x) <= 1_000_000 && root.x.rounded(.towardZero) == root.x {
-                let x = String(Int64(root.x))
+            for root in stationary where root.x != 0 && root.x.isFinite && abs(root.x) <= 1_000_000 {
+                var exactX: String?
+                for power in 0...20 {
+                    let denominator = Int64(1) << power
+                    let numerator = root.x * Double(denominator)
+                    if numerator.rounded(.towardZero) == numerator {
+                        exactX = "\(Int64(numerator))/\(denominator)"
+                        break
+                    }
+                }
+                guard let x = exactX else { continue }
                 var exactY = "0"
                 var verified = true
                 for coefficient in exactCoefficients.prefix(degree + 1).reversed() {
