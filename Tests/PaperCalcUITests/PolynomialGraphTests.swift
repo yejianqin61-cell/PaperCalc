@@ -3,6 +3,13 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testScaledQuarticPreservesStationaryMaximum() throws {
+        let x = FormulaNode.variable("x")
+        let numerator: [FormulaNode] = [.power([x], [.number("4")]), .operatorSymbol("-"), .power([x], [.number("2")])]
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.fraction(numerator, [.number("10000000000000")])], cursor: Cursor()))
+        let features = graph.features(in: GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1))
+        XCTAssertTrue(features.contains { $0.kind == .maximum && $0.x == 0 && $0.y == 0 })
+    }
     func testSmallScaledCubicRetainsAllRationalRootsAndIntersections() throws {
         let x = FormulaNode.variable("x")
         func factor(_ coefficient: String, _ constant: String) -> FormulaNode {

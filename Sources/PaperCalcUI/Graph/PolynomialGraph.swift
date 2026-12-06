@@ -203,7 +203,7 @@ extension PolynomialGraph {
                 curvature = curvature * root.x + term
                 scale = scale * abs(root.x) + abs(term)
             }
-            guard curvature.isFinite, scale.isFinite, abs(curvature) > max(scale, 1) * 1e-12 else { return nil }
+            guard curvature.isFinite, scale.isFinite, scale > 0, abs(curvature) > scale * 1e-12 else { return nil }
             return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
         }
         if viewport.yMin <= 0, viewport.yMax >= 0 {
