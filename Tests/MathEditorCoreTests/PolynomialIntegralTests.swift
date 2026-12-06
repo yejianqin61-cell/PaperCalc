@@ -24,6 +24,15 @@ final class PolynomialIntegralTests: XCTestCase {
         XCTAssertThrowsError(try integral([.number("0")], [.number("1")], [highPower, .operatorSymbol("-"), highPower, .operatorSymbol("+"), .fraction([.number("1")], [.number("0")])]))
     }
 
+    func testLargeBoundsWithSmallCoefficientAvoidIntermediateOverflow() throws {
+        let maximum: [FormulaNode] = [.number("9223372036854775807")]
+        let minimum: [FormulaNode] = [.operatorSymbol("-"), .number("9223372036854775807")]
+        let half: [FormulaNode] = [.fraction([.number("1")], [.number("2")])]
+        XCTAssertEqual(try integral(minimum, maximum, half), "9223372036854775807")
+        XCTAssertEqual(try integral(maximum, minimum, half), "-9223372036854775807")
+        XCTAssertThrowsError(try integral(minimum, maximum, [.number("1")]))
+    }
+
     func testPolynomialIntegrals() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

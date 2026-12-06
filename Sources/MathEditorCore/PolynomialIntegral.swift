@@ -135,8 +135,16 @@ public enum PolynomialIntegral {
             try Task<Never, Never>.checkCancellation()
             aPower = try calculate(aPower, "*", a)
             bPower = try calculate(bPower, "*", b)
-            let difference = try calculate(bPower, "-", aPower)
-            let contribution = try calculate(calculate(coefficient, "*", difference), "/", String(degree + 1))
+            let contribution: String
+            do {
+                let difference = try calculate(bPower, "-", aPower)
+                contribution = try calculate(calculate(coefficient, "*", difference), "/", String(degree + 1))
+            } catch ExactCalculation.Failure.outOfRange {
+                let factor = try calculate(coefficient, "/", String(degree + 1))
+                let upper = try calculate(factor, "*", bPower)
+                let lower = try calculate(factor, "*", aPower)
+                contribution = try calculate(upper, "-", lower)
+            }
             result = try calculate(result, "+", contribution)
         }
         return result
