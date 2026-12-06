@@ -31,7 +31,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/report-input-order-c
 
 ```bash
 python3 -I tests-spec/input-order/report_executable_subset.py
-swift test --filter InputOrderReplayManifestTests > tests-spec/input-order/replay-test.txt 2>&1
+PAPERCALC_REPLAY_MANIFEST=tests-spec/input-order/replay-results.json swift test --filter InputOrderReplayManifestTests > tests-spec/input-order/replay-test.txt 2>&1
 test_status=$?
 python3 -I tests-spec/input-order/report_rule_coverage.py --test-log tests-spec/input-order/replay-test.txt --test-exit-code "$test_status"
 ```

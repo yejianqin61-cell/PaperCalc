@@ -26,7 +26,7 @@
     "rules_failed": 0
   },
   "test_run": {
-    "swift_test_command": "swift test --filter InputOrderReplayManifestTests",
+    "swift_test_command": "PAPERCALC_REPLAY_MANIFEST=tests-spec/input-order/replay-results.json swift test --filter InputOrderReplayManifestTests",
     "wrapper_command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/report-input-order-cases.ps1",
     "subset_command": "python -I tests-spec/input-order/report_executable_subset.py",
     "report_command": "python -I tests-spec/input-order/report_rule_coverage.py",

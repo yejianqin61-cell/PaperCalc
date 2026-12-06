@@ -40,7 +40,7 @@ CONF_CN = {
     "derived": "推导",
     "prd-conflict-resolved": "冲突取舍",
 }
-SWIFT_TEST_COMMAND = "swift test --filter InputOrderReplayManifestTests"
+SWIFT_TEST_COMMAND = "PAPERCALC_REPLAY_MANIFEST=tests-spec/input-order/replay-results.json swift test --filter InputOrderReplayManifestTests"
 WRAPPER_COMMAND = (
     "powershell -NoProfile -ExecutionPolicy Bypass "
     "-File scripts/report-input-order-cases.ps1"

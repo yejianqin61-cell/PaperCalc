@@ -18,7 +18,7 @@ try {
 
     $previousErrorAction = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $output = & docker run --rm -v "${repo}:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test' 2>&1
+    $output = & docker run --rm -v "${repo}:/workspace" -w /workspace -e PAPERCALC_REPLAY_MANIFEST=/workspace/tests-spec/input-order/replay-results.json swift:6.0 bash -lc 'swift build && swift test' 2>&1
     $testExit = $LASTEXITCODE
     $ErrorActionPreference = $previousErrorAction
     $text = ($output | ForEach-Object { $_.ToString() }) -join "`n"

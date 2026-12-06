@@ -1,9 +1,8 @@
 import XCTest
 @testable import MathEditorCore
 
-/// Writes a per-case replay manifest so a report can separate "16 cases passed"
-/// from "one XCTest method passed". The fixture files stay the only source of
-/// expected trees and cursors.
+/// Optionally exports per-case replay results for the coverage report.
+/// The fixture files stay the only source of expected trees and cursors.
 final class InputOrderReplayManifestTests: XCTestCase {
     func testWritesPerCaseReplayManifest() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -90,8 +89,10 @@ final class InputOrderReplayManifestTests: XCTestCase {
             "missing": missing,
             "results": results,
         ]
-        let output = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys])
-        try output.write(to: base.appendingPathComponent("replay-results.json"), options: .atomic)
+        if let path = ProcessInfo.processInfo.environment["PAPERCALC_REPLAY_MANIFEST"], !path.isEmpty {
+            let output = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys])
+            try output.write(to: URL(fileURLWithPath: path), options: .atomic)
+        }
 
         XCTAssertTrue(missing.isEmpty, "runnable ids missing from cases.json: \(missing)")
         XCTAssertEqual(Set(selectedIDs), Set(runnable), "manifest ids must equal executable-subset runnable")
