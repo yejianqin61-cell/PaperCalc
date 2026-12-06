@@ -105,6 +105,11 @@ public struct CalculatorScreen: View {
                     .padding(.horizontal, 16)
                 }
 
+                if model.isUsingHistoricalVariables {
+                    Text("使用历史变量值；编辑公式后使用当前变量")
+                        .font(.caption).foregroundStyle(SemanticColors.inkSecondary)
+                        .accessibilityIdentifier("history-variable-context")
+                }
                 if let message = model.variableMessage {
                     Text(message).font(.caption).foregroundStyle(SemanticColors.inkSecondary)
                         .accessibilityIdentifier("variable-message")

@@ -35,6 +35,15 @@ final class CalculationHistoryStoreTests: XCTestCase {
         let before = try Data(contentsOf: url)
         XCTAssertThrowsError(try store.append(invalid))
         XCTAssertEqual(try Data(contentsOf: url), before)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: before) as? [String: Any])
+        var entries = try XCTUnwrap(json["entries"] as? [[String: Any]])
+        entries[0]["variableBindings"] = ["A": "1/0"]
+        json["entries"] = entries
+        let corrupted = try JSONSerialization.data(withJSONObject: json)
+        try corrupted.write(to: url)
+        XCTAssertThrowsError(try store.load())
+        XCTAssertThrowsError(try store.append(legacy))
+        XCTAssertEqual(try Data(contentsOf: url), corrupted)
     }
 
     func testConcurrentInstancesDoNotLoseEntries() throws {

@@ -244,6 +244,10 @@ public final class CalculatorScreenModel {
     private var variableAction: VariableAction?
     private let variableStore: CalculationVariableStore?
     private var variableValues: [String: String] = [:]
+    private var restoredVariableBindings: [String: String]?
+    public var isUsingHistoricalVariables: Bool {
+        restoredVariableBindings != nil && resolvedSnapshot(snapshot).expression != snapshot.expression
+    }
     public private(set) var variableMessage: String?
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
@@ -510,6 +514,7 @@ public final class CalculatorScreenModel {
             return
         }
         if mapped == "ac" {
+            restoredVariableBindings = nil
             animator.cancel()
             editor.input(mapped)
             refreshCalculation(for: editor.snapshot)
@@ -525,6 +530,7 @@ public final class CalculatorScreenModel {
         editor.input(mapped)
         let after = editor.snapshot
         if before.expression != after.expression {
+            restoredVariableBindings = nil
             refreshCalculation(for: after)
         }
         onStateChange?()
@@ -945,7 +951,8 @@ public final class CalculatorScreenModel {
         guard let historyStore else { lastAnswer = result; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
-            angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision)
+            angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision,
+            variableBindings: restoredVariableBindings ?? variableValues)
         do { try historyStore.append(entry); lastAnswer = result; historyError = nil }
         catch { historyError = "历史保存失败" }
     }
@@ -964,6 +971,7 @@ public final class CalculatorScreenModel {
     private func insertAnswer() {
         guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
         guard let operand = exactOperand(text) else { answerError = "此结果暂不支持 ANS"; return }
+        restoredVariableBindings = nil
         editor.insertOperand(operand)
         answerError = nil
         refreshCalculation(for: editor.snapshot)
@@ -1000,7 +1008,7 @@ public final class CalculatorScreenModel {
                 }
             }
         }
-        return EditorSnapshot(expression: resolve(original.expression, bindings: variableValues), cursor: original.cursor)
+        return EditorSnapshot(expression: resolve(original.expression, bindings: restoredVariableBindings ?? variableValues), cursor: original.cursor)
     }
 
     private func performVariableAction(_ action: VariableAction, name: String) {
@@ -1012,11 +1020,13 @@ public final class CalculatorScreenModel {
                 }
                 try variableStore?.set(name, value: value)
                 variableValues[name] = value
+                restoredVariableBindings = nil
                 variableMessage = "已保存 \(name)"
                 if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .clear:
                 try variableStore?.clear(name)
                 variableValues.removeValue(forKey: name)
+                restoredVariableBindings = nil
                 variableMessage = "已清除 \(name)"
                 if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .recall:
@@ -1024,6 +1034,7 @@ public final class CalculatorScreenModel {
                 guard let value = variableValues[name], let operand = exactOperand(value) else {
                     variableMessage = "变量 \(name) 尚未设置"; return
                 }
+                restoredVariableBindings = nil
                 editor.insertOperand(operand)
                 refreshCalculation(for: editor.snapshot)
                 variableMessage = nil
@@ -1038,6 +1049,12 @@ public final class CalculatorScreenModel {
     }
 
     public func restoreHistory(_ entry: CalculationHistoryEntry) {
+        guard CalculationHistoryStore.validBindings(entry.variableBindings) else {
+            historyError = "历史变量值无效"
+            onStateChange?()
+            return
+        }
+        restoredVariableBindings = entry.variableBindings
         animator.cancel()
         calculationScheduler.cancel()
         editor.replaceExpression(entry.snapshot.expression)

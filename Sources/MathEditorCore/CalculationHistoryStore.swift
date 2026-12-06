@@ -9,9 +9,12 @@ public struct CalculationHistoryEntry: Codable, Equatable, Sendable, Identifiabl
     public let result: String
     public let angleUnit: String
     public let displayPrecision: Int
+    /// nil denotes an older record without a binding snapshot.
+    public let variableBindings: [String: String]?
 
     public init(id: UUID = UUID(), createdAt: Date = Date(), snapshot: EditorSnapshot,
-                formulaText: String, result: String, angleUnit: String, displayPrecision: Int) {
+                formulaText: String, result: String, angleUnit: String, displayPrecision: Int,
+                variableBindings: [String: String]? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.snapshot = snapshot
@@ -19,12 +22,13 @@ public struct CalculationHistoryEntry: Codable, Equatable, Sendable, Identifiabl
         self.result = result
         self.angleUnit = angleUnit
         self.displayPrecision = displayPrecision
+        self.variableBindings = variableBindings
     }
 }
 
 /// Serializes access inside this process and replaces the file atomically.
 public final class CalculationHistoryStore: @unchecked Sendable {
-    public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier }
+    public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier, invalidBindings }
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable { let version: Int; let entries: [CalculationHistoryEntry] }
     private static let version = 1
@@ -48,6 +52,7 @@ public final class CalculationHistoryStore: @unchecked Sendable {
 
     /// A repeated identifier is a no-op, allowing safe retries after uncertain saves.
     public func append(_ entry: CalculationHistoryEntry) throws {
+        guard Self.validBindings(entry.variableBindings) else { throw Failure.invalidBindings }
         try Self.lock.withLock {
             var entries = try loadUnlocked()
             if let existing = entries.first(where: { $0.id == entry.id }) {
@@ -61,12 +66,19 @@ public final class CalculationHistoryStore: @unchecked Sendable {
         }
     }
 
+    public static func validBindings(_ bindings: [String: String]?) -> Bool {
+        guard let bindings else { return true }
+        return bindings.allSatisfy { CalculationVariableStore.validName($0.key) && CalculationVariableStore.validValue($0.value) }
+    }
+
     private func loadUnlocked() throws -> [CalculationHistoryEntry] {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
         let data = try Data(contentsOf: fileURL)
         let decoder = JSONDecoder()
         let header = try decoder.decode(Header.self, from: data)
         guard header.version == Self.version else { throw Failure.unsupportedVersion(header.version) }
-        return try decoder.decode(Archive.self, from: data).entries
+        let entries = try decoder.decode(Archive.self, from: data).entries
+        guard entries.allSatisfy({ Self.validBindings($0.variableBindings) }) else { throw Failure.invalidBindings }
+        return entries
     }
 }
