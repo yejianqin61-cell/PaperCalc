@@ -167,6 +167,17 @@ final class LinearEquationWiringTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解"); XCTAssertEqual(model.equationExplanation?.count, 3); XCTAssertFalse(model.canToggleCalculationFormat) }
     }
+    func testTwoDigitDecimalEquationThroughEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+            return expression == "((1250*x)+(0)-(2500))" ? ["2"] : []
+        }) }
+        await MainActor.run { for key in ["1", "2", ".", "5", "0", "x", "=", "2", "5", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 2")
+            XCTAssertTrue(model.equationExplanation?.first?.contains("乘以 100") == true)
+        }
+    }
     func testHundredthsEquationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
             XCTAssertEqual(expression, "((25*x)+(100)-(200))")

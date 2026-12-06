@@ -5,7 +5,7 @@ public struct LinearEquationRequest: Sendable {
     public let steps: [String]
 
     fileprivate static func magnitude(_ text: String) -> Int? {
-        guard (1...3).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+        guard (1...4).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
         return Int(text)
     }
 
@@ -19,7 +19,7 @@ public struct LinearEquationRequest: Sendable {
         var fractionalDigits = 0
         for text in literals {
             let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-            guard (1...2).contains(parts.count), parts[0].utf8.count <= 1,
+            guard (1...2).contains(parts.count), parts[0].utf8.count <= 2,
                   parts[0].utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
             if parts.count == 2 {
                 guard (1...2).contains(parts[1].utf8.count),

@@ -174,6 +174,15 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             }
         }
     }
+    func testTwoDigitDecimalsMatchRealKernel() throws {
+        for coefficient in ["10.00", "12.50", "99.99"] {
+            for constant in ["0.01", "10", "99.99"] {
+                let nodes: [FormulaNode] = [.number(coefficient), .variable("x"), .operatorSymbol("="), .number(constant)]
+                let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+                XCTAssertEqual(try request.verifiedResult(roots: SymEnginePolynomialSolver.solveRealPolynomial(request.expression)), "x = \(request.root)")
+            }
+        }
+    }
     func testHundredthsEquationsMatchRealKernel() throws {
         func decimal(_ value: Int) -> String { "0." + (value < 10 ? "0" : "") + String(value) }
         for a in 1...9 {
