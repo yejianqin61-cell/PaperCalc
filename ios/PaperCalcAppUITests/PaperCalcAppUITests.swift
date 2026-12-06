@@ -3,6 +3,46 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testNaturalLogEquationIntervalSearch() {
+        let app = XCUIApplication()
+        app.launch()
+        let functions = app.buttons["tab-函数"]
+        XCTAssertTrue(functions.waitForExistence(timeout: 15))
+        functions.tap()
+        let log = app.buttons["key-log"]
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        log.press(forDuration: 1)
+        let ln = app.buttons["variant-ln"]
+        XCTAssertTrue(ln.waitForExistence(timeout: 5))
+        ln.tap()
+        app.buttons["tab-微积分"].tap()
+        app.buttons["key-x"].tap()
+        app.buttons["key-→"].tap()
+        app.buttons["tab-微积分"].tap()
+        app.buttons["key-方程＝"].tap()
+        app.buttons["key-1"].tap()
+        let open = app.buttons["numeric-equation-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let lower = app.textFields["numeric-equation-lower"]
+        let upper = app.textFields["numeric-equation-upper"]
+        XCTAssertTrue(lower.waitForExistence(timeout: 5))
+        lower.tap(); lower.typeText("1")
+        upper.tap(); upper.typeText("4")
+        let solve = app.buttons["numeric-equation-solve"]
+        if !solve.isHittable { app.swipeUp() }
+        XCTAssertTrue(solve.isHittable)
+        solve.tap()
+        let result = app.staticTexts["numeric-equation-result"]
+        if !result.isHittable { app.swipeUp() }
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.label.hasPrefix("x ≈ "))
+        if let value = Double(result.label.dropFirst(4)) {
+            XCTAssertEqual(value, 2.718281828459045, accuracy: 1e-10)
+        } else { XCTFail("unexpected result: \(result.label)") }
+    }
+
+    @MainActor
     func testLinearSystemInputsAndPrecisionPersistence() {
         let app = XCUIApplication()
         app.launch()

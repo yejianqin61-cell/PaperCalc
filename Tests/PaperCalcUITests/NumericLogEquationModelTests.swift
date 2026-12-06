@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testLogEquationFromEditorKeys() async throws {
+        try await MainActor.run {
+            let editor = CalculatorScreenModel(enableAnimation: false)
+            for key in ["ln", "x", "→", "方程＝", "1"] { editor.sendKey(key) }
+            let equation = try NumericLogEquation.compile(editor.snapshot)
+            var search = NumericLogEquationModel(equation: equation, lower: "1", upper: "4")
+            search.solve()
+            guard let text = search.result, text.hasPrefix("x ≈ "), let root = Double(text.dropFirst(4)) else {
+                return XCTFail("editor expression did not produce a root: \(editor.snapshot)")
+            }
+            XCTAssertEqual(root, Foundation.exp(1), accuracy: 1e-10)
+        }
+    }
     func testLogSearchAndDomain() throws {
         let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: [.variable("x")]), .operatorSymbol("="), .number("1")], cursor: Cursor())
         let equation = try NumericLogEquation.compile(snapshot)
