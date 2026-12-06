@@ -60,6 +60,26 @@ public enum ExactStatistics {
         }
         return OrderedValue(text: text, numerator: numerator, denominator: denominator)
     }
+    private static func mean(_ values: [String]) throws -> String {
+        try Task<Never, Never>.checkCancellation()
+        if values.dropFirst().allSatisfy({ $0 == values[0] }) { return values[0] }
+        do {
+            var total = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                total = try calculate(total, "+", value)
+            }
+            return try calculate(total, "/", String(values.count))
+        } catch ExactCalculation.Failure.outOfRange {
+            let anchor = values[0]
+            var offsets = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                offsets = try calculate(offsets, "+", calculate(value, "-", anchor))
+            }
+            return try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
+        }
+    }
     public static func summarize(_ inputs: [String]) throws -> Result {
         guard (1...100).contains(inputs.count) else { throw Failure.invalidCount }
         let values = try inputs.map(LinearSystemSolver.normalizedCoefficient)
@@ -71,23 +91,7 @@ public enum ExactStatistics {
                           populationVariance: "0", sampleVariance: sample,
                           populationStandardDeviation: "0", sampleStandardDeviation: sample)
         }
-        let mean: String
-        do {
-            var total = "0"
-            for value in values {
-                try Task<Never, Never>.checkCancellation()
-                total = try calculate(total, "+", value)
-            }
-            mean = try calculate(total, "/", String(values.count))
-        } catch ExactCalculation.Failure.outOfRange {
-            let anchor = values[0]
-            var offsets = "0"
-            for value in values {
-                try Task<Never, Never>.checkCancellation()
-                offsets = try calculate(offsets, "+", calculate(value, "-", anchor))
-            }
-            mean = try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
-        }
+        let mean = try mean(values)
         var squaredDeviations = "0"
         for value in values {
             try Task<Never, Never>.checkCancellation()
@@ -122,16 +126,8 @@ public enum ExactStatistics {
         guard (1...100).contains(x.count) else { throw Failure.invalidCount }
         let xs = try x.map(LinearSystemSolver.normalizedCoefficient)
         let ys = try y.map(LinearSystemSolver.normalizedCoefficient)
-        let constantX = xs.dropFirst().allSatisfy { $0 == xs[0] }
-        let constantY = ys.dropFirst().allSatisfy { $0 == ys[0] }
-        var sumX = "0", sumY = "0"
-        for (a, b) in zip(xs, ys) {
-            try Task<Never, Never>.checkCancellation()
-            if !constantX { sumX = try calculate(sumX, "+", a) }
-            if !constantY { sumY = try calculate(sumY, "+", b) }
-        }
-        let meanX = try constantX ? xs[0] : calculate(sumX, "/", String(xs.count))
-        let meanY = try constantY ? ys[0] : calculate(sumY, "/", String(xs.count))
+        let meanX = try mean(xs)
+        let meanY = try mean(ys)
         var sxx = "0", sxy = "0", syy: String? = "0"
         for (a, b) in zip(xs, ys) {
             try Task<Never, Never>.checkCancellation()

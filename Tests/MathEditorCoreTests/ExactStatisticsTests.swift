@@ -111,6 +111,12 @@ final class ExactStatisticsTests: XCTestCase {
         XCTAssertEqual(negative.mean, "-9223372036854775806")
         XCTAssertEqual(negative.median, negative.mean)
         XCTAssertEqual(negative.populationVariance, "1")
+        let paired = try ExactStatistics.summarizePairs(x: ["9223372036854775805", "9223372036854775807"], y: ["1", "3"])
+        XCTAssertEqual(paired.meanX, "9223372036854775806")
+        XCTAssertEqual(paired.populationCovariance, "1")
+        XCTAssertEqual(paired.slope, "1")
+        XCTAssertEqual(paired.intercept, "-9223372036854775804")
+        XCTAssertEqual(paired.correlation, "1")
     }
     func testUnsupportedStandardDeviationPreservesVariance() throws {
         let result = try ExactStatistics.summarize(["0", "1", "100"])
