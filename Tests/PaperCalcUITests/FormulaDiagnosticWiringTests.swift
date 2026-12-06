@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 import MathEditorCore
 @testable import PaperCalcUI
@@ -27,6 +28,25 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
             XCTAssertEqual(model.calculationResult, "除数不能为零")
             model.locateFirstDiagnostic()
             XCTAssertEqual(model.snapshot.cursor.position, 2)
+        }
+    }
+
+    func testBoundVariableTangentRechecksAngleMode() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "90")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in "-1.995200412208242" }, variableStore: variables)
+        }
+        await MainActor.run {
+            for key in ["tan", "A", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .invalidDomain)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .argument)
+            model.toggleAngleUnit()
+            XCTAssertTrue(model.diagnostics.isEmpty)
         }
     }
 

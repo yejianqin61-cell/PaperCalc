@@ -90,6 +90,51 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty) }
     }
 
+    func testInverseTrigAndHyperbolicDomains() {
+        let bad: [[FormulaNode]] = [
+            [.function("asin", [.number("1.00001")], close: .real)],
+            [.function("acos", [.operatorSymbol("-"), .number("2")], close: .real)],
+            [.function("acosh", [.number("0.9")], close: .real)],
+            [.function("acosh", [.operatorSymbol("-"), .number("1")], close: .real)],
+            [.function("atanh", [.number("1")], close: .real)],
+            [.function("atanh", [.operatorSymbol("-"), .number("1")], close: .real)],
+            [.function("atanh", [.number("2")], close: .real)]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain, "\(nodes)") }
+        let good: [[FormulaNode]] = [
+            [.function("asin", [.number("1")], close: .real)],
+            [.function("acos", [.operatorSymbol("-"), .number("1")], close: .real)],
+            [.function("acosh", [.number("1")], close: .real)],
+            [.function("acosh", [.number("1.01")], close: .real)],
+            [.function("atanh", [.number("0")], close: .real)],
+            [.function("atanh", [.operatorSymbol("-"), .number("0.999")], close: .real)],
+            [.function("asin", [.variable("x")], close: .real)]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
+    func testTangentDegreePolesAndMode() {
+        for text in ["90", "270", "450", "18" + String(repeating: "0", count: 120) + "90"] {
+            let nodes: [FormulaNode] = [.function("tan", [.number(text)], close: .real)]
+            XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain, text)
+        }
+        for text in ["0", "89.999", "91", "180"] {
+            XCTAssertTrue(validate([.function("tan", [.number(text)], close: .real)]).isEmpty, text)
+        }
+        let snapshot = EditorSnapshot(expression: [.function("tan", [.number("90")], close: .real)], cursor: Cursor())
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false).isEmpty)
+    }
+
+    func testBoundExactVariableDiagnosticsUseOriginalLocation() {
+        let snapshot = EditorSnapshot(expression: [.function("tan", [.variable("A")], close: .real)], cursor: Cursor())
+        let result = FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "90"])
+        XCTAssertEqual(result.first?.kind, .invalidDomain)
+        XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .argument)], position: 0))
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "90"]).isEmpty)
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "≈90"]).isEmpty)
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "180/2"]).isEmpty)
+    }
+
     func testModuloLiteralDomainsAndSafeCases() {
         let bad: [[FormulaNode]] = [
             [.number("7"), .operatorSymbol("mod"), .number("0")],
