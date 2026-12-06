@@ -26,6 +26,11 @@ jobs:
       - name: Verify CAS and M2 reference cases
         run: python -I tests-spec/cas/verify_cas.py
 
+      - name: Verify numeric references and percentage precedence
+        run: |
+          python -I tests-spec/numeric/test_numeric_ref.py
+          python -I tests-spec/numeric/verify_numeric_cases.py
+
       - name: Check libbf fractional square roots against independent references
         run: python -I tests-spec/numeric/verify_libbf_fraction_roots.py
 
