@@ -139,6 +139,23 @@ final class LinearEquationRequestTests: XCTestCase {
         let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
     }
+    func testNestedConstantDivisionInLinearEquation() throws {
+        let x = FormulaNode.variable("x")
+        func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
+        let cases: [([FormulaNode], String)] = [
+            ([x, .operatorSymbol("+"), group([x, .operatorSymbol("/"), .number("2")]), .operatorSymbol("="), .number("3")], "2"),
+            ([x, .operatorSymbol("+"), group([.fraction([.number("1")], [.number("2")])]), .operatorSymbol("="), .number("3")], "5/2")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+        let bad: [FormulaNode] = [x, .operatorSymbol("+"), group([.fraction([.number("1")], [x])]), .operatorSymbol("="), .number("3")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: bad, cursor: Cursor())))
+        let zero: [FormulaNode] = [x, .operatorSymbol("+"), group([.fraction([x], [.number("0")])]), .operatorSymbol("="), .number("3")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: zero, cursor: Cursor())))
+    }
     func testLinearEquationWithConstantDenominator() throws {
         let x = FormulaNode.variable("x")
         let cases: [([FormulaNode], String)] = [
