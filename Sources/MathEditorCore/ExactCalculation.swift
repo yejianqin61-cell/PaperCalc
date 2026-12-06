@@ -124,10 +124,14 @@ public enum ExactCalculation {
             var value = try combinatorial()
             while let node = next {
                 switch node {
-                case .symbol("*"), .symbol("/"):
+                case .symbol("*"), .symbol("/"), .symbol("mod"):
                     position += 1
                     let factor = try combinatorial()
-                    value = try node == .symbol("/") ? value.divided(by: factor) : value.multiplied(by: factor)
+                    switch node {
+                    case .symbol("/"): value = try value.divided(by: factor)
+                    case .symbol("mod"): value = try value.modulo(factor)
+                    default: value = try value.multiplied(by: factor)
+                    }
                 case .literal, .fraction, .sequence, .call, .hole:
                     let factor = try combinatorial()
                     value = try value.multiplied(by: factor)
@@ -259,6 +263,15 @@ public enum ExactCalculation {
                 else { low = candidate + 1 }
             }
             return nil
+        }
+
+        func modulo(_ other: Self) throws -> Self {
+            guard denominator == 1, other.denominator == 1 else { throw Failure.undefined }
+            guard other.numerator != 0 else { throw Failure.divisionByZero }
+            let divisor = other.numerator.magnitude
+            let remainder = numerator.magnitude % divisor
+            let nonnegative = numerator < 0 && remainder != 0 ? divisor - remainder : remainder
+            return try Self(Int64(nonnegative), 1)
         }
 
         func combinatorial(_ other: Self, combination: Bool) throws -> Self {

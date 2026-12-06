@@ -161,7 +161,7 @@ public struct MathEditor {
         if key == "right" { moveCursorRight(); return }
         if key == "backspace" { deleteBackward(); return }
         if key == "fraction" { insertFraction(selection: selected); return }
-        if key == "nPr" || key == "nCr" {
+        if key == "nPr" || key == "nCr" || key == "mod" {
             insert(.operatorSymbol(key))
             return
         }

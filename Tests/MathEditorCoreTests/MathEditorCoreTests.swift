@@ -2,6 +2,20 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testModuloIntegerLimitsAndUndo() throws {
+        let minimum: [FormulaNode] = [.number("0"), .operatorSymbol("-"), .number("9223372036854775807"), .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.paren(minimum, close: .real), .operatorSymbol("mod"), .operatorSymbol("-"), .number("1")], cursor: Cursor())
+        XCTAssertEqual(try ExactCalculation.evaluate(snapshot), "0")
+        let maxRemainder = EditorSnapshot(expression: [.operatorSymbol("-"), .number("1"), .operatorSymbol("mod"), .paren(minimum, close: .real)], cursor: Cursor())
+        XCTAssertEqual(try ExactCalculation.evaluate(maxRemainder), "9223372036854775807")
+        var editor = MathEditor()
+        for key in ["7", "mod"] { editor.input(key) }
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("7")])
+        editor.input("redo")
+        XCTAssertEqual(editor.expression, [.number("7"), .operatorSymbol("mod")])
+    }
+
     func testIntegerModuloAndPrecedence() throws {
         func value(_ keys: [String]) throws -> String {
             var editor = MathEditor()

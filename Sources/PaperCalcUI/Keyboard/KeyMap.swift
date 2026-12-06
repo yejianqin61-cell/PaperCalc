@@ -10,6 +10,7 @@ public enum KeyMap {
         "×10ⁿ": "times10pow",
         "nPr": "nPr",
         "nCr": "nCr",
+        "mod": "mod",
         "x²": "sq",
         "x⁻¹": "reciprocal",
         "√": "sqrt",
@@ -58,7 +59,7 @@ public enum KeyMap {
 
     /// Additional structured and relation keys enabled by Phase 3 (`SPEC.md` §3 / M1 P3-01).
     public static let phase3StructuredKeys: Set<String> = [
-        "fraction", "pow", "exp_e", "exp_10", "times10pow", "nPr", "nCr", "sq", "reciprocal", "sqrt", "nthroot", "log_a", "ln", "integral", "sum", "derivative", "abs"
+        "fraction", "pow", "exp_e", "exp_10", "times10pow", "nPr", "nCr", "mod", "sq", "reciprocal", "sqrt", "nthroot", "log_a", "ln", "integral", "sum", "derivative", "abs"
     ]
     public static let phase3Operators: Set<String> = ["+", "-", "*", "/", "%", "!", "=", "(", ")"]
 
