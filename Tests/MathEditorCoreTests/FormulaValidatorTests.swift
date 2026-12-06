@@ -128,6 +128,36 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
     }
 
+    func testNoFalsePositivesAcrossValidLiteralExpressions() {
+        let numbers = ["0", "1", "2", "3", "0.5", "1.5"]
+        for left in numbers {
+            for right in numbers {
+                let prefixes: [[FormulaNode]] = [
+                    [.number(left)], [.operatorSymbol("-"), .number(left)],
+                    [.number("2"), .operatorSymbol("*"), .number(left)],
+                    [.number("5"), .operatorSymbol("-"), .number(left)],
+                    [.paren([.number(left)], close: .real)]
+                ]
+                let suffixes: [[FormulaNode]] = [
+                    [.number(right)], [.operatorSymbol("-"), .number(right)],
+                    [.number(right), .operatorSymbol("!")],
+                    [.paren([.number(right)], close: .real)]
+                ]
+                for operation in ["mod", "nCr", "nPr"] {
+                    for prefix in prefixes {
+                        for suffix in suffixes {
+                            let nodes = prefix + [.operatorSymbol(operation)] + suffix
+                            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+                            if (try? ExactCalculation.value(for: snapshot)) != nil {
+                                XCTAssertTrue(FormulaValidator.validate(snapshot).isEmpty, "Valid expression was diagnosed: \(nodes)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     func testTrailingOperatorsAndLegalExpressions() {
         for op in ["+", "-", "/", "nCr"] {
             XCTAssertEqual(validate([.number("2"), .operatorSymbol(op)]).first?.kind, .missingOperand)

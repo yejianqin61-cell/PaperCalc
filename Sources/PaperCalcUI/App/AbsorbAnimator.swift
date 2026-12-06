@@ -562,7 +562,7 @@ public final class CalculatorScreenModel {
         if let diagnostic = diagnostics.first {
             switch diagnostic.kind {
             case .missingOperand: evaluation = .failure(ExactCalculation.Failure.incomplete)
-            case .zeroDenominator: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
+            case .zeroDenominator, .zeroDivisor: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
             case .invalidDomain: evaluation = .failure(ExactCalculation.Failure.undefined)
             }
         } else {

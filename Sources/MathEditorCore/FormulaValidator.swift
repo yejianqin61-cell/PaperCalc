@@ -1,6 +1,6 @@
 /// A definite calculation error and the cursor location that can be edited to fix it.
 public struct FormulaDiagnostic: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, invalidDomain }
+    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain }
     public enum Severity: Equatable, Sendable { case l1 }
     public let kind: Kind
     public let cursor: Cursor
@@ -9,6 +9,7 @@ public struct FormulaDiagnostic: Equatable, Sendable {
         switch kind {
         case .missingOperand: return "请补齐算式"
         case .zeroDenominator: return "分母不能为零"
+        case .zeroDivisor: return "除数不能为零"
         case .invalidDomain: return "超出实数定义域"
         }
     }
@@ -38,6 +39,7 @@ public enum FormulaValidator {
             let isInteger: Bool
             let isOne: Bool
             let lastDigit: Int
+            let integerDigits: String
         }
         func literal(_ nodes: [FormulaNode], depth: Int = 0) -> Literal? {
             guard depth < 8 else { return nil }
@@ -61,7 +63,8 @@ public enum FormulaValidator {
             let stripped = whole.drop(while: { $0 == "0" })
             let lastDigit = whole.utf8.last.map { Int($0 - 48) } ?? 0
             return Literal(negative: negative && !isZero, isZero: isZero, isInteger: isInteger,
-                           isOne: !negative && isInteger && stripped == "1", lastDigit: lastDigit)
+                           isOne: !negative && isInteger && stripped == "1", lastDigit: lastDigit,
+                           integerDigits: stripped.isEmpty ? "0" : String(stripped))
         }
         func walk(_ nodes: [FormulaNode], path: [CursorPath], required: Bool, depth: Int) {
             guard depth < 64, diagnostics.count < 32 else { return }
@@ -71,6 +74,40 @@ public enum FormulaValidator {
             }
             if case let .operatorSymbol(op) = nodes[nodes.count - 1], ["+", "-", "*", "/", "mod", "nPr", "nCr"].contains(op) {
                 add(.missingOperand, path: path, position: nodes.count)
+            }
+            func rightLiteral(after operation: Int) -> (value: Literal, position: Int)? {
+                var position = operation + 1
+                guard position < nodes.count else { return nil }
+                var prefix: [FormulaNode] = []
+                if nodes[position] == .operatorSymbol("-") || nodes[position] == .operatorSymbol("+") {
+                    prefix.append(nodes[position]); position += 1
+                }
+                guard position < nodes.count else { return nil }
+                let next = position + 1
+                if next < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("%"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[next]) { return nil }
+                guard let value = literal(prefix + [nodes[position]]) else { return nil }
+                return (value, position)
+            }
+            func leftLiteral(before operation: Int, wholeProduct: Bool) -> (value: Literal, position: Int)? {
+                guard operation > 0 else { return nil }
+                let position = operation - 1
+                var prefix: [FormulaNode] = []
+                var boundary = position
+                if position > 0 && (nodes[position - 1] == .operatorSymbol("-") || nodes[position - 1] == .operatorSymbol("+")) {
+                    let signIndex = position - 1
+                    if signIndex == 0 {
+                        prefix = [nodes[signIndex]]; boundary = signIndex
+                    } else if case let .operatorSymbol(previous) = nodes[signIndex - 1] {
+                        if previous == "+" || previous == "-" { return nil }
+                        prefix = [nodes[signIndex]]; boundary = signIndex
+                    }
+                }
+                if boundary > 0, case let .operatorSymbol(previous) = nodes[boundary - 1] {
+                    if ["nCr", "nPr", "!", "%"].contains(previous) { return nil }
+                    if wholeProduct && ["*", "/", "mod"].contains(previous) { return nil }
+                }
+                guard let value = literal(prefix + [nodes[position]]) else { return nil }
+                return (value, position)
             }
             for (index, node) in nodes.enumerated() {
                 guard diagnostics.count < 32 else { return }
@@ -114,6 +151,27 @@ public enum FormulaValidator {
                     }
                     child(argument, .argument)
                 case let .paren(content, _), let .abs(content, _): child(content, .content)
+                case .operatorSymbol("mod"):
+                    if let left = leftLiteral(before: index, wholeProduct: true), !left.value.isInteger {
+                        add(.invalidDomain, path: path, position: left.position)
+                    }
+                    if let right = rightLiteral(after: index) {
+                        if !right.value.isInteger { add(.invalidDomain, path: path, position: right.position) }
+                        else if right.value.isZero { add(.zeroDivisor, path: path, position: right.position) }
+                    }
+                case .operatorSymbol("nCr"), .operatorSymbol("nPr"):
+                    let left = leftLiteral(before: index, wholeProduct: false)
+                    let right = rightLiteral(after: index)
+                    if let left, left.value.negative || !left.value.isInteger {
+                        add(.invalidDomain, path: path, position: left.position)
+                    } else if let right, right.value.negative || !right.value.isInteger {
+                        add(.invalidDomain, path: path, position: right.position)
+                    } else if let left, let right {
+                        let a = left.value.integerDigits, b = right.value.integerDigits
+                        if b.count > a.count || (b.count == a.count && b > a) {
+                            add(.invalidDomain, path: path, position: right.position)
+                        }
+                    }
                 case .operatorSymbol("!"):
                     if index > 0 {
                         let operand = nodes[index - 1]

@@ -19,6 +19,17 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testZeroModuloDivisorCanBeLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["7", "mod", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDivisor)
+            XCTAssertEqual(model.calculationResult, "除数不能为零")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.position, 2)
+        }
+    }
+
     func testInvalidCombinationCanBeLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
