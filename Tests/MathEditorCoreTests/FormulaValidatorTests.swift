@@ -78,6 +78,20 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertTrue(validate([.power([.operatorSymbol("-"), .number("8")], [.variable("x")])]).isEmpty)
     }
 
+    func testNegativeBaseFractionalExponentWithBindings() {
+        let snapshot = EditorSnapshot(expression: [.power([.variable("A")], [.variable("B")])], cursor: Cursor())
+        for exponent in ["1/2", "2/4", "-3/4"] {
+            let result = FormulaValidator.validate(snapshot, bindings: ["A": "-8", "B": exponent])
+            XCTAssertEqual(result.first?.kind, .invalidDomain, exponent)
+            XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .exponent)], position: 0))
+        }
+        for exponent in ["1/3", "2/6", "4/2", "≈0.5", "18446744073709551616/2"] {
+            XCTAssertTrue(FormulaValidator.validate(snapshot, bindings: ["A": "-8", "B": exponent]).isEmpty, exponent)
+        }
+        XCTAssertTrue(FormulaValidator.validate(snapshot, bindings: ["A": "8", "B": "1/2"]).isEmpty)
+        XCTAssertTrue(FormulaValidator.validate(snapshot, bindings: ["A": "-8"]).isEmpty)
+    }
+
     func testFractionIntegerClassificationInDomainChecks() {
         func fraction(_ a: String, _ b: String) -> FormulaNode { .fraction([.number(a)], [.number(b)]) }
         let bad: [[FormulaNode]] = [

@@ -4,6 +4,21 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testNegativeBaseBoundFractionExponentIsLocated() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "-8")
+        try variables.set("B", value: "1/2")
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: variables)
+            for key in ["A", "xⁿ", "B", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .invalidDomain)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .exponent)
+        }
+    }
     func testZeroNegativePowerIsBlockedAndLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

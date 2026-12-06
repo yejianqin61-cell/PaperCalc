@@ -190,6 +190,13 @@ public enum FormulaValidator {
                   let coefficient = try? ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return false }
             return coefficient.isOddHalfInteger
         }
+        func hasEvenReducedDenominator(_ nodes: [FormulaNode]) -> Bool {
+            guard literal(nodes) != nil else { return false }
+            var budget = 128
+            guard let resolved = piNodes(nodes, depth: 0, budget: &budget),
+                  let value = try? ExactCalculation.value(for: EditorSnapshot(expression: resolved, cursor: Cursor())) else { return false }
+            return value.hasEvenDenominator
+        }
         func walk(_ nodes: [FormulaNode], path: [CursorPath], required: Bool, depth: Int) {
             guard depth < 64, diagnostics.count < 32 else { return }
             if nodes.isEmpty {
@@ -269,9 +276,7 @@ public enum FormulaValidator {
                     child(base, .base)
                     if zero(base), let value = literal(exponent), value.negative {
                         add(.zeroDenominator, path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)
-                    } else if literal(base)?.negative == true, literal(exponent) != nil,
-                              let exponentValue = try? ExactCalculation.value(for: EditorSnapshot(expression: exponent, cursor: Cursor())),
-                              exponentValue.hasEvenDenominator {
+                    } else if literal(base)?.negative == true, hasEvenReducedDenominator(exponent) {
                         add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)
                     }
                     child(exponent, .exponent)
