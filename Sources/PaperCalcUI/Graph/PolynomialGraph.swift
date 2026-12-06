@@ -108,6 +108,12 @@ extension PolynomialGraph {
             var zeros = 0
             while zeros < degree && exactCoefficients[zeros] == "0" { zeros += 1 }
             var roots: [PolynomialGraphFeature] = degree <= 4 ? polynomialExtrema(degree: degree, in: viewport) : []
+            if degree > 4, viewport.xMin <= 0, viewport.xMax >= 0,
+               let order = (1...degree).first(where: { exactCoefficients[$0] != "0" }),
+               order >= 2, order.isMultiple(of: 2), let y = value(at: 0),
+               y >= viewport.yMin, y <= viewport.yMax {
+                roots.append(.init(kind: exactCoefficients[order].hasPrefix("-") ? .maximum : .minimum, x: 0, y: y))
+            }
             guard zeros > 0 else { return roots }
             if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0 {
                 roots.append(.init(kind: .root, x: 0, y: 0))

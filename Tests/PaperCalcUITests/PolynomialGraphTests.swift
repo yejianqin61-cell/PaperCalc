@@ -37,6 +37,21 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertTrue(repeatedFeatures.contains { $0.kind == .root && $0.x == 1 })
         XCTAssertTrue(repeatedFeatures.contains { $0.kind == .minimum && $0.x == 1 })
     }
+    func testHighDegreeOriginExtremaFromLowestNonzeroTerm() throws {
+        let x = FormulaNode.variable("x")
+        func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
+        let maximum = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), power(6), .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertTrue(maximum.features(in: .defaultViewport).contains { $0.kind == .maximum && $0.x == 0 && $0.y == 1 })
+        let minimum = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(16)], cursor: Cursor()))
+        XCTAssertTrue(minimum.features(in: .defaultViewport).contains { $0.kind == .minimum && $0.x == 0 && $0.y == 0 })
+        XCTAssertTrue(minimum.features(in: .defaultViewport).contains { $0.kind == .root && $0.x == 0 })
+        let mixed = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(6), .operatorSymbol("-"), power(4)], cursor: Cursor()))
+        XCTAssertTrue(mixed.features(in: .defaultViewport).contains { $0.kind == .maximum && $0.x == 0 })
+        let inflection = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(6), .operatorSymbol("+"), power(3)], cursor: Cursor()))
+        XCTAssertFalse(inflection.features(in: .defaultViewport).contains { $0.kind == .minimum || $0.kind == .maximum })
+        let outside = GraphViewport(xMin: 1, xMax: 2, yMin: -2, yMax: 2)
+        XCTAssertFalse(maximum.features(in: outside).contains { $0.kind == .maximum })
+    }
     func testFlatOriginExtremaUseExactDerivativeOrder() throws {
         let x = FormulaNode.variable("x")
         let fourth = FormulaNode.power([x], [.number("4")])
@@ -126,7 +141,7 @@ final class PolynomialGraphTests: XCTestCase {
         let high = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(16), .operatorSymbol("-"), power(14)], cursor: Cursor()))
         XCTAssertEqual(high.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted(), [-1, 0, 1])
         let partial = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(5), .operatorSymbol("+"), power(2)], cursor: Cursor()))
-        XCTAssertEqual(partial.features(in: .defaultViewport).map(\.x), [0])
+        XCTAssertEqual(partial.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x), [0])
         let noZero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(3), .operatorSymbol("+"), .number("1")], cursor: Cursor()))
         XCTAssertTrue(noZero.features(in: .defaultViewport).isEmpty)
         let outside = GraphViewport(xMin: 0.5, xMax: 2, yMin: -2, yMax: 2)
