@@ -94,6 +94,11 @@ public struct GraphDemoModel: Equatable, Sendable {
         self.showingEditorPolynomial = showingEditorPolynomial && editorPolynomial != nil
     }
 
+    public var editorYIntercept: Double? {
+        guard showingEditorPolynomial, let editorPolynomial else { return nil }
+        return editorPolynomial.yIntercept(in: viewport)
+    }
+
     public var editorFeatures: [PolynomialGraphFeature] {
         guard showingEditorPolynomial, let editorPolynomial else { return [] }
         return editorPolynomial.features(in: viewport)

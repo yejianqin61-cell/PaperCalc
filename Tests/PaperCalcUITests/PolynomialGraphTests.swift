@@ -13,6 +13,19 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.value(at: .infinity))
         XCTAssertNil(graph.value(at: .greatestFiniteMagnitude))
     }
+    func testYAxisInterceptForPolynomialAndViewport() throws {
+        let x = FormulaNode.variable("x")
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.power([x], [.number("5")]), .operatorSymbol("-"), .fraction([.number("1")], [.number("2")])], cursor: Cursor()))
+        XCTAssertEqual(graph.yIntercept(in: .defaultViewport), -0.5)
+        XCTAssertNil(graph.yIntercept(in: GraphViewport(xMin: 1, xMax: 2, yMin: -1, yMax: 1)))
+        XCTAssertNil(graph.yIntercept(in: GraphViewport(xMin: -1, xMax: 1, yMin: 0, yMax: 2)))
+        let constant = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("2")], cursor: Cursor()))
+        XCTAssertEqual(constant.yIntercept(in: .defaultViewport), 2)
+        var model = GraphDemoModel(editorPolynomial: graph, showingEditorPolynomial: true)
+        XCTAssertEqual(model.editorYIntercept, -0.5)
+        model.showingEditorPolynomial = false
+        XCTAssertNil(model.editorYIntercept)
+    }
     func testQuadraticFeaturesAndViewportClipping() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         let snapshot = EditorSnapshot(expression: [square, .operatorSymbol("-"), .number("1")], cursor: Cursor())

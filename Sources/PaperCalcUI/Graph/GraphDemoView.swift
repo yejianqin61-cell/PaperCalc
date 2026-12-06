@@ -176,6 +176,15 @@ private struct GraphDemoContentView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.0))
             }
 
+            if let intercept = model.editorYIntercept {
+                PointMark(x: .value("x", 0), y: .value("y", intercept))
+                    .foregroundStyle(SemanticColors.accent)
+                    .annotation(position: .bottom) {
+                        Text("y 轴交点 ≈ (0, \(intercept, specifier: "%.3g"))")
+                            .font(.caption2)
+                    }
+            }
+
             ForEach(Array(model.editorFeatures.enumerated()), id: \.offset) { _, feature in
                 PointMark(x: .value("x", feature.x), y: .value("y", feature.y))
                     .foregroundStyle(SemanticColors.accent)

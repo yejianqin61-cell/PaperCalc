@@ -26,6 +26,13 @@ public struct PolynomialGraph: Equatable, Sendable {
         self.coefficients = values
     }
 
+    /// The y-axis intersection, when it lies inside the visible viewport.
+    public func yIntercept(in viewport: GraphViewport) -> Double? {
+        guard viewport.isValid, viewport.xMin <= 0, viewport.xMax >= 0,
+              let y = value(at: 0), y >= viewport.yMin, y <= viewport.yMax else { return nil }
+        return y
+    }
+
     /// Returns nil when the input or computed point cannot be represented finitely.
     public func value(at x: Double) -> Double? {
         guard x.isFinite else { return nil }
