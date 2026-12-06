@@ -861,6 +861,11 @@ public final class CalculatorScreenModel {
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, snapshot.expression.count == 1,
+           case .integral = snapshot.expression[0] {
+            calculationScheduler.start { try PolynomialIntegral.evaluate(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, snapshot.expression.count == 1,
            case .sum = snapshot.expression[0] {
             calculationScheduler.start { try FiniteSum.evaluate(snapshot) }
         }
