@@ -61,6 +61,9 @@ public enum ApproximateProgram {
             }
             return try compile(arguments[0], depth: depth + 1, degrees: degrees, integerCombinatorics: integerCombinatorics) + [operation]
         case let .call(name, arguments) where arguments.count == 1 && ["asin", "acos", "atan"].contains(name):
+            // Integer programs use K for nCr; approximate programs use it for
+            // degree-mode atan. Never let an inverse function cross that boundary.
+            guard !integerCombinatorics else { throw Failure.unsupported }
             let operation: String
             switch name {
             case "asin": operation = degrees ? "I" : "i"

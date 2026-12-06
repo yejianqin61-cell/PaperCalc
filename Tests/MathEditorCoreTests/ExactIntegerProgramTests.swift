@@ -49,6 +49,16 @@ final class ExactIntegerProgramTests: XCTestCase {
         }
     }
 
+    func testRejectsInverseTrigonometryDespiteCollidingOpcode() throws {
+        for name in ["asin", "acos", "atan"] {
+            let snapshot = EditorSnapshot(expression: [.number("2"), .operatorSymbol("+"), .function(name, [.number("1")], close: .real)], cursor: Cursor())
+            XCTAssertThrowsError(try ExactIntegerProgram.compile(snapshot), name)
+        }
+        let atan = EditorSnapshot(expression: [.function("atan", [.number("1")], close: .real)], cursor: Cursor())
+        XCTAssertEqual(try ApproximateProgram.compile(atan, degrees: true), "#1,K")
+        XCTAssertEqual(try ApproximateProgram.compile(atan, degrees: false), "#1,k")
+    }
+
     func testRejectsNonIntegerOperationsAndConstants() {
         for keys in [["pi", "+", "1"], ["sqrt", "2"]] {
             var editor = MathEditor()
