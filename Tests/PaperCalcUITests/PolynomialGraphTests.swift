@@ -3,6 +3,24 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testShiftedCubicRootAndQuarticStationaryPoint() throws {
+        let x = FormulaNode.variable("x")
+        let shifted = FormulaNode.paren([x, .operatorSymbol("-"), .number("1")], close: .real)
+        let cube = FormulaNode.power([shifted], [.number("3")])
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cube], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        XCTAssertEqual(graph.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x), [1])
+        XCTAssertFalse(graph.features(in: .defaultViewport).contains { $0.kind == .minimum || $0.kind == .maximum })
+        XCTAssertEqual(graph.intersections(with: zero, in: .defaultViewport).map(\.x), [1])
+        let linearPlusCube = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cube, .operatorSymbol("+"), shifted], cursor: Cursor()))
+        XCTAssertEqual(linearPlusCube.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x), [1])
+        let quartic = FormulaNode.power([shifted], [.number("4")])
+        let square = FormulaNode.power([shifted], [.number("2")])
+        let withMinimum = try PolynomialGraph(snapshot: EditorSnapshot(expression: [quartic, .operatorSymbol("+"), square], cursor: Cursor()))
+        XCTAssertTrue(withMinimum.features(in: .defaultViewport).contains { $0.kind == .minimum && $0.x == 1 && $0.y == 0 })
+        let shiftedUp = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cube, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertFalse(shiftedUp.features(in: .defaultViewport).contains { $0.kind == .root && $0.x == 1 })
+    }
     func testShiftedQuarticMarksExactRootAndTangentIntersection() throws {
         let x = FormulaNode.variable("x")
         let fourth = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("4")])
