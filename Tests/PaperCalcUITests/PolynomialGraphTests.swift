@@ -13,6 +13,36 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.value(at: .infinity))
         XCTAssertNil(graph.value(at: .greatestFiniteMagnitude))
     }
+    func testHigherTermsCancelBeforeIntersectionAnalysis() throws {
+        let x = FormulaNode.variable("x")
+        let cubic = FormulaNode.power([x], [.number("3")])
+        let first = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cubic, .operatorSymbol("+"), x], cursor: Cursor()))
+        let second = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cubic, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        let points = first.intersections(with: second, in: .defaultViewport)
+        XCTAssertEqual(points.count, 1)
+        XCTAssertEqual(points.first?.x, 1)
+        XCTAssertEqual(points.first?.y, 2)
+        let nonCancelling = try PolynomialGraph(snapshot: EditorSnapshot(expression: [x], cursor: Cursor()))
+        XCTAssertTrue(first.intersections(with: nonCancelling, in: .defaultViewport).isEmpty)
+        XCTAssertTrue(first.intersections(with: first, in: .defaultViewport).isEmpty)
+    }
+    func testRationalHigherTermsCancelExactly() throws {
+        let x = FormulaNode.variable("x")
+        let cubic = FormulaNode.power([x], [.number("3")])
+        let square = FormulaNode.power([x], [.number("2")])
+        let oneThird = FormulaNode.fraction([.number("1")], [.number("3")])
+        let twoSixths = FormulaNode.fraction([.number("2")], [.number("6")])
+        let first = try PolynomialGraph(snapshot: EditorSnapshot(expression: [oneThird, cubic, .operatorSymbol("+"), square], cursor: Cursor()))
+        let second = try PolynomialGraph(snapshot: EditorSnapshot(expression: [twoSixths, cubic, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        let points = first.intersections(with: second, in: .defaultViewport).sorted { $0.x < $1.x }
+        XCTAssertEqual(points.count, 2)
+        if points.count == 2 {
+            XCTAssertEqual(points[0].x, -1, accuracy: 1e-12)
+            XCTAssertEqual(points[0].y, 2.0 / 3.0, accuracy: 1e-12)
+            XCTAssertEqual(points[1].x, 1, accuracy: 1e-12)
+            XCTAssertEqual(points[1].y, 4.0 / 3.0, accuracy: 1e-12)
+        }
+    }
     func testTwoUserPolynomialsIntersectAndSwitchComparison() throws {
         let x = FormulaNode.variable("x")
         let first = try PolynomialGraph(snapshot: EditorSnapshot(expression: [x], cursor: Cursor()))

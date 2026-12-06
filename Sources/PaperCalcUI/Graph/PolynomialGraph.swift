@@ -111,29 +111,34 @@ public struct PolynomialGraphIntersection: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
-    /// Intersections of two polynomials of degree at most two, verified by substitution.
+    /// Intersections when the exact difference has degree at most two, verified by substitution.
     public func intersections(with other: PolynomialGraph, in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
-        guard viewport.isValid, exactCoefficients.dropFirst(3).allSatisfy({ $0 == "0" }),
-              other.exactCoefficients.dropFirst(3).allSatisfy({ $0 == "0" }) else { return [] }
+        guard viewport.isValid else { return [] }
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
             let valueNode: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
             return .paren(negative ? [.operatorSymbol("-"), valueNode] : [valueNode], close: .real)
         }
-        func terms(_ coefficients: [String]) -> [FormulaNode] {
-            var result: [FormulaNode] = []
-            for degree in 0..<min(coefficients.count, 3) {
-                if !result.isEmpty { result.append(.operatorSymbol("+")) }
-                result.append(operand(coefficients[degree]))
-                if degree > 0 {
-                    result.append(.operatorSymbol("*"))
-                    result.append(.power([.variable("x")], [.number(String(degree))]))
-                }
-            }
-            return result
+        var differenceCoefficients: [String] = []
+        for degree in 0..<max(exactCoefficients.count, other.exactCoefficients.count) {
+            let left = degree < exactCoefficients.count ? exactCoefficients[degree] : "0"
+            let right = degree < other.exactCoefficients.count ? other.exactCoefficients[degree] : "0"
+            let expression: [FormulaNode] = [operand(left), .operatorSymbol("-"), operand(right)]
+            guard let difference = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else { return [] }
+            if degree >= 3 && difference != "0" { return [] }
+            if degree < 3 { differenceCoefficients.append(difference) }
         }
-        let difference = EditorSnapshot(expression: [.paren(terms(exactCoefficients), close: .real), .operatorSymbol("-"), .paren(terms(other.exactCoefficients), close: .real)], cursor: Cursor())
+        var terms: [FormulaNode] = []
+        for (degree, coefficient) in differenceCoefficients.enumerated() {
+            if !terms.isEmpty { terms.append(.operatorSymbol("+")) }
+            terms.append(operand(coefficient))
+            if degree > 0 {
+                terms.append(.operatorSymbol("*"))
+                terms.append(.power([.variable("x")], [.number(String(degree))]))
+            }
+        }
+        let difference = EditorSnapshot(expression: terms, cursor: Cursor())
         guard let graph = try? PolynomialGraph(snapshot: difference) else { return [] }
         // Root visibility depends on x only; intersection y is checked against the original viewport below.
         let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)

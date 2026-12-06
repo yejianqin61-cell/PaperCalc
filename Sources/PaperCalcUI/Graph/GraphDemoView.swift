@@ -185,7 +185,7 @@ private struct GraphDemoContentView: View {
                         .foregroundStyle(SemanticColors.inkSecondary)
                 }
                 if model.showingQuadraticComparison || model.showingHistoryComparison {
-                    Text("交点标记仅支持两式均不超过二次；重合、超出范围或无法确认时不标记。")
+                    Text("交点标记仅支持差式不超过二次；重合、超出范围或无法确认时不标记。")
                         .font(.caption2)
                         .foregroundStyle(SemanticColors.inkSecondary)
                 }
