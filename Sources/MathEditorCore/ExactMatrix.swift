@@ -40,6 +40,15 @@ public struct ExactMatrix: Equatable, Sendable {
         }
         return try ExactMatrix(rows: result)
     }
+    public func scaled(by input: String) throws -> ExactMatrix {
+        let scalar = try LinearSystemSolver.normalizedCoefficient(input)
+        var result = rows
+        for i in 0..<rowCount {
+            try Task<Never, Never>.checkCancellation()
+            for j in 0..<columnCount { result[i][j] = try Self.calculate(rows[i][j], "*", scalar) }
+        }
+        return try ExactMatrix(rows: result)
+    }
 
     public func multiplied(by other: ExactMatrix) throws -> ExactMatrix {
         guard columnCount == other.rowCount else { throw Failure.incompatibleDimensions }

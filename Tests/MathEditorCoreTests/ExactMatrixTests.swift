@@ -37,6 +37,9 @@ final class ExactMatrixTests: XCTestCase {
         XCTAssertEqual(try a.multiplied(by: b).rows, [["-4", "3/2"], ["19/2", "1/4"]])
         XCTAssertEqual(try a.adding(a).rows, [["1", "4", "-2"], ["1/2", "0", "6"]])
         XCTAssertEqual(try a.subtracting(a).rows, [["0", "0", "0"], ["0", "0", "0"]])
+        XCTAssertEqual(try a.scaled(by: "-1/2").rows, [["-1/4", "-1", "1/2"], ["-1/8", "0", "-3/2"]])
+        XCTAssertEqual(try a.scaled(by: "0").rows, [["0", "0", "0"], ["0", "0", "0"]])
+        XCTAssertThrowsError(try a.scaled(by: "1/0"))
         XCTAssertEqual(try a.transposed().rows, [["1/2", "1/4"], ["2", "0"], ["-1", "3"]])
         XCTAssertEqual(try a.transposed().transposed(), a)
     }

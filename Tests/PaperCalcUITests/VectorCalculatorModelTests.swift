@@ -2,6 +2,14 @@ import XCTest
 import PaperCalcUI
 
 final class VectorCalculatorModelTests: XCTestCase {
+    func testScalarMultiplicationDoesNotRequireB() {
+        var model = VectorCalculatorModel()
+        for (index, value) in ["1", "-2", "1/2"].enumerated() { model.setValue(value, vector: .a, index: index) }
+        model.setOperation(.scale); model.setScalar("-2"); model.calculate()
+        XCTAssertEqual(model.result, "(-2, 4, -1)")
+        model.setScalar("1/0"); XCTAssertNil(model.result); model.calculate()
+        XCTAssertNotNil(model.error)
+    }
     func testInputOperationsAndValidation() {
         var model = VectorCalculatorModel()
         for (index, value) in ["1", "2", "3"].enumerated() { model.setValue(value, vector: .a, index: index) }

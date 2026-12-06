@@ -31,6 +31,12 @@ struct MatrixCalculatorView: View {
                 }
                 matrixSection(.a, name: "A")
                 if model.operation == .add || model.operation == .subtract || model.operation == .multiply { matrixSection(.b, name: "B") }
+                if model.operation == .scale {
+                    Section("系数") {
+                        TextField("数乘系数 c", text: Binding(get: { model.scalar }, set: { cancelCalculation(); model.setScalar($0) }))
+                            .textFieldStyle(.roundedBorder).accessibilityIdentifier("matrix-scalar")
+                    }
+                }
                 Section {
                     Button("计算") { calculate() }.accessibilityIdentifier("matrix-calculate")
                     if isCalculating {

@@ -2,6 +2,16 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testScalarMultiplicationDoesNotRequireB() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 1, columns: 2)
+        model.setValue("1/2", matrix: .a, row: 0, column: 0)
+        model.setValue("-3", matrix: .a, row: 0, column: 1)
+        model.setOperation(.scale); model.setScalar("2/3"); model.calculate()
+        XCTAssertEqual(model.result, [["1/3", "-2"]])
+        model.setScalar("1/0"); XCTAssertNil(model.result); model.calculate()
+        XCTAssertNotNil(model.error)
+    }
     func testRectangularOperationsDimensionsAndDrafts() {
         var model = MatrixCalculatorModel()
         model.setShape(.a, rows: 2, columns: 3)

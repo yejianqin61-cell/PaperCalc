@@ -7,6 +7,7 @@ final class ExactVectorTests: XCTestCase {
         let b = try ExactVector(["4", "1/2", "-1"])
         XCTAssertEqual(try a.adding(b).values, ["9/2", "-3/2", "2"])
         XCTAssertEqual(try a.subtracting(b).values, ["-7/2", "-5/2", "4"])
+        XCTAssertEqual(try a.scaled(by: "-1/2").values, ["-1/4", "1", "-3/2"])
         XCTAssertEqual(try a.dot(b), "-2")
         XCTAssertEqual(try a.cross(b).values, ["1/2", "25/2", "33/4"])
         XCTAssertEqual(try b.cross(a).values, ["-1/2", "-25/2", "-33/4"])

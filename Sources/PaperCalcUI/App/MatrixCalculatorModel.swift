@@ -3,7 +3,7 @@ import MathEditorCore
 /// State for bounded rectangular matrix entry.
 public struct MatrixCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
-        case add = "A + B", subtract = "A − B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
+        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
     }
     public enum Matrix: Sendable { case a, b }
     public struct Cell: Equatable, Sendable {
@@ -14,6 +14,7 @@ public struct MatrixCalculatorModel: Sendable {
     /// Retained for callers that select square matrices.
     public var dimension: Int { a.count }
     public private(set) var operation: Operation = .add
+    public private(set) var scalar = ""
     public private(set) var a = Array(repeating: Array(repeating: "", count: 2), count: 2)
     public private(set) var b = Array(repeating: Array(repeating: "", count: 2), count: 2)
     public private(set) var result: [[String]]?
@@ -49,6 +50,7 @@ public struct MatrixCalculatorModel: Sendable {
         invalidate()
     }
     public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
+    public mutating func setScalar(_ value: String) { scalar = value; invalidate() }
     public func value(_ matrix: Matrix, row: Int, column: Int) -> String {
         let data = matrix == .a ? a : b
         guard data.indices.contains(row), data[row].indices.contains(column) else { return "" }
@@ -70,7 +72,14 @@ public struct MatrixCalculatorModel: Sendable {
         if (operation == .determinant || operation == .inverse) && rowCount(.a) != columnCount(.a) {
             error = "此运算要求矩阵 A 为方阵"; return
         }
-        let inputs: [(Matrix, [[String]])] = operation == .transpose || operation == .determinant || operation == .inverse ? [(.a, a)] : [(.a, a), (.b, b)]
+        let inputs: [(Matrix, [[String]])] = operation == .add || operation == .subtract || operation == .multiply ? [(.a, a), (.b, b)] : [(.a, a)]
+        if operation == .scale {
+            do { _ = try LinearSystemSolver.normalizedCoefficient(scalar) }
+            catch {
+                self.error = (error as? LinearSystemSolver.Failure) == .invalidInput ? "系数请输入整数、小数或分数，分母不能为零" : "系数超出支持范围"
+                return
+            }
+        }
         for (matrix, values) in inputs {
             for (row, cells) in values.enumerated() {
                 for (column, input) in cells.enumerated() {
@@ -89,6 +98,7 @@ public struct MatrixCalculatorModel: Sendable {
             case .add: result = try first.adding(ExactMatrix(rows: b)).rows
             case .subtract: result = try first.subtracting(ExactMatrix(rows: b)).rows
             case .multiply: result = try first.multiplied(by: ExactMatrix(rows: b)).rows
+            case .scale: result = try first.scaled(by: scalar).rows
             case .transpose: result = try first.transposed().rows
             case .determinant: result = [[try first.determinant()]]
             case .inverse: result = try first.inverted().rows

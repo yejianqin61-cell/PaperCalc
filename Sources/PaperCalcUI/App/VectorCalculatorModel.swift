@@ -1,11 +1,12 @@
 import MathEditorCore
 
 public struct VectorCalculatorModel {
-    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", dot = "A · B", cross = "A × B" }
+    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", scale = "c × A", dot = "A · B", cross = "A × B" }
     public enum Vector: Sendable { case a, b }
     public struct Cell: Equatable, Sendable { public let vector: Vector; public let index: Int }
     public private(set) var dimension = 3
     public private(set) var operation: Operation = .dot
+    public private(set) var scalar = ""
     public private(set) var a = Array(repeating: "", count: 3)
     public private(set) var b = Array(repeating: "", count: 3)
     public private(set) var result: String?
@@ -24,6 +25,7 @@ public struct VectorCalculatorModel {
         invalidate()
     }
     public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
+    public mutating func setScalar(_ value: String) { scalar = value; invalidate() }
     public func value(_ vector: Vector, index: Int) -> String {
         let values = vector == .a ? a : b
         return values.indices.contains(index) ? values[index] : ""
@@ -36,7 +38,15 @@ public struct VectorCalculatorModel {
     public mutating func calculate() {
         invalidate()
         guard operation != .cross || dimension == 3 else { error = "叉积需要三维向量"; return }
-        for (vector, items) in [(Vector.a, a), (Vector.b, b)] {
+        if operation == .scale {
+            do { _ = try LinearSystemSolver.normalizedCoefficient(scalar) }
+            catch {
+                self.error = (error as? LinearSystemSolver.Failure) == .invalidInput ? "系数请输入整数、小数或分数，分母不能为零" : "系数超出支持范围"
+                return
+            }
+        }
+        let inputs: [(Vector, [String])] = operation == .scale ? [(.a, a)] : [(.a, a), (.b, b)]
+        for (vector, items) in inputs {
             for (index, input) in items.enumerated() {
                 do { _ = try LinearSystemSolver.normalizedCoefficient(input) }
                 catch {
@@ -47,12 +57,15 @@ public struct VectorCalculatorModel {
             }
         }
         do {
-            let first = try ExactVector(a), second = try ExactVector(b)
+            let first = try ExactVector(a)
+            if operation == .scale { result = "(" + (try first.scaled(by: scalar)).values.joined(separator: ", ") + ")"; return }
+            let second = try ExactVector(b)
             switch operation {
             case .add: result = "(" + (try first.adding(second)).values.joined(separator: ", ") + ")"
             case .subtract: result = "(" + (try first.subtracting(second)).values.joined(separator: ", ") + ")"
             case .dot: result = try first.dot(second)
             case .cross: result = "(" + (try first.cross(second)).values.joined(separator: ", ") + ")"
+            case .scale: return
             }
         } catch { self.error = "计算超出支持范围" }
     }

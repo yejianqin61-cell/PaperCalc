@@ -19,6 +19,10 @@ public struct ExactVector: Equatable, Sendable {
         let result = try ExactMatrix(rows: [values]).subtracting(ExactMatrix(rows: [other.values]))
         return try ExactVector(result.rows[0])
     }
+    public func scaled(by scalar: String) throws -> ExactVector {
+        let result = try ExactMatrix(rows: [values]).scaled(by: scalar)
+        return try ExactVector(result.rows[0])
+    }
 
     public func dot(_ other: ExactVector) throws -> String {
         guard dimension == other.dimension else { throw Failure.incompatibleDimensions }
