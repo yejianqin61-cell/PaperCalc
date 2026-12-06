@@ -16,6 +16,21 @@ public struct ExactComplex: Equatable, Sendable {
         let root = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
         return try negative ? ExactComplex(real: "0", imaginary: root) : ExactComplex(real: root, imaginary: "0")
     }
+    /// Formats a rational root or a bounded, exactly certified radical root.
+    public static func principalSquareRootText(ofReal input: String) throws -> String {
+        do { return try principalSquareRoot(ofReal: input).formatted }
+        catch ExactCalculation.Failure.unsupported {
+            let value = try LinearSystemSolver.normalizedCoefficient(input)
+            let negative = value.hasPrefix("-")
+            let magnitude = negative ? String(value.dropFirst()) : value
+            let expression: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("="), operand(magnitude)]
+            let quadratic = try QuadraticEquationRequest.compile(EditorSnapshot(expression: expression, cursor: Cursor()))
+            guard quadratic.roots.count == 2, let positive = quadratic.roots.last, !positive.hasPrefix("-") else {
+                throw ExactCalculation.Failure.unsupported
+            }
+            return positive + (negative ? "i" : "")
+        }
+    }
     private static func operand(_ value: String) -> FormulaNode {
         let negative = value.hasPrefix("-")
         let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")

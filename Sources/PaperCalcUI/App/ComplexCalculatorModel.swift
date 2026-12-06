@@ -25,7 +25,7 @@ public struct ComplexCalculatorModel {
         }
         do {
             if operation == .squareRoot {
-                result = try ExactComplex.principalSquareRoot(ofReal: value(.realA)).formatted
+                result = try ExactComplex.principalSquareRootText(ofReal: value(.realA))
                 return
             }
             let a = try ExactComplex(real: value(.realA), imaginary: value(.imaginaryA))
@@ -39,7 +39,7 @@ public struct ComplexCalculatorModel {
             }
             result = answer.formatted
         } catch ExactComplex.Failure.divisionByZero { error = "复数除数不能为零" }
-        catch ExactCalculation.Failure.unsupported { error = "暂不支持非完全平方根" }
+        catch ExactCalculation.Failure.unsupported { error = "此根式暂不支持精确表示" }
         catch { self.error = "计算超出支持范围" }
     }
 }

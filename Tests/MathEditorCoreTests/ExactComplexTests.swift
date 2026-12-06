@@ -10,6 +10,14 @@ final class ExactComplexTests: XCTestCase {
         XCTAssertThrowsError(try ExactComplex.principalSquareRoot(ofReal: "-2")) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
         XCTAssertThrowsError(try ExactComplex.principalSquareRoot(ofReal: "1/0"))
     }
+    func testBoundedRadicalSquareRoots() throws {
+        XCTAssertEqual(try ExactComplex.principalSquareRootText(ofReal: "-2"), "sqrt(2)i")
+        XCTAssertEqual(try ExactComplex.principalSquareRootText(ofReal: "-8"), "2*sqrt(2)i")
+        XCTAssertEqual(try ExactComplex.principalSquareRootText(ofReal: "-1/2"), "1/2*sqrt(2)i")
+        XCTAssertEqual(try ExactComplex.principalSquareRootText(ofReal: "2"), "sqrt(2)")
+        XCTAssertEqual(try ExactComplex.principalSquareRootText(ofReal: "-4"), "2i")
+        XCTAssertThrowsError(try ExactComplex.principalSquareRootText(ofReal: "-1001"))
+    }
     func testArithmeticAndFormatting() throws {
         let a = try ExactComplex(real: "1", imaginary: "2")
         let b = try ExactComplex(real: "3", imaginary: "-4")
