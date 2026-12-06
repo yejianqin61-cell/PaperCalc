@@ -2,6 +2,20 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testLargeVarianceThroughSingleVariableInput() {
+        var model = StatisticsModel()
+        model.setInput("-4000000000,0,0,0,4000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.result?.mean, "0")
+        XCTAssertEqual(model.result?.populationVariance, "6400000000000000000")
+        XCTAssertEqual(model.result?.sampleVariance, "8000000000000000000")
+        model.setInput("1,,2")
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertNotNil(model.error)
+    }
     func testZeroCorrelationWithLargePairedValues() {
         var model = StatisticsModel()
         model.setMode(.paired)
