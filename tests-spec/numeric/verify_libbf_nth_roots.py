@@ -29,14 +29,18 @@ with tempfile.TemporaryDirectory(prefix="papercalc-nthroot-") as directory:
     cases = [(n, d, index) for n in range(-50, 51) for d in (1, 2, 3, 7) for index in (2, 3, 5, 10, 31, 1000)]
     cases += [(n, d, index) for n in (1, -1, 9223372036854775807, -9223372036854775808) for d in (1, 9223372036854775807) for index in (3, 9223372036854775807)]
     failures = []
+    numeric_total = numeric_passed = domain_total = domain_passed = 0
     with localcontext() as context, mpmath.workdps(110):
         context.prec = 100
         for numerator, denominator, index in cases:
             out = ctypes.create_string_buffer(8192)
             status = root(str(numerator).encode(), str(denominator).encode(), index, 40, out, len(out))
             if numerator < 0 and index % 2 == 0:
+                domain_total += 1
                 if status == 0: failures.append((numerator, denominator, index, "invalid accepted"))
+                else: domain_passed += 1
                 continue
+            numeric_total += 1
             if status:
                 failures.append((numerator, denominator, index, status)); continue
             reference = mpmath.root(mpmath.mpf(abs(numerator)) / denominator, index)
@@ -46,6 +50,8 @@ with tempfile.TemporaryDirectory(prefix="papercalc-nthroot-") as directory:
             error = abs(actual - expected)
             if expected: error /= abs(expected)
             if error > Decimal("1e-38"): failures.append((numerator, denominator, index, str(actual), str(expected)))
+            else: numeric_passed += 1
     for failure in failures[:10]: print("nth root mismatch:", failure)
-    print(f"libbf nth root references: {len(cases) - len(failures)}/{len(cases)} passed")
+    print(f"libbf nth root numeric references: {numeric_passed}/{numeric_total} passed")
+    print(f"libbf nth root invalid domains: {domain_passed}/{domain_total} rejected")
     if failures: raise SystemExit(1)
