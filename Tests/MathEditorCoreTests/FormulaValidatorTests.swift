@@ -144,6 +144,20 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(FormulaValidator.validate(negative).first?.kind, .invalidDomain)
     }
 
+    func testComplexityLimitsAreExplicitAndLocateable() {
+        let within = EditorSnapshot(expression: Array(repeating: .number("1"), count: 4096), cursor: Cursor())
+        XCTAssertTrue(FormulaValidator.validate(within).isEmpty)
+        let wide = EditorSnapshot(expression: Array(repeating: .number("1"), count: 4097), cursor: Cursor())
+        XCTAssertEqual(FormulaValidator.validate(wide).first?.kind, .tooComplex)
+        let long = EditorSnapshot(expression: [.number(String(repeating: "0", count: 8193))], cursor: Cursor())
+        XCTAssertEqual(FormulaValidator.validate(long).first?.kind, .tooComplex)
+        var node: FormulaNode = .number("1")
+        for _ in 0..<64 { node = .paren([node], close: .real) }
+        XCTAssertEqual(validate([node]).first?.kind, .tooComplex)
+        let nested = FormulaNode.integral(lower: [], upper: [], body: [node], variable: "x")
+        XCTAssertEqual(validate([nested]).first?.kind, .tooComplex)
+    }
+
     func testRadianTangentPiPolesAndSafeCases() {
         let pi: FormulaNode = .variable("pi")
         let poles: [[FormulaNode]] = [

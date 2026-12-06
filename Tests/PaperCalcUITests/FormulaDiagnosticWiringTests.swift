@@ -31,6 +31,17 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testExcessiveDepthBlocksCalculation() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for _ in 0..<64 { model.sendKey("(") }
+            model.sendKey("1")
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "算式过于复杂")
+        }
+    }
+
     func testRadianTangentPiPoleRechecksAngleMode() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
