@@ -2,6 +2,28 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testFractionAbsorbsCompleteCompoundCells() {
+        let one: FormulaNode = .number("1")
+        let x: FormulaNode = .variable("x")
+        let cases: [(FormulaNode, Bool)] = [
+            (.power([x], [.operatorSymbol("-"), one]), true),
+            (.radical(index: nil, radicand: [one, .operatorSymbol("+"), one]), true),
+            (.derivative(variable: "x", body: [x, .operatorSymbol("+"), one]), true),
+            (.sum(lower: [.variable("k"), .operatorSymbol("="), one], upper: [.number("5")], body: [.variable("k"), .operatorSymbol("+"), one]), true),
+            (.fraction([one, .operatorSymbol("+")], [one]), false),
+            (.power([x], [.operatorSymbol("*"), one]), false),
+            (.derivative(variable: "x", body: [x, .operatorSymbol("unknown"), one]), false),
+            (.radical(index: nil, radicand: [.operatorSymbol("!"), one]), false)
+        ]
+        for (node, complete) in cases {
+            var editor = MathEditor()
+            editor.replaceExpression([node])
+            editor.input("fraction")
+            XCTAssertEqual(editor.expression, complete ? [.fraction([node], [])] : [node, .fraction([], [])], "\(node)")
+            XCTAssertEqual(editor.cursor.path.last?.slot, complete ? .denominator : .numerator)
+        }
+    }
+
     func testFractionAbsorbsOnlyCompleteStructuredOperands() {
         let cases: [(FormulaNode, Bool)] = [
             (.radical(index: nil, radicand: [.number("4")]), true),

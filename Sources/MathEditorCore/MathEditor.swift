@@ -535,14 +535,24 @@ public struct MathEditor {
     private func isCompletePrecedingAtom(_ node: FormulaNode) -> Bool {
         func complete(_ nodes: [FormulaNode]) -> Bool {
             guard !nodes.isEmpty else { return false }
-            return nodes.enumerated().allSatisfy { index, node in
-                if node == .operatorSymbol("%") || node == .operatorSymbol("!") {
-                    return index > 0 && (nodes[index - 1] == .operatorSymbol("%") ||
-                                         nodes[index - 1] == .operatorSymbol("!") ||
-                                         isCompletePrecedingAtom(nodes[index - 1]))
+            var expectsOperand = true
+            for node in nodes {
+                if case let .operatorSymbol(symbol) = node {
+                    switch symbol {
+                    case "+", "-": expectsOperand = true
+                    case "*", "/", "mod", "nPr", "nCr":
+                        guard !expectsOperand else { return false }
+                        expectsOperand = true
+                    case "%", "!":
+                        guard !expectsOperand else { return false }
+                    default: return false
+                    }
+                } else {
+                    guard isCompletePrecedingAtom(node) else { return false }
+                    expectsOperand = false
                 }
-                return isCompletePrecedingAtom(node)
             }
+            return !expectsOperand
         }
         switch node {
         case .number, .variable, .function, .paren, .abs:
