@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testCancelledStatisticsStops() async {
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try ExactStatistics.summarize(Array(repeating: "1", count: 100))
+        }
+        do { _ = try await task.value; XCTFail("cancelled calculation returned a result") }
+        catch is CancellationError { }
+        catch { XCTFail("unexpected error: \(error)") }
+    }
     func testExactMeanAndVariances() throws {
         let result = try ExactStatistics.summarize(["1", "2", "3"])
         XCTAssertEqual(result.count, 3)

@@ -1,7 +1,7 @@
 import Foundation
 import MathEditorCore
 
-public struct StatisticsModel {
+public struct StatisticsModel: Sendable {
     public private(set) var input = ""
     public private(set) var result: ExactStatistics.Result?
     public private(set) var error: String?
