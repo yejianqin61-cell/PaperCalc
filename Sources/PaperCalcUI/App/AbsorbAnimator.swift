@@ -540,7 +540,8 @@ public final class CalculatorScreenModel {
         }
     }
 
-    private func refreshCalculation(for snapshot: EditorSnapshot) {
+    private func refreshCalculation(for original: EditorSnapshot) {
+        let snapshot = resolvedSnapshot(original)
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
@@ -968,6 +969,40 @@ public final class CalculatorScreenModel {
         refreshCalculation(for: editor.snapshot)
     }
 
+    /// Substitution affects evaluation only; editor and history retain the original symbols.
+    private func resolvedSnapshot(_ original: EditorSnapshot) -> EditorSnapshot {
+        func resolve(_ nodes: [FormulaNode], bindings: [String: String]) -> [FormulaNode] {
+            nodes.map { node in
+                switch node {
+                case let .variable(name):
+                    guard let text = bindings[name], let operand = exactOperand(text) else { return node }
+                    return operand
+                case let .fraction(a, b): return .fraction(resolve(a, bindings: bindings), resolve(b, bindings: bindings))
+                case let .power(a, b): return .power(resolve(a, bindings: bindings), resolve(b, bindings: bindings))
+                case let .radical(index, radicand):
+                    return .radical(index: index.map { resolve($0, bindings: bindings) }, radicand: resolve(radicand, bindings: bindings))
+                case let .log(base, argument):
+                    return .log(base: base.map { resolve($0, bindings: bindings) }, argument: resolve(argument, bindings: bindings))
+                case let .function(name, argument, close): return .function(name, resolve(argument, bindings: bindings), close: close)
+                case let .paren(content, close): return .paren(resolve(content, bindings: bindings), close: close)
+                case let .abs(content, close): return .abs(resolve(content, bindings: bindings), close: close)
+                case let .integral(lower, upper, body, variable):
+                    var bodyBindings = bindings
+                    bodyBindings.removeValue(forKey: variable)
+                    return .integral(lower: resolve(lower, bindings: bindings), upper: resolve(upper, bindings: bindings), body: resolve(body, bindings: bodyBindings), variable: variable)
+                case let .sum(lower, upper, body):
+                    return .sum(lower: resolve(lower, bindings: bindings), upper: resolve(upper, bindings: bindings), body: resolve(body, bindings: bindings))
+                case let .derivative(variable, body):
+                    var bodyBindings = bindings
+                    bodyBindings.removeValue(forKey: variable)
+                    return .derivative(variable: variable, body: resolve(body, bindings: bodyBindings))
+                case .number, .operatorSymbol: return node
+                }
+            }
+        }
+        return EditorSnapshot(expression: resolve(original.expression, bindings: variableValues), cursor: original.cursor)
+    }
+
     private func performVariableAction(_ action: VariableAction, name: String) {
         do {
             switch action {
@@ -978,10 +1013,12 @@ public final class CalculatorScreenModel {
                 try variableStore?.set(name, value: value)
                 variableValues[name] = value
                 variableMessage = "已保存 \(name)"
+                if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .clear:
                 try variableStore?.clear(name)
                 variableValues.removeValue(forKey: name)
                 variableMessage = "已清除 \(name)"
+                if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .recall:
                 if let variableStore { variableValues = try variableStore.load() }
                 guard let value = variableValues[name], let operand = exactOperand(value) else {
@@ -1065,7 +1102,7 @@ public final class CalculatorScreenModel {
             case .undefined: calculationResult = "超出实数定义域"
             case .outOfRange: calculationResult = "计算超出范围"
             case .unsupported:
-                if containsVariable(snapshot.expression) { return false }
+                if containsVariable(resolvedSnapshot(snapshot).expression) { return false }
                 calculationResult = "暂不支持此算式"
             case nil: calculationResult = "无法计算"
             }

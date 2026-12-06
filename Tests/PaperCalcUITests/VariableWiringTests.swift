@@ -68,6 +68,64 @@ final class VariableWiringTests: XCTestCase {
         }
     }
 
+    func testBoundLargeVariableUsesAsyncAndHistoryKeepsSymbol() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        try variables.set("A", value: "51090942171709440000")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { program in
+                try await Task.sleep(for: .milliseconds(20))
+                return program == "#51090942171709440000,#1,+" ? "51090942171709440001" : "wrong"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)), historyStore: history, variableStore: variables)
+        }
+        await MainActor.run { for key in ["A", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
+        let entry = try XCTUnwrap(history.load().first)
+        XCTAssertEqual(entry.formulaText, "A+1")
+        XCTAssertEqual(entry.snapshot.expression.first, .variable("A"))
+    }
+
+    func testHistoryRestoreUsesCurrentVariableValue() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        try variables.set("A", value: "2")
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables)
+            for key in ["A", "+", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "5")
+        }
+        let entry = try XCTUnwrap(history.load().first)
+        try variables.set("A", value: "5")
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables)
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.calculationPreview, "8")
+            XCTAssertEqual(model.snapshot.expression.first, .variable("A"))
+        }
+    }
+
+    func testClearingVariableCancelsStaleAsyncResult() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        try variables.set("A", value: "51090942171709440000")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { _ in
+                try? await Task.sleep(for: .milliseconds(40)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)), historyStore: history, variableStore: variables)
+        }
+        await MainActor.run { for key in ["A", "+", "1", "=", "Clr", "A"] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertNil(model.calculationPreview); XCTAssertNil(model.calculationResult) }
+        XCTAssertTrue(try history.load().isEmpty)
+    }
+
     func testRecallInsideParenthesesCanBeUndone() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
