@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Compare the production libbf power bridge with independent numeric cases."""
+
+import ctypes
+from decimal import Decimal, localcontext
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[2]
+URL = "https://bellard.org/libbf/libbf-2025-06-03.tar.gz"
+SHA256 = "4b23394d67a4a3c3266a38b66831094523fffb5d01974a5c05a0327b36b0a340"
+NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
+POWER = re.compile(rf"^({NUMBER})\^({NUMBER})$")
+
+
+def main():
+    cases = json.loads((ROOT / "tests-spec/numeric/numeric_cases.json").read_text())["cases"]
+    selected = [(case, POWER.fullmatch(case["expression"])) for case in cases]
+    selected = [(case, match) for case, match in selected if match]
+    if not selected:
+        raise SystemExit("No directly supported power cases were found")
+
+    with tempfile.TemporaryDirectory(prefix="papercalc-libbf-") as directory:
+        work = Path(directory)
+        archive = work / "source.tar.gz"
+        urllib.request.urlretrieve(URL, archive)
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
+            raise SystemExit("libbf archive checksum mismatch")
+        subprocess.run(["tar", "-xzf", str(archive), "-C", str(work), "--strip-components=1"], check=True)
+        library = work / "bridge.so"
+        subprocess.run([
+            "cc", "-shared", "-fPIC", "-O2", "-I", str(work),
+            "-I", str(ROOT / "Sources/LibBFBridge/include"),
+            str(ROOT / "Sources/LibBFBridge/LibBFBridge.c"),
+            str(work / "libbf.c"), str(work / "cutils.c"), "-lm", "-o", str(library),
+        ], check=True)
+        power = ctypes.CDLL(str(library)).papercalc_libbf_power
+        power.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32,
+                          ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+        power.restype = ctypes.c_int
+        failures = []
+        with localcontext() as context:
+            context.prec = 100
+            for case, match in selected:
+                output = ctypes.create_string_buffer(8192)
+                status = power(match[1].encode(), match[2].encode(), 40, output, len(output))
+                if status:
+                    failures.append(f"{case['id']}: status {status}")
+                    continue
+                actual = Decimal(output.value.decode())
+                expected = Decimal(case["expected"])
+                tolerance = Decimal(case["compare"]["tolerance"])
+                error = abs(actual - expected)
+                if case["compare"]["mode"] == "relative":
+                    error /= abs(expected)
+                if error > tolerance:
+                    failures.append(f"{case['id']}: {actual} expected {expected}")
+        for failure in failures:
+            print(failure)
+        print(f"libbf power reference cases: {len(selected) - len(failures)}/{len(selected)} passed")
+        if failures:
+            raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
