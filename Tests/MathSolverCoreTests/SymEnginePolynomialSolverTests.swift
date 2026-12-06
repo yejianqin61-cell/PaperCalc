@@ -153,6 +153,25 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             XCTAssertEqual(Set(roots), Set(item.roots), "case \(index)")
         }
     }
+    func testAllBoundedIntegerRadicalsMatchRealKernel() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        var count = 0
+        for n in 2...1000 {
+            let integerRoot = Int(Double(n).squareRoot())
+            if integerRoot * integerRoot == n { continue }
+            for scale in [-3, 1, 7] {
+                let sign: [FormulaNode] = scale < 0 ? [.operatorSymbol("-")] : []
+                let right: [FormulaNode] = scale < 0 ? [.operatorSymbol("-"), .number(String(-scale * n))] : [.number(String(scale * n))]
+                let snapshot = EditorSnapshot(expression: sign + [.number(String(abs(scale))), square, .operatorSymbol("=")] + right, cursor: Cursor())
+                let request = try QuadraticEquationRequest.compile(snapshot)
+                let roots = try SymEnginePolynomialSolver.solveRealPolynomial(request.expression)
+                XCTAssertNoThrow(try request.verifiedResult(roots: roots), "n=\(n), scale=\(scale), expected \(request.roots), actual \(roots)")
+                count += 1
+            }
+        }
+        XCTAssertEqual(count, 2907)
+    }
     func testQuadraticRequestsMatchRealKernel() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
