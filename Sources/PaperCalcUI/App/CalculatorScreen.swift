@@ -8,6 +8,8 @@ public struct CalculatorScreen: View {
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
+    @State private var isShowingMatrix = false
+    @State private var matrixModel = MatrixCalculatorModel()
     @State private var isShowingNumericEquation = false
     @State private var numericLowerDraft = ""
     @State private var numericUpperDraft = ""
@@ -232,6 +234,7 @@ public struct CalculatorScreen: View {
                 revision &+= 1
             }
         }
+        .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
         .sheet(isPresented: $isShowingNumericEquation) {
             if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
                 NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
@@ -279,6 +282,10 @@ public struct CalculatorScreen: View {
             }
                 .font(.system(size: 12))
                 .accessibilityIdentifier("linear-system-open")
+
+            Button("矩阵") { isShowingMatrix = true }
+                .font(.system(size: 12))
+                .accessibilityIdentifier("matrix-open")
 
             Button {
                 let comparison = model.latestGraphComparison()

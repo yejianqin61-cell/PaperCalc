@@ -1,0 +1,49 @@
+import XCTest
+import PaperCalcUI
+
+final class MatrixCalculatorModelTests: XCTestCase {
+    func testEntryCalculationSwitchingAndInvalidation() {
+        var model = MatrixCalculatorModel()
+        for (row, values) in [["1/2", "2"], ["3", "4"]].enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        for (row, values) in [["1", "0"], ["0", "1"]].enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .b, row: row, column: column) }
+        }
+        model.calculate()
+        XCTAssertEqual(model.result, [["3/2", "2"], ["3", "5"]])
+        model.setOperation(.multiply)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result, [["1/2", "2"], ["3", "4"]])
+        model.setValue("not a number", matrix: .b, row: 1, column: 0)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.invalidCell?.row, 1)
+        XCTAssertEqual(model.invalidCell?.column, 0)
+        XCTAssertEqual(model.invalidCell?.matrix, .b)
+        XCTAssertNotNil(model.error)
+        model.setOperation(.transpose)
+        model.calculate()
+        XCTAssertEqual(model.result, [["1/2", "3"], ["2", "4"]])
+        XCTAssertNil(model.error)
+    }
+
+    func testResizeRetainsVisibleEntriesAndRejectsInvalidSizes() {
+        var model = MatrixCalculatorModel()
+        model.setValue("7", matrix: .a, row: 0, column: 0)
+        model.setDimension(6)
+        XCTAssertEqual(model.value(.a, row: 0, column: 0), "7")
+        XCTAssertEqual(model.value(.a, row: 5, column: 5), "")
+        model.setValue("11", matrix: .b, row: 5, column: 5)
+        model.setDimension(2)
+        model.setDimension(6)
+        XCTAssertEqual(model.value(.b, row: 5, column: 5), "11")
+        model.setDimension(7)
+        XCTAssertEqual(model.dimension, 6)
+        model.setDimension(1)
+        model.setOperation(.transpose)
+        model.calculate()
+        XCTAssertEqual(model.result, [["7"]])
+    }
+}
