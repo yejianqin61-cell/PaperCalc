@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testNonzeroUnderflowIsNotMistakenForDomainBoundary() throws {
+        let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: [.variable("x")]), .operatorSymbol("="), .number("1")], cursor: Cursor())
+        var model = NumericLogEquationModel(equation: try NumericLogEquation.compile(snapshot), lower: "1e-1000", upper: "4")
+        model.solve()
+        XCTAssertEqual(model.result, "请输入有效的区间端点")
+        model.setLower("0e-1000"); model.solve()
+        XCTAssertEqual(model.result, "区间包含对数未定义的值")
+        XCTAssertNil(NumericSearchPresentation.endpoint("-1e-1000"))
+        XCTAssertEqual(NumericSearchPresentation.endpoint("+0e-1000"), 0)
+        XCTAssertNotEqual(try XCTUnwrap(NumericSearchPresentation.endpoint("5e-324")), 0)
+    }
     func testScientificNotationDomainBoundary() throws {
         let argument: [FormulaNode] = [.number("10"), .variable("x"), .operatorSymbol("-"), .number("1")]
         let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())
