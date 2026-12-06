@@ -14,6 +14,12 @@ final class ExactIntegerProgramTests: XCTestCase {
         XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#2,#100,#50,K,#3,*,+")
     }
 
+    func testCompilesModuloAtProductPrecedence() throws {
+        var editor = MathEditor()
+        for key in ["2", "+", "2", "1", "!", "mod", "7", "*", "3"] { editor.input(key) }
+        XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#2,#21,F,#7,M,#3,*,+")
+    }
+
     func testRejectsNonIntegerOperationsAndConstants() {
         for keys in [["pi", "+", "1"], ["sqrt", "2"], ["1", ".", "5", "+", "2"]] {
             var editor = MathEditor()
