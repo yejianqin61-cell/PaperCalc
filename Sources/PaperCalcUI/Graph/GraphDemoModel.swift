@@ -108,7 +108,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
                 previous = (x, y)
             }
         }
-        if hasNonlinearArgument, other.exactCoefficients.count == 1,
+        if (hasNonlinearArgument || isTangent), other.exactCoefficients.count == 1,
            ["0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {
             result.append(contentsOf: features(in: viewport).filter { $0.y == level }.map {
                 PolynomialGraphIntersection(x: $0.x, y: level)
