@@ -5,7 +5,7 @@ public enum ExactUnitConversion {
         case metre = "米", centimetre = "厘米", kilometre = "千米"
         case inch = "英寸", foot = "英尺", yard = "码", mile = "英里"
         case celsius = "摄氏度", fahrenheit = "华氏度", kelvin = "开尔文"
-        case kilogram = "千克", gram = "克", milligram = "毫克"
+        case kilogram = "千克", gram = "克", milligram = "毫克", pound = "磅", ounce = "盎司"
         case second = "秒", minute = "分钟", hour = "小时"
         case squareMetre = "平方米", squareCentimetre = "平方厘米", squareKilometre = "平方千米"
         case cubicMetre = "立方米", litre = "升", millilitre = "毫升"
@@ -13,7 +13,7 @@ public enum ExactUnitConversion {
             switch self {
             case .metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile: return .length
             case .celsius, .fahrenheit, .kelvin: return .temperature
-            case .kilogram, .gram, .milligram: return .mass
+            case .kilogram, .gram, .milligram, .pound, .ounce: return .mass
             case .second, .minute, .hour: return .time
             case .squareMetre, .squareCentimetre, .squareKilometre: return .area
             case .cubicMetre, .litre, .millilitre: return .volume
@@ -63,6 +63,8 @@ public enum ExactUnitConversion {
         case .fahrenheit: canonical = try calculate(calculate(calculate(value, "-", "32"), "*", "5/9"), "+", "5463/20")
         case .gram: canonical = try calculate(value, "/", "1000")
         case .milligram: canonical = try calculate(value, "/", "1000000")
+        case .pound: canonical = try calculate(value, "*", "45359237/100000000")
+        case .ounce: canonical = try calculate(value, "*", "45359237/1600000000")
         case .minute: canonical = try calculate(value, "*", "60")
         case .hour: canonical = try calculate(value, "*", "3600")
         case .squareCentimetre: canonical = try calculate(value, "/", "10000")
@@ -83,6 +85,8 @@ public enum ExactUnitConversion {
         case .fahrenheit: return try calculate(calculate(calculate(canonical, "-", "5463/20"), "*", "9/5"), "+", "32")
         case .gram: return try calculate(canonical, "*", "1000")
         case .milligram: return try calculate(canonical, "*", "1000000")
+        case .pound: return try calculate(canonical, "/", "45359237/100000000")
+        case .ounce: return try calculate(canonical, "/", "45359237/1600000000")
         case .minute: return try calculate(canonical, "/", "60")
         case .hour: return try calculate(canonical, "/", "3600")
         case .squareCentimetre: return try calculate(canonical, "*", "10000")

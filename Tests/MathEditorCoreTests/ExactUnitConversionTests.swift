@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testImperialMassReferences() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .pound, to: .gram), "45359237/100000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .pound, to: .ounce), "16")
+        XCTAssertEqual(try ExactUnitConversion.convert("8", from: .ounce, to: .pound), "1/2")
+        XCTAssertEqual(try ExactUnitConversion.convert("45359237/100000", from: .gram, to: .pound), "1")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .pound, to: .inch)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
     func testSameUnitAvoidsIntermediateOverflow() throws {
         let large = "9223372036854775807"
         for unit in ExactUnitConversion.Unit.allCases where unit.category != .temperature {

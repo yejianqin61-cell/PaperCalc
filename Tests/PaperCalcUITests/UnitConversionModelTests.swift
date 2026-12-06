@@ -2,6 +2,15 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testImperialMassConversion() {
+        var model = UnitConversionModel()
+        model.setCategory(.mass)
+        model.setFrom(.pound)
+        model.setTo(.ounce)
+        model.setInput("2")
+        model.calculate()
+        XCTAssertEqual(model.result, "32")
+    }
     func testImperialLengthConversion() {
         var model = UnitConversionModel()
         model.setFrom(.mile)
