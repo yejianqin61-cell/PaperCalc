@@ -86,7 +86,7 @@ private struct GraphDemoContentView: View {
                 Text("函数图像")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SemanticColors.ink)
-                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持有理系数多项式及常数或线性参数的 sin、cos")
+                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持有理系数多项式及多项式参数的 sin、cos")
                     .font(.system(size: 12))
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
@@ -160,7 +160,7 @@ private struct GraphDemoContentView: View {
                 .accessibilityIdentifier("graph-function-subtitle")
 
             if model.showingEditorPolynomial && model.editorTrigonometric != nil {
-                Text("角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
+                Text(model.editorTrigonometric?.hasNonlinearArgument == true ? "角度模式：\(angleLabel)；非线性参数的根和极值暂不标记。" : "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
                     .font(.caption2)
                     .foregroundStyle(SemanticColors.inkSecondary)
             }

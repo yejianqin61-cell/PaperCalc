@@ -22,7 +22,6 @@ public struct TrigonometricGraph: Equatable, Sendable {
             }
         }
         guard let polynomial = try? PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor())),
-              (1...2).contains(polynomial.exactCoefficients.count),
               closed(argument) else { return nil }
         self.name = name
         self.degrees = degrees
@@ -34,6 +33,8 @@ public struct TrigonometricGraph: Equatable, Sendable {
         let angle = degrees ? input * (.pi / 180) : input
         return name == "sin" ? sin(angle) : cos(angle)
     }
+
+    public var hasNonlinearArgument: Bool { argument.exactCoefficients.count > 2 }
 
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
