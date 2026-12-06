@@ -3,6 +3,17 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testCubicIntegerCandidateFindsAllRoots() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ number: String) -> FormulaNode { .paren([x, .operatorSymbol("-"), .number(number)], close: .real) }
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [factor("1"), factor("2"), factor("4")], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: 0, xMax: 5, yMin: -20, yMax: 20)
+        XCTAssertEqual(graph.features(in: viewport).filter { $0.kind == .root }.map(\.x).sorted(), [1, 2, 4])
+        XCTAssertEqual(graph.intersections(with: zero, in: viewport).map(\.x).sorted(), [1, 2, 4])
+        let small = GraphViewport(xMin: 3, xMax: 5, yMin: -20, yMax: 20)
+        XCTAssertEqual(graph.features(in: small).filter { $0.kind == .root }.map(\.x), [4])
+    }
     func testCubicExactCandidateFactorFindsOtherRoots() throws {
         let x = FormulaNode.variable("x")
         func factor(_ sign: String, _ number: String) -> FormulaNode { .paren([x, .operatorSymbol(sign), .number(number)], close: .real) }
@@ -296,9 +307,9 @@ final class PolynomialGraphTests: XCTestCase {
         let high = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(16), .operatorSymbol("-"), power(14)], cursor: Cursor()))
         XCTAssertEqual(high.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted(), [-1, 0, 1])
         let partial = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(5), .operatorSymbol("+"), power(2)], cursor: Cursor()))
-        XCTAssertEqual(partial.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x), [0])
+        XCTAssertEqual(partial.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted(), [-1, 0])
         let noZero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(3), .operatorSymbol("+"), .number("1")], cursor: Cursor()))
-        XCTAssertTrue(noZero.features(in: .defaultViewport).isEmpty)
+        XCTAssertEqual(noZero.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x), [-1])
         let outside = GraphViewport(xMin: 0.5, xMax: 2, yMin: -2, yMax: 2)
         XCTAssertEqual(factorable.features(in: outside).filter { $0.kind == .root }.map(\.x), [1])
     }
@@ -332,7 +343,7 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertEqual(shiftedPoints.map(\.x), [-1, 0, 1])
         XCTAssertTrue(shiftedPoints.allSatisfy { $0.y == 2 })
         let partial = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(5), .operatorSymbol("+"), power(2)], cursor: Cursor()))
-        XCTAssertEqual(partial.intersections(with: zero, in: .defaultViewport).map(\.x), [0])
+        XCTAssertEqual(partial.intersections(with: zero, in: .defaultViewport).map(\.x).sorted(), [-1, 0])
         XCTAssertTrue(first.intersections(with: first, in: .defaultViewport).isEmpty)
     }
     func testRationalHigherTermsCancelExactly() throws {

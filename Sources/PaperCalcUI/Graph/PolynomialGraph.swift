@@ -77,21 +77,40 @@ extension PolynomialGraph {
         func calculate(_ left: String, _ op: String, _ right: String) throws -> String {
             try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(op), operand(right)], cursor: Cursor()))
         }
-        do {
-            let a = exactCoefficients[3]
-            let root = try calculate(calculate("0", "-", exactCoefficients[2]), "/", calculate("3", "*", a))
-            guard root != "0" else { return [] }
-            let b = try calculate(exactCoefficients[2], "+", calculate(a, "*", root))
-            let c = try calculate(exactCoefficients[1], "+", calculate(b, "*", root))
-            guard try calculate(exactCoefficients[0], "+", calculate(c, "*", root)) == "0" else { return [] }
-            let reduced = try PolynomialGraph(validatedExact: [c, b, a])
-            return reduced.features(in: viewport).filter { feature in
-                guard feature.kind == .root, let residual = value(at: feature.x) else { return false }
-                var scale = 0.0
-                for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
-                return scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12
-            }
-        } catch { return [] }
+        let a = exactCoefficients[3]
+        var candidates: [String] = []
+        if let centered = try? calculate(calculate("0", "-", exactCoefficients[2]), "/", calculate("3", "*", a)), centered != "0" {
+            candidates.append(centered)
+        }
+        for integer in -10...10 where integer != 0 {
+            let x = Double(integer)
+            guard let residual = value(at: x) else { continue }
+            var scale = 0.0
+            for coefficient in coefficients.reversed() { scale = scale * abs(x) + abs(coefficient) }
+            if scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12 { candidates.append(String(integer)) }
+        }
+        for root in candidates {
+            do {
+                let b = try calculate(exactCoefficients[2], "+", calculate(a, "*", root))
+                let c = try calculate(exactCoefficients[1], "+", calculate(b, "*", root))
+                guard try calculate(exactCoefficients[0], "+", calculate(c, "*", root)) == "0" else { continue }
+                let reduced = try PolynomialGraph(validatedExact: [c, b, a])
+                var roots = reduced.features(in: viewport).filter { feature in
+                    guard feature.kind == .root, let residual = value(at: feature.x) else { return false }
+                    var scale = 0.0
+                    for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
+                    return scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12
+                }
+                let parts = root.split(separator: "/")
+                if let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1.0 {
+                    let x = numerator / denominator
+                    if x.isFinite, x >= viewport.xMin, x <= viewport.xMax, viewport.yMin <= 0, viewport.yMax >= 0,
+                       !roots.contains(where: { $0.x == x }) { roots.append(.init(kind: .root, x: x, y: 0)) }
+                }
+                return roots
+            } catch { continue }
+        }
+        return []
     }
 
     /// Verify features at the candidate from the highest two coefficients.
