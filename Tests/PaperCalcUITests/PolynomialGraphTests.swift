@@ -3,6 +3,20 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testShiftedOddDegreeCrossingRootAndIntersection() throws {
+        let x = FormulaNode.variable("x")
+        let shifted = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("5")])
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [shifted], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let features = graph.features(in: .defaultViewport)
+        XCTAssertTrue(features.contains { $0.kind == .root && $0.x == 1 && $0.y == 0 })
+        XCTAssertFalse(features.contains { $0.kind == .minimum || $0.kind == .maximum })
+        XCTAssertEqual(graph.intersections(with: zero, in: .defaultViewport).map(\.x), [1])
+        let shiftedUp = try PolynomialGraph(snapshot: EditorSnapshot(expression: [shifted, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertFalse(shiftedUp.features(in: .defaultViewport).contains { $0.kind == .root && $0.x == 1 })
+        let outside = GraphViewport(xMin: -2, xMax: 0, yMin: -2, yMax: 2)
+        XCTAssertFalse(graph.features(in: outside).contains { $0.kind == .root })
+    }
     func testShiftedHighDegreeExtremumAlsoMarksExactRootAndIntersection() throws {
         let x = FormulaNode.variable("x")
         let shifted = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("6")])
