@@ -2,6 +2,20 @@ import XCTest
 import PaperCalcUI
 
 final class BinomialModelTests: XCTestCase {
+    func testMomentsRemainAvailableWhenProbabilityExceedsExactRange() {
+        var model = BinomialModel()
+        model.setTrials("30"); model.setSuccesses("15"); model.setProbability("1/10")
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.error, "计算超出支持范围")
+        XCTAssertEqual(model.expectedValue, "3")
+        XCTAssertEqual(model.variance, "27/10")
+        model.setProbability("2")
+        model.calculate()
+        XCTAssertNil(model.expectedValue)
+        XCTAssertNil(model.variance)
+        XCTAssertEqual(model.error, "成功概率必须在 0 至 1 之间")
+    }
     func testMomentsAndInputInvalidation() {
         var model = BinomialModel()
         model.setTrials("4"); model.setSuccesses("2"); model.setProbability("1/2")
