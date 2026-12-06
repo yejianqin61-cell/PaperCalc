@@ -26,6 +26,27 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         XCTAssertThrowsError(try SymbolicDerivativeRequest.compile(empty))
     }
 
+    func testEntireFunctionsAndRestrictedExponentials() throws {
+        for name in ["sinh", "cosh", "tanh", "asinh"] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())
+            XCTAssertEqual(try SymbolicDerivativeRequest.compile(snapshot, degrees: true).expression, "\(name)(x)")
+            XCTAssertEqual(try SymbolicDerivativeRequest.compile(snapshot, degrees: false).expression, "\(name)(x)")
+        }
+        let atan = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("atan", [.variable("x")], close: .real)])], cursor: Cursor())
+        XCTAssertEqual(try SymbolicDerivativeRequest.compile(atan, degrees: false).expression, "atan(x)")
+        XCTAssertEqual(try SymbolicDerivativeRequest.compile(atan, degrees: true).expression, "((atan(x)*180)/pi)")
+        XCTAssertEqual(try request([.power([.variable("e")], [.variable("x")])]).expression, "(E^x)")
+        XCTAssertEqual(try request([.power([.number("10")], [.operatorSymbol("-"), .variable("x")])]).expression, "(10^(-x))")
+        for body: [FormulaNode] in [
+            [.power([.number("0")], [.variable("x")])],
+            [.power([.operatorSymbol("-"), .number("2")], [.variable("x")])],
+            [.power([.variable("x")], [.variable("x")])],
+            [.power([.number("2")], [.variable("x"), .operatorSymbol("+"), .number("100")])],
+            [.function("acosh", [.variable("x")], close: .real)],
+            [.function("atanh", [.variable("x")], close: .real)]
+        ] { XCTAssertThrowsError(try request(body), "\(body)") }
+    }
+
     func testUnsupportedAndIncompleteInput() {
         let rejected: [[FormulaNode]] = [
             [.variable("y")], [.function("tan", [.variable("x")], close: .real)],

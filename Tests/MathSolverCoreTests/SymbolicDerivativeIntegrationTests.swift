@@ -3,6 +3,27 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testEntireFunctionsAndExponentialsThroughRealSymEngine() throws {
+        let examples: [(String, String)] = [
+            ("sinh", "cosh(x)"), ("cosh", "sinh(x)"), ("tanh", "1 - tanh(x)**2"),
+            ("asinh", "(1 + x**2)**(-1/2)"), ("atan", "(1 + x**2)**(-1)")
+        ]
+        for (name, expected) in examples {
+            let body: [FormulaNode] = [.function(name, [.variable("x")], close: .real)]
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: false)
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(request.expression), expected)
+        }
+        let atan = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("atan", [.variable("x")], close: .real)])], cursor: Cursor())
+        XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(atan, degrees: true).expression), "180/(pi*(1 + x**2))")
+        for (base, exponent, expected) in [
+            (FormulaNode.variable("e"), [FormulaNode.variable("x")], "exp(x)"),
+            (FormulaNode.number("10"), [FormulaNode.operatorSymbol("-"), .variable("x")], "-10**(-x)*log(10)")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([base], exponent)])], cursor: Cursor())
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression), expected)
+        }
+    }
     func testTrigonometricAnglesThroughRealSymEngine() throws {
         for (name, radians, degrees) in [
             ("sin", "cos(x)", "(1/180)*pi*cos((1/180)*x*pi)"),

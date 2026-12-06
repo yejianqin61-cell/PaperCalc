@@ -4,6 +4,35 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testInverseTangentDerivativeUsesOutputAngleUnit() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                if expression == "((atan(x)*180)/pi)" { return "180/(pi*(1 + x**2))" }
+                if expression == "atan(x)" { return "(1 + x**2)**(-1)" }
+                return "unexpected"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "tan⁻¹", "x", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "180/(pi*(1 + x**2))")
+            model.toggleAngleUnit()
+            model.sendKey("=")
+        }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "(1 + x**2)**(-1)") }
+    }
+
+    func testExponentialDerivativeUsesEditorInput() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                expression == "(E^x)" ? "exp(x)" : "unexpected"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "eˣ", "x", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "exp(x)") }
+    }
     func testAngleSwitchRejectsLateDegreeDerivative() async throws {
         let started = expectation(description: "degree derivative started")
         let returned = expectation(description: "degree derivative returned")

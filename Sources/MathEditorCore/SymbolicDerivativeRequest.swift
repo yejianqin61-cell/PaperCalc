@@ -15,7 +15,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
 
     private struct Term {
         let text: String
-        /// True only when this is a provably nonzero numeric literal.
+        /// True only when this is a provably nonzero supported constant.
         let nonzeroConstant: Bool
     }
 
@@ -47,6 +47,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             let text = fractional.isEmpty ? numerator : "(\(numerator)/1\(String(repeating: "0", count: fractional.count)))"
             return Term(text: text, nonzeroConstant: numerator != "0")
         case let .variable(name) where name == "x": return Term(text: "x", nonzeroConstant: false)
+        case let .variable(name) where name == "e": return Term(text: "E", nonzeroConstant: true)
         case let .paren(content, _):
             let value = try sequence(content, depth: depth + 1, budget: &budget, degrees: degrees)
             return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant)
@@ -56,17 +57,33 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             guard denominator.nonzeroConstant else { throw Failure.unsupported }
             return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false)
         case let .power(base, exponent):
-            guard exponent.count == 1, case let .number(text) = exponent[0],
-                  !text.isEmpty, text.utf8.count <= 128, text.utf8.allSatisfy({ (48...57).contains($0) }),
-                  let value = Int(text), (0...16).contains(value) else { throw Failure.unsupported }
-            guard budget > 0 else { throw Failure.tooComplex }
-            budget -= 1
+            if exponent.count == 1, case let .number(text) = exponent[0],
+               !text.isEmpty, text.utf8.count <= 128, text.utf8.allSatisfy({ (48...57).contains($0) }),
+               let value = Int(text), (0...16).contains(value) {
+                guard budget > 0 else { throw Failure.tooComplex }
+                budget -= 1
+                let base = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
+                return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false)
+            }
+            guard base.count == 1 else { throw Failure.unsupported }
+            switch base[0] {
+            case .number, .variable("e"): break
+            default: throw Failure.unsupported
+            }
+            guard let last = exponent.last, last == .variable("x"),
+                  exponent.dropLast().allSatisfy({ $0 == .operatorSymbol("+") || $0 == .operatorSymbol("-") }) else { throw Failure.unsupported }
             let base = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
-            return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false)
+            guard base.nonzeroConstant else { throw Failure.unsupported }
+            let exponent = try sequence(exponent, depth: depth + 1, budget: &budget, degrees: degrees)
+            return Term(text: "(\(base.text)^\(exponent.text))", nonzeroConstant: false)
         case let .function(name, argument, _) where name == "sin" || name == "cos":
             let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
             let radians = degrees ? "((\(value.text)*pi)/180)" : value.text
             return Term(text: "\(name)(\(radians))", nonzeroConstant: false)
+        case let .function(name, argument, _) where ["sinh", "cosh", "tanh", "asinh", "atan"].contains(name):
+            let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
+            let function = "\(name)(\(value.text))"
+            return Term(text: name == "atan" && degrees ? "((\(function)*180)/pi)" : function, nonzeroConstant: false)
         default: throw Failure.unsupported
         }
     }
