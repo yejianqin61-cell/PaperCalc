@@ -28,6 +28,11 @@ cc -shared -fPIC -O2 -I "$build_dir/source" -I "$build_dir/module" \
   "$build_dir/source/libbf.c" "$build_dir/source/cutils.c" \
   -lm -o "$build_dir/libbfbridge.so"
 
+swiftc -emit-library -emit-module -module-name MathEditorCore \
+  "$repo_root"/Sources/MathEditorCore/*.swift \
+  -emit-module-path "$build_dir/MathEditorCore.swiftmodule" \
+  -o "$build_dir/libMathEditorCore.so"
+
 swiftc -emit-library -emit-module -enable-testing -module-name MathSolverCore \
   -I "$build_dir/module" -L "$build_dir" \
   -Xlinker -rpath -Xlinker "$build_dir" \
@@ -66,6 +71,7 @@ XCTMain([
         ("testCompositeConstants", CalcEngineTests.testCompositeConstants),
         ("testCompoundErrorsPreserveCategory", CalcEngineTests.testCompoundErrorsPreserveCategory),
         ("testCompoundHyperbolicAndDomains", CalcEngineTests.testCompoundHyperbolicAndDomains),
+        ("testCompiledMixedLargeIntegerAndInverseTrigWithRealEngine", CalcEngineTests.testCompiledMixedLargeIntegerAndInverseTrigWithRealEngine),
         ("testCompoundInverseTrigonometryAndDomains", CalcEngineTests.testCompoundInverseTrigonometryAndDomains),
         ("testCompoundTrigonometryAndDegreePoles", CalcEngineTests.testCompoundTrigonometryAndDegreePoles),
         ("testCompoundLogarithms", CalcEngineTests.testCompoundLogarithms),
@@ -93,7 +99,7 @@ XCTMain([
 ])
 RUNNER
 swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" \
-  -lMathSolverCore -Xlinker -rpath -Xlinker "$build_dir" \
+  -lMathSolverCore -lMathEditorCore -Xlinker -rpath -Xlinker "$build_dir" \
   "$repo_root/Tests/MathSolverCoreTests/CalcEngineTests.swift" \
   "$build_dir/main.swift" -o "$build_dir/libbf-tests"
 "$build_dir/libbf-tests"

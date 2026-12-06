@@ -1,6 +1,7 @@
 import XCTest
 import Foundation
 import LibBFBridge
+import MathEditorCore
 @testable import MathSolverCore
 
 private final class NativeCancellationGate: @unchecked Sendable {
@@ -348,6 +349,17 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(try CalcEngine.approximateProgram("#1000,T"), "1.000000000000000000000000000000000000000")
         XCTAssertThrowsError(try CalcEngine.approximateProgram("#0,f"))
         XCTAssertThrowsError(try CalcEngine.approximateProgram("#1,g"))
+    }
+
+    func testCompiledMixedLargeIntegerAndInverseTrigWithRealEngine() throws {
+        let integer = FormulaNode.number("9223372036854775808")
+        let atan = FormulaNode.function("atan", [.number("1")], close: .real)
+        let snapshot = EditorSnapshot(expression: [integer, .operatorSymbol("+"), atan, .operatorSymbol("-"), integer], cursor: Cursor())
+        XCTAssertThrowsError(try ExactIntegerProgram.compile(snapshot))
+        let degreeProgram = try ApproximateProgram.compile(snapshot, degrees: true)
+        let radianProgram = try ApproximateProgram.compile(snapshot, degrees: false)
+        XCTAssertEqual(try CalcEngine.approximateProgram(degreeProgram), "45.00000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram(radianProgram), "0.7853981633974483096156608458198757210493")
     }
 
     func testCompoundInverseTrigonometryAndDomains() throws {
