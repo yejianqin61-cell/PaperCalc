@@ -4,6 +4,40 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class VariableWiringTests: XCTestCase {
+    func testGraphUsesCurrentAndHistoricalExactVariables() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try store.set("A", value: "3/2")
+        let source = EditorSnapshot(expression: [.variable("A"), .variable("x"), .operatorSymbol("+"), .number("1")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: source, formulaText: "Ax+1", result: "", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "2"])
+        try await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: store)
+            model.restoreHistory(entry)
+            let historical = try PolynomialGraph(snapshot: model.graphSnapshot)
+            XCTAssertEqual(historical.value(at: 4), 9)
+            XCTAssertEqual(model.snapshot.expression, source.expression)
+            model.sendKey("+")
+            model.sendKey("1")
+            let current = try PolynomialGraph(snapshot: model.graphSnapshot)
+            XCTAssertEqual(current.value(at: 4), 8)
+            XCTAssertFalse(model.isUsingHistoricalVariables)
+        }
+    }
+    func testGraphRejectsMissingOrApproximateBindings() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try store.set("A", value: "≈1.25")
+        try await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: store)
+            for key in ["A", "x"] { model.sendKey(key) }
+            XCTAssertThrowsError(try PolynomialGraph(snapshot: model.graphSnapshot))
+            model.sendKey("AC")
+            for key in ["B", "x"] { model.sendKey(key) }
+            XCTAssertThrowsError(try PolynomialGraph(snapshot: model.graphSnapshot))
+        }
+    }
     func testIgnoredDecimalKeepsRestoredVariableBindings() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -330,6 +330,12 @@ public final class CalculatorScreenModel {
         editor.snapshot
     }
 
+    /// Resolve stored or historical bindings for graph compilation without changing the editor.
+    public var graphSnapshot: EditorSnapshot {
+        guard !diagnostics.contains(where: { $0.kind == .tooComplex }) else { return snapshot }
+        return resolvedSnapshot(snapshot)
+    }
+
     public var visibleAngleUnitText: String {
         angleUnit.visibleText
     }

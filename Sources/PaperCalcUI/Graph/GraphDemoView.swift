@@ -6,15 +6,17 @@ import MathEditorCore
 public struct GraphDemoSheet: View {
     private let onDismiss: () -> Void
     private let snapshot: EditorSnapshot?
+    private let displaySnapshot: EditorSnapshot?
 
-    public init(snapshot: EditorSnapshot? = nil, onDismiss: @escaping () -> Void) {
+    public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, onDismiss: @escaping () -> Void) {
         self.snapshot = snapshot
+        self.displaySnapshot = displaySnapshot ?? snapshot
         self.onDismiss = onDismiss
     }
 
     public var body: some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            GraphDemoContentView(snapshot: snapshot, onDismiss: onDismiss)
+            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
         }
@@ -31,11 +33,11 @@ private struct GraphDemoContentView: View {
     @State private var dragBaseViewport: GraphViewport?
     @State private var magnifyBaseViewport: GraphViewport?
 
-    init(snapshot: EditorSnapshot?, onDismiss: @escaping () -> Void) {
+    init(snapshot: EditorSnapshot?, displaySnapshot: EditorSnapshot?, onDismiss: @escaping () -> Void) {
         self.onDismiss = onDismiss
         let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
         self._model = State(initialValue: GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil))
-        self.editorFormula = snapshot.map { AbsorbTransition.plainText(for: $0.expression) }
+        self.editorFormula = polynomial == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
         self.editorUnsupported = snapshot != nil && polynomial == nil
     }
 

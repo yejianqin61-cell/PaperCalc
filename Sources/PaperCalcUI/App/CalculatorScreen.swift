@@ -217,14 +217,14 @@ public struct CalculatorScreen: View {
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.snapshot) {
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot) {
                 isShowingGraphDemo = false
             }
             .preferredColorScheme(colorScheme == .dark ? .dark : nil)
         }
         #elseif canImport(Charts)
         .sheet(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.snapshot) {
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot) {
                 isShowingGraphDemo = false
             }
             .frame(minWidth: 420, minHeight: 560)
