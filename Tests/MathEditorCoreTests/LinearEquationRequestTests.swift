@@ -139,6 +139,29 @@ final class LinearEquationRequestTests: XCTestCase {
         let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
     }
+    func testClosedParenthesesAroundWholeSides() throws {
+        func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
+        let x = FormulaNode.variable("x")
+        let cases: [([FormulaNode], String)] = [
+            ([group([.number("2"), x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("5")], "2"),
+            ([group([.number("0.5"), x]), .operatorSymbol("="), group([.number("100")])], "200"),
+            ([group([group([.number("3")])]), .operatorSymbol("="), group([.number("2"), x, .operatorSymbol("+"), .number("1")])], "1")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+        let identity: [FormulaNode] = [group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), group([x, .operatorSymbol("+"), .number("1")])]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: identity, cursor: Cursor())).result, "无穷多解")
+        var tooDeep: FormulaNode = x
+        for _ in 0..<33 { tooDeep = group([tooDeep]) }
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: [tooDeep, .operatorSymbol("="), .number("1")], cursor: Cursor())))
+        let unclosed: [FormulaNode] = [.paren([.number("2"), x], close: .ghost), .operatorSymbol("="), .number("1")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: unclosed, cursor: Cursor())))
+        let multiplied: [FormulaNode] = [.number("2"), group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("4")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: multiplied, cursor: Cursor())))
+    }
     func testFourDigitDecimalIntegerPartsAndMixedConstants() throws {
         let cases: [([FormulaNode], String)] = [
             ([.number("0.5"), .variable("x"), .operatorSymbol("="), .number("100")], "200"),

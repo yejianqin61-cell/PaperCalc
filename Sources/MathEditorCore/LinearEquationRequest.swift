@@ -9,6 +9,27 @@ public struct LinearEquationRequest: Sendable {
         return Int(text)
     }
 
+    /// Remove only parentheses enclosing an entire side, preserving precedence.
+    fileprivate static func unwrappedSides(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
+        let equalPositions = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
+        guard equalPositions.count == 1, let equal = equalPositions.first else { return nil }
+        func unwrap(_ side: [FormulaNode]) -> [FormulaNode] {
+            var result = side
+            for _ in 0..<32 {
+                guard result.count == 1, case let .paren(content, .real) = result[0],
+                      !content.isEmpty, !content.contains(.operatorSymbol("=")) else { break }
+                result = content
+            }
+            if result.count == 1, case .paren(_, .real) = result[0] { return side }
+            return result
+        }
+        let left = unwrap(Array(snapshot.expression[..<equal]))
+        let right = unwrap(Array(snapshot.expression.dropFirst(equal + 1)))
+        let nodes = left + [.operatorSymbol("=")] + right
+        guard nodes != snapshot.expression else { return nil }
+        return EditorSnapshot(expression: nodes, cursor: snapshot.cursor)
+    }
+
     /// Scale supported decimal literals to an equivalent integer equation.
     fileprivate static func normalizedDecimals(_ snapshot: EditorSnapshot) -> (snapshot: EditorSnapshot, scale: Int)? {
         let literals = snapshot.expression.compactMap { node -> String? in
@@ -88,6 +109,7 @@ public struct LinearEquationRequest: Sendable {
     }
 
     fileprivate static func coefficients(_ snapshot: EditorSnapshot, normalized: Bool = false) throws -> (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool) {
+        if !normalized, let unwrapped = unwrappedSides(snapshot) { return try coefficients(unwrapped) }
         if !normalized, let scaled = normalizedDecimals(snapshot) { return try coefficients(scaled.snapshot, normalized: true) }
         if !normalized {
             guard snapshot.expression.allSatisfy({ node in
@@ -192,8 +214,9 @@ public struct LinearEquationRequest: Sendable {
         var steps = [firstStep,
                      "因为 \(coefficient) ≠ 0，两边除以 \(coefficient)，得到 x = \(root)。",
                      "将 x = \(root) 代回原方程，两边相等。"]
-        let normalized = normalizedDecimals(snapshot)
-        if scalarFirst(normalized?.snapshot ?? snapshot) != nil { steps.insert("交换等式左右两边，解集不变。", at: 0) }
+        let unwrapped = unwrappedSides(snapshot) ?? snapshot
+        let normalized = normalizedDecimals(unwrapped)
+        if scalarFirst(normalized?.snapshot ?? unwrapped) != nil { steps.insert("交换等式左右两边，解集不变。", at: 0) }
         if let normalized { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
         return Self(expression: expression, root: root, steps: steps)
     }
@@ -216,8 +239,9 @@ public struct DegenerateLinearEquation: Sendable {
         var steps = ["两边减去 \(a)x，得到 \(b) = \(c)。",
                      equalConstants ? "两边常数相等，等式对所有实数成立。" : "两边常数不相等，等式对任何实数都不成立。",
                      equalConstants ? "因此有无穷多解。" : "因此无解。"]
-        let normalized = LinearEquationRequest.normalizedDecimals(snapshot)
-        if LinearEquationRequest.scalarFirst(normalized?.snapshot ?? snapshot) != nil {
+        let unwrapped = LinearEquationRequest.unwrappedSides(snapshot) ?? snapshot
+        let normalized = LinearEquationRequest.normalizedDecimals(unwrapped)
+        if LinearEquationRequest.scalarFirst(normalized?.snapshot ?? unwrapped) != nil {
             steps.insert("交换等式左右两边，解集不变。", at: 0)
         }
         if let normalized { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
