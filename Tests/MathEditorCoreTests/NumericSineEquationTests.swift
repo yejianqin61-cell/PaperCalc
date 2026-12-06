@@ -2,6 +2,14 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericSineEquationTests: XCTestCase {
+    func testLargeCancellationDoesNotCreateFalseRoot() throws {
+        let argument: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("1")]
+        let rhs: [FormulaNode] = [.number("9007199254740993"), .variable("x"), .operatorSymbol("-"), .number("9007199254740992")]
+        let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real), .operatorSymbol("=")] + rhs, cursor: Cursor())
+        let request = try NumericTrigonometricEquation.compile(snapshot, degrees: false)
+        XCTAssertEqual(request.solve(lower: 1, upper: 1.00000000001), .notConverged)
+        XCTAssertNil(request.residual(at: 1))
+    }
     func testExactConstantOutsideRangeCannotRoundIntoAFalseRoot() throws {
         let numerator = FormulaNode.number("10000000000000001")
         let denominator = FormulaNode.number("10000000000000000")

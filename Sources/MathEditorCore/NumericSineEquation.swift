@@ -40,9 +40,17 @@ public struct NumericTrigonometricEquation: Sendable {
         return value.isFinite ? value : nil
     }
 
-    /// Floating-point residual for a candidate in the supported numerical range.
-    public func residual(at x: Double) -> Double? {
-        signedResidual(at: x).map { abs($0) }
+    /// Conservative rounding-risk estimate for the two affine expressions.
+    private func roundingRisk(atMagnitude magnitude: Double) -> Double {
+        let scale = abs(numericSlope) * magnitude + abs(numericOffset)
+            + abs(numericTargetSlope) * magnitude + abs(target) + 1
+        return 8 * Double.ulpOfOne * scale
+    }
+
+    /// Floating-point residual, unavailable when affine rounding risk is too large.
+    public func residual(at x: Double, tolerance: Double = 1e-10) -> Double? {
+        guard tolerance.isFinite, tolerance > 0, roundingRisk(atMagnitude: abs(x)) <= tolerance / 4 else { return nil }
+        return signedResidual(at: x).map { abs($0) }
     }
 
     public static func compile(_ snapshot: EditorSnapshot, degrees: Bool) throws -> Self {
@@ -99,6 +107,9 @@ public struct NumericTrigonometricEquation: Sendable {
               first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000,
               firstTarget.isFinite, lastTarget.isFinite, abs(firstTarget) <= 1_000_000, abs(lastTarget) <= 1_000_000 else { return .invalidInput }
         if constantOutsideRange { return .notBracketed }
+        // Large terms can cancel after conversion to Double and fabricate an exact zero.
+        // Fail closed if a conservative rounding estimate consumes too much tolerance.
+        guard roundingRisk(atMagnitude: max(abs(lower), abs(upper))) <= residualTolerance / 4 else { return .notConverged }
         return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
                                          residualTolerance: residualTolerance) { x in
             self.signedResidual(at: x) ?? .nan

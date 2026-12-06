@@ -3,6 +3,14 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testCancellationDoesNotDisplayFalseRoot() throws {
+        let argument: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("1")]
+        let rhs: [FormulaNode] = [.number("9007199254740993"), .variable("x"), .operatorSymbol("-"), .number("9007199254740992")]
+        let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real), .operatorSymbol("=")] + rhs, cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: false))
+        model.setLower("1"); model.setUpper("1.00000000001"); model.solve()
+        XCTAssertEqual(model.result, "在此区间内未收敛")
+    }
     func testCosineEqualsXThroughModel() throws {
         let snapshot = EditorSnapshot(expression: [.function("cos", [.variable("x")], close: .real), .operatorSymbol("="), .variable("x")], cursor: Cursor())
         var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: false))
