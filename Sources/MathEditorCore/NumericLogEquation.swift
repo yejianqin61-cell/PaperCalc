@@ -64,6 +64,16 @@ public struct NumericLogEquation: Sendable {
             }
         }
         guard let endpoint else { return false }
+        return hasExactZeroArgument(endpoint: endpoint)
+    }
+
+    /// Prove the boundary from a bounded exact endpoint supplied by the caller.
+    public func isExactDomainBoundary(endpoint text: String) -> Bool {
+        guard let endpoint = try? LinearSystemSolver.normalizedCoefficient(text) else { return false }
+        return hasExactZeroArgument(endpoint: endpoint)
+    }
+
+    private func hasExactZeroArgument(endpoint: String) -> Bool {
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")

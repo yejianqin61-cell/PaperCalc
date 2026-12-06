@@ -3,6 +3,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericLogEquationTests: XCTestCase {
+    func testExactFractionBoundaryProof() throws {
+        let argument: [FormulaNode] = [.number("3"), .variable("x"), .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let request = try NumericLogEquation.compile(snapshot)
+        XCTAssertTrue(request.isExactDomainBoundary(endpoint: " 1/3 "))
+        XCTAssertFalse(request.isExactDomainBoundary(endpoint: "0.3333333333333334"))
+        XCTAssertFalse(request.isExactDomainBoundary(endpoint: "1/0"))
+        XCTAssertFalse(request.isExactDomainBoundary(endpoint: "3.333e-1"))
+    }
     func testNaturalLogAndSwappedSides() throws {
         let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
         for nodes: [FormulaNode] in [[logarithm, .operatorSymbol("="), .number("1")], [.number("1"), .operatorSymbol("="), logarithm]] {

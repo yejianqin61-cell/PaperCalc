@@ -14,7 +14,12 @@ public struct NumericLogEquationModel {
         guard let a = NumericSearchPresentation.endpoint(lower), let b = NumericSearchPresentation.endpoint(upper) else {
             result = "请输入有效的区间端点"; return
         }
-        switch equation.solve(lower: a, upper: b) {
+        let outcome = equation.solve(lower: a, upper: b)
+        if outcome != .invalidInput && (equation.isExactDomainBoundary(endpoint: lower) || equation.isExactDomainBoundary(endpoint: upper)) {
+            result = "区间包含对数未定义的值"
+            return
+        }
+        switch outcome {
         case let .root(value, _):
             result = NumericSearchPresentation.root(value, lower: a, upper: b) { equation.residual(at: $0) }
                 ?? "无法以当前数值精度可靠显示结果"

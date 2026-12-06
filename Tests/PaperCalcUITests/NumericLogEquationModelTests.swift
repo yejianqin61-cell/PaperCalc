@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testNonDyadicFractionBoundaryUsesOriginalInput() throws {
+        let argument: [FormulaNode] = [.number("3"), .variable("x"), .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        var model = NumericLogEquationModel(equation: try NumericLogEquation.compile(snapshot), lower: "1/3", upper: "2")
+        model.solve()
+        XCTAssertEqual(model.result, "区间包含对数未定义的值")
+        model.setLower("0.3333333333333334"); model.solve()
+        XCTAssertEqual(model.result, "在此区间内未收敛，或数值精度不足")
+        model.setLower("1/3"); model.setUpper("0"); model.solve()
+        XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点和表达式值的绝对值不超过 1000000")
+    }
     func testFractionalDomainBoundary() throws {
         let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("1")]
         let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())
