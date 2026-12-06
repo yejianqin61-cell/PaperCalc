@@ -3,6 +3,18 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testReciprocalBaseWithScientificNotationEndpoints() throws {
+        let node = FormulaNode.log(base: [.fraction([.number("1")], [.number("1000")])], argument: [.variable("x")])
+        let equation = try NumericLogEquation.compile(EditorSnapshot(expression: [node, .operatorSymbol("="), .number("1")], cursor: Cursor()))
+        var model = NumericLogEquationModel(equation: equation, lower: "5e-4", upper: "2e-3")
+        model.solve()
+        guard let text = model.result, text.hasPrefix("x ≈ "), let value = Double(text.dropFirst(4)) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, 0.001, accuracy: 1e-10)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(equation.residual(at: value)), 1e-10)
+        model.setLower("0e0")
+        model.solve()
+        XCTAssertEqual(model.result, "区间包含对数未定义的值")
+    }
     func testReciprocalBaseFromEditorKeys() async throws {
         try await MainActor.run {
             let editor = CalculatorScreenModel(enableAnimation: false)

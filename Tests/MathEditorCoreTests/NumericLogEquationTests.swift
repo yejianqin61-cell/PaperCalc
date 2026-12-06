@@ -3,6 +3,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericLogEquationTests: XCTestCase {
+    func testReciprocalBaseUpperBoundAndSwappedSides() throws {
+        let logarithm = FormulaNode.log(base: [.fraction([.number("1")], [.number("1000")])], argument: [.variable("x")])
+        for expression: [FormulaNode] in [[logarithm, .operatorSymbol("="), .number("1")], [.number("1"), .operatorSymbol("="), logarithm]] {
+            let request = try NumericLogEquation.compile(EditorSnapshot(expression: expression, cursor: Cursor()))
+            XCTAssertEqual(request.baseDescription, "log_(1/1000)")
+            guard case let .root(value, residual) = request.solve(lower: 0.0005, upper: 0.002) else { return XCTFail("missing root") }
+            XCTAssertEqual(value, 0.001, accuracy: 1e-10)
+            XCTAssertLessThanOrEqual(residual, 1e-10)
+            XCTAssertEqual(request.solve(lower: 0, upper: 0.002), .nonFiniteValue)
+        }
+    }
     func testReciprocalIntegerBaseLogarithm() throws {
         let logarithm = FormulaNode.log(base: [.fraction([.number("1")], [.number("2")])], argument: [.variable("x")])
         let snapshot = EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("3")], cursor: Cursor())

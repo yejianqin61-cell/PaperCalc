@@ -20,7 +20,7 @@ struct NumericLogEquationView: View {
                         .accessibilityIdentifier("numeric-equation-lower")
                     TextField("上限", text: Binding(get: { model.upper }, set: { model.setUpper($0); upperDraft = $0 }))
                         .accessibilityIdentifier("numeric-equation-upper")
-                    Text("端点可输入整数、小数或分数，计算时按浮点数近似处理。整个区间的对数参数须为正。")
+                    Text("端点可输入整数、小数、分数或科学计数法（如 1e-3），计算时按浮点数近似处理。整个区间的对数参数须为正。")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("搜索一个根") { model.solve() }.accessibilityIdentifier("numeric-equation-solve")
                     Text("有限采样可能漏掉根；未找到夹逼不代表无解。")
