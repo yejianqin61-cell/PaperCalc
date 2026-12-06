@@ -45,9 +45,9 @@ struct MapDeleter {
 };
 
 // SymEngine's general cubic solver can return an unevaluated realness test.
-// Factor only a proven rational cubic with an exactly verified integer root;
+// Factor only a proven rational cubic with an exactly verified bounded root;
 // the remaining quadratic is solved by the same kernel before publishing.
-bool solve_integer_root_cubic(const basic polynomial, const basic symbol, CSetBasic *solutions) {
+bool solve_bounded_rational_root_cubic(const basic polynomial, const basic symbol, CSetBasic *solutions) {
     BasicStack zero, current, next, at_zero, divisor, coefficients[4];
     if (integer_set_si(zero.value, 0) != SYMENGINE_NO_EXCEPTION ||
         basic_assign(current.value, polynomial) != SYMENGINE_NO_EXCEPTION) return false;
@@ -66,23 +66,37 @@ bool solve_integer_root_cubic(const basic polynomial, const basic symbol, CSetBa
     }
     if (!basic_eq(current.value, zero.value) || basic_eq(coefficients[3].value, zero.value)) return false;
     BasicStack candidate, q1, q0, temporary, remainder, square, term, quadratic;
-    for (long i = -100; i <= 100; ++i) {
-        if (integer_set_si(candidate.value, i) != SYMENGINE_NO_EXCEPTION ||
+    auto try_candidate = [&](long numerator, long denominator) -> int {
+        if (rational_set_si(candidate.value, numerator, denominator) != SYMENGINE_NO_EXCEPTION ||
             basic_mul(temporary.value, coefficients[3].value, candidate.value) != SYMENGINE_NO_EXCEPTION ||
             basic_add(q1.value, coefficients[2].value, temporary.value) != SYMENGINE_NO_EXCEPTION ||
             basic_mul(temporary.value, q1.value, candidate.value) != SYMENGINE_NO_EXCEPTION ||
             basic_add(q0.value, coefficients[1].value, temporary.value) != SYMENGINE_NO_EXCEPTION ||
             basic_mul(temporary.value, q0.value, candidate.value) != SYMENGINE_NO_EXCEPTION ||
-            basic_add(remainder.value, coefficients[0].value, temporary.value) != SYMENGINE_NO_EXCEPTION) return false;
-        if (!basic_eq(remainder.value, zero.value)) continue;
+            basic_add(remainder.value, coefficients[0].value, temporary.value) != SYMENGINE_NO_EXCEPTION) return -1;
+        if (!basic_eq(remainder.value, zero.value)) return 0;
         if (basic_mul(square.value, symbol, symbol) != SYMENGINE_NO_EXCEPTION ||
             basic_mul(quadratic.value, coefficients[3].value, square.value) != SYMENGINE_NO_EXCEPTION ||
             basic_mul(term.value, q1.value, symbol) != SYMENGINE_NO_EXCEPTION ||
             basic_add(temporary.value, quadratic.value, term.value) != SYMENGINE_NO_EXCEPTION ||
             basic_add(quadratic.value, temporary.value, q0.value) != SYMENGINE_NO_EXCEPTION ||
-            basic_solve_poly(solutions, quadratic.value, symbol) != SYMENGINE_NO_EXCEPTION) return false;
+            basic_solve_poly(solutions, quadratic.value, symbol) != SYMENGINE_NO_EXCEPTION) return -1;
         setbasic_insert(solutions, candidate.value);
-        return true;
+        return 1;
+    };
+    for (long i = -100; i <= 100; ++i) {
+        const int result = try_candidate(i, 1);
+        if (result != 0) return result > 0;
+    }
+    for (long denominator = 2; denominator <= 10; ++denominator) {
+        for (long numerator = -10; numerator <= 10; ++numerator) {
+            if (numerator == 0) continue;
+            long a = numerator < 0 ? -numerator : numerator, b = denominator;
+            while (b != 0) { const long remainder = a % b; a = b; b = remainder; }
+            if (a != 1) continue;
+            const int result = try_candidate(numerator, denominator);
+            if (result != 0) return result > 0;
+        }
     }
     return false;
 }
@@ -149,7 +163,7 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
     bool used_fallback = false;
     if (solve_status != SYMENGINE_NO_EXCEPTION) {
         solutions.reset(setbasic_new());
-        if (!solutions || !solve_integer_root_cubic(polynomial.value, symbol.value, solutions.get())) {
+        if (!solutions || !solve_bounded_rational_root_cubic(polynomial.value, symbol.value, solutions.get())) {
             return solve_status;
         }
         used_fallback = true;
@@ -177,7 +191,7 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
                 basic_str_free(text);
                 if (!used_fallback) {
                     solutions.reset(setbasic_new());
-                    if (solutions && solve_integer_root_cubic(polynomial.value, symbol.value, solutions.get())) {
+                    if (solutions && solve_bounded_rational_root_cubic(polynomial.value, symbol.value, solutions.get())) {
                         used_fallback = true;
                         solution_count = setbasic_size(solutions.get());
                         result.clear();

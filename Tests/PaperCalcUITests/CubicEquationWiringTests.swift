@@ -4,6 +4,41 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testRationalFactorWithRadicalsTogglesInRootOrder() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/2", "sqrt(2)", "-sqrt(2)"] }) }
+        let keys = ["(", "2", "x", "-", "1", ")", "(", "x", "x²", "-", "2", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -sqrt(2), 1/2, sqrt(2)")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -1.414213562, 0.5, 1.414213562")
+            XCTAssertNotNil(model.equationExplanation)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = -sqrt(2), 1/2, sqrt(2)")
+        }
+    }
+
+    func testRationalSingleRootCanBeReused() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/2"] }) }
+        let keys = ["(", "2", "x", "-", "1", ")", "(", "x", "x²", "+", "1", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 1/2")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ 0.5")
+            model.toggleCalculationFormat()
+            for key in ["AC", "ANS", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "3/2")
+        }
+    }
     func testBoundRadicalCubicDecimalAndExplanation() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

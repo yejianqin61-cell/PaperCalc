@@ -2,6 +2,32 @@ import XCTest
 @testable import MathEditorCore
 
 final class CubicEquationRequestTests: XCTestCase {
+    func testBoundedRationalFactorRootsAndRadicals() throws {
+        let x = FormulaNode.variable("x")
+        func linear(_ multiplier: String) -> FormulaNode {
+            .paren([.number(multiplier), x, .operatorSymbol("-"), .number("1")], close: .real)
+        }
+        let rational = EditorSnapshot(expression: [linear("2"), linear("3"), linear("4"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let request = try CubicEquationRequest.compile(rational)
+        XCTAssertEqual(request.roots, ["1/4", "1/3", "1/2"])
+        XCTAssertEqual(try request.verifiedResult(roots: ["1/2", "1/4", "1/3"]), "x = 1/4, 1/3, 1/2")
+        let repeated = EditorSnapshot(expression: [.power([linear("2")], [.number("3")]), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        XCTAssertEqual(try CubicEquationRequest.compile(repeated).roots, ["1/2"])
+        let outside = EditorSnapshot(expression: [linear("11"), linear("13"), linear("17"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        XCTAssertThrowsError(try CubicEquationRequest.compile(outside))
+        let noReal = FormulaNode.paren([.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")], close: .real)
+        let single = try CubicEquationRequest.compile(EditorSnapshot(expression: [linear("2"), noReal, .operatorSymbol("="), .number("0")], cursor: Cursor()))
+        XCTAssertEqual(single.roots, ["1/2"])
+        let radical = FormulaNode.paren([.power([x], [.number("2")]), .operatorSymbol("-"), .number("2")], close: .real)
+        let mixed = try CubicEquationRequest.compile(EditorSnapshot(expression: [linear("2"), radical, .operatorSymbol("="), .number("0")], cursor: Cursor()))
+        XCTAssertEqual(mixed.roots, ["-sqrt(2)", "1/2", "sqrt(2)"])
+        XCTAssertEqual(try mixed.verifiedResult(roots: ["1/2", "sqrt(2)", "-sqrt(2)"]), "x = -sqrt(2), 1/2, sqrt(2)")
+        XCTAssertThrowsError(try mixed.verifiedResult(roots: ["1/2", "sqrt(2)", "sqrt(2)"]))
+        let negativeOutside = FormulaNode.paren([.number("2"), x, .operatorSymbol("+"), .number("3")], close: .real)
+        let negative = try CubicEquationRequest.compile(EditorSnapshot(expression: [negativeOutside, radical, .operatorSymbol("="), .number("0")], cursor: Cursor()))
+        XCTAssertEqual(negative.roots, ["-3/2", "-sqrt(2)", "sqrt(2)"])
+        XCTAssertEqual(try negative.verifiedResult(roots: ["sqrt(2)", "-3/2", "-sqrt(2)"]), "x = -3/2, -sqrt(2), sqrt(2)")
+    }
     func testPrescreenRejectsUnsafeScaling() {
         XCTAssertEqual(CubicEquationRequest.integerPrescreenCoefficients(["1/2", "-1/3", "0", "2"]), [3, -2, 0, 12])
         XCTAssertNil(CubicEquationRequest.integerPrescreenCoefficients(["1/3037000500", "1/3037000501"]))

@@ -22,6 +22,11 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         XCTAssertEqual(status, -1)
         XCTAssertEqual(output[0], 0)
     }
+    func testVerifiedRationalRootCubicFallback() throws {
+        XCTAssertEqual(Set(try SymEnginePolynomialSolver.solveRealPolynomial("(2*x-1)*(3*x-1)*(4*x-1)")), Set(["1/2", "1/3", "1/4"]))
+        XCTAssertEqual(try SymEnginePolynomialSolver.solveRealPolynomial("(2*x-1)*(x**2+1)"), ["1/2"])
+        XCTAssertEqual(Set(try SymEnginePolynomialSolver.solveRealPolynomial("(2*x-1)*(x**2-2)")), Set(["1/2", "-sqrt(2)", "sqrt(2)"]))
+    }
     func testFractionLinearReferencesMatchRealKernel() throws {
         struct Reference: Decodable {
             struct Case: Decodable { let a, b, n, d, c, q: Int; let expected: String }

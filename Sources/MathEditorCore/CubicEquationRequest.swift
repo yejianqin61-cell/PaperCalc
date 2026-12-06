@@ -1,15 +1,15 @@
-/// A cubic with a verified bounded integer factor and independently checked real roots.
+/// A cubic with a verified bounded rational factor and independently checked real roots.
 public struct CubicEquationRequest: Sendable {
     public let expression: String
     public let roots: [String]
     public let steps: [String]
     private let radicalQuotient: QuadraticEquationRequest?
-    private let integerFactor: String?
+    private let rationalFactor: String?
 
-    public var radicalPresentation: (negative: String, positive: String, magnitude: String, integer: String)? {
-        guard let quadratic = radicalQuotient, let integer = integerFactor,
+    public var radicalPresentation: (negative: String, positive: String, magnitude: String, factor: String)? {
+        guard let quadratic = radicalQuotient, let factor = rationalFactor,
               quadratic.roots.count == 2, let magnitude = quadratic.radicalDecimalMagnitude else { return nil }
-        return (quadratic.roots[0], quadratic.roots[1], magnitude, integer)
+        return (quadratic.roots[0], quadratic.roots[1], magnitude, factor)
     }
 
     private static func operand(_ text: String) -> FormulaNode {
@@ -80,21 +80,36 @@ public struct CubicEquationRequest: Sendable {
         guard coefficients.count >= 4, coefficients[3] != "0", coefficients.dropFirst(4).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
         let (c, b, a, leading) = (coefficients[0], coefficients[1], coefficients[2], coefficients[3])
         let integerCoefficients = integerPrescreenCoefficients([leading, a, b, c])
-        let candidates = [0] + (1...100).flatMap { [$0, -$0] }
-        for (index, integer) in candidates.enumerated() {
+        var candidates: [(Int64, Int64)] = [(0, 1)]
+        for number in Int64(1)...100 {
+            candidates.append((number, 1))
+            candidates.append((-number, 1))
+        }
+        func gcd(_ lhs: Int64, _ rhs: Int64) -> Int64 { var a = lhs, b = rhs; while b != 0 { (a, b) = (b, a % b) }; return a }
+        for denominator in Int64(2)...10 {
+            for numerator in Int64(1)...10 where gcd(numerator, denominator) == 1 {
+                candidates.append((numerator, denominator))
+                candidates.append((-numerator, denominator))
+            }
+        }
+        for (index, candidate) in candidates.enumerated() {
             if index.isMultiple(of: 16) { try Task<Never, Never>.checkCancellation() }
+            let (numerator, denominator) = candidate
             if let integerCoefficients {
                 var value = integerCoefficients[0]
                 var overflow = false
+                var power: Int64 = 1
                 for coefficient in integerCoefficients.dropFirst() {
-                    let product = value.multipliedReportingOverflow(by: Int64(integer))
-                    let sum = product.partialValue.addingReportingOverflow(coefficient)
-                    if product.overflow || sum.overflow { overflow = true; break }
+                    power *= denominator
+                    let product = value.multipliedReportingOverflow(by: numerator)
+                    let scaled = coefficient.multipliedReportingOverflow(by: power)
+                    let sum = product.partialValue.addingReportingOverflow(scaled.partialValue)
+                    if product.overflow || scaled.overflow || sum.overflow { overflow = true; break }
                     value = sum.partialValue
                 }
                 if !overflow && value != 0 { continue }
             }
-            let root = String(integer)
+            let root = denominator == 1 ? String(numerator) : "\(numerator)/\(denominator)"
             do {
                 let q1 = try calculate(a, "+", calculate(leading, "*", root))
                 let q0 = try calculate(b, "+", calculate(q1, "*", root))
@@ -113,18 +128,18 @@ public struct CubicEquationRequest: Sendable {
                 }
                 if quadratic.roots.allSatisfy(CalculationVariableStore.validExactValue) {
                     let allRoots = Array(Set(quadratic.roots + [root])).sorted(by: lessThan)
-                    return Self(expression: expression, roots: allRoots, steps: explanation(allRoots), radicalQuotient: nil, integerFactor: nil)
+                    return Self(expression: expression, roots: allRoots, steps: explanation(allRoots), radicalQuotient: nil, rationalFactor: nil)
                 }
                 guard quadratic.radicalDecimalMagnitude != nil, quadratic.roots.count == 2, q1 == "0" else { throw ExactCalculation.Failure.unsupported }
                 let ratio = try calculate(calculate("0", "-", q0), "/", leading)
-                let comparison = try calculate(String(integer * integer), "-", ratio)
+                let comparison = try calculate(calculate(root, "*", root), "-", ratio)
                 let rootOutside = !comparison.hasPrefix("-")
                 let negative = quadratic.roots[0], positive = quadratic.roots[1]
                 let sorted: [String]
-                if integer < 0 && rootOutside { sorted = [root, negative, positive] }
-                else if integer > 0 && rootOutside { sorted = [negative, positive, root] }
+                if numerator < 0 && rootOutside { sorted = [root, negative, positive] }
+                else if numerator > 0 && rootOutside { sorted = [negative, positive, root] }
                 else { sorted = [negative, root, positive] }
-                return Self(expression: expression, roots: sorted, steps: explanation(sorted), radicalQuotient: quadratic, integerFactor: root)
+                return Self(expression: expression, roots: sorted, steps: explanation(sorted), radicalQuotient: quadratic, rationalFactor: root)
             } catch is CancellationError { throw CancellationError() }
             catch { continue }
         }
@@ -132,7 +147,7 @@ public struct CubicEquationRequest: Sendable {
     }
 
     public func verifiedResult(roots actual: [String]) throws -> String {
-        if let quadratic = radicalQuotient, let factor = integerFactor {
+        if let quadratic = radicalQuotient, let factor = rationalFactor {
             guard actual.count == 3 else { throw ExactCalculation.Failure.unsupported }
             let matching = actual.indices.filter { index in
                 CalculationVariableStore.validExactValue(actual[index]) && (try? Self.calculate(actual[index], "+", "0")) == factor

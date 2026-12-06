@@ -322,12 +322,14 @@ public final class CalculatorScreenModel {
         guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
               let request = try? CubicEquationRequest.compile(graphSnapshot),
               let expected = try? request.verifiedResult(roots: request.roots), value == expected,
-              let presentation = request.radicalPresentation else { return nil }
+              let presentation = request.radicalPresentation,
+              let factor = exactOperand(presentation.factor),
+              let factorValue = try? ExactCalculation.value(for: EditorSnapshot(expression: [factor], cursor: Cursor())) else { return nil }
         let magnitude = roundedApproximation(presentation.magnitude)
         let decimals = request.roots.map { root in
             if root == presentation.negative { return "-" + magnitude }
             if root == presentation.positive { return magnitude }
-            return presentation.integer
+            return factorValue.decimal(significantDigits: displayPrecision)
         }
         return (expected, "x ≈ " + decimals.joined(separator: ", "))
     }

@@ -2,6 +2,7 @@
 """Check constructed real cubic roots against the actual SymEngine bridge."""
 import argparse
 import ctypes
+import math
 
 import sympy
 
@@ -16,13 +17,18 @@ cases = [('x**2+1', []), ('x**2-2', [-sympy.sqrt(2), sympy.sqrt(2)]),
          ('x**2-1', [-1, 1]), ('x**2+2*x+1', [-1])]
 failures = []
 total = 0
-for integer_root in range(-10, 11):
+factors = [(f'x-({root})', sympy.Integer(root)) for root in range(-10, 11)]
+for denominator in range(2, 7):
+    for numerator in range(-5, 6):
+        if numerator and math.gcd(abs(numerator), denominator) == 1:
+            factors.append((f'{denominator}*x-({numerator})', sympy.Rational(numerator, denominator)))
+for factor, root in factors:
     for quadratic, quadratic_roots in cases:
-        expression = f'(x-({integer_root}))*({quadratic})'
+        expression = f'({factor})*({quadratic})'
         output = ctypes.create_string_buffer(65536)
         status = solve(expression.encode(), b'x', output, len(output))
         total += 1
-        expected = set(map(sympy.sympify, quadratic_roots + [integer_root]))
+        expected = set(map(sympy.sympify, quadratic_roots + [root]))
         try:
             actual = [] if status else [sympy.sympify(text) for text in output.value.decode().splitlines()]
             equivalent = len(actual) == len(expected) and all(
