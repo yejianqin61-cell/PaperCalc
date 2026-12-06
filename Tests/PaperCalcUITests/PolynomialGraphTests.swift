@@ -3,6 +3,23 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testQuarticRationalStationaryRootsAndIntersections() throws {
+        let x = FormulaNode.variable("x")
+        func squared(_ sign: String, _ numerator: String) -> FormulaNode {
+            let fraction = FormulaNode.fraction([.number(numerator)], [.number("3")])
+            return .power([.paren([x, .operatorSymbol(sign), fraction], close: .real)], [.number("2")])
+        }
+        let first = squared("-", "1"), second = squared("+", "2")
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [first, second], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 2)
+        let roots = graph.features(in: viewport).filter { $0.kind == .root }.map(\.x).sorted()
+        XCTAssertEqual(roots.count, 2)
+        if roots.count == 2 { XCTAssertEqual(roots[0], -2.0 / 3.0, accuracy: 1e-12); XCTAssertEqual(roots[1], 1.0 / 3.0, accuracy: 1e-12) }
+        XCTAssertEqual(graph.intersections(with: zero, in: viewport).count, 2)
+        let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [first, second, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertTrue(positive.features(in: viewport).filter { $0.kind == .root }.isEmpty)
+    }
     func testQuarticDyadicStationaryRootsAndIntersections() throws {
         let x = FormulaNode.variable("x")
         func squared(_ sign: String, _ numerator: String) -> FormulaNode {
