@@ -94,12 +94,31 @@ public struct TrigonometricGraph: Equatable, Sendable {
         guard viewport.isValid else { return [] }
         if hasNonlinearArgument {
             let target = name == "sin" ? 0.0 : 1.0
-            guard target >= viewport.yMin, target <= viewport.yMax else { return [] }
             let searchViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax,
-                                               yMin: min(viewport.yMin, 0), yMax: max(viewport.yMax, 0))
-            return argument.features(in: searchViewport).filter {
-                $0.kind == .root && abs(value(at: $0.x) - target) <= 1e-10
+                                               yMin: -Double.greatestFiniteMagnitude / 4,
+                                               yMax: Double.greatestFiniteMagnitude / 4)
+            let argumentFeatures = argument.features(in: searchViewport)
+            var result = argumentFeatures.filter {
+                $0.kind == .root && target >= viewport.yMin && target <= viewport.yMax && abs(value(at: $0.x) - target) <= 1e-10
             }.map { PolynomialGraphFeature(kind: name == "sin" ? .root : .maximum, x: $0.x, y: target) }
+            if argument.exactCoefficients.count == 3 {
+                for feature in argumentFeatures where feature.kind != .root {
+                    let x = feature.x
+                    let y = value(at: x)
+                    let angle = degrees ? feature.y * (.pi / 180) : feature.y
+                    let derivative = name == "sin" ? cos(angle) : -sin(angle)
+                    let step = max(x.ulp * 16, min(viewport.xSpan * 1e-5, 1e-3))
+                    let left = value(at: x - step), right = value(at: x + step)
+                    guard y.isFinite, derivative.isFinite, abs(derivative) > 1e-8,
+                          y >= viewport.yMin, y <= viewport.yMax,
+                          left.isFinite, right.isFinite,
+                          !result.contains(where: { abs($0.x - x) <= max(viewport.xSpan * 1e-12, 1e-12) }) else { continue }
+                    let kind: PolynomialGraphFeature.Kind = (feature.kind == .minimum) == (derivative > 0) ? .minimum : .maximum
+                    guard kind == .minimum ? (y < left && y < right) : (y > left && y > right) else { continue }
+                    result.append(PolynomialGraphFeature(kind: kind, x: x, y: y))
+                }
+            }
+            return result.sorted { $0.x < $1.x }
         }
         guard argument.exactCoefficients.count == 2,
               let first = argument.value(at: viewport.xMin),

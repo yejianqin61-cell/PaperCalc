@@ -140,6 +140,21 @@ final class GraphDemoTests: XCTestCase {
         for (actual, expected) in zip(radians.map(\.x), [-Double.pi / 2, 0, Double.pi / 2]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
     }
 
+    func testQuadraticArgumentStationaryFeatures() throws {
+        let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number("30")]
+        let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real)], cursor: Cursor())
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        let viewport = GraphViewport(xMin: -2, xMax: 2, yMin: 0.4, yMax: 0.6)
+        let features = sine.features(in: viewport)
+        XCTAssertEqual(features.count, 1)
+        XCTAssertEqual(features.first?.kind, .minimum)
+        XCTAssertEqual(try XCTUnwrap(features.first?.x), 0, accuracy: 1e-10)
+        XCTAssertEqual(try XCTUnwrap(features.first?.y), 0.5, accuracy: 1e-12)
+        let cosineSnapshot = EditorSnapshot(expression: [.function("cos", argument, close: .real)], cursor: Cursor())
+        let cosine = try XCTUnwrap(TrigonometricGraph(snapshot: cosineSnapshot, degrees: true))
+        XCTAssertEqual(cosine.features(in: GraphViewport(xMin: -2, xMax: 2, yMin: 0.8, yMax: 1)).first?.kind, .maximum)
+    }
+
     func testTrigonometricYInterceptAndClipping() throws {
         let snapshot = EditorSnapshot(expression: [.function("cos", [.variable("x"), .operatorSymbol("+"), .number("60")], close: .real)], cursor: Cursor())
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
