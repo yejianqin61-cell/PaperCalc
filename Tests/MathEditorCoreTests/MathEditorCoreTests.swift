@@ -741,6 +741,23 @@ extension MathEditorCoreTests {
         XCTAssertEqual(editor.expression, fullExpression)
     }
 
+    func testEditingNestedFractionNumeratorPreservesOtherCellsAcrossUndoRedo() {
+        var editor = MathEditor()
+        let original: [FormulaNode] = [.fraction([.fraction([.number("1")], [.number("2")])], [.number("3")])]
+        editor.replaceExpression(original)
+        let path = [CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertTrue(editor.moveCursor(to: Cursor(path: path, position: 1)))
+        let before = editor.snapshot
+        editor.input("4")
+        let edited = editor.snapshot
+        XCTAssertEqual(edited.expression, [.fraction([.fraction([.number("14")], [.number("2")])], [.number("3")])])
+        XCTAssertEqual(edited.cursor.path, path)
+        editor.undo()
+        XCTAssertEqual(editor.snapshot, before)
+        editor.redo()
+        XCTAssertEqual(editor.snapshot, edited)
+    }
+
     func testP305FractionBoundaryNavigationFromPlacedCursorFollowsWritingOrder() {
         var editor = MathEditor()
         ["3", "fraction", "x", "+", "1", "right"].forEach { editor.input($0) }
