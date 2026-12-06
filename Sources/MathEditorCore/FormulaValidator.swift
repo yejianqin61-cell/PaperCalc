@@ -1,6 +1,6 @@
 /// A definite calculation error and the cursor location that can be edited to fix it.
 public struct FormulaDiagnostic: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain }
+    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain, tooComplex }
     public enum Severity: Equatable, Sendable { case l1 }
     public let kind: Kind
     public let cursor: Cursor
@@ -11,12 +11,64 @@ public struct FormulaDiagnostic: Equatable, Sendable {
         case .zeroDenominator: return "分母不能为零"
         case .zeroDivisor: return "除数不能为零"
         case .invalidDomain: return "超出实数定义域"
+        case .tooComplex: return "算式过于复杂"
         }
     }
 }
 
 public enum FormulaValidator {
+    /// Iterative preflight covers every node type before recursive parsing or substitution.
+    private static func complexityDiagnostic(_ snapshot: EditorSnapshot) -> FormulaDiagnostic? {
+        struct Frame {
+            let nodes: [FormulaNode]
+            let path: [CursorPath]
+            let depth: Int
+        }
+        var pending = [Frame(nodes: snapshot.expression, path: [], depth: 0)]
+        var visited = 0
+        while let frame = pending.popLast() {
+            if frame.depth >= 64 {
+                return FormulaDiagnostic(kind: .tooComplex, cursor: Cursor(path: frame.path, position: 0))
+            }
+            for (index, node) in frame.nodes.enumerated() {
+                visited += 1
+                if visited > 4096 {
+                    return FormulaDiagnostic(kind: .tooComplex, cursor: Cursor(path: frame.path, position: index))
+                }
+                func child(_ nodes: [FormulaNode], _ slot: Cell) {
+                    pending.append(Frame(nodes: nodes, path: frame.path + [CursorPath(atom: index, slot: slot)], depth: frame.depth + 1))
+                }
+                func tooLong(_ text: String) -> Bool { text.utf8.prefix(8193).count > 8192 }
+                switch node {
+                case let .number(text), let .variable(text), let .operatorSymbol(text):
+                    if tooLong(text) { return FormulaDiagnostic(kind: .tooComplex, cursor: Cursor(path: frame.path, position: index)) }
+                case let .fraction(a, b): child(a, .numerator); child(b, .denominator)
+                case let .power(a, b): child(a, .base); child(b, .exponent)
+                case let .radical(index, radicand):
+                    if let index { child(index, .index) }
+                    child(radicand, .radicand)
+                case let .log(base, argument):
+                    if let base { child(base, .base) }
+                    child(argument, .argument)
+                case let .function(name, argument, _):
+                    if tooLong(name) { return FormulaDiagnostic(kind: .tooComplex, cursor: Cursor(path: frame.path, position: index)) }
+                    child(argument, .argument)
+                case let .paren(content, _), let .abs(content, _): child(content, .content)
+                case let .integral(lower, upper, body, variable):
+                    if tooLong(variable) { return FormulaDiagnostic(kind: .tooComplex, cursor: Cursor(path: frame.path, position: index)) }
+                    child(lower, .lower); child(upper, .upper); child(body, .body)
+                case let .sum(lower, upper, body): child(lower, .lower); child(upper, .upper); child(body, .body)
+                case let .derivative(variable, body):
+                    if tooLong(variable) { return FormulaDiagnostic(kind: .tooComplex, cursor: Cursor(path: frame.path, position: index)) }
+                    child(body, .body)
+                }
+            }
+        }
+        return nil
+    }
+
     public static func validate(_ snapshot: EditorSnapshot, degrees: Bool = true, bindings: [String: String] = [:]) -> [FormulaDiagnostic] {
+        if let diagnostic = complexityDiagnostic(snapshot) { return [diagnostic] }
         var diagnostics: [FormulaDiagnostic] = []
         func add(_ kind: FormulaDiagnostic.Kind, path: [CursorPath], position: Int) {
             guard diagnostics.count < 32 else { return }

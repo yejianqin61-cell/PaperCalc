@@ -39,6 +39,29 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
             XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
             model.sendKey("=")
             XCTAssertEqual(model.calculationResult, "算式过于复杂")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.count, 64)
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            model.sendKey("AC")
+            XCTAssertTrue(model.diagnostics.isEmpty)
+        }
+    }
+
+    func testDeepHistoryIsCheckedBeforeRestoringVariablesOrMode() async {
+        var node: FormulaNode = .variable("A")
+        for _ in 0..<256 { node = .paren([node], close: .real) }
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [node], cursor: Cursor()), formulaText: "deep", result: "1", angleUnit: "RAD", displayPrecision: 10, variableBindings: ["A": "1"])
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            XCTAssertFalse(model.isUsingHistoricalVariables)
+            XCTAssertEqual(model.angleUnit, .rad)
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            model.sendKey("AC")
+            XCTAssertTrue(model.diagnostics.isEmpty)
         }
     }
 

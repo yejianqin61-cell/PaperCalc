@@ -248,7 +248,7 @@ public final class CalculatorScreenModel {
     private var variableValues: [String: String] = [:]
     private var restoredVariableBindings: [String: String]?
     public var isUsingHistoricalVariables: Bool {
-        restoredVariableBindings != nil && resolvedSnapshot(snapshot).expression != snapshot.expression
+        restoredVariableBindings != nil && !diagnostics.contains(where: { $0.kind == .tooComplex }) && resolvedSnapshot(snapshot).expression != snapshot.expression
     }
     public private(set) var variableMessage: String?
     private let calculationScheduler: CalculationScheduler
@@ -285,7 +285,7 @@ public final class CalculatorScreenModel {
     public var reduceMotion: Bool
     public var angleUnit: AngleUnit = .deg {
         didSet {
-            if oldValue != angleUnit, containsAngleSensitiveFunction(snapshot.expression) {
+            if oldValue != angleUnit, !diagnostics.contains(where: { $0.kind == .tooComplex }), containsAngleSensitiveFunction(snapshot.expression) {
                 refreshCalculation(for: snapshot)
             }
             onStateChange?()
@@ -552,9 +552,9 @@ public final class CalculatorScreenModel {
     }
 
     private func refreshCalculation(for original: EditorSnapshot) {
-        let snapshot = resolvedSnapshot(original)
         diagnostics = FormulaValidator.validate(original, degrees: angleUnit == .deg,
                                                 bindings: restoredVariableBindings ?? variableValues)
+        let snapshot = diagnostics.isEmpty ? resolvedSnapshot(original) : original
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
@@ -565,6 +565,7 @@ public final class CalculatorScreenModel {
             case .missingOperand: evaluation = .failure(ExactCalculation.Failure.incomplete)
             case .zeroDenominator, .zeroDivisor: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
             case .invalidDomain: evaluation = .failure(ExactCalculation.Failure.undefined)
+            case .tooComplex: evaluation = .failure(ExactCalculation.Failure.outOfRange)
             }
         } else {
             evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
@@ -1065,13 +1066,13 @@ public final class CalculatorScreenModel {
                 variableValues[name] = value
                 restoredVariableBindings = nil
                 variableMessage = "已保存 \(name)"
-                if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
+                if !diagnostics.contains(where: { $0.kind == .tooComplex }) && containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .clear:
                 try variableStore?.clear(name)
                 variableValues.removeValue(forKey: name)
                 restoredVariableBindings = nil
                 variableMessage = "已清除 \(name)"
-                if containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
+                if !diagnostics.contains(where: { $0.kind == .tooComplex }) && containsVariable(snapshot.expression) { refreshCalculation(for: snapshot) }
             case .recall:
                 if let variableStore { variableValues = try variableStore.load() }
                 guard let value = variableValues[name], let operand = variableOperand(value) else {
@@ -1101,6 +1102,8 @@ public final class CalculatorScreenModel {
         animator.cancel()
         calculationScheduler.cancel()
         editor.replaceExpression(entry.snapshot.expression)
+        diagnostics = FormulaValidator.validate(editor.snapshot, degrees: angleUnit == .deg,
+                                                bindings: restoredVariableBindings ?? variableValues)
         angleUnit = AngleUnit(rawValue: entry.angleUnit) ?? .deg
         if ExactCalculation.Value.displayPrecisionRange.contains(entry.displayPrecision) {
             displayPrecision = entry.displayPrecision
