@@ -128,6 +128,10 @@ public struct QuadraticEquationRequest: Sendable {
                      "判别式 Δ = b² − 4ac = \(discriminant)。"]
         if roots.isEmpty {
             steps.append("因为 Δ < 0，所以方程没有实数解。")
+        } else if let square = radicalSquare {
+            steps.append("因为一次项为零，移项并除以二次项系数，得到 x² = \(square)。")
+            steps.append("开平方并提取平方因子，得到 x = \(roots.joined(separator: ", "))。")
+            steps.append("两个根的平方均为 \(square)，代入化简后的方程：(\(a)) × (\(square)) + (\(c)) = 0。")
         } else {
             let result = roots.joined(separator: ", ")
             steps.append(roots.count == 1 ? "因为 Δ = 0，得到唯一实根 x = \(result)。" : "因为 Δ > 0，由求根公式得到 x = \(result)。")

@@ -80,6 +80,23 @@ final class QuadraticEquationRequestTests: XCTestCase {
             XCTAssertThrowsError(try request.verifiedResult(roots: ["-I*sqrt(2)", "I*sqrt(2)"]))
         }
     }
+    func testRadicalExplanationShowsReductionAndVerification() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        let cases: [(Int, Int, String, String)] = [
+            (2, 1, "1/2", "1/2*sqrt(2)"),
+            (-5, -8, "8/5", "2/5*sqrt(10)"),
+            (1, 8, "8", "2*sqrt(2)")
+        ]
+        for (a, right, ratio, magnitude) in cases {
+            func signed(_ value: Int) -> [FormulaNode] {
+                (value < 0 ? [.operatorSymbol("-")] : []) + [.number(String(abs(value)))]
+            }
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: signed(a) + [square, .operatorSymbol("=")] + signed(right), cursor: Cursor()))
+            XCTAssertTrue(request.steps.contains { $0.contains("x² = \(ratio)") })
+            XCTAssertTrue(request.steps.contains { $0.contains("x = -\(magnitude), \(magnitude)") })
+            XCTAssertTrue(request.steps.contains { $0.contains("两个根的平方均为 \(ratio)") && $0.contains("= 0") })
+        }
+    }
     func testIrrationalRootsExtractSquareFactors() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
