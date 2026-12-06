@@ -63,6 +63,14 @@ public enum ExactStatistics {
     public static func summarize(_ inputs: [String]) throws -> Result {
         guard (1...100).contains(inputs.count) else { throw Failure.invalidCount }
         let values = try inputs.map(LinearSystemSolver.normalizedCoefficient)
+        try Task<Never, Never>.checkCancellation()
+        if values.dropFirst().allSatisfy({ $0 == values[0] }) {
+            let value = values[0]
+            let sample: String? = values.count > 1 ? "0" : nil
+            return Result(count: values.count, mean: value, minimum: value, maximum: value, median: value,
+                          populationVariance: "0", sampleVariance: sample,
+                          populationStandardDeviation: "0", sampleStandardDeviation: sample)
+        }
         var total = "0"
         for value in values {
             try Task<Never, Never>.checkCancellation()

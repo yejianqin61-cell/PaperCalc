@@ -108,6 +108,15 @@ final class ExactStatisticsTests: XCTestCase {
         XCTAssertThrowsError(try ExactStatistics.summarize(Array(repeating: "1", count: 101))) { XCTAssertEqual($0 as? ExactStatistics.Failure, .invalidCount) }
         XCTAssertEqual(try ExactStatistics.summarize(Array(repeating: "2", count: 100)).populationVariance, "0")
         XCTAssertThrowsError(try ExactStatistics.summarize(["1", "1/0"]))
-        XCTAssertThrowsError(try ExactStatistics.summarize(["9223372036854775807", "9223372036854775807"]))
+        let large = try ExactStatistics.summarize(["9223372036854775807", "+9223372036854775807"])
+        XCTAssertEqual(large.mean, "9223372036854775807")
+        XCTAssertEqual(large.median, large.mean)
+        XCTAssertEqual(large.minimum, large.mean)
+        XCTAssertEqual(large.maximum, large.mean)
+        XCTAssertEqual(large.populationVariance, "0")
+        XCTAssertEqual(large.sampleVariance, "0")
+        XCTAssertEqual(large.populationStandardDeviation, "0")
+        XCTAssertEqual(large.sampleStandardDeviation, "0")
+        XCTAssertThrowsError(try ExactStatistics.summarize(["9223372036854775807", "9223372036854775806"]))
     }
 }
