@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testConstantBaseLogsThroughRealSymEngine() throws {
+        let x = FormulaNode.variable("x")
+        let argument: [FormulaNode] = [.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")]
+        for (base, expected) in [
+            (FormulaNode.number("2"), "2*x/(log(2)*(1 + x**2))"),
+            (FormulaNode.number("0.5"), "-2*x/(log(2)*(1 + x**2))"),
+            (FormulaNode.variable("pi"), "2*x/(log(pi)*(1 + x**2))")
+        ] {
+            let body: [FormulaNode] = [.log(base: [base], argument: argument)]
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression), expected)
+        }
+    }
     func testPositiveBasePowersThroughRealSymEngine() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

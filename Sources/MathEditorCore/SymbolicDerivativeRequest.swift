@@ -107,10 +107,22 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             let value = try sequence(radicand, depth: depth + 1, budget: &budget, degrees: degrees)
             guard value.sign == .positive else { throw Failure.unsupported }
             return Term(text: "(\(value.text)^(1/\(rootIndex)))", nonzeroConstant: false, sign: .positive)
-        case let .log(base, argument) where base == nil:
+        case let .log(base, argument):
             let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
             guard value.sign == .positive else { throw Failure.unsupported }
-            return Term(text: "log(\(value.text))", nonzeroConstant: false)
+            guard let base else { return Term(text: "log(\(value.text))", nonzeroConstant: false) }
+            let baseValue = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
+            guard base.count == 1, baseValue.sign == .positive else { throw Failure.unsupported }
+            switch base[0] {
+            case let .number(text):
+                let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+                let integer = parts[0].drop(while: { $0 == "0" })
+                let fractionalIsZero = parts.count == 1 || parts[1].allSatisfy({ $0 == "0" })
+                guard !(integer == "1" && fractionalIsZero) else { throw Failure.unsupported }
+            case .variable("e"), .variable("pi"), .variable("π"): break
+            default: throw Failure.unsupported
+            }
+            return Term(text: "(log(\(value.text))/log(\(baseValue.text)))", nonzeroConstant: false)
         case let .function(name, argument, _) where name == "ln" || name == "log":
             let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
             guard value.sign == .positive else { throw Failure.unsupported }

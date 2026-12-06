@@ -93,6 +93,21 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         XCTAssertNoThrow(try request([.log(base: nil, argument: [.paren(positive, close: .real), .operatorSymbol("*"), .number("2")])]))
     }
 
+    func testConstantBaseLogarithmsRequireValidBaseAndArgument() throws {
+        let x = FormulaNode.variable("x")
+        let positive: [FormulaNode] = [.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")]
+        XCTAssertEqual(try request([.log(base: [.number("2")], argument: positive)]).expression, "(log(((x^2)+1))/log(2))")
+        XCTAssertEqual(try request([.log(base: [.number("0.5")], argument: positive)]).expression, "(log(((x^2)+1))/log((5/10)))")
+        for base: [FormulaNode] in [[.number("0")], [.number("1")], [.number("01.00")], [.operatorSymbol("-"), .number("2")], [x]] {
+            XCTAssertThrowsError(try request([.log(base: base, argument: positive)]), "\(base)")
+        }
+        for base: FormulaNode in [.variable("e"), .variable("pi"), .variable("π")] {
+            XCTAssertNoThrow(try request([.log(base: [base], argument: positive)]))
+        }
+        XCTAssertThrowsError(try request([.log(base: [.number("2")], argument: [x])]))
+        XCTAssertThrowsError(try request([.log(base: [], argument: positive)]))
+    }
+
     func testDivisionRequiresProvablyNonzeroDenominator() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
