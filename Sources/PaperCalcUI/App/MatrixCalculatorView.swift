@@ -30,7 +30,7 @@ struct MatrixCalculatorView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 matrixSection(.a, name: "A")
-                if model.operation == .add || model.operation == .multiply { matrixSection(.b, name: "B") }
+                if model.operation == .add || model.operation == .subtract || model.operation == .multiply { matrixSection(.b, name: "B") }
                 Section {
                     Button("计算") { calculate() }.accessibilityIdentifier("matrix-calculate")
                     if isCalculating {

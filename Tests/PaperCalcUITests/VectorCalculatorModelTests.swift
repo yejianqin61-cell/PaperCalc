@@ -15,6 +15,8 @@ final class VectorCalculatorModelTests: XCTestCase {
         model.setOperation(.add)
         model.calculate()
         XCTAssertEqual(model.result, "(5, 7, 9)")
+        model.setOperation(.subtract); model.calculate()
+        XCTAssertEqual(model.result, "(-3, -3, -3)")
         model.setValue("1/0", vector: .b, index: 1)
         model.calculate()
         XCTAssertNil(model.result)

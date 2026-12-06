@@ -26,11 +26,17 @@ public struct ExactMatrix: Equatable, Sendable {
     }
 
     public func adding(_ other: ExactMatrix) throws -> ExactMatrix {
+        try combining(other, operation: "+")
+    }
+    public func subtracting(_ other: ExactMatrix) throws -> ExactMatrix {
+        try combining(other, operation: "-")
+    }
+    private func combining(_ other: ExactMatrix, operation: String) throws -> ExactMatrix {
         guard rowCount == other.rowCount, columnCount == other.columnCount else { throw Failure.incompatibleDimensions }
         var result = rows
         for i in 0..<rowCount {
             try Task<Never, Never>.checkCancellation()
-            for j in 0..<columnCount { result[i][j] = try Self.calculate(rows[i][j], "+", other.rows[i][j]) }
+            for j in 0..<columnCount { result[i][j] = try Self.calculate(rows[i][j], operation, other.rows[i][j]) }
         }
         return try ExactMatrix(rows: result)
     }

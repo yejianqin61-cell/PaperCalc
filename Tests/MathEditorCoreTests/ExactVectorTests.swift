@@ -6,6 +6,7 @@ final class ExactVectorTests: XCTestCase {
         let a = try ExactVector(["1/2", "-2", "3"])
         let b = try ExactVector(["4", "1/2", "-1"])
         XCTAssertEqual(try a.adding(b).values, ["9/2", "-3/2", "2"])
+        XCTAssertEqual(try a.subtracting(b).values, ["-7/2", "-5/2", "4"])
         XCTAssertEqual(try a.dot(b), "-2")
         XCTAssertEqual(try a.cross(b).values, ["1/2", "25/2", "33/4"])
         XCTAssertEqual(try b.cross(a).values, ["-1/2", "-25/2", "-33/4"])
@@ -22,6 +23,7 @@ final class ExactVectorTests: XCTestCase {
         let two = try ExactVector(["1", "2"])
         XCTAssertThrowsError(try two.dot(six)) { XCTAssertEqual($0 as? ExactVector.Failure, .incompatibleDimensions) }
         XCTAssertThrowsError(try two.adding(six)) { XCTAssertEqual($0 as? ExactVector.Failure, .incompatibleDimensions) }
+        XCTAssertThrowsError(try two.subtracting(six)) { XCTAssertEqual($0 as? ExactVector.Failure, .incompatibleDimensions) }
         XCTAssertThrowsError(try two.cross(two)) { XCTAssertEqual($0 as? ExactVector.Failure, .crossRequiresThreeDimensions) }
         let huge = try ExactVector(["9223372036854775807"])
         XCTAssertThrowsError(try huge.dot(huge))

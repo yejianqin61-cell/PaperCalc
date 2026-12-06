@@ -56,6 +56,9 @@ public struct ExactComplex: Equatable, Sendable {
     public func adding(_ other: ExactComplex) throws -> ExactComplex {
         try ExactComplex(real: Self.calculate(real, "+", other.real), imaginary: Self.calculate(imaginary, "+", other.imaginary))
     }
+    public func subtracting(_ other: ExactComplex) throws -> ExactComplex {
+        try ExactComplex(real: Self.calculate(real, "-", other.real), imaginary: Self.calculate(imaginary, "-", other.imaginary))
+    }
     public func multiplied(by other: ExactComplex) throws -> ExactComplex {
         let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)
         let ad = try Self.calculate(real, "*", other.imaginary), bc = try Self.calculate(imaginary, "*", other.real)

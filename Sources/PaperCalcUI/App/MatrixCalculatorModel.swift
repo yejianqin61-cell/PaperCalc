@@ -3,7 +3,7 @@ import MathEditorCore
 /// State for bounded rectangular matrix entry.
 public struct MatrixCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
-        case add = "A + B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
+        case add = "A + B", subtract = "A − B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
     }
     public enum Matrix: Sendable { case a, b }
     public struct Cell: Equatable, Sendable {
@@ -61,8 +61,8 @@ public struct MatrixCalculatorModel: Sendable {
     }
     public mutating func calculate() {
         invalidate()
-        if operation == .add && (rowCount(.a) != rowCount(.b) || columnCount(.a) != columnCount(.b)) {
-            error = "矩阵加法要求行数和列数相同"; return
+        if (operation == .add || operation == .subtract) && (rowCount(.a) != rowCount(.b) || columnCount(.a) != columnCount(.b)) {
+            error = operation == .add ? "矩阵加法要求行数和列数相同" : "矩阵减法要求行数和列数相同"; return
         }
         if operation == .multiply && columnCount(.a) != rowCount(.b) {
             error = "矩阵乘法要求 A 的列数等于 B 的行数"; return
@@ -87,6 +87,7 @@ public struct MatrixCalculatorModel: Sendable {
             let first = try ExactMatrix(rows: a)
             switch operation {
             case .add: result = try first.adding(ExactMatrix(rows: b)).rows
+            case .subtract: result = try first.subtracting(ExactMatrix(rows: b)).rows
             case .multiply: result = try first.multiplied(by: ExactMatrix(rows: b)).rows
             case .transpose: result = try first.transposed().rows
             case .determinant: result = [[try first.determinant()]]

@@ -1,7 +1,7 @@
 import MathEditorCore
 
 public struct ComplexCalculatorModel {
-    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", multiply = "A × B", divide = "A ÷ B", squareRoot = "√实数", complexSquareRoot = "√复数 A" }
+    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", multiply = "A × B", divide = "A ÷ B", squareRoot = "√实数", complexSquareRoot = "√复数 A" }
     public enum Field: String, CaseIterable, Sendable { case realA, imaginaryA, realB, imaginaryB }
     public private(set) var operation: Operation = .add
     public private(set) var values: [Field: String] = [:]
@@ -35,6 +35,7 @@ public struct ComplexCalculatorModel {
             let answer: ExactComplex
             switch operation {
             case .add: answer = try a.adding(b)
+            case .subtract: answer = try a.subtracting(b)
             case .multiply: answer = try a.multiplied(by: b)
             case .divide: answer = try a.divided(by: b)
             case .squareRoot, .complexSquareRoot: return

@@ -36,6 +36,7 @@ final class ExactMatrixTests: XCTestCase {
         let b = try ExactMatrix(rows: [["2", "1"], ["-1", "1/2"], ["3", "0"]])
         XCTAssertEqual(try a.multiplied(by: b).rows, [["-4", "3/2"], ["19/2", "1/4"]])
         XCTAssertEqual(try a.adding(a).rows, [["1", "4", "-2"], ["1/2", "0", "6"]])
+        XCTAssertEqual(try a.subtracting(a).rows, [["0", "0", "0"], ["0", "0", "0"]])
         XCTAssertEqual(try a.transposed().rows, [["1/2", "1/4"], ["2", "0"], ["-1", "3"]])
         XCTAssertEqual(try a.transposed().transposed(), a)
     }
@@ -49,6 +50,7 @@ final class ExactMatrixTests: XCTestCase {
         XCTAssertEqual(try unit.multiplied(by: a), a)
         let column = try ExactMatrix(rows: [["1"], ["2"]])
         XCTAssertThrowsError(try a.adding(column)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .incompatibleDimensions) }
+        XCTAssertThrowsError(try a.subtracting(column)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .incompatibleDimensions) }
         XCTAssertThrowsError(try a.multiplied(by: column)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .incompatibleDimensions) }
         for invalid: [[String]] in [[], [[]], [["1"], ["1", "2"]], Array(repeating: ["0"], count: 7), [Array(repeating: "0", count: 7)]] {
             XCTAssertThrowsError(try ExactMatrix(rows: invalid)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .invalidDimensions) }

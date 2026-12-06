@@ -36,6 +36,8 @@ final class ComplexCalculatorModelTests: XCTestCase {
         model.setValue("3", field: .realB); model.setValue("-4", field: .imaginaryB)
         model.setOperation(.multiply); model.calculate()
         XCTAssertEqual(model.result, "11 + 2i")
+        model.setOperation(.subtract); model.calculate()
+        XCTAssertEqual(model.result, "-2 + 6i")
         model.setOperation(.divide); model.calculate()
         XCTAssertEqual(model.result, "-1/5 + 2/5i")
         model.setValue("0", field: .realB); model.setValue("0", field: .imaginaryB)

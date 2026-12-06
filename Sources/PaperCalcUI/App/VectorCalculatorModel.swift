@@ -1,7 +1,7 @@
 import MathEditorCore
 
 public struct VectorCalculatorModel {
-    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", dot = "A · B", cross = "A × B" }
+    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", dot = "A · B", cross = "A × B" }
     public enum Vector: Sendable { case a, b }
     public struct Cell: Equatable, Sendable { public let vector: Vector; public let index: Int }
     public private(set) var dimension = 3
@@ -50,6 +50,7 @@ public struct VectorCalculatorModel {
             let first = try ExactVector(a), second = try ExactVector(b)
             switch operation {
             case .add: result = "(" + (try first.adding(second)).values.joined(separator: ", ") + ")"
+            case .subtract: result = "(" + (try first.subtracting(second)).values.joined(separator: ", ") + ")"
             case .dot: result = try first.dot(second)
             case .cross: result = "(" + (try first.cross(second)).values.joined(separator: ", ") + ")"
             }

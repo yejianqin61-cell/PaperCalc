@@ -20,6 +20,8 @@ final class MatrixCalculatorModelTests: XCTestCase {
         for row in 0..<2 { for column in 0..<3 { model.setValue("1", matrix: .b, row: row, column: column) } }
         model.calculate()
         XCTAssertEqual(model.result, [["2", "3", "4"], ["5", "6", "7"]])
+        model.setOperation(.subtract); model.calculate()
+        XCTAssertEqual(model.result, [["0", "1", "2"], ["3", "4", "5"]])
         model.setOperation(.determinant); model.calculate()
         XCTAssertEqual(model.error, "此运算要求矩阵 A 为方阵")
         model.setOperation(.multiply)

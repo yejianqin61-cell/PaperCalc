@@ -32,6 +32,7 @@ final class ExactComplexTests: XCTestCase {
         let a = try ExactComplex(real: "1", imaginary: "2")
         let b = try ExactComplex(real: "3", imaginary: "-4")
         XCTAssertEqual(try a.adding(b).formatted, "4 - 2i")
+        XCTAssertEqual(try a.subtracting(b).formatted, "-2 + 6i")
         XCTAssertEqual(try a.multiplied(by: b).formatted, "11 + 2i")
         XCTAssertEqual(try a.divided(by: b).formatted, "-1/5 + 2/5i")
         XCTAssertEqual(try ExactComplex(real: "0", imaginary: "-1").formatted, "-i")
