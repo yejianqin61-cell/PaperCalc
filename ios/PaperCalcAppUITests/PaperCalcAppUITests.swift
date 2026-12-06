@@ -3,6 +3,20 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testFactorialKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-5"].waitForExistence(timeout: 15))
+        app.buttons["key-5"].tap()
+        app.buttons["key-n!"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "120")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "120")
+    }
+
+    @MainActor
     func testReciprocalKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
