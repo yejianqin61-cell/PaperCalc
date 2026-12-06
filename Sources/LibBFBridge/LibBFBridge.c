@@ -1092,7 +1092,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
 /* Exact integer postfix evaluator. Every intermediate is bounded to 65536 bits. */
 static int integer_product_fits(const bf_t *a, const bf_t *b) {
     return bf_is_zero(a) || bf_is_zero(b) ||
-        (a->expn <= 65536 && b->expn <= 65536 && a->expn <= 65536 - b->expn);
+        (a->expn <= 65536 && b->expn <= 65536 && a->expn <= 65537 - b->expn);
 }
 
 int papercalc_libbf_integer_program(const char *program, char *output, size_t capacity) {
@@ -1184,12 +1184,18 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
                     while (n && !flags && !status) {
                         if (n & 1) {
                             if (!integer_product_fits(&power, &factor)) status = PAPERCALC_OUT_OF_RANGE;
-                            else flags = bf_mul(&power, &power, &factor, BF_PREC_INF, BF_RNDN);
+                            else {
+                                flags = bf_mul(&power, &power, &factor, BF_PREC_INF, BF_RNDN);
+                                if (!flags && !bf_is_zero(&power) && power.expn > 65536) status = PAPERCALC_OUT_OF_RANGE;
+                            }
                         }
                         n >>= 1;
                         if (n && !flags && !status) {
                             if (!integer_product_fits(&factor, &factor)) status = PAPERCALC_OUT_OF_RANGE;
-                            else flags = bf_mul(&factor, &factor, &factor, BF_PREC_INF, BF_RNDN);
+                            else {
+                                flags = bf_mul(&factor, &factor, &factor, BF_PREC_INF, BF_RNDN);
+                                if (!flags && !bf_is_zero(&factor) && factor.expn > 65536) status = PAPERCALC_OUT_OF_RANGE;
+                            }
                         }
                     }
                     if (!flags && !status) flags = bf_set(&temp, &power);
