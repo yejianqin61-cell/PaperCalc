@@ -42,6 +42,24 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run { XCTAssertNil(model.calculationPreview); XCTAssertFalse(model.isCalculationLoading) }
     }
 
+    func testStructuredOperandsAndFactorialReplacement() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
+                try? await Task.sleep(for: .milliseconds(100))
+                return "old factorial"
+            }, asynchronousCombinatorial: { n, r, combination in
+                guard n == 100, r == 50, combination else { return "wrong operands" }
+                try await Task.sleep(for: .milliseconds(40))
+                return "combination"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run {
+            for key in ["2", "1", "n!", "=", "AC", "(", "5", "0", "+", "5", "0", ")", "nCr", "(", "2", "5", "+", "2", "5", ")", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "combination") }
+    }
+
     func testCombinationTimeout() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousCombinatorial: { _, _, _ in

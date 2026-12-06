@@ -220,6 +220,7 @@ public final class CalculatorScreenModel {
     private let squareRootFraction: ((String, String) throws -> String)?
     private let factorial: ((Int) throws -> String)?
     private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
+    private let asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)?
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
@@ -232,13 +233,13 @@ public final class CalculatorScreenModel {
     private let exponential: ((Bool, String, String) throws -> String)?
     private var approximateResult: String?
     private var approximateSubmitted = false
-    private var largeFactorialResult: String?
+    private var largeIntegerResult: String?
     private var rootResult: (exact: String, decimal: String)?
     private var rootSubmitted = false
 
     public var calculationPreview: String? {
         if let approximateResult { return "≈" + roundedApproximation(approximateResult) }
-        if let largeFactorialResult { return largeFactorialResult }
+        if let largeIntegerResult { return largeIntegerResult }
         if let rootResult { return rootResult.exact }
         guard case let .success(value) = evaluation else { return nil }
         return value.exact
@@ -280,6 +281,7 @@ public final class CalculatorScreenModel {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
+                asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
@@ -291,6 +293,7 @@ public final class CalculatorScreenModel {
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
+        self.asynchronousCombinatorial = asynchronousCombinatorial
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
@@ -304,7 +307,7 @@ public final class CalculatorScreenModel {
             guard let self else { return }
             switch state {
             case let .success(value):
-                self.largeFactorialResult = value
+                self.largeIntegerResult = value
                 if self.pendingCalculationSubmission { self.calculationResult = value }
                 self.pendingCalculationSubmission = false
             case .timedOut:
@@ -438,7 +441,7 @@ public final class CalculatorScreenModel {
         submittedValue = nil
         rootResult = nil
         rootSubmitted = false
-        largeFactorialResult = nil
+        largeIntegerResult = nil
         approximateResult = nil
         approximateSubmitted = false
         if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
@@ -450,7 +453,7 @@ public final class CalculatorScreenModel {
                 calculationScheduler.start { try await asynchronousFactorial(number) }
             } else if let factorial {
                 do {
-                    largeFactorialResult = try factorial(number)
+                    largeIntegerResult = try factorial(number)
                 } catch {
                     evaluation = .failure(error)
                 }
@@ -463,11 +466,16 @@ public final class CalculatorScreenModel {
            let nValue = try? ExactCalculation.value(for: EditorSnapshot(expression: [snapshot.expression[0]], cursor: Cursor())),
            let rValue = try? ExactCalculation.value(for: EditorSnapshot(expression: [snapshot.expression[2]], cursor: Cursor())),
            let n = Int(nValue.exact), let r = Int(rValue.exact),
-           (0...1000).contains(n), (0...n).contains(r), let combinatorial {
-            do {
-                largeFactorialResult = try combinatorial(n, r, operation == "nCr")
-            } catch {
-                evaluation = .failure(error)
+           (0...1000).contains(n), (0...n).contains(r) {
+            if let asynchronousCombinatorial {
+                let combination = operation == "nCr"
+                calculationScheduler.start { try await asynchronousCombinatorial(n, r, combination) }
+            } else if let combinatorial {
+                do {
+                    largeIntegerResult = try combinatorial(n, r, operation == "nCr")
+                } catch {
+                    evaluation = .failure(error)
+                }
             }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
@@ -714,8 +722,8 @@ public final class CalculatorScreenModel {
             calculationResult = "≈" + roundedApproximation(approximateResult)
             return true
         }
-        if let largeFactorialResult {
-            calculationResult = largeFactorialResult
+        if let largeIntegerResult {
+            calculationResult = largeIntegerResult
             return true
         }
         if let rootResult {

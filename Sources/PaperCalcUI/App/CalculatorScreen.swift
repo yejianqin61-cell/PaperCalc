@@ -17,6 +17,7 @@ public struct CalculatorScreen: View {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
+                asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -25,7 +26,8 @@ public struct CalculatorScreen: View {
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
-            factorial: factorial, asynchronousFactorial: asynchronousFactorial, combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
+            factorial: factorial, asynchronousFactorial: asynchronousFactorial,
+            asynchronousCombinatorial: asynchronousCombinatorial, combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
