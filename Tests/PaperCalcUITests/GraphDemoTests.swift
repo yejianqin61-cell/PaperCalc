@@ -3,6 +3,26 @@ import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
 
+    func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {
+        var model = GraphDemoModel()
+        let original = model.viewport
+        for value in [Double.nan, .infinity, -.infinity, Double.greatestFiniteMagnitude] {
+            model.applyDrag(from: original, translationWidth: value, translationHeight: 0, plotWidth: 2, plotHeight: 100)
+            XCTAssertEqual(model.viewport, original)
+        }
+        for value in [Double.nan, .infinity, -.infinity] {
+            model.applyMagnification(from: original, magnification: value)
+            XCTAssertEqual(model.viewport, original)
+        }
+        let invalid = GraphViewport(xMin: .nan, xMax: 1, yMin: -1, yMax: 1)
+        model.applyDrag(from: invalid, translationWidth: 10, translationHeight: 10, plotWidth: 100, plotHeight: 100)
+        XCTAssertEqual(model.viewport, original)
+        model.applyMagnification(from: invalid, magnification: 2)
+        XCTAssertEqual(model.viewport, original)
+        model.viewport = invalid
+        XCTAssertTrue(model.continuousPlotDomains.isEmpty)
+    }
+
     // Case 1: y = x² − 1 on default viewport x ∈ [-2, 2] passes through (0, -1), (-1, 0), (1, 0)
     func testCase1_QuadraticDefaultViewportPassesThroughExpectedPoints() {
         let model = GraphDemoModel()

@@ -59,6 +59,10 @@ public struct GraphViewport: Equatable, Sendable {
     public var yDomain: ClosedRange<Double> { yMin...yMax }
     public var xSpan: Double { xMax - xMin }
     public var ySpan: Double { yMax - yMin }
+    public var isValid: Bool {
+        xMin.isFinite && xMax.isFinite && yMin.isFinite && yMax.isFinite &&
+        xMin < xMax && yMin < yMax && xSpan.isFinite && ySpan.isFinite
+    }
 
     public var formattedSummary: String {
         String(
@@ -94,7 +98,7 @@ public struct GraphDemoModel: Equatable, Sendable {
     public var continuousPlotDomains: [ClosedRange<Double>] {
         let lower = viewport.xMin
         let upper = viewport.xMax
-        guard lower < upper else { return [] }
+        guard viewport.isValid else { return [] }
 
         switch selectedFunction {
         case .quadratic:
@@ -127,29 +131,33 @@ public struct GraphDemoModel: Equatable, Sendable {
         plotWidth: Double,
         plotHeight: Double
     ) {
-        guard plotWidth > 1.0, plotHeight > 1.0 else { return }
+        guard base.isValid, translationWidth.isFinite, translationHeight.isFinite,
+              plotWidth.isFinite, plotHeight.isFinite, plotWidth > 1.0, plotHeight > 1.0 else { return }
         let dx = -(translationWidth / plotWidth) * base.xSpan
         let dy = (translationHeight / plotHeight) * base.ySpan
-        viewport = GraphViewport(
+        let candidate = GraphViewport(
             xMin: base.xMin + dx,
             xMax: base.xMax + dx,
             yMin: base.yMin + dy,
             yMax: base.yMax + dy
         )
+        if candidate.isValid { viewport = candidate }
     }
 
     public mutating func applyMagnification(from base: GraphViewport, magnification: Double) {
+        guard base.isValid, magnification.isFinite else { return }
         let clampedMag = max(0.05, min(20.0, magnification))
         let xCenter = (base.xMin + base.xMax) * 0.5
         let yCenter = (base.yMin + base.yMax) * 0.5
         let newXSpan = max(0.25, min(80.0, base.xSpan / clampedMag))
         let newYSpan = max(0.4, min(128.0, base.ySpan / clampedMag))
-        viewport = GraphViewport(
+        let candidate = GraphViewport(
             xMin: xCenter - newXSpan * 0.5,
             xMax: xCenter + newXSpan * 0.5,
             yMin: yCenter - newYSpan * 0.5,
             yMax: yCenter + newYSpan * 0.5
         )
+        if candidate.isValid { viewport = candidate }
     }
 
     public mutating func zoomByFactor(_ factor: Double) {
