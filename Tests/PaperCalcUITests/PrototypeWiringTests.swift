@@ -4,6 +4,16 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testAbsoluteValueKeyboardPreviewsAndSubmits() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["|x|", "−", "3", "|x|"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "3")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "3")
+        }
+    }
+
     func testFactorialKeyPreviewsAndSubmits() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

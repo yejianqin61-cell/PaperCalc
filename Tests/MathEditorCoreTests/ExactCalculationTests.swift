@@ -173,6 +173,20 @@ final class ExactCalculationTests: XCTestCase {
         XCTAssertEqual(outOfRange, 6)
     }
 
+    func testAbsoluteValueWithNestedExpressionsAndErrors() throws {
+        XCTAssertEqual(try calculate(["abs", "-", "3", "abs"]), "3")
+        XCTAssertEqual(try calculate(["abs", "-", "3", "fraction", "4", "right", "abs"]), "3/4")
+        XCTAssertEqual(try calculate(["2", "*", "abs", "-", "3", "abs"]), "6")
+        XCTAssertEqual(try calculate(["abs", "-", "1", "+", "3", "abs"]), "2")
+        XCTAssertEqual(try calculate(["abs", "5", "!", "abs"]), "120")
+        XCTAssertThrowsError(try calculate(["abs"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .incomplete)
+        }
+        XCTAssertThrowsError(try calculate(["abs", "1", "fraction", "0"])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero)
+        }
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {
