@@ -272,17 +272,24 @@ public final class CalculatorScreenModel {
     public var equationExplanation: [String]? {
         guard case let .success(value) = calculationScheduler.state, calculationResult != nil else { return nil }
         if calculationResult == value, let degenerate = try? DegenerateLinearEquation.classify(snapshot), value == degenerate.result { return degenerate.steps }
-        if calculationResult == value, let quadratic = try? QuadraticEquationRequest.compile(snapshot),
-           let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected { return quadratic.steps }
+        if let quadratic = try? QuadraticEquationRequest.compile(snapshot),
+           let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected,
+           calculationResult == value || (isShowingDecimal && submittedEquationValue != nil) { return quadratic.steps }
         guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
               calculationResult == value || (isShowingDecimal && submittedEquationValue != nil) else { return nil }
         return request.steps
     }
 
     private var submittedEquationValue: ExactCalculation.Value? {
-        guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
-              let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
-              let operand = exactOperand(request.root) else { return nil }
+        guard calculationResult != nil, case let .success(value) = calculationScheduler.state else { return nil }
+        let root: String
+        if let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)" {
+            root = request.root
+        } else if let request = try? QuadraticEquationRequest.compile(snapshot), request.roots.count == 1,
+                  let single = request.roots.first, value == "x = \(single)" {
+            root = single
+        } else { return nil }
+        guard let operand = exactOperand(root) else { return nil }
         return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
     }
 
