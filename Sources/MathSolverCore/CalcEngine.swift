@@ -14,6 +14,9 @@ public enum CalcEngine {
         case sin
         case cos
         case tan
+        case asin
+        case acos
+        case atan
     }
 
     public static func trigonometric(_ function: TrigonometricFunction,
@@ -25,6 +28,9 @@ public enum CalcEngine {
         case .sin: operation = 0
         case .cos: operation = 1
         case .tan: operation = 2
+        case .asin: operation = 3
+        case .acos: operation = 4
+        case .atan: operation = 5
         }
         var output = [CChar](repeating: 0, count: 8192)
         let status = output.withUnsafeMutableBufferPointer { buffer in

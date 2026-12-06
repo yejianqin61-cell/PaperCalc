@@ -336,7 +336,7 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
                                   int degrees, uint32_t precision_digits,
                                   char *output, size_t output_capacity) {
     if (output == NULL || output_capacity == 0 ||
-        (operation < 0 || operation > 2) || (degrees != 0 && degrees != 1) ||
+        (operation < 0 || operation > 5) || (degrees != 0 && degrees != 1) ||
         precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) {
         return PAPERCALC_INVALID_ARGUMENT;
     }
@@ -346,10 +346,14 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
     if (status == 0) status = parse_integer64(denominator, &bottom);
     if (status != 0) return status;
     if (bottom <= 0) return PAPERCALC_ARITHMETIC_ERROR;
+    if ((operation == 3 || operation == 4) &&
+        ((__int128)top > bottom || (__int128)top < -(__int128)bottom)) {
+        return PAPERCALC_ARITHMETIC_ERROR;
+    }
 
     int special = 0;
     int special_value = 0;
-    if (degrees) {
+    if (degrees && operation <= 2) {
         __int128 quarter_turn = (__int128)90 * bottom;
         __int128 remainder = (__int128)top % ((__int128)360 * bottom);
         top = (int64_t)remainder;
@@ -364,6 +368,12 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
             special = 1;
             special_value = operation == 2 ? 0 : (operation == 1 ? cosine_values[quadrant] : sine[quadrant]);
         }
+    }
+    if (degrees && operation >= 3 && (top == 0 || top == bottom || top == -bottom)) {
+        special = 1;
+        if (operation == 3) special_value = top == 0 ? 0 : (top > 0 ? 90 : -90);
+        else if (operation == 4) special_value = top == 0 ? 90 : (top > 0 ? 0 : 180);
+        else special_value = top == 0 ? 0 : (top > 0 ? 45 : -45);
     }
     if (special && special_value == 0) {
         if (output_capacity < 2) return PAPERCALC_OUTPUT_TOO_SMALL;
@@ -389,7 +399,7 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
         flags = bf_set_si(&a, top);
         if (flags == 0) flags = bf_set_si(&b, bottom);
         if (flags == 0) flags = bf_div(&input, &a, &b, working_precision, BF_RNDN);
-        if (degrees && !(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+        if (degrees && operation <= 2 && !(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
                                   BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
             flags = bf_const_pi(&pi, working_precision, BF_RNDN);
             if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
@@ -407,7 +417,23 @@ int papercalc_libbf_trigonometric(int operation, const char *numerator, const ch
             switch (operation) {
             case 0: flags = bf_sin(&result, &input, precision, BF_RNDN); break;
             case 1: flags = bf_cos(&result, &input, precision, BF_RNDN); break;
-            default: flags = bf_tan(&result, &input, precision, BF_RNDN); break;
+            case 2: flags = bf_tan(&result, &input, precision, BF_RNDN); break;
+            case 3: flags = bf_asin(&result, &input, working_precision, BF_RNDN); break;
+            case 4: flags = bf_acos(&result, &input, working_precision, BF_RNDN); break;
+            default: flags = bf_atan(&result, &input, working_precision, BF_RNDN); break;
+            }
+        }
+        if (degrees && operation >= 3 &&
+            !(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                       BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+            flags = bf_mul_ui(&result, &result, 180, working_precision, BF_RNDN);
+            if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                           BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+                flags = bf_const_pi(&pi, working_precision, BF_RNDN);
+                if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                               BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+                    flags = bf_div(&result, &result, &pi, precision, BF_RNDN);
+                }
             }
         }
     }
