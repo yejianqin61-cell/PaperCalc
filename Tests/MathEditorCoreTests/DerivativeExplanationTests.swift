@@ -8,7 +8,7 @@ final class DerivativeExplanationTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
         XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "-4*x")).count, 4)
         XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "4*x"))
-        for invalid: [FormulaNode] in [[.number("2"), square, .operatorSymbol("+"), x], [.number("10"), square], [.number("2"), .power([x], [.number("17")])]] {
+        for invalid: [FormulaNode] in [[.number("2"), square, .operatorSymbol("+"), x], [.number("100"), square], [.number("2"), .power([x], [.number("17")])]] {
             let input = EditorSnapshot(expression: [.derivative(variable: "x", body: invalid)], cursor: Cursor())
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "-4*x"))
         }
@@ -24,6 +24,18 @@ final class DerivativeExplanationTests: XCTestCase {
         for invalid: [FormulaNode] in [[.power([x], [.number("0")]), .operatorSymbol("+"), .number("1")], [.power([x], [.number("17")]), .operatorSymbol("+"), .number("1")], [.power([x], [.number("3")]), .operatorSymbol("+"), x]] {
             let input = EditorSnapshot(expression: [.derivative(variable: "x", body: invalid)], cursor: Cursor())
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "3*x**2"))
+        }
+    }
+    func testTwoDigitPowerExplanation() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for (body, result) in [
+            ([FormulaNode.number("12"), square, .operatorSymbol("+"), .number("34")], "24*x"),
+            ([FormulaNode.operatorSymbol("-"), .number("99"), square], "-198*x"),
+            ([square, .operatorSymbol("-"), .number("99")], "2*x")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
         }
     }
     func testNegativePowerExplanation() throws {

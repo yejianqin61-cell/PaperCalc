@@ -6,7 +6,7 @@ public enum DerivativeExplanation {
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
         var magnitude = 1
         if let first = nodes.first, case let .number(coefficientText) = first {
-            guard coefficientText.utf8.count == 1, let parsed = Int(coefficientText), (0...9).contains(parsed) else { return nil }
+            guard (1...2).contains(coefficientText.utf8.count), coefficientText.utf8.allSatisfy({ (48...57).contains($0) }), let parsed = Int(coefficientText) else { return nil }
             magnitude = parsed
             nodes = nodes.dropFirst()
             if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
@@ -20,8 +20,8 @@ public enum DerivativeExplanation {
         if !nodes.isEmpty {
             guard nodes.count == 2, let operation = nodes.first,
                   operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
-                  case let .number(text) = nodes.last, text.utf8.count == 1,
-                  let parsed = Int(text), (0...9).contains(parsed) else { return nil }
+                  case let .number(text) = nodes.last, (1...2).contains(text.utf8.count),
+                  text.utf8.allSatisfy({ (48...57).contains($0) }), let parsed = Int(text) else { return nil }
             constant = parsed
         }
         let coefficient = sign * magnitude
@@ -50,8 +50,8 @@ public enum DerivativeExplanation {
               powerText.utf8.count <= 2, powerText.utf8.allSatisfy({ (48...57).contains($0) }),
               let power = Int(powerText), (1...16).contains(power),
               body[1] == .operatorSymbol("+") || body[1] == .operatorSymbol("-"),
-              case let .number(constantText) = body[2], constantText.utf8.count == 1,
-              let constant = Int(constantText), (0...9).contains(constant) else { return nil }
+              case let .number(constantText) = body[2], (1...2).contains(constantText.utf8.count),
+              constantText.utf8.allSatisfy({ (48...57).contains($0) }), let constant = Int(constantText) else { return nil }
         let expected = power == 1 ? "1" : power == 2 ? "2*x" : "\(power)*x**\(power - 1)"
         guard kernelResult == expected else { return nil }
         let result = power == 1 ? "1" : power == 2 ? "2x" : "\(power)x^(\(power - 1))"
