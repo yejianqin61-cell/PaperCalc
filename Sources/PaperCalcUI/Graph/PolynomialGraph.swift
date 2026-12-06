@@ -66,6 +66,34 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
+    /// Factor a cubic only when the candidate root and remainder are exact.
+    private func cubicFactorRoots(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
+        func operand(_ value: String) -> FormulaNode {
+            let negative = value.hasPrefix("-")
+            let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+            let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+            return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+        }
+        func calculate(_ left: String, _ op: String, _ right: String) throws -> String {
+            try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(op), operand(right)], cursor: Cursor()))
+        }
+        do {
+            let a = exactCoefficients[3]
+            let root = try calculate(calculate("0", "-", exactCoefficients[2]), "/", calculate("3", "*", a))
+            guard root != "0" else { return [] }
+            let b = try calculate(exactCoefficients[2], "+", calculate(a, "*", root))
+            let c = try calculate(exactCoefficients[1], "+", calculate(b, "*", root))
+            guard try calculate(exactCoefficients[0], "+", calculate(c, "*", root)) == "0" else { return [] }
+            let reduced = try PolynomialGraph(validatedExact: [c, b, a])
+            return reduced.features(in: viewport).filter { feature in
+                guard feature.kind == .root, let residual = value(at: feature.x) else { return false }
+                var scale = 0.0
+                for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
+                return scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12
+            }
+        } catch { return [] }
+    }
+
     /// Verify features at the candidate from the highest two coefficients.
     private func shiftedCandidateFeatures(degree: Int, in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         guard degree >= 3 else { return [] }
@@ -206,6 +234,11 @@ extension PolynomialGraph {
                 if let index = roots.firstIndex(where: { $0.kind == feature.kind && $0.x == feature.x }) {
                     roots[index] = feature
                 } else {
+                    roots.append(feature)
+                }
+            }
+            if degree == 3 {
+                for feature in cubicFactorRoots(in: viewport) where !roots.contains(where: { $0.kind == .root && $0.x == feature.x }) {
                     roots.append(feature)
                 }
             }

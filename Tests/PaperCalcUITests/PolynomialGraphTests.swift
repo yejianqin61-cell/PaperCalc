@@ -3,6 +3,19 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testCubicExactCandidateFactorFindsOtherRoots() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ sign: String, _ number: String) -> FormulaNode { .paren([x, .operatorSymbol(sign), .number(number)], close: .real) }
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [factor("+", "1"), factor("-", "1"), factor("-", "3")], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -2, xMax: 4, yMin: -10, yMax: 10)
+        XCTAssertEqual(graph.features(in: viewport).filter { $0.kind == .root }.map(\.x).sorted(), [-1, 1, 3])
+        XCTAssertEqual(graph.intersections(with: zero, in: viewport).map(\.x).sorted(), [-1, 1, 3])
+        let onlyLast = GraphViewport(xMin: 2, xMax: 4, yMin: -10, yMax: 10)
+        XCTAssertEqual(graph.features(in: onlyLast).filter { $0.kind == .root }.map(\.x), [3])
+        let nonfactor = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.power([x], [.number("3")]), .operatorSymbol("+"), .power([x], [.number("2")]), .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertTrue(nonfactor.features(in: viewport).filter { $0.kind == .root }.isEmpty)
+    }
     func testShiftedCubicRootAndQuarticStationaryPoint() throws {
         let x = FormulaNode.variable("x")
         let shifted = FormulaNode.paren([x, .operatorSymbol("-"), .number("1")], close: .real)
