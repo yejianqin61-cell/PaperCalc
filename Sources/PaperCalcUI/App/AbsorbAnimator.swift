@@ -213,6 +213,7 @@ public final class CalculatorScreenModel {
     public private(set) var editor = MathEditor()
     public private(set) var calculationResult: String?
     public private(set) var isShowingDecimal = false
+    public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
     private var evaluation: Result<ExactCalculation.Value, Error>?
     private var submittedValue: ExactCalculation.Value?
 
@@ -223,7 +224,7 @@ public final class CalculatorScreenModel {
 
     public var canToggleCalculationFormat: Bool {
         guard let value = submittedValue else { return false }
-        return value.exact != value.decimal
+        return value.exact != value.decimal(significantDigits: displayPrecision)
     }
     public let animator = AbsorbAnimator()
     public var enableAnimation: Bool
@@ -255,7 +256,18 @@ public final class CalculatorScreenModel {
     public func toggleCalculationFormat() {
         guard let value = submittedValue, canToggleCalculationFormat else { return }
         isShowingDecimal.toggle()
-        calculationResult = isShowingDecimal ? value.decimal : value.exact
+        calculationResult = isShowingDecimal ? value.decimal(significantDigits: displayPrecision) : value.exact
+        onStateChange?()
+    }
+
+    public func setDisplayPrecision(_ precision: Int) {
+        guard ExactCalculation.Value.displayPrecisionRange.contains(precision),
+              precision != displayPrecision else { return }
+        displayPrecision = precision
+        if isShowingDecimal, let value = submittedValue {
+            isShowingDecimal = canToggleCalculationFormat
+            calculationResult = value.decimal(significantDigits: precision)
+        }
         onStateChange?()
     }
 
