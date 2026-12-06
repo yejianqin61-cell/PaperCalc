@@ -31,6 +31,7 @@ SUPPORTED_KEYS |= set("+ - * / =".split())
 SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", "(", ")"}
 SUPPORTED_KEYS |= {"left", "right", "backspace", "pow", "sqrt", "sq", "nthroot"}
 SUPPORTED_KEYS |= {"log_a", "e", "integral", "sum", "derivative", "abs", "undo", "redo"}
+SUPPORTED_KEYS |= {"10", "ac", "acos", "acosh", "asin", "asinh", "atan", "atanh", "cosh", "exp_10", "exp_e", "mod", "nCr", "nPr", "neg", "reciprocal", "sinh", "tanh", "times10pow"}
 SELECTION_EDITING = True
 EDITOR_SETTINGS = True
 

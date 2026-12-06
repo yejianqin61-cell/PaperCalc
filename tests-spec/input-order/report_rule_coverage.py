@@ -40,10 +40,7 @@ CONF_CN = {
     "derived": "推导",
     "prd-conflict-resolved": "冲突取舍",
 }
-SWIFT_TEST_COMMAND = (
-    'docker run --rm -v "${PWD}:/workspace" -w /workspace swift:6.0 '
-    "bash -lc 'swift build && swift test'"
-)
+SWIFT_TEST_COMMAND = "swift test --filter InputOrderReplayManifestTests"
 WRAPPER_COMMAND = (
     "powershell -NoProfile -ExecutionPolicy Bypass "
     "-File scripts/report-input-order-cases.ps1"
@@ -142,9 +139,9 @@ def main():
             continue
         if not set(case.get("keys", [])) <= supported:
             add_error(errors, "%s is runnable but uses unsupported keys %s" % (cid, sorted(set(case["keys"]) - supported)))
-        if case.get("selection"):
+        if case.get("selection") and not subset.get("selection_editing", False):
             add_error(errors, "%s is runnable but needs a selection" % cid)
-        if case.get("settings"):
+        if case.get("settings") and not subset.get("editor_settings", False):
             add_error(errors, "%s is runnable but needs settings" % cid)
 
     computed_blocked = Counter()
@@ -487,11 +484,6 @@ def write_markdown(report, test_log):
         )
     )
     lines.append("")
-    lines.append(
-        "**校正：** 可执行数由 15 条改为 **16 条**。`355db20` 已让二级分母可编辑；`IO-006` 的按键全部受支持，"
-        "此前被脚本的 `nested` 开关挡住，加入清单后在 Docker 实测通过。这是补报，不是降低用例期望。"
-    )
-    lines.append("")
     lines.append("## 2. 执行证据")
     lines.append("")
     lines.append("| 项 | 值 |")
@@ -517,9 +509,11 @@ def write_markdown(report, test_log):
     lines.append("")
     lines.append("等价的手工命令：")
     lines.append("")
-    lines.append("```powershell")
-    lines.append(SWIFT_TEST_COMMAND)
-    lines.append("python -I tests-spec/input-order/report_rule_coverage.py --test-log .build/input-order-replay.log --test-exit-code 0")
+    lines.append("```bash")
+    lines.append("python3 -I tests-spec/input-order/report_executable_subset.py")
+    lines.append(SWIFT_TEST_COMMAND + " > tests-spec/input-order/replay-test.txt 2>&1")
+    lines.append("test_status=$?")
+    lines.append('python3 -I tests-spec/input-order/report_rule_coverage.py --test-log tests-spec/input-order/replay-test.txt --test-exit-code "$test_status"')
     lines.append("```")
     lines.append("")
     lines.append("## 3. PRD §5.1 逐项状态")
@@ -569,14 +563,14 @@ def write_markdown(report, test_log):
     lines.append("")
     lines.append("## 6. 规范与证据说明")
     lines.append("")
-    lines.append("- `IO-006`：PRD §5.1 表-01 的分数规则；`cases.json` 期望二级分母，`355db20` 的递归 `cell(at:)` / `replaceCell` 已支持。它在 16 条清单内并通过，证据见 `replay-results.json`。")
+    lines.append("- `IO-006`：PRD §5.1 表-01 的分数规则；`cases.json` 期望二级分母，逐条执行状态见 `replay-results.json`。")
     lines.append("- `derived` 用例共 %d 条：%s；其中本轮执行并通过的是 %s。推导用例通过只证明 `SPEC.md` 的推导规则，不等同 PRD 原文。" % (
         len(report["derived_cases"]),
         "、".join(item["id"] for item in report["derived_cases"]) or "无",
         "、".join(item["id"] for item in report["derived_cases"] if item["status"] == "pass") or "无",
     ))
     lines.append("- PRD §5.1 表-03“按 `→` 或继续输入运算符自动跳出”与补充规则“跳出格子”的冲突，仍按 `SPEC.md` §6 第 1 条取舍：默认留在格子内，`→` 跳出，`settings.operatorAutoExit` 改行为；本报告不重开该决定。")
-    lines.append("- 未执行不等于通过：按键未实现、选择区、`settings` 三类没有进入 manifest，全部标为“未执行”。")
+    lines.append("- 未执行不等于通过：未进入 manifest 的用例均标为“未执行”。本报告只覆盖编辑器模型回放，不能代替模拟器或真机交互验收。")
     lines.append("")
     with open(OUT_MD, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines))
