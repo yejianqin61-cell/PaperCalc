@@ -4,6 +4,27 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testArbitraryBaseLogarithmPreviewAndDomain() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: {
+                numerator, denominator, baseNumerator, baseDenominator in
+                XCTAssertEqual([numerator, denominator, baseNumerator, baseDenominator], ["8", "1", "2", "1"])
+                return "3.000000000000000000000000000000000000000"
+            })
+            for key in ["logₐ", "2", "→", "8"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈3")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "≈3")
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: { _, _, _, _ in
+                XCTFail("invalid base must not reach backend")
+                return ""
+            })
+            for key in ["logₐ", "1", "→", "8", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testLogarithmUsesCurrentSnapshotAndPrecision() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in

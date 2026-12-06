@@ -7,6 +7,19 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testArbitraryBaseLogarithm() throws {
+        XCTAssertEqual(try CalcEngine.logarithm(numerator: "8", denominator: "1",
+                                                 baseNumerator: "2", baseDenominator: "1"),
+                       "3.000000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.logarithm(numerator: "8", denominator: "1",
+                                                 baseNumerator: "1", baseDenominator: "2"),
+                       "-3.000000000000000000000000000000000000000")
+        for base in ["0", "1", "-2"] {
+            XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "8", denominator: "1",
+                                                           baseNumerator: base, baseDenominator: "1"))
+        }
+    }
+
     func testNaturalAndCommonLogarithms() throws {
         XCTAssertEqual(try CalcEngine.logarithm(numerator: "2", denominator: "1", base10: false),
                        "0.6931471805599453094172321214581765680755")
