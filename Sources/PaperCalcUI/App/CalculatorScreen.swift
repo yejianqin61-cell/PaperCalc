@@ -34,12 +34,20 @@ public struct CalculatorScreen: View {
                     .padding(.vertical, 6)
 
                 if let result = model.calculationResult {
-                    Text(result)
-                        .font(.title3)
-                        .foregroundStyle(SemanticColors.ink)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.horizontal, 16)
-                        .accessibilityIdentifier("calculation-result")
+                    HStack(spacing: 10) {
+                        Spacer()
+                        Text(result)
+                            .font(.title3)
+                            .foregroundStyle(SemanticColors.ink)
+                            .accessibilityIdentifier("calculation-result")
+                        if model.canToggleCalculationFormat {
+                            Button(model.isShowingDecimal ? "精确值" : "小数") {
+                                model.toggleCalculationFormat()
+                            }
+                            .accessibilityIdentifier("calculation-format-toggle")
+                        }
+                    }
+                    .padding(.horizontal, 16)
                 }
 
                 Spacer(minLength: 4)
@@ -144,10 +152,17 @@ public struct CalculatorScreen: View {
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("trackpad-diagnostic")
             Spacer()
-            Text(previewHint(for: model.snapshot))
-                .font(.system(size: 14))
-                .foregroundStyle(SemanticColors.inkSecondary)
-                .accessibilityIdentifier("formula-preview")
+            if model.calculationResult == nil, let preview = model.calculationPreview {
+                Text(preview)
+                    .font(.system(size: 14))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .accessibilityIdentifier("calculation-preview")
+            } else {
+                Text(previewHint(for: model.snapshot))
+                    .font(.system(size: 14))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .accessibilityIdentifier("formula-preview")
+            }
         }
         .frame(height: 22)
     }
