@@ -22,7 +22,12 @@ public enum FiniteSum {
                 case let .variable(name) where name == index:
                     let literal: [FormulaNode] = value < 0 ? [.operatorSymbol("-"), .number(String(value.magnitude))] : [.number(String(value))]
                     return .paren(literal, close: .real)
-                case .number, .operatorSymbol: return node
+                case .number: return node
+                case let .operatorSymbol(symbol):
+                    guard ["+", "-", "*", "/", "mod", "nPr", "nCr", "%", "!"].contains(symbol) else {
+                        throw ExactCalculation.Failure.unsupported
+                    }
+                    return node
                 case let .fraction(a, b): return .fraction(try substitute(a, value), try substitute(b, value))
                 case let .power(a, b): return .power(try substitute(a, value), try substitute(b, value))
                 case let .paren(a, close): return .paren(try substitute(a, value), close: close)
