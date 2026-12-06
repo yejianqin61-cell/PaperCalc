@@ -1,31 +1,40 @@
 import Foundation
 
-/// Approximate finite integrals of sin(k*x) and cos(k*x), with bounded work.
+/// Approximate finite integrals of sin(k*x+c) and cos(k*x+c), with bounded work.
 public enum NumericTrigonometricIntegral {
-    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Int)? {
+    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Int, Double)? {
         guard snapshot.expression.count == 1,
               case let .integral(_, _, body, variable) = snapshot.expression[0], variable == "x",
               body.count == 1, case let .function(name, argument, _) = body[0],
               (name == "sin" || name == "cos") else { return nil }
-        if argument == [.variable("x")] { return (name, 1) }
         var nodes = argument[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
-        if nodes == [.variable("x")] { return (name, sign) }
-        guard let first = nodes.first, case let .number(text) = first,
-              !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
-              let coefficient = Int(text), (0...16).contains(coefficient) else { return nil }
+        var coefficient = 1
+        if let first = nodes.first, case let .number(text) = first {
+            guard !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
+                  let parsed = Int(text), (0...16).contains(parsed) else { return nil }
+            coefficient = parsed
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        }
+        guard nodes.first == .variable("x") else { return nil }
         nodes = nodes.dropFirst()
-        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
-        guard nodes == [.variable("x")] else { return nil }
-        return (name, sign * coefficient)
+        if nodes.isEmpty { return (name, sign * coefficient, 0) }
+        guard nodes.count == 2,
+              nodes.first == .operatorSymbol("+") || nodes.first == .operatorSymbol("-"),
+              case let .number(text) = nodes.last, !text.isEmpty, text.utf8.count <= 128,
+              text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
+              (try? ExactCalculation.evaluate(EditorSnapshot(expression: [.number(text)], cursor: Cursor()))) != nil,
+              let magnitude = Double(text), magnitude.isFinite, magnitude <= 10_000 else { return nil }
+        return (name, sign * coefficient, nodes.first == .operatorSymbol("-") ? -magnitude : magnitude)
     }
 
     public static func supports(_ snapshot: EditorSnapshot) -> Bool { integrand(snapshot) != nil }
 
     public static func evaluate(_ snapshot: EditorSnapshot, degrees: Bool) throws -> String {
         try CalculusInputLimits.check(snapshot)
-        guard let (name, coefficient) = integrand(snapshot),
+        guard let (name, coefficient, phase) = integrand(snapshot),
               case let .integral(lower, upper, _, _) = snapshot.expression[0] else { throw ExactCalculation.Failure.unsupported }
         func asDouble(_ exact: String) throws -> Double {
             let parts = exact.split(separator: "/")
@@ -47,12 +56,14 @@ public enum NumericTrigonometricIntegral {
         if width == 0 { return "0" }
         guard a != b else { throw ExactCalculation.Failure.outOfRange }
         guard abs(width) >= max(a.ulp, b.ulp) * 128 else { throw ExactCalculation.Failure.outOfRange }
-        let factor = (degrees ? Double.pi / 180 : 1.0) * Double(coefficient)
+        let unit = degrees ? Double.pi / 180 : 1.0
+        let factor = unit * Double(coefficient)
+        let offset = unit * phase
         var count = max(2, Int(ceil(abs(width * factor) / (Double.pi / 8))))
         if count % 2 != 0 { count += 1 }
         func simpson(_ n: Int) throws -> Double {
             let step = width / Double(n)
-            func f(_ x: Double) -> Double { name == "sin" ? sin(x * factor) : cos(x * factor) }
+            func f(_ x: Double) -> Double { name == "sin" ? sin(x * factor + offset) : cos(x * factor + offset) }
             var total = f(a) + f(b), correction = 0.0
             for i in 1..<n {
                 if i % 64 == 0 { try Task<Never, Never>.checkCancellation() }

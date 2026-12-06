@@ -41,7 +41,25 @@ final class NumericTrigonometricIntegralTests: XCTestCase {
             let result = try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: degrees)))
             XCTAssertEqual(result, expected, accuracy: 1e-9)
         }
-        for argument: [FormulaNode] in [[.number("17"), x], [.number("1.5"), x], [x, .operatorSymbol("+"), .number("1")]] {
+        for argument: [FormulaNode] in [[.number("17"), x], [.number("1.5"), x], [x, .operatorSymbol("+"), .variable("y")]] {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("1")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
+        }
+    }
+
+    func testConstantPhaseInDegreesAndRadians() throws {
+        let x = FormulaNode.variable("x")
+        let cases: [([FormulaNode], String, String, String, Bool, Double)] = [
+            ([x, .operatorSymbol("+"), .number("1")], "sin", "0", "1", false, 0.9564491424152821044),
+            ([.number("2"), x, .operatorSymbol("+"), .number("30")], "sin", "0", "90", true, 49.61960058796128446),
+            ([.operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1")], "cos", "0", "1", false, 0.8414709848078965067)
+        ]
+        for (argument, name, a, b, degrees, expected) in cases {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number(a)], upper: [.number(b)], body: [.function(name, argument, close: .real)], variable: "x")], cursor: Cursor())
+            let result = try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: degrees)))
+            XCTAssertEqual(result, expected, accuracy: 1e-9)
+        }
+        for argument: [FormulaNode] in [[x, .operatorSymbol("+"), .number("10001")], [x, .operatorSymbol("+"), .number("1..2")], [x, .operatorSymbol("+"), x]] {
             let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("1")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
             XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
         }

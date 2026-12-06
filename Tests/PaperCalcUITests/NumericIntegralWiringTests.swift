@@ -2,6 +2,15 @@ import XCTest
 @testable import PaperCalcUI
 
 final class NumericIntegralWiringTests: XCTestCase {
+    func testConstantPhaseEditorInput() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            model.toggleAngleUnit()
+            for key in ["∫", "0", "→", "1", "→", "sin", "x", "+", "1", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.9564491424") }
+    }
     func testMultipleAngleEditorInput() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run {
