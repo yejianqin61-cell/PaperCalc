@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testRectangularRankAndIndependentTwoByTwoReferences() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "0", "0"], ["0", "0", "0"]]).rank(), 0)
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "1", "2"], ["0", "2", "4"]]).rank(), 1)
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "1", "2"], ["0", "2", "5"]]).rank(), 2)
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2", "1"], ["1", "2"], ["-1", "-2"]]).rank(), 1)
+        let identity = (0..<6).map { i in (0..<6).map { j in i == j ? "1" : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: identity).rank(), 6)
+        for a in -1...1 { for b in -1...1 { for c in -1...1 { for d in -1...1 {
+            let expected = a * d - b * c != 0 ? 2 : ([a, b, c, d].allSatisfy { $0 == 0 } ? 0 : 1)
+            let matrix = try ExactMatrix(rows: [[String(a), String(b)], [String(c), String(d)]])
+            XCTAssertEqual(try matrix.rank(), expected, "\(a),\(b),\(c),\(d)")
+        } } } }
+    }
     func testExactInversePivotingAndSingularity() throws {
         XCTAssertEqual(try ExactMatrix(rows: [["1/2"]]).inverted().rows, [["2"]])
         let matrix = try ExactMatrix(rows: [["0", "2"], ["3", "4"]])

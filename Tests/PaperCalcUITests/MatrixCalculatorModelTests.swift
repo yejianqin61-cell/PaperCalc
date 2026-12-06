@@ -24,6 +24,8 @@ final class MatrixCalculatorModelTests: XCTestCase {
         XCTAssertEqual(model.result, [["14"], ["32"]])
         model.setOperation(.transpose); model.calculate()
         XCTAssertEqual(model.result, [["1", "4"], ["2", "5"], ["3", "6"]])
+        model.setOperation(.rank); model.calculate()
+        XCTAssertEqual(model.result, [["2"]])
         model.setOperation(.add); model.calculate()
         XCTAssertEqual(model.error, "矩阵加法要求行数和列数相同")
         model.setShape(.b, rows: 2, columns: 3)

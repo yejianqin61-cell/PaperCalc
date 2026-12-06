@@ -71,6 +71,31 @@ public struct ExactMatrix: Equatable, Sendable {
         try ExactMatrix(rows: (0..<columnCount).map { j in (0..<rowCount).map { i in rows[i][j] } })
     }
 
+    /// Exact row rank of a square or rectangular matrix.
+    public func rank() throws -> Int {
+        var work = rows
+        var pivot = 0
+        for column in 0..<columnCount {
+            try Task<Never, Never>.checkCancellation()
+            if pivot == rowCount { break }
+            guard let selected = (pivot..<rowCount).first(where: { work[$0][column] != "0" }) else { continue }
+            if selected != pivot { work.swapAt(selected, pivot) }
+            if pivot + 1 < rowCount {
+                for row in (pivot + 1)..<rowCount where work[row][column] != "0" {
+                    let factor = try Self.calculate(work[row][column], "/", work[pivot][column])
+                    work[row][column] = "0"
+                    if column + 1 < columnCount {
+                        for j in (column + 1)..<columnCount {
+                            work[row][j] = try Self.calculate(work[row][j], "-", Self.calculate(factor, "*", work[pivot][j]))
+                        }
+                    }
+                }
+            }
+            pivot += 1
+        }
+        return pivot
+    }
+
     /// Gaussian elimination over exact rationals, with row swaps tracked in the sign.
     public func determinant() throws -> String {
         guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }

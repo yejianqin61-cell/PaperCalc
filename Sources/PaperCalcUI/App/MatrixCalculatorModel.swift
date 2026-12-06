@@ -3,7 +3,7 @@ import MathEditorCore
 /// State for bounded rectangular matrix entry.
 public struct MatrixCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
-        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
+        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", transpose = "Aᵀ", rank = "rank(A)", determinant = "det(A)", inverse = "A⁻¹"
     }
     public enum Matrix: Sendable { case a, b }
     public struct Cell: Equatable, Sendable {
@@ -100,6 +100,7 @@ public struct MatrixCalculatorModel: Sendable {
             case .multiply: result = try first.multiplied(by: ExactMatrix(rows: b)).rows
             case .scale: result = try first.scaled(by: scalar).rows
             case .transpose: result = try first.transposed().rows
+            case .rank: result = [[String(try first.rank())]]
             case .determinant: result = [[try first.determinant()]]
             case .inverse: result = try first.inverted().rows
             }
