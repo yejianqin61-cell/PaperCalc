@@ -4,6 +4,14 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testLeftConstantFirstThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((2*x)+(3)-(7))" ? ["2"] : [] })
+        }
+        await MainActor.run { for key in ["3", "+", "2", "x", "=", "7", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2"); XCTAssertEqual(model.equationExplanation?.count, 3) }
+    }
     func testRightConstantFirstThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in

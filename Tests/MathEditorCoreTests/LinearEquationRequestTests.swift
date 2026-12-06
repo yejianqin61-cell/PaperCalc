@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testLeftConstantBeforeVariableTerm() throws {
+        let nodes: [FormulaNode] = [.number("3"), .operatorSymbol("+"), .number("2"), .variable("x"), .operatorSymbol("="), .number("7")]
+        let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        XCTAssertEqual(request.root, "2")
+        XCTAssertEqual(try request.verifiedResult(roots: ["2"]), "x = 2")
+        let negative: [FormulaNode] = [.operatorSymbol("-"), .number("3"), .operatorSymbol("-"), .variable("x"), .operatorSymbol("="), .number("1")]
+        XCTAssertEqual(try LinearEquationRequest.compile(EditorSnapshot(expression: negative, cursor: Cursor())).root, "-4")
+        let same: [FormulaNode] = [.number("3"), .operatorSymbol("+"), .variable("x"), .operatorSymbol("="), .variable("x"), .operatorSymbol("+"), .number("3")]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: same, cursor: Cursor())).result, "无穷多解")
+        for invalid: [FormulaNode] in [[.number("3"), .operatorSymbol("+"), .number("2"), .operatorSymbol("="), .number("7")], [.number("3"), .operatorSymbol("+"), .operatorSymbol("*"), .variable("x"), .operatorSymbol("="), .number("7")]] {
+            let snapshot = EditorSnapshot(expression: invalid, cursor: Cursor())
+            XCTAssertThrowsError(try LinearEquationRequest.compile(snapshot))
+            XCTAssertThrowsError(try DegenerateLinearEquation.classify(snapshot))
+        }
+    }
     func testRightConstantBeforeVariableTerm() throws {
         let nodes: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("3"), .operatorSymbol("-"), .variable("x")]
         let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))

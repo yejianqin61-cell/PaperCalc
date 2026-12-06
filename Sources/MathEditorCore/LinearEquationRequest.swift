@@ -9,7 +9,33 @@ public struct LinearEquationRequest: Sendable {
         return Int(text)
     }
 
+    /// Canonicalize only the explicit `constant ± coefficient*x` left-hand shape.
+    private static func constantFirstLeft(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
+        let positions = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
+        guard positions.count == 1, let equal = positions.first else { return nil }
+        var left = snapshot.expression[..<equal]
+        var constantSign = 1
+        if left.first == .operatorSymbol("-") { constantSign = -1; left = left.dropFirst() }
+        guard let first = left.first, case let .number(text) = first, let constant = magnitude(text) else { return nil }
+        left = left.dropFirst()
+        guard let operation = left.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") else { return nil }
+        let coefficientSign = operation == .operatorSymbol("-") ? -1 : 1
+        left = left.dropFirst()
+        var coefficient = 1
+        if let first = left.first, case let .number(text) = first {
+            guard let value = magnitude(text) else { return nil }
+            coefficient = value
+            left = left.dropFirst()
+            if left.first == .operatorSymbol("*") { left = left.dropFirst() }
+        }
+        guard left.count == 1, left.first == .variable("x") else { return nil }
+        let sign: [FormulaNode] = coefficientSign < 0 ? [.operatorSymbol("-")] : []
+        let canonical = sign + [.number(String(coefficient)), .variable("x"), .operatorSymbol(constantSign < 0 ? "-" : "+"), .number(String(constant))]
+        return EditorSnapshot(expression: canonical + [.operatorSymbol("=")] + snapshot.expression.dropFirst(equal + 1), cursor: snapshot.cursor)
+    }
+
     fileprivate static func coefficients(_ snapshot: EditorSnapshot) throws -> (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool) {
+        if let canonical = constantFirstLeft(snapshot) { return try coefficients(canonical) }
         var nodes = snapshot.expression[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
