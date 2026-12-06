@@ -2,6 +2,22 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testAdditionalAreaUnitsAreSelectableAndConvertible() {
+        var model = UnitConversionModel()
+        model.setCategory(.area)
+        XCTAssertTrue(model.units.contains(.hectare))
+        XCTAssertTrue(model.units.contains(.acre))
+        XCTAssertTrue(model.units.contains(.squareFoot))
+        model.setFrom(.acre)
+        model.setTo(.squareFoot)
+        model.setInput("1/2")
+        model.calculate()
+        XCTAssertEqual(model.result, "21780")
+        model.swapUnits()
+        model.setInput("21780")
+        model.calculate()
+        XCTAssertEqual(model.result, "1/2")
+    }
     func testLargeTemperatureConversionAndErrorRecovery() {
         var model = UnitConversionModel()
         model.setCategory(.temperature)

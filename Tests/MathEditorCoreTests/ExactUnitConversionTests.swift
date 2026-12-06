@@ -18,6 +18,8 @@ final class ExactUnitConversionTests: XCTestCase {
             (.pound, .kilogram, "45359237/100000000"), (.ounce, .kilogram, "45359237/1600000000"),
             (.minute, .second, "60"), (.hour, .second, "3600"),
             (.squareCentimetre, .squareMetre, "1/10000"), (.squareKilometre, .squareMetre, "1000000"),
+            (.hectare, .squareMetre, "10000"), (.acre, .squareMetre, "316160658/78125"),
+            (.squareFoot, .squareMetre, "145161/1562500"),
             (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000")
         ]
         for (unit, base, expected) in anchors {
@@ -84,6 +86,9 @@ final class ExactUnitConversionTests: XCTestCase {
         }
     }
     func testAreaVolumeAndDimensionalBoundaries() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .hectare, to: .squareMetre), "10000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .acre, to: .squareFoot), "43560")
+        XCTAssertEqual(try ExactUnitConversion.convert("43560", from: .squareFoot, to: .acre), "1")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .squareMetre, to: .squareCentimetre), "10000")
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .squareKilometre, to: .squareMetre), "500000")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .cubicMetre, to: .litre), "1000")
