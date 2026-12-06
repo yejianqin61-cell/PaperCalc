@@ -109,10 +109,12 @@ public enum ApproximateProgram {
             var result = try combinatorial()
             while let node = next {
                 switch node {
-                case .symbol("*"), .symbol("/"):
+                case .symbol("*"), .symbol("/"), .symbol("mod"):
+                    if node == .symbol("mod") && !integerCombinatorics { return result }
                     position += 1
                     result += try combinatorial()
-                    result.append(node == .symbol("*") ? "*" : "/")
+                    if node == .symbol("mod") { result.append("M") }
+                    else { result.append(node == .symbol("*") ? "*" : "/") }
                 case .literal, .sequence, .fraction, .call, .hole, .symbol("pi"), .symbol("π"), .symbol("e"):
                     result += try combinatorial()
                     result.append("*")

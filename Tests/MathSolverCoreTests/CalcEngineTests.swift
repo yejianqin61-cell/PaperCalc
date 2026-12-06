@@ -14,6 +14,7 @@ final class CalcEngineTests: XCTestCase {
 
     func testCompoundIntegerModulo() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,#7,M"), "0")
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,N,#7,M"), "0")
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,#1,+,N,#7,M"), "6")
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,#1,+,N,#7,N,M"), "6")
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#1,#0,M")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }

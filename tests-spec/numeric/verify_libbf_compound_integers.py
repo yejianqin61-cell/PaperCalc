@@ -52,6 +52,15 @@ with tempfile.TemporaryDirectory(prefix='papercalc-compound-integer-') as direct
         for operation, expected in [('K', math.comb(n, r)), ('Q', math.perm(n, r))]:
             check(f'#{n},#{r},{operation},#1,+', expected + 1)
             count += 1
+    for n in [21, 30, 100, 500, 1000]:
+        for dividend_sign in (1, -1):
+            for divisor in list(range(-30, 0)) + list(range(1, 31)):
+                dividend = math.factorial(n) + 1
+                dividend_token = f'#{n},F,#1,+' + (',N' if dividend_sign < 0 else '')
+                divisor_token = f'#{abs(divisor)}' + (',N' if divisor < 0 else '')
+                check(f'{dividend_token},{divisor_token},M', (dividend * dividend_sign) % abs(divisor))
+                count += 1
+    check('#1,#0,M', None, -5)
     check('#10,#1000,P,#1,+,#10,#1000,P,-', 1)
     check('#12,#3,/', 4)
     check('#5,#2,/', None, -8)
@@ -69,5 +78,5 @@ with tempfile.TemporaryDirectory(prefix='papercalc-compound-integer-') as direct
     check(boundary + ',#2,*', None, -7)
     check('#2,#1000,P,#65,P,#2,#536,P,*', None, -7)
     for failure in failures[:10]: print('integer program mismatch:', failure)
-    print(f'libbf compound integers: {count} references and 15 boundary cases; {len(failures)} failures')
+    print(f'libbf compound integers: {count} references and 16 boundary cases; {len(failures)} failures')
     if failures: raise SystemExit(1)

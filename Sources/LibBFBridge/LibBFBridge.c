@@ -1133,7 +1133,7 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
             int flags = bf_set_ui(&temp, 1);
             for (int64_t i = 2; i <= n && !flags; i++) flags = bf_mul_ui(&temp, &temp, (uint64_t)i, BF_PREC_INF, BF_RNDN);
             if (flags || bf_set(value, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
-        } else if (length == 1 && strchr("+-*/PKQ", *cursor)) {
+        } else if (length == 1 && strchr("+-*/PKQM", *cursor)) {
             if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             bf_t *a = &stack[depth - 2], *b = &stack[depth - 1];
             int flags = 0;
@@ -1150,6 +1150,19 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
                         flags = bf_divrem(&q, &rem, a, b, BF_PREC_INF, BF_RNDN, BF_RNDZ);
                         if (!flags && !bf_is_zero(&rem)) status = -8;
                         if (!flags && !status) flags = bf_set(&temp, &q);
+                    }
+                    break;
+                case 'M':
+                    if (bf_is_zero(b)) status = PAPERCALC_DIVISION_BY_ZERO;
+                    else {
+                        flags = bf_divrem(&q, &rem, a, b, BF_PREC_INF, BF_RNDN, BF_RNDZ);
+                        if (!flags && bf_is_zero(&rem)) flags = bf_set_ui(&rem, 0);
+                        if (!flags && rem.sign && !bf_is_zero(&rem)) {
+                            flags = bf_set(&factor, b);
+                            if (!flags && factor.sign) bf_neg(&factor);
+                            if (!flags) flags = bf_add(&rem, &rem, &factor, BF_PREC_INF, BF_RNDN);
+                        }
+                        if (!flags) flags = bf_set(&temp, &rem);
                     }
                     break;
                 case 'K':
