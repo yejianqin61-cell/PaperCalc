@@ -22,21 +22,11 @@ public enum FormulaValidator {
             guard diagnostics.count < 32 else { return }
             diagnostics.append(FormulaDiagnostic(kind: kind, cursor: Cursor(path: path, position: position)))
         }
-        func zero(_ nodes: [FormulaNode]) -> Bool {
-            let value: FormulaNode
-            if nodes.count == 1 { value = nodes[0] }
-            else if nodes.count == 2, nodes[0] == .operatorSymbol("-") || nodes[0] == .operatorSymbol("+") { value = nodes[1] }
-            else { return false }
-            guard case let .number(text) = value, !text.isEmpty,
-                  text.utf8.contains(where: { $0 == 48 }),
-                  text.utf8.allSatisfy({ $0 == 48 || $0 == 46 }),
-                  text.filter({ $0 == "." }).count <= 1 else { return false }
-            return true
-        }
         struct Literal {
             let negative: Bool
             let isZero: Bool
             let isInteger: Bool
+            let integerKnown: Bool
             let isOne: Bool
             let lastDigit: Int
             let integerDigits: String
@@ -46,20 +36,39 @@ public enum FormulaValidator {
             guard depth < 8 else { return nil }
             if nodes.count == 1, case let .paren(content, _) = nodes[0] { return literal(content, depth: depth + 1) }
             if nodes.count == 1, case let .variable(name) = nodes[0], CalculationVariableStore.validName(name),
-               let bound = bindings[name], CalculationVariableStore.validExactValue(bound), !bound.contains("/") {
+               let bound = bindings[name], CalculationVariableStore.validExactValue(bound) {
                 let negative = bound.hasPrefix("-")
-                let digits = negative ? String(bound.dropFirst()) : bound
-                let resolved: [FormulaNode] = negative ? [.operatorSymbol("-"), .number(digits)] : [.number(digits)]
+                let unsigned = negative ? String(bound.dropFirst()) : bound
+                let parts = unsigned.split(separator: "/", omittingEmptySubsequences: false)
+                if parts.count == 2 {
+                    let numerator: [FormulaNode] = negative ? [.operatorSymbol("-"), .number(String(parts[0]))] : [.number(String(parts[0]))]
+                    return literal([.fraction(numerator, [.number(String(parts[1]))])], depth: depth + 1)
+                }
+                let resolved: [FormulaNode] = negative ? [.operatorSymbol("-"), .number(unsigned)] : [.number(unsigned)]
                 return literal(resolved, depth: depth + 1)
             }
-            var negative = false
-            let number: FormulaNode
-            if nodes.count == 1 { number = nodes[0] }
-            else if nodes.count == 2, nodes[0] == .operatorSymbol("-") || nodes[0] == .operatorSymbol("+") {
-                negative = nodes[0] == .operatorSymbol("-")
-                number = nodes[1]
-            } else { return nil }
-            guard case let .number(text) = number, !text.isEmpty,
+            if nodes.count == 1, case let .fraction(top, bottom) = nodes[0],
+               let numerator = literal(top, depth: depth + 1), let denominator = literal(bottom, depth: depth + 1),
+               numerator.integerKnown, numerator.isInteger, denominator.integerKnown, denominator.isInteger,
+               !denominator.isZero {
+                let a = numerator.integerDigits, b = denominator.integerDigits
+                let comparison = a.count == b.count ? (a == b ? 0 : a < b ? -1 : 1) : (a.count < b.count ? -1 : 1)
+                let negative = !numerator.isZero && (numerator.negative != denominator.negative)
+                let whole = denominator.integerDigits == "1" || numerator.isZero || comparison == 0
+                let integerKnown = whole || comparison < 0
+                let digits = denominator.integerDigits == "1" ? a : numerator.isZero ? "0" : comparison == 0 ? "1" : "0"
+                return Literal(negative: negative, isZero: numerator.isZero, isInteger: whole,
+                               integerKnown: integerKnown, isOne: !negative && comparison == 0,
+                               lastDigit: Int(digits.utf8.last! - 48), integerDigits: digits, magnitudeToOne: comparison)
+            }
+            if nodes.count == 2, nodes[0] == .operatorSymbol("-") || nodes[0] == .operatorSymbol("+") {
+                guard let value = literal([nodes[1]], depth: depth + 1) else { return nil }
+                let negative = nodes[0] == .operatorSymbol("-") && !value.isZero ? !value.negative : value.negative
+                return Literal(negative: negative, isZero: value.isZero, isInteger: value.isInteger,
+                               integerKnown: value.integerKnown, isOne: !negative && value.magnitudeToOne == 0,
+                               lastDigit: value.lastDigit, integerDigits: value.integerDigits, magnitudeToOne: value.magnitudeToOne)
+            }
+            guard nodes.count == 1, case let .number(text) = nodes[0], !text.isEmpty,
                   text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
                   text.utf8.contains(where: { (48...57).contains($0) }) else { return nil }
             let parts = text.split(separator: ".", omittingEmptySubsequences: false)
@@ -74,10 +83,11 @@ public enum FormulaValidator {
             if stripped.isEmpty { magnitudeToOne = -1 }
             else if stripped == "1" { magnitudeToOne = isInteger ? 0 : 1 }
             else { magnitudeToOne = 1 }
-            return Literal(negative: negative && !isZero, isZero: isZero, isInteger: isInteger,
-                           isOne: !negative && isInteger && stripped == "1", lastDigit: lastDigit,
+            return Literal(negative: false, isZero: isZero, isInteger: isInteger, integerKnown: true,
+                           isOne: isInteger && stripped == "1", lastDigit: lastDigit,
                            integerDigits: stripped.isEmpty ? "0" : String(stripped), magnitudeToOne: magnitudeToOne)
         }
+        func zero(_ nodes: [FormulaNode]) -> Bool { literal(nodes)?.isZero == true }
         func walk(_ nodes: [FormulaNode], path: [CursorPath], required: Bool, depth: Int) {
             guard depth < 64, diagnostics.count < 32 else { return }
             if nodes.isEmpty {
@@ -136,12 +146,12 @@ public enum FormulaValidator {
                 case let .radical(rootIndex, radicand):
                     let indexValue = rootIndex.flatMap { literal($0) }
                     if let rootIndex {
-                        if let indexValue, indexValue.negative || indexValue.isZero || !indexValue.isInteger {
+                        if let indexValue, indexValue.negative || indexValue.isZero || (indexValue.integerKnown && !indexValue.isInteger) {
                             add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .index)], position: 0)
                         }
                         child(rootIndex, .index)
                     }
-                    let even = rootIndex == nil || (indexValue.map { !$0.negative && !$0.isZero && $0.isInteger && $0.lastDigit.isMultiple(of: 2) } ?? false)
+                    let even = rootIndex == nil || (indexValue.map { !$0.negative && !$0.isZero && $0.integerKnown && $0.isInteger && $0.lastDigit.isMultiple(of: 2) } ?? false)
                     if even, let value = literal(radicand), value.negative {
                         add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .radicand)], position: 0)
                     }
@@ -164,7 +174,7 @@ public enum FormulaValidator {
                         let invalidAcosh = name == "acosh" && (value.negative || value.magnitudeToOne < 0)
                         let invalidAtanh = name == "atanh" && value.magnitudeToOne >= 0
                         let degreeRemainder = value.integerDigits.utf8.reduce(0) { ($0 * 10 + Int($1 - 48)) % 180 }
-                        let tangentPole = name == "tan" && degrees && value.isInteger && degreeRemainder == 90
+                        let tangentPole = name == "tan" && degrees && value.integerKnown && value.isInteger && degreeRemainder == 90
                         if invalidLog || invalidInverseTrig || invalidAcosh || invalidAtanh || tangentPole {
                             add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
                         }
@@ -172,21 +182,22 @@ public enum FormulaValidator {
                     child(argument, .argument)
                 case let .paren(content, _), let .abs(content, _): child(content, .content)
                 case .operatorSymbol("mod"):
-                    if let left = leftLiteral(before: index, wholeProduct: true), !left.value.isInteger {
+                    if let left = leftLiteral(before: index, wholeProduct: true), left.value.integerKnown && !left.value.isInteger {
                         add(.invalidDomain, path: path, position: left.position)
                     }
                     if let right = rightLiteral(after: index) {
-                        if !right.value.isInteger { add(.invalidDomain, path: path, position: right.position) }
+                        if right.value.integerKnown && !right.value.isInteger { add(.invalidDomain, path: path, position: right.position) }
                         else if right.value.isZero { add(.zeroDivisor, path: path, position: right.position) }
                     }
                 case .operatorSymbol("nCr"), .operatorSymbol("nPr"):
                     let left = leftLiteral(before: index, wholeProduct: false)
                     let right = rightLiteral(after: index)
-                    if let left, left.value.negative || !left.value.isInteger {
+                    if let left, left.value.negative || (left.value.integerKnown && !left.value.isInteger) {
                         add(.invalidDomain, path: path, position: left.position)
-                    } else if let right, right.value.negative || !right.value.isInteger {
+                    } else if let right, right.value.negative || (right.value.integerKnown && !right.value.isInteger) {
                         add(.invalidDomain, path: path, position: right.position)
-                    } else if let left, let right {
+                    } else if let left, let right, left.value.integerKnown, left.value.isInteger,
+                              right.value.integerKnown, right.value.isInteger {
                         let a = left.value.integerDigits, b = right.value.integerDigits
                         if b.count > a.count || (b.count == a.count && b > a) {
                             add(.invalidDomain, path: path, position: right.position)
@@ -195,9 +206,11 @@ public enum FormulaValidator {
                 case .operatorSymbol("!"):
                     if index > 0 {
                         let operand = nodes[index - 1]
-                        if let value = literal([operand]), !value.isInteger || (value.negative && {
-                            if case .paren = operand { return true }
-                            return false
+                        if let value = literal([operand]), (value.integerKnown && !value.isInteger) || (value.negative && {
+                            switch operand {
+                            case .paren, .fraction, .variable: return true
+                            default: return false
+                            }
                         }()) {
                             add(.invalidDomain, path: path, position: index - 1)
                         }

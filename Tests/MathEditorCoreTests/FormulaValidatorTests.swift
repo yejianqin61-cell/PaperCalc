@@ -179,6 +179,33 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
     }
 
+    func testNoFalsePositivesAcrossValidFractionOperations() {
+        func fraction(_ numerator: Int, _ denominator: Int) -> FormulaNode {
+            let top: [FormulaNode] = numerator < 0 ? [.operatorSymbol("-"), .number(String(-numerator))] : [.number(String(numerator))]
+            return .fraction(top, [.number(String(denominator))])
+        }
+        for n in -5...5 {
+            for d in 1...5 {
+                let left = fraction(n, d)
+                let factorial = EditorSnapshot(expression: [left, .operatorSymbol("!")], cursor: Cursor())
+                if (try? ExactCalculation.value(for: factorial)) != nil {
+                    XCTAssertTrue(FormulaValidator.validate(factorial).isEmpty, "valid factorial \(n)/\(d)")
+                }
+                for m in -3...3 {
+                    for e in 1...3 {
+                        for operation in ["mod", "nCr", "nPr"] {
+                            let nodes: [FormulaNode] = [left, .operatorSymbol(operation), fraction(m, e)]
+                            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+                            if (try? ExactCalculation.value(for: snapshot)) != nil {
+                                XCTAssertTrue(FormulaValidator.validate(snapshot).isEmpty, "valid expression: \(nodes)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     func testModuloLiteralDomainsAndSafeCases() {
         let bad: [[FormulaNode]] = [
             [.number("7"), .operatorSymbol("mod"), .number("0")],
