@@ -746,8 +746,17 @@ public final class CalculatorScreenModel {
            calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,
            let asynchronousApproximateProgram,
            let program = try? ApproximateProgram.compile(snapshot, degrees: angleUnit == .deg) {
-            scheduledApproximation = true
-            calculationScheduler.start { try await asynchronousApproximateProgram(program) }
+            if let coefficient = try? ExactCalculation.piMultiple(for: snapshot) {
+                if coefficient.exact == "0" {
+                    evaluation = .success(coefficient)
+                } else {
+                    scheduledRootExact = coefficient.piMultipleExact
+                    calculationScheduler.start { try await asynchronousApproximateProgram(program) }
+                }
+            } else {
+                scheduledApproximation = true
+                calculationScheduler.start { try await asynchronousApproximateProgram(program) }
+            }
         }
         calculationResult = nil
         isShowingDecimal = false

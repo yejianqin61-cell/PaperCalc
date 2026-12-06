@@ -3,6 +3,7 @@ import XCTest
 
 final class CalcEngineTests: XCTestCase {
     func testCompositeConstants() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,p,*"), "6.283185307179586476925286766559005768394")
         XCTAssertEqual(try CalcEngine.approximateProgram("p"), "3.141592653589793238462643383279502884197")
         XCTAssertEqual(try CalcEngine.approximateProgram("E"), "2.718281828459045235360287471352662497757")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,p,*,E,+"), "9.001467135638631712285574237911668266152")

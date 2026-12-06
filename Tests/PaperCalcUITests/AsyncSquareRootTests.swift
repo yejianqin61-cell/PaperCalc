@@ -26,7 +26,19 @@ final class AsyncSquareRootTests: XCTestCase {
             for key in ["AC", "π", "+", "1", "="] { model.sendKey(key) }
         }
         try await Task.sleep(for: .milliseconds(80))
-        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈4.141592654") }
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈4.1415926535897932385") }
+    }
+
+    func testPiFractionTogglesToDecimal() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                try await Task.sleep(for: .milliseconds(20))
+                return program == "p,#2,/" ? "1.570796326794896619231321691639751442099" : "3.141592653589793238462643383279502884197"
+            })
+        }
+        await MainActor.run { for key in ["π", "÷", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "π/2"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "1.570796327") }
     }
 
     func testPiCancellationIsExactZero() async {

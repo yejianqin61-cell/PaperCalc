@@ -16,6 +16,14 @@ public enum ExactCalculation {
             denominator == 1 ? String(numerator) : "\(numerator)/\(denominator)"
         }
 
+        public var piMultipleExact: String {
+            if numerator == 0 { return "0" }
+            let sign = numerator < 0 ? "-" : ""
+            let magnitude = numerator.magnitude == 1 ? "" : String(numerator.magnitude)
+            let divisor = denominator == 1 ? "" : "/\(denominator)"
+            return sign + magnitude + "π" + divisor
+        }
+
         public static let displayPrecisionRange = 10...30
 
         public var decimal: String {
@@ -74,6 +82,113 @@ public enum ExactCalculation {
     public static func value(for snapshot: EditorSnapshot) throws -> Value {
         let value = try evaluate(.sequence(snapshot.expression.map(\.ir)))
         return Value(numerator: value.numerator, denominator: value.denominator)
+    }
+
+    /// Returns a rational coefficient only when the complete formula is provably a multiple of π.
+    public static func piMultiple(for snapshot: EditorSnapshot) throws -> Value {
+        var parser = PiSequenceParser(nodes: snapshot.expression.map(\.ir))
+        let term = try parser.sum()
+        guard parser.position == parser.nodes.count, case let .multiple(value) = term else { throw Failure.unsupported }
+        return Value(numerator: value.numerator, denominator: value.denominator)
+    }
+
+    private enum PiTerm {
+        case rational(Rational)
+        case multiple(Rational)
+
+        func negated() throws -> PiTerm {
+            switch self {
+            case let .rational(value): return .rational(try value.negated())
+            case let .multiple(value): return .multiple(try value.negated())
+            }
+        }
+
+        func adding(_ other: PiTerm) throws -> PiTerm {
+            switch (self, other) {
+            case let (.rational(a), .rational(b)): return .rational(try a.adding(b))
+            case let (.multiple(a), .multiple(b)): return .multiple(try a.adding(b))
+            case let (.rational(a), .multiple(b)) where a.numerator == 0: return .multiple(b)
+            case let (.multiple(a), .rational(b)) where b.numerator == 0: return .multiple(a)
+            default: throw Failure.unsupported
+            }
+        }
+
+        func multiplied(by other: PiTerm) throws -> PiTerm {
+            switch (self, other) {
+            case let (.rational(a), .rational(b)): return .rational(try a.multiplied(by: b))
+            case let (.multiple(a), .rational(b)), let (.rational(a), .multiple(b)):
+                return .multiple(try a.multiplied(by: b))
+            default: throw Failure.unsupported
+            }
+        }
+
+        func divided(by other: PiTerm) throws -> PiTerm {
+            switch (self, other) {
+            case let (.rational(a), .rational(b)): return .rational(try a.divided(by: b))
+            case let (.multiple(a), .rational(b)): return .multiple(try a.divided(by: b))
+            default: throw Failure.unsupported
+            }
+        }
+    }
+
+    private static func evaluatePi(_ expression: MathIR) throws -> PiTerm {
+        switch expression {
+        case .symbol("pi"), .symbol("π"): return .multiple(try Rational(1, 1))
+        case let .fraction(numerator, denominator):
+            return try evaluatePi(numerator).divided(by: evaluatePi(denominator))
+        case let .sequence(nodes):
+            var parser = PiSequenceParser(nodes: nodes)
+            let value = try parser.sum()
+            guard parser.position == nodes.count else { throw Failure.unsupported }
+            return value
+        case .hole: throw Failure.incomplete
+        default: return .rational(try evaluate(expression))
+        }
+    }
+
+    private struct PiSequenceParser {
+        let nodes: [MathIR]
+        var position = 0
+        var next: MathIR? { nodes.indices.contains(position) ? nodes[position] : nil }
+
+        mutating func sum() throws -> PiTerm {
+            var result = try product()
+            while next == .symbol("+") || next == .symbol("-") {
+                let subtract = next == .symbol("-")
+                position += 1
+                let term = try product()
+                result = try result.adding(subtract ? term.negated() : term)
+            }
+            return result
+        }
+
+        mutating func product() throws -> PiTerm {
+            var result = try operand()
+            while let node = next {
+                switch node {
+                case .symbol("*"), .symbol("/"):
+                    position += 1
+                    let factor = try operand()
+                    result = try node == .symbol("/") ? result.divided(by: factor) : result.multiplied(by: factor)
+                case .literal, .fraction, .sequence, .call, .hole, .symbol("pi"), .symbol("π"):
+                    result = try result.multiplied(by: operand())
+                default: return result
+                }
+            }
+            return result
+        }
+
+        mutating func operand() throws -> PiTerm {
+            var negative = false
+            while next == .symbol("+") || next == .symbol("-") {
+                if next == .symbol("-") { negative.toggle() }
+                position += 1
+            }
+            guard let node = next else { throw Failure.incomplete }
+            position += 1
+            let value = try ExactCalculation.evaluatePi(node)
+            return try negative ? value.negated() : value
+        }
     }
 
     private static func evaluate(_ expression: MathIR) throws -> Rational {

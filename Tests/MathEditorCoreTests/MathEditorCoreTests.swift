@@ -2,6 +2,21 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testPiMultipleCoefficientsAcrossFractions() throws {
+        func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+        for numerator in 1...30 {
+            for denominator in 1...20 {
+                let nodes: [FormulaNode] = [.fraction([.number(String(numerator)), .variable("pi")], [.number(String(denominator))])]
+                let coefficient = try ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+                let divisor = gcd(numerator, denominator)
+                let n = numerator / divisor, d = denominator / divisor
+                XCTAssertEqual(coefficient.exact, d == 1 ? String(n) : "\(n)/\(d)")
+            }
+        }
+        let nodes: [FormulaNode] = [.fraction([.variable("pi"), .operatorSymbol("+"), .variable("pi")], [.number("4")])]
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor())).piMultipleExact, "π/2")
+    }
+
     func testExactPiMultiplesAndRejectNonlinearExpressions() throws {
         func value(_ keys: [String]) throws -> ExactCalculation.Value {
             var editor = MathEditor()
