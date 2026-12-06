@@ -45,6 +45,21 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testDifferentDenominatorsCancelBeforeBuildingCommonDenominator() throws {
+        func fraction(_ denominator: String, negative: Bool = false) -> FormulaNode {
+            let value = FormulaNode.fraction([.number("1")], [.number(denominator)])
+            return .paren((negative ? [.operatorSymbol("-")] : []) + [value], close: .real)
+        }
+        func sum(_ left: FormulaNode, _ right: FormulaNode) throws -> String {
+            try ExactCalculation.evaluate(EditorSnapshot(expression: [left, .operatorSymbol("+"), right], cursor: Cursor()))
+        }
+        XCTAssertEqual(try sum(fraction("6000000000000000000"), fraction("4000000000000000000")), "1/2400000000000000000")
+        XCTAssertEqual(try sum(fraction("6000000000000000000", negative: true), fraction("4000000000000000000", negative: true)), "-1/2400000000000000000")
+        XCTAssertThrowsError(try sum(fraction("3000000000000000000"), fraction("4000000000000000000"))) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
+
     func testDisplaysExactAndRoundedDecimalFromTheSameFraction() throws {
         var editor = MathEditor()
         for key in ["5", "fraction", "6"] {

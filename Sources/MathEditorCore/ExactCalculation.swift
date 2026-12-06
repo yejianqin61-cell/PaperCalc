@@ -472,8 +472,11 @@ public enum ExactCalculation {
             let lhs = try Self.checked(numerator.multipliedReportingOverflow(by: lhsScale))
             let rhs = try Self.checked(other.numerator.multipliedReportingOverflow(by: rhsScale))
             let sum = try Self.checked(lhs.addingReportingOverflow(rhs))
-            let commonDenominator = try Self.checked(denominator.multipliedReportingOverflow(by: lhsScale))
-            return try Self(sum, commonDenominator)
+            // Only the original denominators' common factor can still cancel.
+            // Remove it before building the potentially overflowing denominator.
+            let cancellation = Int64(Self.gcd(sum.magnitude, UInt64(divisor)))
+            let commonDenominator = try Self.checked((denominator / cancellation).multipliedReportingOverflow(by: lhsScale))
+            return try Self(sum / cancellation, commonDenominator)
         }
 
         func multiplied(by other: Self) throws -> Self {
