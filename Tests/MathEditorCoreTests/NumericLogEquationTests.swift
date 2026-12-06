@@ -3,6 +3,22 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericLogEquationTests: XCTestCase {
+    func testIntegerBaseLogarithm() throws {
+        let logarithm = FormulaNode.log(base: [.number("2")], argument: [.variable("x")])
+        let snapshot = EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("3")], cursor: Cursor())
+        let request = try NumericLogEquation.compile(snapshot)
+        XCTAssertEqual(request.base, .integer)
+        XCTAssertEqual(request.integerBase, 2)
+        XCTAssertEqual(request.baseDescription, "log_2")
+        guard case let .root(value, residual) = request.solve(lower: 1, upper: 16) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, 8, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(residual, 1e-10)
+        XCTAssertEqual(request.solve(lower: -1, upper: 16), .nonFiniteValue)
+        for base in ["0", "1", "1001"] {
+            let node = FormulaNode.log(base: [.number(base)], argument: [.variable("x")])
+            XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [node, .operatorSymbol("="), .number("1")], cursor: Cursor())))
+        }
+    }
     func testCommonLogarithmEquation() throws {
         let forms: [FormulaNode] = [
             .function("log", [.variable("x")], close: .real),
@@ -66,7 +82,7 @@ final class NumericLogEquationTests: XCTestCase {
         XCTAssertEqual(value, 0, accuracy: 1e-10)
         let ghost = FormulaNode.function("ln", [.variable("x")], close: .ghost)
         XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [ghost, .operatorSymbol("="), .number("1")], cursor: Cursor())))
-        let based = FormulaNode.log(base: [.number("2")], argument: [.variable("x")])
+        let based = FormulaNode.log(base: [.number("1")], argument: [.variable("x")])
         XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [based, .operatorSymbol("="), .number("1")], cursor: Cursor())))
     }
     func testExactNonzeroIntegerBoundary() throws {

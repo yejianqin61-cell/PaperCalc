@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testIntegerBaseFromEditorKeys() async throws {
+        try await MainActor.run {
+            let editor = CalculatorScreenModel(enableAnimation: false)
+            for key in ["logₐ", "2", "→", "x", "→", "方程＝", "3"] { editor.sendKey(key) }
+            let equation = try NumericLogEquation.compile(editor.snapshot)
+            XCTAssertEqual(equation.integerBase, 2)
+            var model = NumericLogEquationModel(equation: equation, lower: "1", upper: "16")
+            model.solve()
+            guard let text = model.result, text.hasPrefix("x ≈ "), let value = Double(text.dropFirst(4)) else { return XCTFail("missing root") }
+            XCTAssertEqual(value, 8, accuracy: 1e-9)
+            XCTAssertLessThanOrEqual(try XCTUnwrap(equation.residual(at: value)), 1e-10)
+        }
+    }
     func testCommonLogarithmFromEditorKeys() async throws {
         try await MainActor.run {
             let editor = CalculatorScreenModel(enableAnimation: false)

@@ -1,9 +1,11 @@
 import Foundation
 
-/// A bounded natural or base-10 logarithmic equation with a nonzero rational slope.
+/// A bounded logarithmic equation with a nonzero rational slope.
 public struct NumericLogEquation: Sendable {
-    public enum Base: String, Sendable { case natural = "ln", common = "log₁₀" }
+    public enum Base: String, Sendable { case natural = "ln", common = "log₁₀", integer = "log" }
     public let base: Base
+    public let integerBase: Int?
+    public var baseDescription: String { integerBase.map { "log_\($0)" } ?? base.rawValue }
     public let slope: String
     public let offset: String
     public let targetSlope: String
@@ -12,33 +14,45 @@ public struct NumericLogEquation: Sendable {
     private let b: Double
     private let c: Double
     private let d: Double
+    private let logarithmDivisor: Double
+
+    private var amplification: Double { base == .integer ? max(1, 1 / abs(logarithmDivisor)) : 1 }
+    private func baseRoundingRisk(_ argument: Double) -> Double {
+        guard base == .integer else { return 0 }
+        guard argument > 0, argument.isFinite else { return .infinity }
+        return 8 * Double.ulpOfOne * (abs(log(argument) / logarithmDivisor) + 1)
+    }
 
     public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
         let indices = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard indices.count == 1, let index = indices.first else { throw ExactCalculation.Failure.unsupported }
         var left = Array(snapshot.expression[..<index]), right = Array(snapshot.expression.dropFirst(index + 1))
         // Reuse the existing exact linear-expression parser, preserving the original close state.
-        func substitute(_ nodes: inout [FormulaNode]) -> Base? {
+        func substitute(_ nodes: inout [FormulaNode]) -> (Base, Int?)? {
             guard nodes.count == 1 else { return nil }
             switch nodes[0] {
             case let .function(name, argument, close) where name == "ln":
                 nodes[0] = .function("sin", argument, close: close)
-                return .natural
+                return (.natural, nil)
             case let .function(name, argument, close) where name == "log":
                 nodes[0] = .function("sin", argument, close: close)
-                return .common
+                return (.common, nil)
             case let .log(base: nil, argument: argument):
                 nodes[0] = .function("sin", argument, close: .real)
-                return .natural
-            case let .log(base: base?, argument: argument) where base == [.number("10")]:
+                return (.natural, nil)
+            case let .log(base: base?, argument: argument):
+                guard base.count == 1, case let .number(text) = base[0],
+                      !text.isEmpty, text.utf8.allSatisfy({ (48...57).contains($0) }),
+                      let value = Int(text), (2...1000).contains(value) else { return nil }
                 nodes[0] = .function("sin", argument, close: .real)
-                return .common
+                return value == 10 ? (.common, nil) : (.integer, value)
             default: return nil
             }
         }
         let base: Base
-        if let found = substitute(&left) { base = found }
-        else if let found = substitute(&right) { base = found }
+        let integerBase: Int?
+        if let found = substitute(&left) { (base, integerBase) = found }
+        else if let found = substitute(&right) { (base, integerBase) = found }
         else { throw ExactCalculation.Failure.unsupported }
         let temporary = EditorSnapshot(expression: left + [.operatorSymbol("=")] + right, cursor: Cursor())
         let linear = try NumericTrigonometricEquation.compile(temporary, degrees: false)
@@ -50,15 +64,21 @@ public struct NumericLogEquation: Sendable {
             guard result.isFinite else { throw ExactCalculation.Failure.outOfRange }
             return result
         }
-        return try Self(base: base, slope: linear.slope, offset: linear.offset, targetSlope: linear.targetSlope, constant: linear.constant,
-                        a: number(linear.slope), b: number(linear.offset), c: number(linear.targetSlope), d: number(linear.constant))
+        return try Self(base: base, integerBase: integerBase, slope: linear.slope, offset: linear.offset, targetSlope: linear.targetSlope, constant: linear.constant,
+                        a: number(linear.slope), b: number(linear.offset), c: number(linear.targetSlope), d: number(linear.constant),
+                        logarithmDivisor: integerBase.map { log(Double($0)) } ?? 1)
     }
 
     private func signedResidual(at x: Double) -> Double? {
         let argument = a * x + b, rhs = c * x + d
         guard x.isFinite, abs(x) <= 1_000_000, argument.isFinite, argument > 0, argument <= 1_000_000,
               rhs.isFinite, abs(rhs) <= 1_000_000 else { return nil }
-        let value = (base == .natural ? log(argument) : log10(argument)) - rhs
+        let value: Double
+        switch base {
+        case .natural: value = log(argument) - rhs
+        case .common: value = log10(argument) - rhs
+        case .integer: value = log(argument) / logarithmDivisor - rhs
+        }
         return value.isFinite ? value : nil
     }
 
@@ -134,7 +154,8 @@ public struct NumericLogEquation: Sendable {
         let argument = a * x + b
         let argumentRisk = 8 * Double.ulpOfOne * (abs(a) * abs(x) + abs(b) + 1)
         let rhsRisk = 8 * Double.ulpOfOne * (abs(c) * abs(x) + abs(d) + 1)
-        guard argument > argumentRisk, argumentRisk / argument + rhsRisk <= tolerance / 4 else { return nil }
+        guard argument > argumentRisk,
+              argumentRisk / argument * amplification + rhsRisk + baseRoundingRisk(argument) <= tolerance / 4 else { return nil }
         return signedResidual(at: x).map { abs($0) }
     }
 
@@ -154,7 +175,8 @@ public struct NumericLogEquation: Sendable {
         if minimum < -argumentRisk { return .nonFiniteValue }
         guard minimum > argumentRisk else { return .notConverged }
         let rhsRisk = 8 * Double.ulpOfOne * (abs(c) * magnitude + abs(d) + 1)
-        guard argumentRisk / minimum + rhsRisk <= residualTolerance / 4 else { return .notConverged }
+        let baseRisk = max(baseRoundingRisk(first), baseRoundingRisk(last))
+        guard argumentRisk / minimum * amplification + rhsRisk + baseRisk <= residualTolerance / 4 else { return .notConverged }
         func bisect(_ x: Double, _ y: Double) -> BracketedRootSolver.Result {
             BracketedRootSolver.solve(lower: x, upper: y, intervalTolerance: intervalTolerance, residualTolerance: residualTolerance) {
                 self.signedResidual(at: $0) ?? .nan
