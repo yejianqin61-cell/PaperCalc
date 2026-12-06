@@ -4,6 +4,15 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testRepeatedSignsInLogArgumentAreLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["ln", "(−)", "(−)", "(−)", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .invalidDomain)
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .argument)
+        }
+    }
     func testCombinationParameterAfterRepeatedSignsIsLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

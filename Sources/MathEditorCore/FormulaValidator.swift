@@ -117,9 +117,10 @@ public enum FormulaValidator {
                                integerKnown: integerKnown, isOne: !negative && comparison == 0,
                                lastDigit: Int(digits.utf8.last! - 48), integerDigits: digits, magnitudeToOne: comparison)
             }
-            if nodes.count == 2, nodes[0] == .operatorSymbol("-") || nodes[0] == .operatorSymbol("+") {
-                guard let value = literal([nodes[1]], depth: depth + 1) else { return nil }
-                let negative = nodes[0] == .operatorSymbol("-") && !value.isZero ? !value.negative : value.negative
+            if nodes.count >= 2, nodes.dropLast().allSatisfy({ $0 == .operatorSymbol("-") || $0 == .operatorSymbol("+") }) {
+                guard let value = literal([nodes[nodes.count - 1]], depth: depth + 1) else { return nil }
+                let toggles = nodes.dropLast().reduce(false) { $1 == .operatorSymbol("-") ? !$0 : $0 }
+                let negative = toggles && !value.isZero ? !value.negative : value.negative
                 return Literal(negative: negative, isZero: value.isZero, isInteger: value.isInteger,
                                integerKnown: value.integerKnown, isOne: !negative && value.magnitudeToOne == 0,
                                lastDigit: value.lastDigit, integerDigits: value.integerDigits, magnitudeToOne: value.magnitudeToOne)

@@ -212,6 +212,24 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
     }
 
+    func testRepeatedUnarySignsInStructuredArguments() {
+        let negative: [FormulaNode] = [.operatorSymbol("-"), .operatorSymbol("+"), .operatorSymbol("-"), .operatorSymbol("-"), .number("1")]
+        let positive: [FormulaNode] = [.operatorSymbol("-"), .operatorSymbol("-"), .number("1")]
+        let bad: [[FormulaNode]] = [
+            [.function("ln", negative, close: .real)],
+            [.radical(index: nil, radicand: negative)],
+            [.power([.number("0")], negative)]
+        ]
+        for nodes in bad { XCTAssertFalse(validate(nodes).isEmpty, "\(nodes)") }
+        let good: [[FormulaNode]] = [
+            [.function("ln", positive, close: .real)],
+            [.radical(index: nil, radicand: positive)],
+            [.power([.number("0")], positive)],
+            [.function("ln", [.operatorSymbol("-"), .number("1"), .operatorSymbol("+"), .number("2")], close: .real)]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
     func testRootDomainAndConservativeCases() {
         let bad: [[FormulaNode]] = [
             [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2")])],
