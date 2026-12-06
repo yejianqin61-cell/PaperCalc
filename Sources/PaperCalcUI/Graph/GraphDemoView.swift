@@ -1,17 +1,20 @@
 #if canImport(SwiftUI) && canImport(Charts) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
 import Charts
+import MathEditorCore
 
 public struct GraphDemoSheet: View {
     private let onDismiss: () -> Void
+    private let snapshot: EditorSnapshot?
 
-    public init(onDismiss: @escaping () -> Void) {
+    public init(snapshot: EditorSnapshot? = nil, onDismiss: @escaping () -> Void) {
+        self.snapshot = snapshot
         self.onDismiss = onDismiss
     }
 
     public var body: some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            GraphDemoContentView(onDismiss: onDismiss)
+            GraphDemoContentView(snapshot: snapshot, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
         }
@@ -22,9 +25,19 @@ public struct GraphDemoSheet: View {
 private struct GraphDemoContentView: View {
     let onDismiss: () -> Void
 
-    @State private var model = GraphDemoModel()
+    @State private var model: GraphDemoModel
+    private let editorFormula: String?
+    private let editorUnsupported: Bool
     @State private var dragBaseViewport: GraphViewport?
     @State private var magnifyBaseViewport: GraphViewport?
+
+    init(snapshot: EditorSnapshot?, onDismiss: @escaping () -> Void) {
+        self.onDismiss = onDismiss
+        let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
+        self._model = State(initialValue: GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil))
+        self.editorFormula = snapshot.map { AbsorbTransition.plainText(for: $0.expression) }
+        self.editorUnsupported = snapshot != nil && polynomial == nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -50,10 +63,10 @@ private struct GraphDemoContentView: View {
     private var headerBar: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("M2 Phase A · 函数图像验证")
+                Text("函数图像")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SemanticColors.ink)
-                Text("Swift Charts LinePlot · 固定函数技术验证（未接编辑器）")
+                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持编辑器中的有理系数多项式")
                     .font(.system(size: 12))
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
@@ -80,12 +93,21 @@ private struct GraphDemoContentView: View {
 
     private var functionSelector: some View {
         HStack(spacing: 8) {
+            if model.editorPolynomial != nil {
+                Button("当前算式") {
+                    dragBaseViewport = nil
+                    magnifyBaseViewport = nil
+                    model.showingEditorPolynomial = true
+                }
+                .accessibilityIdentifier("func-editor-polynomial")
+            }
             ForEach(DemoFunction.allCases) { fn in
-                let isSelected = (model.selectedFunction == fn)
+                let isSelected = !model.showingEditorPolynomial && (model.selectedFunction == fn)
                 Button {
                     dragBaseViewport = nil
                     magnifyBaseViewport = nil
                     model.selectedFunction = fn
+                    model.showingEditorPolynomial = false
                 } label: {
                     Text(fn.displayFormula)
                         .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
@@ -112,7 +134,7 @@ private struct GraphDemoContentView: View {
 
     private var formulaBanner: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(model.selectedFunction.subtitle)
+            Text(model.showingEditorPolynomial ? "y = \(editorFormula ?? "")" : model.selectedFunction.subtitle)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(SemanticColors.ink)
                 .accessibilityIdentifier("graph-function-subtitle")
@@ -136,7 +158,7 @@ private struct GraphDemoContentView: View {
     }
 
     private var chartCard: some View {
-        let selectedFn = model.selectedFunction
+        let graphModel = model
         let vp = model.viewport
         let domains = model.continuousPlotDomains
 
@@ -153,16 +175,16 @@ private struct GraphDemoContentView: View {
             }
 
             if let firstDomain = domains.first {
-                LinePlot(x: "x", y: "y1", domain: firstDomain) { [selectedFn] x in
-                    selectedFn.value(at: x)
+                LinePlot(x: "x", y: "y1", domain: firstDomain) { [graphModel] x in
+                    graphModel.evaluate(at: x)
                 }
                 .foregroundStyle(SemanticColors.accent)
                 .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
             }
 
             if domains.count > 1, let secondDomain = domains.dropFirst().first {
-                LinePlot(x: "x", y: "y2", domain: secondDomain) { [selectedFn] x in
-                    selectedFn.value(at: x)
+                LinePlot(x: "x", y: "y2", domain: secondDomain) { [graphModel] x in
+                    graphModel.evaluate(at: x)
                 }
                 .foregroundStyle(SemanticColors.accent)
                 .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))

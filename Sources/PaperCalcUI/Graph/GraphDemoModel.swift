@@ -79,17 +79,24 @@ public struct GraphViewport: Equatable, Sendable {
 public struct GraphDemoModel: Equatable, Sendable {
     public var selectedFunction: DemoFunction
     public var viewport: GraphViewport
+    public var editorPolynomial: PolynomialGraph?
+    public var showingEditorPolynomial: Bool
 
     public init(
         selectedFunction: DemoFunction = .quadratic,
-        viewport: GraphViewport = .defaultViewport
+        viewport: GraphViewport = .defaultViewport,
+        editorPolynomial: PolynomialGraph? = nil,
+        showingEditorPolynomial: Bool = false
     ) {
         self.selectedFunction = selectedFunction
         self.viewport = viewport
+        self.editorPolynomial = editorPolynomial
+        self.showingEditorPolynomial = showingEditorPolynomial && editorPolynomial != nil
     }
 
     public func evaluate(at x: Double) -> Double {
-        selectedFunction.value(at: x)
+        if showingEditorPolynomial { return editorPolynomial?.value(at: x) ?? .nan }
+        return selectedFunction.value(at: x)
     }
 
     /// Continuous sub-domains within `viewport.xDomain` passed to Swift Charts `LinePlot`.
@@ -99,6 +106,7 @@ public struct GraphDemoModel: Equatable, Sendable {
         let lower = viewport.xMin
         let upper = viewport.xMax
         guard viewport.isValid else { return [] }
+        if showingEditorPolynomial { return [lower...upper] }
 
         switch selectedFunction {
         case .quadratic:
@@ -174,13 +182,14 @@ public struct GraphDemoModel: Equatable, Sendable {
         let rangePart = String(
             format: "fn=%@|x=[%.2f,%.2f]|y=[%.2f,%.2f]|segments=%d",
             locale: posix,
-            selectedFunction.rawValue,
+            showingEditorPolynomial ? "editor-polynomial" : selectedFunction.rawValue,
             viewport.xMin,
             viewport.xMax,
             viewport.yMin,
             viewport.yMax,
             domCount
         )
+        if showingEditorPolynomial { return rangePart }
         switch selectedFunction {
         case .quadratic:
             let samplePart = String(

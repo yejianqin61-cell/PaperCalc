@@ -110,6 +110,12 @@ public enum PolynomialIntegral {
         return result
     }
 
+    /// Exact coefficients in ascending degree order for a bounded polynomial in x.
+    public static func coefficients(for snapshot: EditorSnapshot) throws -> [String] {
+        try CalculusInputLimits.check(snapshot)
+        return try parse(snapshot.expression)
+    }
+
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
         try CalculusInputLimits.check(snapshot)
         guard snapshot.expression.count == 1,
