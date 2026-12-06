@@ -616,3 +616,46 @@ int papercalc_libbf_exponential(int base10, const char *numerator, const char *d
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
+                                  char *output, size_t output_capacity) {
+    if (output == NULL || output_capacity == 0 || n > 1000 || r > n ||
+        (combination != 0 && combination != 1)) return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    uint32_t count = combination && r > n - r ? n - r : r;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t result, divisor, quotient, remainder;
+    bf_init(&context, &result);
+    bf_init(&context, &divisor);
+    bf_init(&context, &quotient);
+    bf_init(&context, &remainder);
+    int status = bf_set_ui(&result, 1);
+    for (uint32_t step = 1; step <= count && status == 0; step++) {
+        status = bf_mul_ui(&result, &result, n - count + step, BF_PREC_INF, BF_RNDN);
+        if (combination && status == 0) {
+            status = bf_set_ui(&divisor, step);
+            if (status == 0) status = bf_divrem(&quotient, &remainder, &result, &divisor,
+                                                 BF_PREC_INF, BF_RNDN, BF_RNDZ);
+            if (status == 0 && !bf_is_zero(&remainder)) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (status == 0) status = bf_set(&result, &quotient);
+        }
+    }
+    if (status != 0) status = PAPERCALC_ARITHMETIC_ERROR;
+    else {
+        char *formatted = bf_ftoa(NULL, &result, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
+        if (formatted == NULL) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&remainder);
+    bf_delete(&quotient);
+    bf_delete(&divisor);
+    bf_delete(&result);
+    bf_context_end(&context);
+    return status;
+}

@@ -40,6 +40,9 @@ jobs:
       - name: Check libbf sine and cosine against independent references
         run: python -I tests-spec/numeric/verify_libbf_trigonometry.py
 
+      - name: Check libbf combinatorics against independent integers
+        run: python -I tests-spec/numeric/verify_libbf_combinatorics.py
+
       - name: Check libbf exponentials against independent references
         run: python -I tests-spec/numeric/verify_libbf_exponential.py
 

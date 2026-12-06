@@ -219,6 +219,7 @@ public final class CalculatorScreenModel {
     private let squareRoot: ((String) throws -> String)?
     private let squareRootFraction: ((String, String) throws -> String)?
     private let factorial: ((Int) throws -> String)?
+    private let combinatorial: ((Int, Int, Bool) throws -> String)?
     private let logarithm: ((String, String, Bool) throws -> String)?
     private let arbitraryLogarithm: ((String, String, String, String) throws -> String)?
     private let trigonometric: ((String, String, String, Bool) throws -> String)?
@@ -273,6 +274,7 @@ public final class CalculatorScreenModel {
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
+                combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
                 trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
@@ -281,6 +283,7 @@ public final class CalculatorScreenModel {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
+        self.combinatorial = combinatorial
         self.logarithm = logarithm
         self.arbitraryLogarithm = arbitraryLogarithm
         self.trigonometric = trigonometric
@@ -417,6 +420,20 @@ public final class CalculatorScreenModel {
            let number = Int(text), (21...1000).contains(number), let factorial {
             do {
                 largeFactorialResult = try factorial(number)
+            } catch {
+                evaluation = .failure(error)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
+           snapshot.expression.count == 3,
+           case let .number(nText) = snapshot.expression[0],
+           case let .operatorSymbol(operation) = snapshot.expression[1],
+           operation == "nCr" || operation == "nPr",
+           case let .number(rText) = snapshot.expression[2],
+           let n = Int(nText), let r = Int(rText),
+           (0...1000).contains(n), (0...n).contains(r), let combinatorial {
+            do {
+                largeFactorialResult = try combinatorial(n, r, operation == "nCr")
             } catch {
                 evaluation = .failure(error)
             }

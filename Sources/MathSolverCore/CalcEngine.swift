@@ -164,6 +164,20 @@ public enum CalcEngine {
         return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     }
 
+    public static func combinatorial(n: Int, r: Int, combination: Bool) throws -> String {
+        guard (0...1000).contains(n), (0...n).contains(r) else { throw CalculationError.invalidFactorial }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            papercalc_libbf_combinatorial(UInt32(n), UInt32(r), combination ? 1 : 0,
+                                         buffer.baseAddress!, buffer.count)
+        }
+        guard status == 0 else {
+            if status == -4 { throw CalculationError.outputBufferTooSmall }
+            throw CalculationError.arithmeticFailure(status)
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func factorial(_ value: Int) throws -> String {
         guard (0...1000).contains(value) else { throw CalculationError.invalidFactorial }
         var output = [CChar](repeating: 0, count: 8192)

@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testLargeCombinatorialResults", CalcEngineTests.testLargeCombinatorialResults),
         ("testExponentialFunctions", CalcEngineTests.testExponentialFunctions),
         ("testPowerMatchesFortyDigitSquareRootOfTwoReference", CalcEngineTests.testPowerMatchesFortyDigitSquareRootOfTwoReference),
         ("testInverseHyperbolicFunctionsAndDomains", CalcEngineTests.testInverseHyperbolicFunctionsAndDomains),
