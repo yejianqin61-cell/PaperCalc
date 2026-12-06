@@ -221,6 +221,8 @@ public final class CalculatorScreenModel {
     private let factorial: ((Int) throws -> String)?
     private let asynchronousFactorial: (@Sendable (Int) async throws -> String)?
     private let asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)?
+    private let asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)?
+    private var scheduledApproximation = false
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
@@ -282,6 +284,7 @@ public final class CalculatorScreenModel {
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
                 asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
+                asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
@@ -294,6 +297,7 @@ public final class CalculatorScreenModel {
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
         self.asynchronousCombinatorial = asynchronousCombinatorial
+        self.asynchronousTrigonometric = asynchronousTrigonometric
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
@@ -307,8 +311,16 @@ public final class CalculatorScreenModel {
             guard let self else { return }
             switch state {
             case let .success(value):
-                self.largeIntegerResult = value
-                if self.pendingCalculationSubmission { self.calculationResult = value }
+                if self.scheduledApproximation {
+                    self.approximateResult = value
+                    if self.pendingCalculationSubmission {
+                        self.approximateSubmitted = true
+                        self.calculationResult = "≈" + self.roundedApproximation(value)
+                    }
+                } else {
+                    self.largeIntegerResult = value
+                    if self.pendingCalculationSubmission { self.calculationResult = value }
+                }
                 self.pendingCalculationSubmission = false
             case .timedOut:
                 self.calculationResult = "计算超时"
@@ -437,6 +449,7 @@ public final class CalculatorScreenModel {
     private func refreshCalculation(for snapshot: EditorSnapshot) {
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
+        scheduledApproximation = false
         evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
         submittedValue = nil
         rootResult = nil
@@ -570,7 +583,7 @@ public final class CalculatorScreenModel {
            snapshot.expression.count == 1,
            case let .function(name, argument, _) = snapshot.expression[0],
            ["sin", "cos", "tan", "asin", "acos", "atan"].contains(name),
-           let trigonometric {
+           (trigonometric != nil || asynchronousTrigonometric != nil) {
             do {
                 let value = try ExactCalculation.value(
                     for: EditorSnapshot(expression: argument, cursor: Cursor())
@@ -586,9 +599,15 @@ public final class CalculatorScreenModel {
                    let angle = Int64(parts[0]), angle % 180 == 90 || angle % 180 == -90 {
                     throw ExactCalculation.Failure.undefined
                 }
-                approximateResult = try trigonometric(
-                    name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1", angleUnit == .deg
-                )
+                let numerator = String(parts[0])
+                let denominator = parts.count == 2 ? String(parts[1]) : "1"
+                let degrees = angleUnit == .deg
+                if let asynchronousTrigonometric {
+                    scheduledApproximation = true
+                    calculationScheduler.start { try await asynchronousTrigonometric(name, numerator, denominator, degrees) }
+                } else if let trigonometric {
+                    approximateResult = try trigonometric(name, numerator, denominator, degrees)
+                }
             } catch {
                 evaluation = .failure(error)
             }

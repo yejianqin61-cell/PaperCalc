@@ -31,6 +31,20 @@ final class AsyncTrigonometricTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈0.8414709848") }
     }
 
+    func testCancellationAndInputReplacementIgnoreLateResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "0.5"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) }; model.cancelCalculation() }
+        try await Task.sleep(for: .milliseconds(30))
+        await MainActor.run { XCTAssertNil(model.calculationPreview); XCTAssertNil(model.calculationResult) }
+        await MainActor.run { model.sendKey("AC"); model.sendKey("2") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
+    }
+
     func testInvalidDomainAndTimeout() async throws {
         let invalid = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in

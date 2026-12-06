@@ -13,12 +13,7 @@ struct PaperCalcPrototypeApp: App {
                 squareRootFraction: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousFactorial: { try CalcEngine.factorial($0) },
                 asynchronousCombinatorial: { try CalcEngine.combinatorial(n: $0, r: $1, combination: $2) },
-                logarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
-                arbitraryLogarithm: {
-                    try CalcEngine.logarithm(numerator: $0, denominator: $1,
-                                             baseNumerator: $2, baseDenominator: $3)
-                },
-                trigonometric: {
+                asynchronousTrigonometric: {
                     let function: CalcEngine.TrigonometricFunction
                     switch $0 {
                     case "sin": function = .sin
@@ -29,6 +24,11 @@ struct PaperCalcPrototypeApp: App {
                     default: function = .atan
                     }
                     return try CalcEngine.trigonometric(function, numerator: $1, denominator: $2, degrees: $3)
+                },
+                logarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
+                arbitraryLogarithm: {
+                    try CalcEngine.logarithm(numerator: $0, denominator: $1,
+                                             baseNumerator: $2, baseDenominator: $3)
                 },
                 hyperbolic: {
                     let function: CalcEngine.HyperbolicFunction
