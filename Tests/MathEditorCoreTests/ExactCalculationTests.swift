@@ -63,6 +63,23 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testRationalDisplayAgainstDecimalReferences() throws {
+        struct Example: Decodable { let numerator: String; let denominator: String; let digits: Int; let expected: String }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/rational-display-reference.json"))
+        let examples = try JSONDecoder().decode([Example].self, from: data)
+        XCTAssertEqual(examples.count, 624)
+        for example in examples {
+            let negative = example.numerator.hasPrefix("-")
+            let magnitude = negative ? String(example.numerator.dropFirst()) : example.numerator
+            let nodes: [FormulaNode] = (negative ? [.operatorSymbol("-")] : []) +
+                [.fraction([.number(magnitude)], [.number(example.denominator)])]
+            let value = try ExactCalculation.value(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(value.decimal(significantDigits: example.digits), example.expected,
+                           "\(example.numerator)/\(example.denominator), digits=\(example.digits)")
+        }
+    }
+
     func testDecimalLiteralsAreExact() throws {
         XCTAssertEqual(try calculate(["0", ".", "1", "+", "0", ".", "2"]), "3/10")
         XCTAssertEqual(try calculate([".", "5", "+", "2", "."]), "5/2")
