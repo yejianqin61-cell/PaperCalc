@@ -2,6 +2,13 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundSquareRootProgram() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#1,+"), "2.414213562373095048801688724209698078570")
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#2,S,#0,/"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#1,N,S"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#1,unknown"))
+    }
+
     func testLargeIntegerPowers() throws {
         XCTAssertEqual(try CalcEngine.integerPower(base: "10", exponent: 20), "100000000000000000000")
         XCTAssertEqual(try CalcEngine.integerPower(base: "-2", exponent: 65), "-36893488147419103232")
