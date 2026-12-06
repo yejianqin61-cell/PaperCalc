@@ -26,6 +26,26 @@ final class PrecisionSettingsTests: XCTestCase {
             XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).displayPrecision, 16)
         }
     }
+    func testAnglePreferenceAndHistoryModeAreIndependent() async throws {
+        try await MainActor.run {
+            let suite = "PaperCalc.angle-tests.\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let first = CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults)
+            XCTAssertEqual(first.angleUnit, .deg)
+            first.toggleAngleUnit()
+            XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).angleUnit, .rad)
+            let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+            first.restoreHistory(entry)
+            XCTAssertEqual(first.angleUnit, .deg)
+            XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).angleUnit, .rad)
+            first.toggleAngleUnit()
+            first.toggleAngleUnit()
+            XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).angleUnit, .deg)
+            defaults.set("invalid", forKey: "PaperCalc.angleUnit")
+            XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).angleUnit, .deg)
+        }
+    }
     func testInvalidStoredPrecisionUsesDefault() async throws {
         try await MainActor.run {
             let suiteName = "PaperCalc.precision-tests.\(UUID().uuidString)"

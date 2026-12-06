@@ -215,8 +215,9 @@ public final class CalculatorScreenModel {
     public private(set) var diagnostics: [FormulaDiagnostic] = []
     public private(set) var isShowingDecimal = false
     public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
-    private let precisionDefaults: UserDefaults?
+    private let settingsDefaults: UserDefaults?
     private static let precisionDefaultsKey = "PaperCalc.displayPrecision"
+    private static let angleDefaultsKey = "PaperCalc.angleUnit"
     private var evaluation: Result<ExactCalculation.Value, Error>?
     private var submittedValue: ExactCalculation.Value?
     private let squareRoot: ((String) throws -> String)?
@@ -363,10 +364,13 @@ public final class CalculatorScreenModel {
                 trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
                 hyperbolic: ((String, String, String) throws -> String)? = nil,
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
-        self.precisionDefaults = precisionDefaults
+        self.settingsDefaults = precisionDefaults
         if let stored = precisionDefaults?.object(forKey: Self.precisionDefaultsKey) as? Int,
            ExactCalculation.Value.displayPrecisionRange.contains(stored) {
             self.displayPrecision = stored
+        }
+        if let stored = precisionDefaults?.string(forKey: Self.angleDefaultsKey), let unit = AngleUnit(rawValue: stored) {
+            self.angleUnit = unit
         }
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
@@ -486,7 +490,7 @@ public final class CalculatorScreenModel {
 
     public func setDisplayPrecision(_ precision: Int) {
         guard ExactCalculation.Value.displayPrecisionRange.contains(precision) else { return }
-        precisionDefaults?.set(precision, forKey: Self.precisionDefaultsKey)
+        settingsDefaults?.set(precision, forKey: Self.precisionDefaultsKey)
         guard precision != displayPrecision else { return }
         displayPrecision = precision
         if approximateSubmitted, let approximateResult {
@@ -504,6 +508,7 @@ public final class CalculatorScreenModel {
 
     public func toggleAngleUnit() {
         angleUnit.toggle()
+        settingsDefaults?.set(angleUnit.rawValue, forKey: Self.angleDefaultsKey)
     }
 
     @discardableResult
