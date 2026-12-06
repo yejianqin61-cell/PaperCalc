@@ -375,10 +375,15 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .radical(index: nil, radicand: radicand) = snapshot.expression[0],
-           radicand.count == 1,
-           case let .number(number) = radicand[0],
-           let squareRoot, let result = try? squareRoot(number) {
-            rootResult = (exact: "√" + number, decimal: result)
+           let squareRoot,
+           let argument = try? ExactCalculation.value(for: EditorSnapshot(expression: radicand, cursor: Cursor())),
+           !argument.exact.contains("/") {
+            do {
+                let result = try squareRoot(argument.exact)
+                rootResult = (exact: "√" + argument.exact, decimal: result)
+            } catch {
+                evaluation = .failure(error)
+            }
         }
         calculationResult = nil
         isShowingDecimal = false
