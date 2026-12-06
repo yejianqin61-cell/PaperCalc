@@ -14,4 +14,18 @@ final class FiniteSumWiringTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "6") }
         XCTAssertEqual(try history.load().first?.result, "6")
     }
+
+    func testRationalSumCanToggleDisplay() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "1", "▭/▭", "k", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "11/6")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1.833333333")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "11/6")
+        }
+    }
 }

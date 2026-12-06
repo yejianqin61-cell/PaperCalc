@@ -223,6 +223,7 @@ public final class CalculatorScreenModel {
     private let asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)?
     private let asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)?
     private var scheduledIntegerProgram = false
+    private var scheduledExactCalculus = false
     private let asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)?
     private let asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)?
     private let asynchronousApproximateProgram: (@Sendable (String) async throws -> String)?
@@ -377,7 +378,15 @@ public final class CalculatorScreenModel {
             guard let self else { return }
             switch state {
             case let .success(value):
-                if let exact = self.scheduledRootExact {
+                if self.scheduledExactCalculus, let operand = self.exactOperand(value),
+                   let exact = try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor())) {
+                    self.evaluation = .success(exact)
+                    if self.pendingCalculationSubmission {
+                        self.submittedValue = exact
+                        self.isShowingDecimal = false
+                        self.calculationResult = exact.exact
+                    }
+                } else if let exact = self.scheduledRootExact {
                     self.rootResult = (exact: exact, decimal: value)
                     if self.pendingCalculationSubmission {
                         self.rootSubmitted = true
@@ -562,6 +571,7 @@ public final class CalculatorScreenModel {
         calculationScheduler.cancel()
         scheduledApproximation = false
         scheduledIntegerProgram = false
+        scheduledExactCalculus = false
         scheduledRootExact = nil
         if let diagnostic = diagnostics.first {
             switch diagnostic.kind {
@@ -862,11 +872,13 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, snapshot.expression.count == 1,
            case .integral = snapshot.expression[0] {
+            scheduledExactCalculus = true
             calculationScheduler.start { try PolynomialIntegral.evaluate(snapshot) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, snapshot.expression.count == 1,
            case .sum = snapshot.expression[0] {
+            scheduledExactCalculus = true
             calculationScheduler.start { try FiniteSum.evaluate(snapshot) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
