@@ -2,6 +2,28 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncTrigonometricTests: XCTestCase {
+    func testApproximateDisplayRoundingAndPrecisionChanges() async throws {
+        let examples: [(String, String, String)] = [
+            ("9.9999999995", "≈10", "≈9.9999999995"),
+            ("9.9999999995e-7", "≈0.000001", "≈9.9999999995e-7"),
+            ("-1.23456789055", "≈-1.234567891", "≈-1.23456789055"),
+            ("12345678905", "≈1.234567891e+10", "≈12345678905")
+        ]
+        for (raw, tenDigits, twentyDigits) in examples {
+            let model = await MainActor.run {
+                CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in raw })
+            }
+            await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) } }
+            try await Task.sleep(for: .milliseconds(50))
+            await MainActor.run {
+                XCTAssertEqual(model.calculationResult, tenDigits, raw)
+                model.setDisplayPrecision(20)
+                XCTAssertEqual(model.calculationResult, twentyDigits, raw)
+                model.setDisplayPrecision(10)
+                XCTAssertEqual(model.calculationResult, tenDigits, raw)
+            }
+        }
+    }
     func testCompoundInverseModeSwitchDiscardsOldResult() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
