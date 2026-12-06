@@ -23,7 +23,7 @@ def main():
     # Whole turns, offsets on either side of quadrants, large inputs and fractions.
     inputs = [(value, 1) for value in range(-360, 361)]
     inputs += [(90 * scale + offset, scale)
-               for scale in (10, 1000, 1000000, 1000000000000)
+               for scale in (10, 1000, 1000000, 1000000000000, 10000000000000000, 100000000000000000)
                for offset in (-2, -1, 1, 2)]
     inputs += [(9223372036854775807, 1), (-9223372036854775807, 1),
                (1, 9223372036854775807), (-1, 9223372036854775807)]
@@ -51,29 +51,35 @@ def main():
         with localcontext() as context, mpmath.workdps(110):
             context.prec = 100
             for degrees in (False, True):
-                for cosine in (False, True):
+                for operation in (0, 1, 2):
                     for numerator, denominator in inputs:
                         total += 1
+                        output = ctypes.create_string_buffer(8192)
+                        status = trig(operation, str(numerator).encode(), str(denominator).encode(),
+                                      degrees, 40, output, len(output))
+                        is_quadrant = degrees and numerator % (90 * denominator) == 0
+                        quadrant = (numerator // (90 * denominator)) % 4 if is_quadrant else None
+                        if operation == 2 and is_quadrant and quadrant % 2:
+                            if status == 0:
+                                failures.append((operation, numerator, denominator, degrees, "pole accepted"))
+                            continue
+                        if status:
+                            failures.append((operation, numerator, denominator, degrees, f"status {status}"))
+                            continue
                         x = mpmath.mpf(numerator) / denominator
                         if degrees:
                             x *= mpmath.pi / 180
-                        expected = (mpmath.cos if cosine else mpmath.sin)(x)
-                        if degrees and numerator % (90 * denominator) == 0:
-                            quadrant = (numerator // (90 * denominator)) % 4
-                            expected = mpmath.mpf(([1, 0, -1, 0] if cosine else [0, 1, 0, -1])[quadrant])
+                        expected = (mpmath.sin, mpmath.cos, mpmath.tan)[operation](x)
+                        if is_quadrant:
+                            values = ([0, 1, 0, -1], [1, 0, -1, 0], [0, 0, 0, 0])
+                            expected = mpmath.mpf(values[operation][quadrant])
                         reference = Decimal(str(expected))
-                        output = ctypes.create_string_buffer(8192)
-                        status = trig(cosine, str(numerator).encode(), str(denominator).encode(),
-                                      degrees, 40, output, len(output))
-                        if status:
-                            failures.append((cosine, numerator, denominator, degrees, f"status {status}"))
-                            continue
                         actual = Decimal(output.value.decode())
                         error = abs(actual - reference)
                         if reference:
                             error /= abs(reference)
                         if error > Decimal("1e-38"):
-                            failures.append((cosine, numerator, denominator, degrees, str(actual), str(reference)))
+                            failures.append((operation, numerator, denominator, degrees, str(actual), str(reference)))
 
         for failure in failures[:10]:
             print("trigonometric mismatch:", failure)

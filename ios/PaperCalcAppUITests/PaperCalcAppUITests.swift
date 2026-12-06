@@ -3,6 +3,20 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testTangentPoleKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        for key in ["tan", "9", "0", "="] {
+            let button = app.buttons["key-\(key)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "超出实数定义域")
+    }
+
+    @MainActor
     func testSineAngleModeKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
