@@ -11,6 +11,9 @@ import tempfile
 import urllib.request
 import mpmath
 
+# LibBFBridge.c reports invalid real domains as PAPERCALC_ARITHMETIC_ERROR.
+ARITHMETIC_ERROR = -3
+
 spec = importlib.util.spec_from_file_location("verify_libbf_power", Path(__file__).with_name("verify_libbf_power.py"))
 power = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(power)
@@ -39,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="papercalc-rational-power-") as director
             reduced_n, reduced_d = en // divisor, ed // divisor
             if bn < 0 and reduced_d % 2 == 0:
                 domain_total += 1
-                if status == 0: failures.append((bn, bd, en, ed, "invalid accepted"))
+                if status != ARITHMETIC_ERROR: failures.append((bn, bd, en, ed, "unexpected domain status", status))
                 else: domain_passed += 1
                 continue
             numeric_total += 1
