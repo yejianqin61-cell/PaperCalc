@@ -19,6 +19,13 @@ final class ApproximateProgramTests: XCTestCase {
         }
     }
 
+    func testCompilesHyperbolicIndependentlyOfAngleMode() throws {
+        let nodes: [FormulaNode] = [.function("asinh", [.number("1")], close: .real), .operatorSymbol("+"), .number("1")]
+        let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: true), "#1,h,#1,+")
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: false), "#1,h,#1,+")
+    }
+
     func testCompilesInverseTrigonometry() throws {
         let nodes: [FormulaNode] = [.function("asin", [.number(".5")], close: .real), .operatorSymbol("+"), .number("1")]
         let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())

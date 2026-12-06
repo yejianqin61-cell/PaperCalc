@@ -2,6 +2,18 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncHyperbolicExponentialTests: XCTestCase {
+    func testCompoundHyperbolicPreviewAndAngleIndependence() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                try await Task.sleep(for: .milliseconds(30))
+                return program == "#1,h,#1,+" ? "1.881373587019543025232609324979792309028" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sinh⁻¹", "1", "→", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.881373587"); model.toggleAngleUnit(); XCTAssertEqual(model.calculationResult, "≈1.881373587") }
+    }
+
     func testLargeIntegerPowerIsExactAndAsynchronous() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousIntegerPower: { base, exponent in

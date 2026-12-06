@@ -2,6 +2,15 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundHyperbolicAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1,h,#1,+"), "1.881373587019543025232609324979792309028")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,f,#1,+"), "2.316957896924816708625046347307968444027")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#.5,g,#1,+"), "1.549306144334054845697622618461262852324")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#1000,T"), "1.000000000000000000000000000000000000000")
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#0,f"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#1,g"))
+    }
+
     func testCompoundInverseTrigonometryAndDomains() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#2,/,j,#1,+"), "1.785398163397448309615660845819875721049")
         XCTAssertEqual(try CalcEngine.approximateProgram("#.5,I,#1,+"), "31.00000000000000000000000000000000000000")
