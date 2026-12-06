@@ -218,10 +218,13 @@ public final class CalculatorScreenModel {
     private var submittedValue: ExactCalculation.Value?
     private let squareRoot: ((String) throws -> String)?
     private let squareRootFraction: ((String, String) throws -> String)?
+    private let factorial: ((Int) throws -> String)?
+    private var largeFactorialResult: String?
     private var rootResult: (exact: String, decimal: String)?
     private var rootSubmitted = false
 
     public var calculationPreview: String? {
+        if let largeFactorialResult { return largeFactorialResult }
         if let rootResult { return rootResult.exact }
         guard case let .success(value) = evaluation else { return nil }
         return value.exact
@@ -253,9 +256,11 @@ public final class CalculatorScreenModel {
 
     public init(enableAnimation: Bool = true, reduceMotion: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
-                squareRootFraction: ((String, String) throws -> String)? = nil) {
+                squareRootFraction: ((String, String) throws -> String)? = nil,
+                factorial: ((Int) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
+        self.factorial = factorial
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -375,6 +380,18 @@ public final class CalculatorScreenModel {
         submittedValue = nil
         rootResult = nil
         rootSubmitted = false
+        largeFactorialResult = nil
+        if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
+           snapshot.expression.count == 2,
+           case let .number(text) = snapshot.expression[0],
+           snapshot.expression[1] == .operatorSymbol("!"),
+           let number = Int(text), (21...1000).contains(number), let factorial {
+            do {
+                largeFactorialResult = try factorial(number)
+            } catch {
+                evaluation = .failure(error)
+            }
+        }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .radical(index: nil, radicand: radicand) = snapshot.expression[0],
@@ -430,6 +447,10 @@ public final class CalculatorScreenModel {
 
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
+        if let largeFactorialResult {
+            calculationResult = largeFactorialResult
+            return true
+        }
         if let rootResult {
             rootSubmitted = true
             isShowingDecimal = false

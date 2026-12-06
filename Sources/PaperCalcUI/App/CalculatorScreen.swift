@@ -14,9 +14,11 @@ public struct CalculatorScreen: View {
 
     public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
-                squareRootFraction: ((String, String) throws -> String)? = nil) {
+                squareRootFraction: ((String, String) throws -> String)? = nil,
+                factorial: ((Int) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
-            enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction
+            enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
+            factorial: factorial
         ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }
@@ -40,12 +42,23 @@ public struct CalculatorScreen: View {
                 if let result = model.calculationResult {
                     HStack(spacing: 10) {
                         Spacer()
-                        Text(result)
-                            .font(.title3)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .foregroundStyle(SemanticColors.ink)
-                            .accessibilityIdentifier("calculation-result")
+                        if result.count > 32 {
+                            ScrollView(.horizontal) {
+                                Text(result)
+                                    .font(.title3)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .foregroundStyle(SemanticColors.ink)
+                                    .accessibilityIdentifier("calculation-result")
+                            }
+                            .accessibilityIdentifier("calculation-result-scroll")
+                        } else {
+                            Text(result)
+                                .font(.title3)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                                .foregroundStyle(SemanticColors.ink)
+                                .accessibilityIdentifier("calculation-result")
+                        }
                         if model.canToggleCalculationFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") {
                                 model.toggleCalculationFormat()
