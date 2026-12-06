@@ -3,6 +3,24 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testScalarLeftEquationsMatchRealKernel() throws {
+        for a in -3...3 {
+            for b in -2...2 {
+                for c in -3...3 {
+                    let scalar: [FormulaNode] = c < 0 ? [.operatorSymbol("-"), .number(String(-c))] : [.number(String(c))]
+                    let sign: [FormulaNode] = a < 0 ? [.operatorSymbol("-")] : []
+                    let nodes = scalar + [.operatorSymbol("=")] + sign + [.number(String(abs(a))), .variable("x"), .operatorSymbol(b < 0 ? "-" : "+"), .number(String(abs(b)))]
+                    let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+                    if a == 0 {
+                        XCTAssertEqual(try DegenerateLinearEquation.classify(snapshot).result, b == c ? "无穷多解" : "无解")
+                    } else {
+                        let request = try LinearEquationRequest.compile(snapshot)
+                        XCTAssertEqual(try request.verifiedResult(roots: SymEnginePolynomialSolver.solveRealPolynomial(request.expression)), "x = \(request.root)")
+                    }
+                }
+            }
+        }
+    }
     func testLeftConstantFirstMatchesRealKernel() throws {
         for a in -3...3 {
             for d in -3...3 {

@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testScalarOnLeftCanBeSwappedSafely() throws {
+        let nodes: [FormulaNode] = [.number("3"), .operatorSymbol("="), .number("1"), .operatorSymbol("+"), .number("2"), .variable("x")]
+        let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+        let request = try LinearEquationRequest.compile(snapshot)
+        XCTAssertEqual(request.root, "1")
+        XCTAssertTrue(request.steps[0].contains("交换"))
+        XCTAssertEqual(try request.verifiedResult(roots: ["1"]), "x = 1")
+        let identity: [FormulaNode] = [.number("3"), .operatorSymbol("="), .number("0"), .variable("x"), .operatorSymbol("+"), .number("3")]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: identity, cursor: Cursor())).result, "无穷多解")
+        let invalid: [FormulaNode] = [.number("3"), .operatorSymbol("="), .number("7")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: invalid, cursor: Cursor())))
+    }
     func testLeftConstantBeforeVariableTerm() throws {
         let nodes: [FormulaNode] = [.number("3"), .operatorSymbol("+"), .number("2"), .variable("x"), .operatorSymbol("="), .number("7")]
         let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))

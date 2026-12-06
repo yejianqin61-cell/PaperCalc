@@ -4,6 +4,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testExplicitRelationAllowsScalarLeftWithoutChangingEquals() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((2*x)+(1)-(3))" ? ["1"] : [] })
+        }
+        await MainActor.run {
+            for key in ["3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "3")
+            model.sendKey("AC")
+            for key in ["3", "方程＝", "1", "+", "2", "x", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1"); XCTAssertEqual(model.equationExplanation?.count, 4) }
+    }
     func testLeftConstantFirstThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((2*x)+(3)-(7))" ? ["2"] : [] })

@@ -9,6 +9,18 @@ public struct LinearEquationRequest: Sendable {
         return Int(text)
     }
 
+    /// Swap a scalar left side only when the right side visibly contains x.
+    private static func scalarFirst(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
+        let positions = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
+        guard positions.count == 1, let equal = positions.first else { return nil }
+        var left = snapshot.expression[..<equal]
+        if left.first == .operatorSymbol("-") { left = left.dropFirst() }
+        guard left.count == 1, let node = left.first, case let .number(text) = node, magnitude(text) != nil else { return nil }
+        let right = snapshot.expression.dropFirst(equal + 1)
+        guard right.contains(.variable("x")) else { return nil }
+        return EditorSnapshot(expression: Array(right) + [.operatorSymbol("=")] + snapshot.expression[..<equal], cursor: snapshot.cursor)
+    }
+
     /// Canonicalize only the explicit `constant ± coefficient*x` left-hand shape.
     private static func constantFirstLeft(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
         let positions = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
@@ -35,6 +47,7 @@ public struct LinearEquationRequest: Sendable {
     }
 
     fileprivate static func coefficients(_ snapshot: EditorSnapshot) throws -> (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool) {
+        if let swapped = scalarFirst(snapshot) { return try coefficients(swapped) }
         if let canonical = constantFirstLeft(snapshot) { return try coefficients(canonical) }
         var nodes = snapshot.expression[...]
         var sign = 1
@@ -128,9 +141,10 @@ public struct LinearEquationRequest: Sendable {
         guard a * rootNumerator + b * rootDenominator == d * rootNumerator + c * rootDenominator else { throw ExactCalculation.Failure.undefined }
         let firstStep = d != 0 ? "两边减去 \(d)x 和 \(b)，得到 \(coefficient)x = \(numerator)。" :
             (hasConstant ? "两边减去 \(b)，得到 \(coefficient)x = \(numerator)。" : "方程已整理为 \(coefficient)x = \(c)。")
-        let steps = [firstStep,
+        var steps = [firstStep,
                      "因为 \(coefficient) ≠ 0，两边除以 \(coefficient)，得到 x = \(root)。",
                      "将 x = \(root) 代回原方程，两边相等。"]
+        if scalarFirst(snapshot) != nil { steps.insert("交换等式左右两边，解集不变。", at: 0) }
         return Self(expression: expression, root: root, steps: steps)
     }
 

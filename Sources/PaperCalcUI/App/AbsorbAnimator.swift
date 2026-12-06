@@ -544,7 +544,7 @@ public final class CalculatorScreenModel {
             return
         }
         answerError = nil
-        if mapped == "=", !editor.isEditingSummationLowerBound, submitCalculation() {
+        if mapped == "=", uiLabel != "方程＝", !editor.isEditingSummationLowerBound, submitCalculation() {
             onStateChange?()
             return
         }
