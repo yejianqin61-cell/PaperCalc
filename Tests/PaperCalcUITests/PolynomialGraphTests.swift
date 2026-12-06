@@ -37,6 +37,36 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertTrue(repeatedFeatures.contains { $0.kind == .root && $0.x == 1 })
         XCTAssertTrue(repeatedFeatures.contains { $0.kind == .minimum && $0.x == 1 })
     }
+    func testShiftedQuarticFlatExtremaRequireExactVerification() throws {
+        let x = FormulaNode.variable("x")
+        func shiftedPower(_ sign: String, _ offset: String, _ exponent: String) -> FormulaNode {
+            .power([.paren([x, .operatorSymbol(sign), .number(offset)], close: .real)], [.number(exponent)])
+        }
+        let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [shiftedPower("-", "1", "4")], cursor: Cursor()))
+        let minimum = try XCTUnwrap(positive.features(in: .defaultViewport).first { $0.kind == .minimum })
+        XCTAssertEqual(minimum.x, 1, accuracy: 1e-12)
+        XCTAssertEqual(minimum.y, 0, accuracy: 1e-12)
+        let negative = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), shiftedPower("+", "2", "4"), .operatorSymbol("+"), .number("3")], cursor: Cursor()))
+        let maximum = try XCTUnwrap(negative.features(in: .defaultViewport).first { $0.kind == .maximum })
+        XCTAssertEqual(maximum.x, -2, accuracy: 1e-12)
+        XCTAssertEqual(maximum.y, 3, accuracy: 1e-12)
+        let half = FormulaNode.fraction([.number("1")], [.number("2")])
+        let fractional = FormulaNode.power([.paren([x, .operatorSymbol("-"), half], close: .real)], [.number("4")])
+        let fractionalGraph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [fractional], cursor: Cursor()))
+        let fractionalMinimum = try XCTUnwrap(fractionalGraph.features(in: .defaultViewport).first { $0.kind == .minimum })
+        XCTAssertEqual(fractionalMinimum.x, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(fractionalMinimum.y, 0, accuracy: 1e-12)
+        let third = FormulaNode.fraction([.number("1")], [.number("3")])
+        let thirdsPower = FormulaNode.power([.paren([x, .operatorSymbol("-"), third], close: .real)], [.number("4")])
+        let thirdsGraph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [thirdsPower], cursor: Cursor()))
+        let thirdsMinimum = try XCTUnwrap(thirdsGraph.features(in: .defaultViewport).first { $0.kind == .minimum })
+        XCTAssertEqual(thirdsMinimum.x, 1.0 / 3.0, accuracy: 1e-12)
+        XCTAssertEqual(thirdsMinimum.y, 0, accuracy: 1e-12)
+        let outside = GraphViewport(xMin: -1, xMax: 0, yMin: -2, yMax: 4)
+        XCTAssertFalse(positive.features(in: outside).contains { $0.kind == .minimum })
+        let notFlat = try PolynomialGraph(snapshot: EditorSnapshot(expression: [shiftedPower("-", "1", "4"), .operatorSymbol("+"), shiftedPower("-", "1", "3")], cursor: Cursor()))
+        XCTAssertFalse(notFlat.features(in: .defaultViewport).contains { $0.x == 0.75 && ($0.kind == .minimum || $0.kind == .maximum) })
+    }
     func testHighDegreeOriginExtremaFromLowestNonzeroTerm() throws {
         let x = FormulaNode.variable("x")
         func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }

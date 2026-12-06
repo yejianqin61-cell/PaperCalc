@@ -81,7 +81,7 @@ extension PolynomialGraph {
         }
         guard let graph = try? PolynomialGraph(validatedExact: derivative) else { return [] }
         let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
-        return graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
+        var result: [PolynomialGraphFeature] = graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
             guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
             if root.x == 0, derivative[0] == "0",
                let order = derivative.firstIndex(where: { $0 != "0" }), order >= 3, !order.isMultiple(of: 2) {
@@ -97,6 +97,48 @@ extension PolynomialGraph {
             guard curvature.isFinite, scale.isFinite, abs(curvature) > max(scale, 1) * 1e-12 else { return nil }
             return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
         }
+        if degree == 4 {
+            // A quartic flat extremum must have f′ = f″ = f‴ = 0 at −c₃/(4c₄).
+            func calculate(_ left: String, _ operation: String, _ right: String) throws -> String {
+                try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(operation), operand(right)], cursor: Cursor()))
+            }
+            do {
+                let candidate = try calculate(calculate("0", "-", exactCoefficients[3]), "/", calculate("4", "*", exactCoefficients[4]))
+                if candidate != "0" {
+                    var order = derivative
+                    var verified = true
+                    for level in 0..<3 {
+                        var value = "0"
+                        for coefficient in order.reversed() { value = try calculate(calculate(value, "*", candidate), "+", coefficient) }
+                        if value != "0" { verified = false; break }
+                        if level < 2 {
+                            var next: [String] = []
+                            for index in 1..<order.count { next.append(try calculate(order[index], "*", String(index))) }
+                            order = next
+                        }
+                    }
+                    let parts = candidate.split(separator: "/")
+                    if verified, let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1.0 {
+                        let x = numerator / denominator
+                        var exactY = "0"
+                        for coefficient in exactCoefficients.prefix(5).reversed() {
+                            exactY = try calculate(calculate(exactY, "*", candidate), "+", coefficient)
+                        }
+                        let yParts = exactY.split(separator: "/")
+                        if let yNumerator = Double(yParts[0]), let yDenominator = yParts.count == 2 ? Double(yParts[1]) : 1.0 {
+                            let y = yNumerator / yDenominator
+                            if x.isFinite, y.isFinite, x >= viewport.xMin, x <= viewport.xMax,
+                               y >= viewport.yMin, y <= viewport.yMax, !result.contains(where: { $0.x == x }) {
+                                result.append(.init(kind: exactCoefficients[4].hasPrefix("-") ? .maximum : .minimum, x: x, y: y))
+                            }
+                        }
+                    }
+                }
+            } catch {
+                // Exact arithmetic limits mean the candidate cannot be verified.
+            }
+        }
+        return result
     }
 
     /// Verified roots and low-degree vertices; high-degree results can be incomplete.
