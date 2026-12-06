@@ -4,6 +4,32 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FiniteSumWiringTests: XCTestCase {
+    func testPiSumPreviewThenSubmitStartsDecimalWithoutPrematureHistory() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = CalculationHistoryStore(fileURL: folder.appendingPathComponent("history.json"))
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
+                "18.84955592153875943077586029967701730518"
+            }, historyStore: history)
+        }
+        await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π"] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationPreview, "6π")
+            XCTAssertNil(model.calculationResult)
+        }
+        XCTAssertTrue(try history.load().isEmpty)
+        await MainActor.run { model.sendKey("=") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "6π")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "18.84955592")
+        }
+        XCTAssertEqual(try history.load().map(\.result), ["6π"])
+    }
     func testPiSumDecimalIsOptionalAndInvalidatedOnEdit() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
