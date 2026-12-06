@@ -2,6 +2,26 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testTenthsScaleBothSidesIncludingImplicitCoefficients() throws {
+        let cases: [([FormulaNode], String)] = [
+            ([.number("0.5"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("2")], "2"),
+            ([.variable("x"), .operatorSymbol("+"), .number("0.5"), .operatorSymbol("="), .number("1")], "1/2"),
+            ([.variable("x"), .operatorSymbol("="), .number("0.5"), .variable("x"), .operatorSymbol("+"), .number("1")], "2"),
+            ([.number("0.1"), .variable("x"), .operatorSymbol("="), .number("0.3")], "3")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertTrue(request.steps[0].contains("乘以 10"))
+        }
+        let identity: [FormulaNode] = [.number("0.0"), .variable("x"), .operatorSymbol("+"), .number("0.5"), .operatorSymbol("="), .number("0.5")]
+        let classification = try DegenerateLinearEquation.classify(EditorSnapshot(expression: identity, cursor: Cursor()))
+        XCTAssertEqual(classification.result, "无穷多解")
+        XCTAssertTrue(classification.steps[0].contains("乘以 10"))
+        for nodes: [FormulaNode] in [[.number("0.01"), .variable("x"), .operatorSymbol("="), .number("1")], [.number("0.5"), .variable("x"), .operatorSymbol("="), .number("10")]] {
+            XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor())))
+        }
+    }
     func testScalarOnLeftCanBeSwappedSafely() throws {
         let nodes: [FormulaNode] = [.number("3"), .operatorSymbol("="), .number("1"), .operatorSymbol("+"), .number("2"), .variable("x")]
         let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())

@@ -4,6 +4,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testDecimalCoefficientThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((5*x)+(10)-(20))" ? ["2"] : [] })
+        }
+        await MainActor.run { for key in ["0", ".", "5", "x", "+", "1", "=", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 2")
+            XCTAssertTrue(model.equationExplanation?.first?.contains("乘以 10") == true)
+        }
+    }
     func testFractionalRootSwitchesFormatWithoutLosingExplanationOrHistory() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

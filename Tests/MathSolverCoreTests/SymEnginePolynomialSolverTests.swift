@@ -3,6 +3,20 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testTenthsEquationsMatchRealKernel() throws {
+        for a in 1...9 {
+            for b in 0...9 {
+                for c in 0...9 {
+                    let nodes: [FormulaNode] = [.number("0.\(a)"), .variable("x"), .operatorSymbol("+"), .number("0.\(b)"), .operatorSymbol("="), .number("0.\(c)")]
+                    let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+                    XCTAssertEqual(try request.verifiedResult(roots: SymEnginePolynomialSolver.solveRealPolynomial(request.expression)), "x = \(request.root)")
+                }
+            }
+        }
+        let implicit: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("0.5"), .operatorSymbol("="), .number("1")]
+        let request = try LinearEquationRequest.compile(EditorSnapshot(expression: implicit, cursor: Cursor()))
+        XCTAssertEqual(try request.verifiedResult(roots: SymEnginePolynomialSolver.solveRealPolynomial(request.expression)), "x = 1/2")
+    }
     func testScalarLeftEquationsMatchRealKernel() throws {
         for a in -3...3 {
             for b in -2...2 {
