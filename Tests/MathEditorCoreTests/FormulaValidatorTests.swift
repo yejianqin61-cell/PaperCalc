@@ -178,6 +178,21 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
     }
 
+    func testZeroDivisorAfterRepeatedUnarySigns() {
+        for operation in ["/", "mod"] {
+            let expected: FormulaDiagnostic.Kind = operation == "/" ? .zeroDenominator : .zeroDivisor
+            for signs: [FormulaNode] in [[.operatorSymbol("-"), .operatorSymbol("-")], [.operatorSymbol("+"), .operatorSymbol("-")], [.operatorSymbol("-"), .operatorSymbol("+"), .operatorSymbol("-")]] {
+                let nodes: [FormulaNode] = [.number("7"), .operatorSymbol(operation)] + signs + [.number("0"), .operatorSymbol("%")]
+                XCTAssertEqual(validate(nodes).first?.kind, expected, "\(nodes)")
+                XCTAssertEqual(validate(nodes).first?.cursor.position, 2 + signs.count)
+            }
+            let nonzero: [FormulaNode] = [.number("7"), .operatorSymbol(operation), .operatorSymbol("-"), .operatorSymbol("-"), .number("1")]
+            let factorial: [FormulaNode] = [.number("7"), .operatorSymbol(operation), .operatorSymbol("-"), .operatorSymbol("-"), .number("0"), .operatorSymbol("!")]
+            let combination: [FormulaNode] = [.number("7"), .operatorSymbol(operation), .operatorSymbol("-"), .operatorSymbol("-"), .number("0"), .operatorSymbol("%"), .operatorSymbol("nCr"), .number("0")]
+            for nodes in [nonzero, factorial, combination] { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+        }
+    }
+
     func testRootDomainAndConservativeCases() {
         let bad: [[FormulaNode]] = [
             [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2")])],

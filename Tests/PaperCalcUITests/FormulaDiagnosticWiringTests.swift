@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testZeroDivisorAfterRepeatedSignsIsLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "/", "(−)", "(−)", "0", "%", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.position, 4)
+        }
+    }
     func testZeroPercentModuloDivisorIsBlockedAndLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

@@ -242,7 +242,7 @@ public enum FormulaValidator {
             }
             func zeroRightOperand(after operation: Int) -> Int? {
                 var operand = operation + 1
-                if operand < nodes.count && (nodes[operand] == .operatorSymbol("-") || nodes[operand] == .operatorSymbol("+")) { operand += 1 }
+                while operand < nodes.count && (nodes[operand] == .operatorSymbol("-") || nodes[operand] == .operatorSymbol("+")) { operand += 1 }
                 guard operand < nodes.count, zero([nodes[operand]]) else { return nil }
                 var following = operand + 1
                 while following < nodes.count && nodes[following] == .operatorSymbol("%") { following += 1 }
