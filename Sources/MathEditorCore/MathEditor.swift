@@ -180,7 +180,7 @@ public struct MathEditor {
             if !replaceGhostClose(absoluteOnly: true) { insertAbs() }
             return
         }
-        if ["sin", "cos", "tan", "asin", "acos", "atan", "log", "ln"].contains(key) { insertFunction(key); return }
+        if ["sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == "(" { insertParen(selection: selected); return }
         if key == ")" { _ = replaceGhostClose(); return }
         if settings.operatorAutoExit, cursor.path.count > 0, ["+", "-", "*", "/"].contains(key) {

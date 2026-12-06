@@ -28,6 +28,15 @@ struct PaperCalcPrototypeApp: App {
                     default: function = .atan
                     }
                     return try CalcEngine.trigonometric(function, numerator: $1, denominator: $2, degrees: $3)
+                },
+                hyperbolic: {
+                    let function: CalcEngine.HyperbolicFunction
+                    switch $0 {
+                    case "sinh": function = .sinh
+                    case "cosh": function = .cosh
+                    default: function = .tanh
+                    }
+                    return try CalcEngine.hyperbolic(function, numerator: $1, denominator: $2)
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {

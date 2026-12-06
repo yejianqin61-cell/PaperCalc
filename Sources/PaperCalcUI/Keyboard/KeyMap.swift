@@ -79,7 +79,7 @@ public enum KeyMap {
         if mappedKey == "ac" { return true }
         if mappedKey == "backspace" { return true }
         if phase3StructuredKeys.contains(mappedKey) { return true }
-        if phase1CoreFunctions.contains(mappedKey) || ["asin", "acos", "atan"].contains(mappedKey) { return true }
+        if phase1CoreFunctions.contains(mappedKey) || ["asin", "acos", "atan", "sinh", "cosh", "tanh"].contains(mappedKey) { return true }
         if phase3Operators.contains(mappedKey) { return true }
         if phase1CoreNavigation.contains(mappedKey) { return true }
         if mappedKey == "." || (!mappedKey.isEmpty && mappedKey.allSatisfy(\.isNumber)) {

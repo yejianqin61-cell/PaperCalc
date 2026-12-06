@@ -222,6 +222,7 @@ public final class CalculatorScreenModel {
     private let logarithm: ((String, String, Bool) throws -> String)?
     private let arbitraryLogarithm: ((String, String, String, String) throws -> String)?
     private let trigonometric: ((String, String, String, Bool) throws -> String)?
+    private let hyperbolic: ((String, String, String) throws -> String)?
     private var approximateResult: String?
     private var approximateSubmitted = false
     private var largeFactorialResult: String?
@@ -273,13 +274,15 @@ public final class CalculatorScreenModel {
                 factorial: ((Int) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
-                trigonometric: ((String, String, String, Bool) throws -> String)? = nil) {
+                trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
+                hyperbolic: ((String, String, String) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
         self.logarithm = logarithm
         self.arbitraryLogarithm = arbitraryLogarithm
         self.trigonometric = trigonometric
+        self.hyperbolic = hyperbolic
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -512,6 +515,22 @@ public final class CalculatorScreenModel {
                 }
                 approximateResult = try trigonometric(
                     name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1", angleUnit == .deg
+                )
+            } catch {
+                evaluation = .failure(error)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .function(name, argument, _) = snapshot.expression[0],
+           ["sinh", "cosh", "tanh"].contains(name), let hyperbolic {
+            do {
+                let value = try ExactCalculation.value(
+                    for: EditorSnapshot(expression: argument, cursor: Cursor())
+                )
+                let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
+                approximateResult = try hyperbolic(
+                    name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1"
                 )
             } catch {
                 evaluation = .failure(error)

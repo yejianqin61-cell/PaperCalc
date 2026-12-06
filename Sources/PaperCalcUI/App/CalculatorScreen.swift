@@ -18,11 +18,12 @@ public struct CalculatorScreen: View {
                 factorial: ((Int) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
-                trigonometric: ((String, String, String, Bool) throws -> String)? = nil) {
+                trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
+                hyperbolic: ((String, String, String) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
             factorial: factorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
-            trigonometric: trigonometric
+            trigonometric: trigonometric, hyperbolic: hyperbolic
         ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }
