@@ -2,6 +2,15 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testNthRootReferencesAndDomain() throws {
+        XCTAssertEqual(try CalcEngine.nthRoot(numerator: "2", denominator: "1", index: 3), "1.259921049894873164767210607278228350570")
+        XCTAssertEqual(try CalcEngine.nthRoot(numerator: "-2", denominator: "1", index: 3), "-1.259921049894873164767210607278228350570")
+        XCTAssertEqual(try CalcEngine.nthRoot(numerator: "2", denominator: "3", index: 3), "0.8735804647362988690472204268139987567465")
+        XCTAssertThrowsError(try CalcEngine.nthRoot(numerator: "-2", denominator: "1", index: 2))
+        XCTAssertThrowsError(try CalcEngine.nthRoot(numerator: "2", denominator: "0", index: 3))
+        XCTAssertThrowsError(try CalcEngine.nthRoot(numerator: "2", denominator: "1", index: 0))
+    }
+
     func testLargeCombinatorialResults() throws {
         XCTAssertEqual(try CalcEngine.combinatorial(n: 100, r: 50, combination: true), "100891344545564193334812497256")
         XCTAssertEqual(try CalcEngine.combinatorial(n: 100, r: 50, combination: false), "3068518756254966037202730459529469739228459721684688959447786986982158958772355072000000000000")

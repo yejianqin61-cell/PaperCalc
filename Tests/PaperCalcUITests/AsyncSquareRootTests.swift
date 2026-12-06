@@ -2,6 +2,18 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testNthRootPreviewAndToggle() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousNthRoot: { n, d, index in
+                try await Task.sleep(for: .milliseconds(30))
+                return n == "2" && d == "1" && index == 3 ? "1.259921049894873164767210607278228350570" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["ⁿ√", "←", "3", "→", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "3√(2)"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "1.25992105") }
+    }
+
     func testIntegerRootWaitsAndTogglesFormat() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { n, d in
