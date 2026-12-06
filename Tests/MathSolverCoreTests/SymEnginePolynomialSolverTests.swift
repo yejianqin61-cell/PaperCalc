@@ -14,18 +14,20 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             let cases: [Case]
         }
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let url = root.appendingPathComponent("tests-spec/numeric/hundredths-equation-reference.json")
-        let reference = try JSONDecoder().decode(Reference.self, from: Data(contentsOf: url))
-        XCTAssertEqual(reference.schema, "papercalc.hundredths-equation-reference/1")
+        let filenames = ["hundredths-equation-reference.json", "wide-hundredths-equation-reference.json"]
+        let references = try filenames.map { name in
+            try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/" + name)))
+        }
+        for reference in references { XCTAssertEqual(reference.schema, "papercalc.hundredths-equation-reference/1") }
         var count = 0
-        for (index, item) in reference.cases.enumerated() where item.expected != "all" && item.expected != "none" {
+        for (index, item) in references.flatMap(\.cases).enumerated() where item.expected != "all" && item.expected != "none" {
             // The common denominator 100 cancels on both sides of the equation.
             let polynomial = "((\(item.a)*x)+(\(item.b))-((\(item.d)*x)+(\(item.c))))"
             let roots = try SymEnginePolynomialSolver.solveRealPolynomial(polynomial)
             XCTAssertEqual(roots, [item.expected], "case \(index)")
             count += 1
         }
-        XCTAssertEqual(count, 374)
+        XCTAssertEqual(count, 749)
     }
     func testTenthsEquationsMatchRealKernel() throws {
         for a in 1...9 {

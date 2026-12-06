@@ -22,9 +22,12 @@ final class DecimalEquationReferenceTests: XCTestCase {
 
     func testHundredthsAgainstIndependentRationalReferences() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let reference = try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/hundredths-equation-reference.json")))
-        XCTAssertEqual(reference.schema, "papercalc.hundredths-equation-reference/1")
-        XCTAssertEqual(reference.cases.count, 500)
+        let filenames = ["hundredths-equation-reference.json", "wide-hundredths-equation-reference.json"]
+        let references = try filenames.map { try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/" + $0))) }
+        for reference in references {
+            XCTAssertEqual(reference.schema, "papercalc.hundredths-equation-reference/1")
+            XCTAssertEqual(reference.cases.count, 500)
+        }
         func number(_ value: Int) -> String {
             let value = abs(value)
             return "\(value / 100)." + String(format: "%02d", value % 100)
@@ -35,7 +38,7 @@ final class DecimalEquationReferenceTests: XCTestCase {
             return sign + variable + [.operatorSymbol(constant < 0 ? "-" : "+"), .number(number(constant))]
         }
         var counts: [String: Int] = [:]
-        for (index, item) in reference.cases.enumerated() {
+        for (index, item) in references.flatMap(\.cases).enumerated() {
             let left: [FormulaNode] = item.scalarLeft ? (item.b < 0 ? [.operatorSymbol("-")] : []) + [.number(number(item.b))] : signedTerm(item.a, item.b)
             let snapshot = EditorSnapshot(expression: left + [.operatorSymbol("=")] + signedTerm(item.d, item.c), cursor: Cursor())
             if item.expected == "all" || item.expected == "none" {
