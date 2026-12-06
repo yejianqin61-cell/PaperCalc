@@ -193,6 +193,25 @@ final class FormulaValidatorTests: XCTestCase {
         }
     }
 
+    func testRepeatedUnarySignsOnModuloAndCombinationParameters() {
+        let bad: [[FormulaNode]] = [
+            [.number("5"), .operatorSymbol("nCr"), .operatorSymbol("-"), .operatorSymbol("-"), .number("6")],
+            [.number("5"), .operatorSymbol("nPr"), .operatorSymbol("+"), .operatorSymbol("-"), .number("1")],
+            [.number("5"), .operatorSymbol("mod"), .operatorSymbol("-"), .operatorSymbol("-"), .number("0.5")]
+        ]
+        for nodes in bad {
+            XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain, "\(nodes)")
+            XCTAssertEqual(validate(nodes).first?.cursor.position, 4)
+        }
+        let good: [[FormulaNode]] = [
+            [.number("5"), .operatorSymbol("nCr"), .operatorSymbol("-"), .operatorSymbol("-"), .number("2")],
+            [.number("5"), .operatorSymbol("nPr"), .operatorSymbol("-"), .operatorSymbol("+"), .operatorSymbol("-"), .number("3")],
+            [.number("5"), .operatorSymbol("mod"), .operatorSymbol("+"), .operatorSymbol("-"), .number("2")],
+            [.number("5"), .operatorSymbol("nCr"), .operatorSymbol("-"), .operatorSymbol("-"), .number("0"), .operatorSymbol("!")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
     func testRootDomainAndConservativeCases() {
         let bad: [[FormulaNode]] = [
             [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2")])],

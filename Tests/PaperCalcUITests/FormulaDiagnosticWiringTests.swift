@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testCombinationParameterAfterRepeatedSignsIsLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["5", "nCr", "(−)", "(−)", "6", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .invalidDomain)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.position, 4)
+        }
+    }
     func testZeroDivisorAfterRepeatedSignsIsLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

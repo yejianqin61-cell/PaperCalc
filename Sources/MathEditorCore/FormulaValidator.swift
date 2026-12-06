@@ -230,13 +230,15 @@ public enum FormulaValidator {
             func rightLiteral(after operation: Int) -> (value: Literal, position: Int)? {
                 var position = operation + 1
                 guard position < nodes.count else { return nil }
-                var prefix: [FormulaNode] = []
-                if nodes[position] == .operatorSymbol("-") || nodes[position] == .operatorSymbol("+") {
-                    prefix.append(nodes[position]); position += 1
+                var negative = false
+                while position < nodes.count && (nodes[position] == .operatorSymbol("-") || nodes[position] == .operatorSymbol("+")) {
+                    if nodes[position] == .operatorSymbol("-") { negative.toggle() }
+                    position += 1
                 }
                 guard position < nodes.count else { return nil }
                 let next = position + 1
                 if next < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("%"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[next]) { return nil }
+                let prefix: [FormulaNode] = negative ? [.operatorSymbol("-")] : []
                 guard let value = literal(prefix + [nodes[position]]) else { return nil }
                 return (value, position)
             }
