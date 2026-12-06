@@ -174,7 +174,8 @@ extension PolynomialGraph {
         }
         guard let graph = try? PolynomialGraph(validatedExact: derivative) else { return [] }
         let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
-        var result: [PolynomialGraphFeature] = graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
+        let stationary = graph.features(in: rootViewport).filter { $0.kind == .root }
+        var result: [PolynomialGraphFeature] = stationary.compactMap { root in
             guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
             if root.x == 0, derivative[0] == "0",
                let order = derivative.firstIndex(where: { $0 != "0" }), order >= 3, !order.isMultiple(of: 2) {
@@ -189,6 +190,24 @@ extension PolynomialGraph {
             }
             guard curvature.isFinite, scale.isFinite, abs(curvature) > max(scale, 1) * 1e-12 else { return nil }
             return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
+        }
+        if viewport.yMin <= 0, viewport.yMax >= 0 {
+            for root in stationary where root.x != 0 && root.x.isFinite && abs(root.x) <= 1_000_000 && root.x.rounded(.towardZero) == root.x {
+                let x = String(Int64(root.x))
+                var exactY = "0"
+                var verified = true
+                for coefficient in exactCoefficients.prefix(degree + 1).reversed() {
+                    let expression: [FormulaNode] = [operand(exactY), .operatorSymbol("*"), operand(x), .operatorSymbol("+"), operand(coefficient)]
+                    guard let value = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else {
+                        verified = false
+                        break
+                    }
+                    exactY = value
+                }
+                if verified && exactY == "0" && !result.contains(where: { $0.kind == .root && $0.x == root.x }) {
+                    result.append(.init(kind: .root, x: root.x, y: 0))
+                }
+            }
         }
         if degree == 4 {
             // A quartic flat extremum must have f′ = f″ = f‴ = 0 at −c₃/(4c₄).

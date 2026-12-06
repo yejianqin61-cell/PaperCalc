@@ -3,6 +3,22 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testQuarticDistinctIntegerStationaryRootsAndIntersections() throws {
+        let x = FormulaNode.variable("x")
+        func squared(_ sign: String, _ number: String) -> FormulaNode {
+            .power([.paren([x, .operatorSymbol(sign), .number(number)], close: .real)], [.number("2")])
+        }
+        let first = squared("-", "1"), second = squared("+", "2")
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [first, second], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -3, xMax: 2, yMin: -1, yMax: 10)
+        XCTAssertEqual(graph.features(in: viewport).filter { $0.kind == .root }.map(\.x).sorted(), [-2, 1])
+        XCTAssertEqual(graph.intersections(with: zero, in: viewport).map(\.x).sorted(), [-2, 1])
+        let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [first, second, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertTrue(positive.features(in: viewport).filter { $0.kind == .root }.isEmpty)
+        let outside = GraphViewport(xMin: 0, xMax: 2, yMin: -1, yMax: 10)
+        XCTAssertEqual(graph.features(in: outside).filter { $0.kind == .root }.map(\.x), [1])
+    }
     func testCubicIntegerCandidateFindsAllRoots() throws {
         let x = FormulaNode.variable("x")
         func factor(_ number: String) -> FormulaNode { .paren([x, .operatorSymbol("-"), .number(number)], close: .real) }
