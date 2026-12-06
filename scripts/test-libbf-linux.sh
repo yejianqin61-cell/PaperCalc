@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testExactRatioOfCompoundIntegers", CalcEngineTests.testExactRatioOfCompoundIntegers),
         ("testCompoundIntegerAbsoluteValue", CalcEngineTests.testCompoundIntegerAbsoluteValue),
         ("testCompoundIntegerModulo", CalcEngineTests.testCompoundIntegerModulo),
         ("testExactIntegerBitLimit", CalcEngineTests.testExactIntegerBitLimit),

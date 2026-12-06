@@ -12,6 +12,13 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testExactRatioOfCompoundIntegers() throws {
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/"), "51090942171709440001/2")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#6,/"), "8515157028618240000")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,N,#2,N,/"), "51090942171709440001/2")
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,+"))
+    }
+
     func testCompoundIntegerAbsoluteValue() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,N,A,#1,+"), "51090942171709440001")
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#0,N,A"), "0")
