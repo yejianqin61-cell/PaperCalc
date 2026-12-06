@@ -21,10 +21,15 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertEqual(try sum(lower, [.number("3")], [.radical(index: nil, radicand: [square])]), "6")
         let cube: FormulaNode = .power([.variable("k")], [.number("3")])
         XCTAssertEqual(try sum(lower, [.number("3")], [.radical(index: [.number("3")], radicand: [cube])]), "6")
+        XCTAssertEqual(try sum(lower, [.number("2")], [.radical(index: [.variable("k")], radicand: [square])]), "3")
+        let fromZero: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("0")]
+        XCTAssertThrowsError(try sum(fromZero, [.number("2")], [.radical(index: [.variable("k")], radicand: [.number("1")])]))
+        XCTAssertEqual(try sum(lower, [.number("1")], [.radical(index: [.number("3")], radicand: [.operatorSymbol("-"), .number("8")])]), "-2")
         XCTAssertThrowsError(try sum(lower, [.number("2")], [.radical(index: nil, radicand: [.variable("k")])]))
         let empty: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("2")]
         XCTAssertEqual(try sum(empty, [.number("1")], [.radical(index: nil, radicand: [.operatorSymbol("-"), .variable("k")])]), "0")
         XCTAssertThrowsError(try sum(empty, [.number("1")], [.radical(index: nil, radicand: [])]))
+        XCTAssertThrowsError(try sum(empty, [.number("1")], [.radical(index: [], radicand: [.number("1")])]))
     }
 
     func testEmptyIntervalsDoNotOverflowWhileMeasuringLength() throws {
