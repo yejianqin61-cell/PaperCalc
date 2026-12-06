@@ -43,6 +43,15 @@ public struct ExactComplex: Equatable, Sendable {
     /// Principal square root when both components are exactly rational.
     public func principalSquareRoot() throws -> ExactComplex {
         if imaginary == "0" { return try Self.principalSquareRoot(ofReal: real) }
+        if real == "0" {
+            let negative = imaginary.hasPrefix("-")
+            let magnitude = negative ? String(imaginary.dropFirst()) : imaginary
+            let half = try Self.calculate(magnitude, "/", "2")
+            let component = try Self.principalSquareRoot(ofReal: half).real
+            let root = try ExactComplex(real: component, imaginary: negative ? "-" + component : component)
+            guard try root.multiplied(by: root) == self else { throw ExactCalculation.Failure.undefined }
+            return root
+        }
         let normSquared = try Self.calculate(Self.calculate(real, "*", real), "+", Self.calculate(imaginary, "*", imaginary))
         let norm = try Self.principalSquareRoot(ofReal: normSquared).real
         let realSquare = try Self.calculate(Self.calculate(norm, "+", real), "/", "2")

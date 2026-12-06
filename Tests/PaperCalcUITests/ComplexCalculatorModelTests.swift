@@ -12,6 +12,9 @@ final class ComplexCalculatorModelTests: XCTestCase {
         model.calculate()
         XCTAssertEqual(model.error, "此根式暂不支持精确表示")
         XCTAssertNil(model.result)
+        model.setValue("0", field: .realA); model.setValue("2000000000000000000", field: .imaginaryA)
+        model.calculate()
+        XCTAssertEqual(model.result, "1000000000 + 1000000000i")
     }
     func testSquareRootNeedsOnlyRealInput() {
         var model = ComplexCalculatorModel()
