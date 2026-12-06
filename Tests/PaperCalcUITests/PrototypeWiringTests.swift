@@ -4,6 +4,20 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testDisplayPrecisionUpdatesSubmittedDecimal() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭", "3", "="] { model.sendKey(key) }
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.3333333333")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "0.333333333333333333333333333333")
+            XCTAssertEqual(model.calculationPreview, "1/3")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1/3")
+        }
+    }
+
     func testPreviewAndDecimalToggleFollowTheCurrentExpression() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
