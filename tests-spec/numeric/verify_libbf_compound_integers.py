@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Compare the bounded exact integer program against Python integers."""
+import ctypes
+import hashlib
+import importlib.util
+import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+if hasattr(sys, 'set_int_max_str_digits'):
+    sys.set_int_max_str_digits(0)
+spec = importlib.util.spec_from_file_location('power', Path(__file__).with_name('verify_libbf_power.py'))
+power = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(power)
+
+with tempfile.TemporaryDirectory(prefix='papercalc-compound-integer-') as directory:
+    work = Path(directory)
+    archive = work / 'source.tar.gz'
+    urllib.request.urlretrieve(power.URL, archive)
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != power.SHA256:
+        raise SystemExit('libbf archive checksum mismatch')
+    subprocess.run(['tar', '-xzf', str(archive), '-C', str(work), '--strip-components=1'], check=True)
+    library = work / 'bridge.so'
+    subprocess.run(['cc', '-shared', '-fPIC', '-O2', '-I', str(work), '-I', str(power.ROOT / 'Sources/LibBFBridge/include'), str(power.ROOT / 'Sources/LibBFBridge/LibBFBridge.c'), str(work / 'libbf.c'), str(work / 'cutils.c'), '-lm', '-o', str(library)], check=True)
+    calculate = ctypes.CDLL(str(library)).papercalc_libbf_integer_program
+    calculate.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+    calculate.restype = ctypes.c_int
+    failures = []
+    def check(program, expected, status=0, capacity=24000):
+        output = ctypes.create_string_buffer(capacity)
+        actual_status = calculate(program.encode(), output, len(output))
+        if actual_status != status or (not status and output.value.decode() != str(expected)):
+            failures.append((program, actual_status, status))
+    count = 0
+    for base in range(-20, 21):
+        for exponent in range(51):
+            literal = f'#{abs(base)}' + (',N' if base < 0 else '')
+            check(f'{literal},#{exponent},P,#1,+', base ** exponent + 1)
+            count += 1
+    for n in range(1001):
+        check(f'#{n},F,#1,+', math.factorial(n) + 1)
+        count += 1
+    check('#10,#1000,P,#1,+,#10,#1000,P,-', 1)
+    check('#12,#3,/', 4)
+    check('#5,#2,/', None, -8)
+    check('#1,#0,/', None, -5)
+    check('#1,N,F', None, -6)
+    check('#2,#1000,P,#1000,P', None, -7)
+    check('#2,#100,P', None, -4, 2)
+    check('#1,', None, -1)
+    for failure in failures[:10]: print('integer program mismatch:', failure)
+    print(f'libbf compound integers: {count} references and 8 boundary cases; {len(failures)} failures')
+    if failures: raise SystemExit(1)

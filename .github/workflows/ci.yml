@@ -76,6 +76,9 @@ jobs:
       - name: Check libbf integer powers against independent integers
         run: python -I tests-spec/numeric/verify_libbf_integer_powers.py
 
+      - name: Check compound integers against independent integers
+        run: python -I tests-spec/numeric/verify_libbf_compound_integers.py
+
       - name: Check libbf rational powers against independent references
         run: python -I tests-spec/numeric/verify_libbf_rational_powers.py
 

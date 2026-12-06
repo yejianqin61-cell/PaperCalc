@@ -1088,3 +1088,111 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
     bf_context_end(&context);
     return status;
 }
+
+/* Exact integer postfix evaluator. Every intermediate is bounded to 65536 bits. */
+static int integer_product_fits(const bf_t *a, const bf_t *b) {
+    return bf_is_zero(a) || bf_is_zero(b) ||
+        (a->expn <= 65536 && b->expn <= 65536 && a->expn <= 65536 - b->expn);
+}
+
+int papercalc_libbf_integer_program(const char *program, char *output, size_t capacity) {
+    if (!program || !*program || strlen(program) > 8192 || !output || !capacity) return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t stack[128], temp, q, rem, factor, power;
+    for (size_t i = 0; i < 128; i++) bf_init(&context, &stack[i]);
+    bf_init(&context, &temp); bf_init(&context, &q); bf_init(&context, &rem);
+    bf_init(&context, &factor); bf_init(&context, &power);
+    size_t depth = 0, count = 0;
+    int status = 0;
+    const char *cursor = program;
+    while (*cursor && !status) {
+        const char *end = strchr(cursor, ',');
+        size_t length = end ? (size_t)(end - cursor) : strlen(cursor);
+        if (++count > 512 || !length || length > 129) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+        if (*cursor == '#') {
+            if (depth == 128 || length == 1) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            char digits[129];
+            for (size_t i = 1; i < length; i++) {
+                if (cursor[i] < '0' || cursor[i] > '9') { status = PAPERCALC_INVALID_DECIMAL; break; }
+                digits[i - 1] = cursor[i];
+            }
+            digits[length - 1] = '\0';
+            if (!status) status = parse_decimal(&stack[depth], digits, BF_PREC_INF);
+            if (!status) depth++;
+        } else if (length == 1 && *cursor == 'N') {
+            if (!depth) status = PAPERCALC_INVALID_ARGUMENT;
+            else bf_neg(&stack[depth - 1]);
+        } else if (length == 1 && *cursor == 'F') {
+            if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            bf_t *value = &stack[depth - 1];
+            if (value->sign && !bf_is_zero(value)) { status = PAPERCALC_UNDEFINED; break; }
+            int64_t n = 0;
+            if ((bf_get_int64(&n, value, 0) & BF_ST_INVALID_OP) || n > 1000) { status = PAPERCALC_OUT_OF_RANGE; break; }
+            int flags = bf_set_ui(&temp, 1);
+            for (int64_t i = 2; i <= n && !flags; i++) flags = bf_mul_ui(&temp, &temp, (uint64_t)i, BF_PREC_INF, BF_RNDN);
+            if (flags || bf_set(value, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
+        } else if (length == 1 && strchr("+-*/P", *cursor)) {
+            if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            bf_t *a = &stack[depth - 2], *b = &stack[depth - 1];
+            int flags = 0;
+            switch (*cursor) {
+                case '+': flags = bf_add(&temp, a, b, BF_PREC_INF, BF_RNDN); break;
+                case '-': flags = bf_sub(&temp, a, b, BF_PREC_INF, BF_RNDN); break;
+                case '*':
+                    if (!integer_product_fits(a, b)) status = PAPERCALC_OUT_OF_RANGE;
+                    else flags = bf_mul(&temp, a, b, BF_PREC_INF, BF_RNDN);
+                    break;
+                case '/':
+                    if (bf_is_zero(b)) status = PAPERCALC_DIVISION_BY_ZERO;
+                    else {
+                        flags = bf_divrem(&q, &rem, a, b, BF_PREC_INF, BF_RNDN, BF_RNDZ);
+                        if (!flags && !bf_is_zero(&rem)) status = -8;
+                        if (!flags && !status) flags = bf_set(&temp, &q);
+                    }
+                    break;
+                case 'P': {
+                    if (b->sign && !bf_is_zero(b)) { status = PAPERCALC_UNDEFINED; break; }
+                    int64_t n = 0;
+                    if ((bf_get_int64(&n, b, 0) & BF_ST_INVALID_OP) || n > 1000) { status = PAPERCALC_OUT_OF_RANGE; break; }
+                    flags = bf_set_ui(&power, 1);
+                    if (!flags) flags = bf_set(&factor, a);
+                    while (n && !flags && !status) {
+                        if (n & 1) {
+                            if (!integer_product_fits(&power, &factor)) status = PAPERCALC_OUT_OF_RANGE;
+                            else flags = bf_mul(&power, &power, &factor, BF_PREC_INF, BF_RNDN);
+                        }
+                        n >>= 1;
+                        if (n && !flags && !status) {
+                            if (!integer_product_fits(&factor, &factor)) status = PAPERCALC_OUT_OF_RANGE;
+                            else flags = bf_mul(&factor, &factor, &factor, BF_PREC_INF, BF_RNDN);
+                        }
+                    }
+                    if (!flags && !status) flags = bf_set(&temp, &power);
+                    break;
+                }
+            }
+            if (flags) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (!status && !bf_is_zero(&temp) && temp.expn > 65536) status = PAPERCALC_OUT_OF_RANGE;
+            if (!status && bf_set(a, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
+            if (!status) depth--;
+        } else status = PAPERCALC_INVALID_ARGUMENT;
+        if (end && !end[1]) status = PAPERCALC_INVALID_ARGUMENT;
+        cursor = end ? end + 1 : cursor + length;
+    }
+    if (!status && depth != 1) status = PAPERCALC_INVALID_ARGUMENT;
+    if (!status) {
+        char *formatted = bf_ftoa(NULL, &stack[0], 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            if (strlen(formatted) + 1 > capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else strcpy(output, formatted);
+            bf_free(&context, formatted);
+        }
+    }
+    for (size_t i = 0; i < 128; i++) bf_delete(&stack[i]);
+    bf_delete(&temp); bf_delete(&q); bf_delete(&rem); bf_delete(&factor); bf_delete(&power);
+    bf_context_end(&context);
+    return status;
+}

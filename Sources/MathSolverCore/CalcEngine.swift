@@ -9,8 +9,26 @@ public enum CalcEngine {
         case divisionByZero
         case undefined
         case outOfRange
+        case nonIntegerResult
         case arithmeticFailure(Int32)
         case outputBufferTooSmall
+    }
+
+    public static func exactIntegerProgram(_ program: String) throws -> String {
+        var output = [CChar](repeating: 0, count: 24000)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            program.withCString { papercalc_libbf_integer_program($0, buffer.baseAddress!, buffer.count) }
+        }
+        switch status {
+        case 0: return String(cString: output)
+        case -2: throw CalculationError.invalidDecimal
+        case -4: throw CalculationError.outputBufferTooSmall
+        case -5: throw CalculationError.divisionByZero
+        case -6: throw CalculationError.undefined
+        case -7: throw CalculationError.outOfRange
+        case -8: throw CalculationError.nonIntegerResult
+        default: throw CalculationError.arithmeticFailure(status)
+        }
     }
 
     public static func exponential(base10: Bool, numerator: String, denominator: String,

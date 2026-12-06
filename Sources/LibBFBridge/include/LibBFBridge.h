@@ -48,4 +48,6 @@ int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *out
 
 int papercalc_libbf_program(const char *program, uint32_t precision_digits, char *output, size_t output_capacity);
 
+int papercalc_libbf_integer_program(const char *program, char *output, size_t output_capacity);
+
 #endif

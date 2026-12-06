@@ -220,6 +220,7 @@ public final class CalculatorScreenModel {
     private let squareRootFraction: ((String, String) throws -> String)?
     private let asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)?
     private let asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)?
+    private let asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)?
     private let asynchronousApproximateProgram: (@Sendable (String) async throws -> String)?
     private var scheduledRootExact: String?
     private let factorial: ((Int) throws -> String)?
@@ -291,6 +292,7 @@ public final class CalculatorScreenModel {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
+                asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
                 asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
@@ -313,6 +315,7 @@ public final class CalculatorScreenModel {
         self.squareRootFraction = squareRootFraction
         self.asynchronousSquareRoot = asynchronousSquareRoot
         self.asynchronousNthRoot = asynchronousNthRoot
+        self.asynchronousExactIntegerProgram = asynchronousExactIntegerProgram
         self.asynchronousApproximateProgram = asynchronousApproximateProgram
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
@@ -742,6 +745,12 @@ public final class CalculatorScreenModel {
                 evaluation = .failure(error)
             }
         }
+        if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
+           calculationScheduler.state == .idle, largeIntegerResult == nil,
+           let asynchronousExactIntegerProgram,
+           let program = try? ExactIntegerProgram.compile(snapshot) {
+            calculationScheduler.start { try await asynchronousExactIntegerProgram(program) }
+        }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,
            let asynchronousApproximateProgram,
@@ -856,6 +865,7 @@ public final class CalculatorScreenModel {
         case .divisionByZero: return "分母不能为零"
         case .undefined: return "超出实数定义域"
         case .outOfRange: return "计算超出范围"
+        case .unsupported: return "暂不支持此算式"
         default: return "无法计算"
         }
     }

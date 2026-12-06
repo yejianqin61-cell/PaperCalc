@@ -12,6 +12,13 @@ struct PaperCalcPrototypeApp: App {
             CalculatorScreen(
                 asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousNthRoot: { try CalcEngine.nthRoot(numerator: $0, denominator: $1, index: $2) },
+                asynchronousExactIntegerProgram: { program in
+                    do { return try CalcEngine.exactIntegerProgram(program) }
+                    catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }
+                    catch CalcEngine.CalculationError.undefined { throw ExactCalculation.Failure.undefined }
+                    catch CalcEngine.CalculationError.outOfRange { throw ExactCalculation.Failure.outOfRange }
+                    catch CalcEngine.CalculationError.nonIntegerResult { throw ExactCalculation.Failure.unsupported }
+                },
                 asynchronousApproximateProgram: { program in
                     do { return try CalcEngine.approximateProgram(program) }
                     catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }
