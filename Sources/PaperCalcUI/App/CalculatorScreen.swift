@@ -23,6 +23,7 @@ public struct CalculatorScreen: View {
                 asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
                 asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousEquationSolver: (@Sendable (String, String) async throws -> [String])? = nil,
                 asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
@@ -48,6 +49,7 @@ public struct CalculatorScreen: View {
             asynchronousRatioDecimal: asynchronousRatioDecimal,
             asynchronousExactIntegerProgram: asynchronousExactIntegerProgram,
             asynchronousDifferentiation: asynchronousDifferentiation,
+            asynchronousEquationSolver: asynchronousEquationSolver,
             asynchronousApproximateProgram: asynchronousApproximateProgram,
             factorial: factorial, asynchronousFactorial: asynchronousFactorial,
             asynchronousCombinatorial: asynchronousCombinatorial, asynchronousTrigonometric: asynchronousTrigonometric,
@@ -128,6 +130,22 @@ public struct CalculatorScreen: View {
                             .foregroundStyle(SemanticColors.inkSecondary)
                             .accessibilityIdentifier("derivative-explanation-unavailable")
                     }
+                }
+
+                if let steps = model.equationExplanation {
+                    DisclosureGroup("解方程详解") {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                                Text("\(index + 1). \(step)")
+                                    .font(.caption)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        .accessibilityIdentifier("equation-explanation-steps")
+                    }
+                    .font(.caption)
+                    .padding(.horizontal, 16)
+                    .accessibilityIdentifier("equation-explanation")
                 }
 
                 if model.isUsingHistoricalVariables {

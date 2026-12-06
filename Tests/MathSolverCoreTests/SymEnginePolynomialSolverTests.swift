@@ -1,7 +1,27 @@
 import XCTest
+import MathEditorCore
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testLinearEquationRequestsMatchRealKernel() throws {
+        for a in -9...9 where a != 0 {
+            for b in 0...9 {
+                for c in -9...9 {
+                    for operation in ["+", "-"] {
+                        for explicit in [false, true] {
+                            let sign: [FormulaNode] = a < 0 ? [.operatorSymbol("-")] : []
+                            let multiplication: [FormulaNode] = explicit ? [.operatorSymbol("*")] : []
+                            let right: [FormulaNode] = c < 0 ? [.operatorSymbol("-"), .number(String(-c))] : [.number(String(c))]
+                            let snapshot = EditorSnapshot(expression: sign + [.number(String(abs(a)))] + multiplication + [.variable("x"), .operatorSymbol(operation), .number(String(b)), .operatorSymbol("=")] + right, cursor: Cursor())
+                            let request = try LinearEquationRequest.compile(snapshot)
+                            let roots = try SymEnginePolynomialSolver.solveRealPolynomial(request.expression)
+                            XCTAssertEqual(try request.verifiedResult(roots: roots), "x = \(request.root)")
+                        }
+                    }
+                }
+            }
+        }
+    }
     func testFactorsIntoTwoRealRoots() throws {
         let roots = try SymEnginePolynomialSolver.solveRealPolynomial("x**2 - 5*x + 6", variable: "x")
         XCTAssertEqual(Set(roots), Set(["2", "3"]))

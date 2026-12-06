@@ -24,6 +24,9 @@ struct PaperCalcPrototypeApp: App {
                 asynchronousDifferentiation: { expression, variable in
                     try SymEngineDifferentiator.differentiate(expression, variable: variable)
                 },
+                asynchronousEquationSolver: { expression, variable in
+                    try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
+                },
                 asynchronousApproximateProgram: { program in
                     do { return try CalcEngine.approximateProgram(program) }
                     catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }

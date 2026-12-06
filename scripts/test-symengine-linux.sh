@@ -39,6 +39,7 @@ XCTMain([testCase([
     ("testFactorsIntoTwoRealRoots", SymEnginePolynomialSolverTests.testFactorsIntoTwoRealRoots),
     ("testRepeatedRootIsReportedOnce", SymEnginePolynomialSolverTests.testRepeatedRootIsReportedOnce),
     ("testNonRealRootsAreOmittedInRealMode", SymEnginePolynomialSolverTests.testNonRealRootsAreOmittedInRealMode),
+    ("testLinearEquationRequestsMatchRealKernel", SymEnginePolynomialSolverTests.testLinearEquationRequestsMatchRealKernel),
 ]), testCase([
     ("testEditorPolynomialThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testEditorPolynomialThroughRealSymEngine),
     ("testPolynomialSemanticsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testPolynomialSemanticsThroughRealSymEngine),

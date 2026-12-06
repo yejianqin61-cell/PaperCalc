@@ -226,6 +226,7 @@ public final class CalculatorScreenModel {
     private var scheduledExactCalculus = false
     private let asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)?
     private let asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)?
+    private let asynchronousEquationSolver: (@Sendable (String, String) async throws -> [String])?
     private let asynchronousApproximateProgram: (@Sendable (String) async throws -> String)?
     private var scheduledRootExact: String?
     private let factorial: ((Int) throws -> String)?
@@ -264,6 +265,12 @@ public final class CalculatorScreenModel {
     public var derivativeExplanation: [String]? {
         guard hasDerivativeResult, let result = calculationResult else { return nil }
         return DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: angleUnit == .deg)
+    }
+    public var equationExplanation: [String]? {
+        guard case let .success(value) = calculationScheduler.state, calculationResult == value,
+              let request = try? LinearEquationRequest.compile(snapshot),
+              value == "x = \(request.root)" else { return nil }
+        return request.steps
     }
 
     private let combinatorial: ((Int, Int, Bool) throws -> String)?
@@ -323,6 +330,7 @@ public final class CalculatorScreenModel {
                 asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
                 asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousEquationSolver: (@Sendable (String, String) async throws -> [String])? = nil,
                 asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
@@ -350,6 +358,7 @@ public final class CalculatorScreenModel {
         self.asynchronousRatioDecimal = asynchronousRatioDecimal
         self.asynchronousExactIntegerProgram = asynchronousExactIntegerProgram
         self.asynchronousDifferentiation = asynchronousDifferentiation
+        self.asynchronousEquationSolver = asynchronousEquationSolver
         self.asynchronousApproximateProgram = asynchronousApproximateProgram
         self.factorial = factorial
         self.asynchronousFactorial = asynchronousFactorial
@@ -879,6 +888,15 @@ public final class CalculatorScreenModel {
             }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, let asynchronousEquationSolver,
+           let request = try? LinearEquationRequest.compile(snapshot) {
+            calculationScheduler.start {
+                let roots = try await asynchronousEquationSolver(request.expression, "x")
+                try Task<Never, Never>.checkCancellation()
+                return try request.verifiedResult(roots: roots)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, NumericTrigonometricIntegral.supports(snapshot) {
             let degrees = angleUnit == .deg
             scheduledApproximation = true
@@ -1244,6 +1262,10 @@ public final class CalculatorScreenModel {
             case .unsupported:
                 if containsDerivative(snapshot.expression) {
                     calculationResult = "暂不支持此算式"
+                    return true
+                }
+                if snapshot.expression.contains(.operatorSymbol("=")) {
+                    calculationResult = "暂不支持此方程"
                     return true
                 }
                 if containsVariable(resolvedSnapshot(snapshot).expression) { return false }
