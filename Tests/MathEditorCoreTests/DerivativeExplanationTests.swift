@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testExponentialExplanationRequiresMatchingKernelResult() {
+        for (base, expected) in [(FormulaNode.variable("e"), "exp(x)"), (FormulaNode.number("10"), "10**x*log(10)")] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([base], [.variable("x")])])], cursor: Cursor())
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: expected)?.count, 2)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+        }
+        let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([.variable("e")], [.power([.variable("x")], [.number("2")])])])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*x*exp(x**2)"))
+    }
     func testTrigonometricExplanationRespectsAngleUnit() throws {
         for (name, radians, degrees) in [
             ("sin", "cos(x)", "(1/180)*pi*cos((1/180)*x*pi)"),

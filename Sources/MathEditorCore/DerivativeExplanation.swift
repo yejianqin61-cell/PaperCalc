@@ -11,6 +11,13 @@ public enum DerivativeExplanation {
         case .number, .variable("e"), .variable("pi"), .variable("π"):
             guard kernelResult == "0" else { return nil }
             return ["被求导的量不随 x 变化，是常数。", "常数的导数为 0。"]
+        case let .power(base, exponent) where exponent == [.variable("x")] && base == [.variable("e")]:
+            guard kernelResult == "exp(x)" else { return nil }
+            return ["自然指数函数的求导公式：(eˣ)′ = eˣ。", "因此导数为 eˣ。"]
+        case let .power(base, exponent) where exponent == [.variable("x")] && base == [.number("10")]:
+            guard kernelResult == "10**x*log(10)" else { return nil }
+            return ["正底数指数函数的求导公式：(aˣ)′ = aˣ·ln(a)。",
+                    "代入 a = 10，导数为 10ˣ·ln(10)。"]
         case let .function(name, argument, _) where (name == "sin" || name == "cos") && argument == [.variable("x")]:
             let sine = name == "sin"
             if degrees {

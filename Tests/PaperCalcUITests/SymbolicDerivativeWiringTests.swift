@@ -131,7 +131,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
         }
         await MainActor.run { for key in ["d/dx", "eˣ", "x", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(80))
-        await MainActor.run { XCTAssertEqual(model.calculationResult, "exp(x)") }
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "exp(x)"); XCTAssertEqual(model.derivativeExplanation?.count, 2) }
     }
     func testAngleSwitchRejectsLateDegreeDerivative() async throws {
         let started = expectation(description: "degree derivative started")
