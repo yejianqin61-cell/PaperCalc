@@ -2,6 +2,26 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericSineEquationTests: XCTestCase {
+    func testExactConstantOutsideRangeCannotRoundIntoAFalseRoot() throws {
+        let numerator = FormulaNode.number("10000000000000001")
+        let denominator = FormulaNode.number("10000000000000000")
+        for (name, lower, upper) in [("sin", Double.pi / 2, 2.0), ("cos", 0.0, 1.0)] {
+            let function = FormulaNode.function(name, [.variable("x")], close: .real)
+            let fraction = FormulaNode.fraction([numerator], [denominator])
+            for sign in [false, true] {
+                let rhs: [FormulaNode] = (sign ? [.operatorSymbol("-")] : []) + [fraction]
+                let snapshot = EditorSnapshot(expression: [function, .operatorSymbol("=")] + rhs, cursor: Cursor())
+                let request = try NumericTrigonometricEquation.compile(snapshot, degrees: false)
+                let interval = sign ? (-upper, -lower) : (lower, upper)
+                XCTAssertEqual(request.solve(lower: interval.0, upper: interval.1), .notBracketed)
+                XCTAssertNil(request.residual(at: interval.0))
+                XCTAssertEqual(request.solve(lower: interval.1, upper: interval.0), .invalidInput)
+            }
+        }
+        let cosine = FormulaNode.function("cos", [.variable("x")], close: .real)
+        let exact = try NumericTrigonometricEquation.compile(EditorSnapshot(expression: [cosine, .operatorSymbol("="), .number("1")], cursor: Cursor()), degrees: false)
+        XCTAssertEqual(exact.solve(lower: 0, upper: 1), .root(value: 0, residual: 0))
+    }
     func testTrigonometricEqualsLinearExpression() throws {
         let cosine = FormulaNode.function("cos", [.variable("x")], close: .real)
         let snapshot = EditorSnapshot(expression: [cosine, .operatorSymbol("="), .variable("x")], cursor: Cursor())

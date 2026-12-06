@@ -21,8 +21,16 @@ public struct NumericTrigonometricEquation: Sendable {
         targetSlope == "0" ? constant : "(\(targetSlope))x + (\(constant))"
     }
 
+    /// Compare the exact rational before converting it to floating point.
+    private var constantOutsideRange: Bool {
+        guard targetSlope == "0" else { return false }
+        let parts = constant.split(separator: "/")
+        guard let numerator = Int64(parts[0]), let denominator = parts.count == 2 ? Int64(parts[1]) : 1 else { return true }
+        return numerator.magnitude > denominator.magnitude
+    }
+
     private func signedResidual(at x: Double) -> Double? {
-        guard x.isFinite, abs(x) <= 1_000_000 else { return nil }
+        guard !constantOutsideRange, x.isFinite, abs(x) <= 1_000_000 else { return nil }
         let argument = numericSlope * x + numericOffset
         guard argument.isFinite, abs(argument) <= 1_000_000 else { return nil }
         let angle = degrees ? argument * (.pi / 180) : argument
@@ -86,9 +94,11 @@ public struct NumericTrigonometricEquation: Sendable {
                       residualTolerance: Double = 1e-10) -> BracketedRootSolver.Result {
         let first = numericSlope * lower + numericOffset, last = numericSlope * upper + numericOffset
         let firstTarget = numericTargetSlope * lower + target, lastTarget = numericTargetSlope * upper + target
-        guard lower.isFinite, upper.isFinite, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000,
+        guard lower.isFinite, upper.isFinite, lower < upper, intervalTolerance.isFinite, intervalTolerance > 0,
+              residualTolerance.isFinite, residualTolerance > 0, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000,
               first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000,
               firstTarget.isFinite, lastTarget.isFinite, abs(firstTarget) <= 1_000_000, abs(lastTarget) <= 1_000_000 else { return .invalidInput }
+        if constantOutsideRange { return .notBracketed }
         return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
                                          residualTolerance: residualTolerance) { x in
             self.signedResidual(at: x) ?? .nan
