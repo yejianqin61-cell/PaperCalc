@@ -102,6 +102,20 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             }
         }
     }
+    func testFourDigitLinearEquationsMatchRealKernel() throws {
+        let cases: [([FormulaNode], String)] = [
+            ([.number("9999"), .variable("x"), .operatorSymbol("="), .number("1")], "1/9999"),
+            ([.number("1200"), .variable("x"), .operatorSymbol("+"), .number("3400"), .operatorSymbol("="), .number("1000")], "-2"),
+            ([.number("9999"), .operatorSymbol("="), .number("1000"), .variable("x"), .operatorSymbol("+"), .number("999")], "9"),
+            ([.number("9999"), .variable("x"), .operatorSymbol("+"), .number("9999"), .operatorSymbol("="), .operatorSymbol("-"), .number("9999"), .variable("x"), .operatorSymbol("-"), .number("9999")], "-1")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            let roots = try SymEnginePolynomialSolver.solveRealPolynomial(request.expression)
+            XCTAssertEqual(try request.verifiedResult(roots: roots), "x = \(expected)")
+        }
+    }
     func testTwoSidedEquationsMatchRealKernel() throws {
         func term(_ value: Int) -> [FormulaNode] {
             (value < 0 ? [.operatorSymbol("-")] : []) + [.number(String(abs(value))), .variable("x")]
