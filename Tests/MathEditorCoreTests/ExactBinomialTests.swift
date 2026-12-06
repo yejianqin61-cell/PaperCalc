@@ -1,7 +1,26 @@
+import Foundation
 import XCTest
 @testable import MathEditorCore
 
 final class ExactBinomialTests: XCTestCase {
+    func testIndependentRationalReferenceBank() throws {
+        struct Reference: Decodable {
+            struct Case: Decodable { let n, k: Int; let p, point, lower, upper: String }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/binomial-reference.json"))
+        let reference = try JSONDecoder().decode(Reference.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.binomial-reference/1")
+        XCTAssertEqual(reference.cases.count, 455)
+        for item in reference.cases {
+            let label = "n=\(item.n), k=\(item.k), p=\(item.p)"
+            XCTAssertEqual(try ExactBinomial.probability(trials: item.n, successes: item.k, probability: item.p), item.point, label)
+            XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: item.n, successes: item.k, probability: item.p), item.lower, label)
+            XCTAssertEqual(try ExactBinomial.atLeastProbability(trials: item.n, successes: item.k, probability: item.p), item.upper, label)
+        }
+    }
     func testAtLeastReferencesAndBounds() throws {
         let expected = ["1", "15/16", "11/16", "5/16", "1/16"]
         for k in 0...4 { XCTAssertEqual(try ExactBinomial.atLeastProbability(trials: 4, successes: k, probability: "1/2"), expected[k]) }
