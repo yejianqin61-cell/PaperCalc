@@ -3,6 +3,7 @@ import XCTest
 
 final class CalcEngineTests: XCTestCase {
     func testCompoundInverseTrigonometryAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#2,/,j,#1,+"), "1.785398163397448309615660845819875721049")
         XCTAssertEqual(try CalcEngine.approximateProgram("#.5,I,#1,+"), "31.00000000000000000000000000000000000000")
         XCTAssertEqual(try CalcEngine.approximateProgram("#1,I"), "90.00000000000000000000000000000000000000")
         XCTAssertEqual(try CalcEngine.approximateProgram("#1,N,J"), "180.0000000000000000000000000000000000000")

@@ -817,6 +817,38 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             number[length - 1] = '\0';
             status = parse_decimal(&stack[depth], number, precision);
             if (!status) depth++;
+        } else if (length == 1 && strchr("ijkIJK", cursor[0])) {
+            if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            const char op = cursor[0];
+            const int degrees = op == 'I' || op == 'J' || op == 'K';
+            bf_t *input = &stack[depth - 1];
+            int flags = bf_set_ui(&aux, 1);
+            if (flags & mask) { status = PAPERCALC_ARITHMETIC_ERROR; break; }
+            int cmp_positive = bf_cmp(input, &aux);
+            bf_neg(&aux);
+            int cmp_negative = bf_cmp(input, &aux);
+            if ((op == 'i' || op == 'I' || op == 'j' || op == 'J') &&
+                (cmp_positive > 0 || cmp_negative < 0)) flags = BF_ST_INVALID_OP;
+            int special = degrees && (bf_is_zero(input) || cmp_positive == 0 || cmp_negative == 0);
+            if (!(flags & mask) && special) {
+                int value;
+                if (op == 'I') value = bf_is_zero(input) ? 0 : cmp_positive == 0 ? 90 : -90;
+                else if (op == 'J') value = bf_is_zero(input) ? 90 : cmp_positive == 0 ? 0 : 180;
+                else value = bf_is_zero(input) ? 0 : cmp_positive == 0 ? 45 : -45;
+                flags = bf_set_si(&temp, value);
+            } else if (!(flags & mask)) {
+                if (op == 'i' || op == 'I') flags = bf_asin(&temp, input, precision, BF_RNDN);
+                else if (op == 'j' || op == 'J') flags = bf_acos(&temp, input, precision, BF_RNDN);
+                else flags = bf_atan(&temp, input, precision, BF_RNDN);
+                if (degrees && !(flags & mask)) {
+                    flags = bf_mul_ui(&temp, &temp, 180, precision, BF_RNDN);
+                    if (!(flags & mask)) flags = bf_const_pi(&aux, precision, BF_RNDN);
+                    if (!(flags & mask)) flags = bf_div(&scratch, &temp, &aux, precision, BF_RNDN);
+                    if (!(flags & mask)) flags = bf_set(&temp, &scratch);
+                }
+            }
+            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("sctuvw", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             const char op = cursor[0];
