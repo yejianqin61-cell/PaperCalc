@@ -5,6 +5,8 @@ import Foundation
 public enum BracketedRootSolver {
     public enum Result: Equatable, Sendable {
         case root(value: Double, residual: Double)
+        /// Reserved for a caller with an independent proof; bisection itself never returns this.
+        case noRealRoots
         case notBracketed
         case nonFiniteValue
         case notConverged

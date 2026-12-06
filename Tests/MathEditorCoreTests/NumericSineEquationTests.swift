@@ -30,7 +30,7 @@ final class NumericSineEquationTests: XCTestCase {
                 let snapshot = EditorSnapshot(expression: [function, .operatorSymbol("=")] + rhs, cursor: Cursor())
                 let request = try NumericTrigonometricEquation.compile(snapshot, degrees: false)
                 let interval = sign ? (-upper, -lower) : (lower, upper)
-                XCTAssertEqual(request.solve(lower: interval.0, upper: interval.1), .notBracketed)
+                XCTAssertEqual(request.solve(lower: interval.0, upper: interval.1), .noRealRoots)
                 XCTAssertNil(request.residual(at: interval.0))
                 XCTAssertEqual(request.solve(lower: interval.1, upper: interval.0), .invalidInput)
             }
@@ -99,7 +99,7 @@ final class NumericSineEquationTests: XCTestCase {
         let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
         let request = try NumericSineEquation.compile(EditorSnapshot(expression: [.number("2"), .operatorSymbol("="), sine], cursor: Cursor()), degrees: false)
         XCTAssertEqual(request.constant, "2")
-        XCTAssertEqual(request.solve(lower: -1, upper: 1), .notBracketed)
+        XCTAssertEqual(request.solve(lower: -1, upper: 1), .noRealRoots)
         XCTAssertEqual(request.solve(lower: -1_000_001, upper: 1), .invalidInput)
     }
     func testRejectsUnsupportedAndIncompleteForms() {

@@ -3,6 +3,13 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testProvenNoRealRootsIsDistinctFromUnbracketed() throws {
+        let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
+        let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .number("2")], cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: false))
+        model.setLower("-1"); model.setUpper("1"); model.solve()
+        XCTAssertEqual(model.result, "无实数解")
+    }
     func testCancellationDoesNotDisplayFalseRoot() throws {
         let argument: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("1")]
         let rhs: [FormulaNode] = [.number("9007199254740993"), .variable("x"), .operatorSymbol("-"), .number("9007199254740992")]

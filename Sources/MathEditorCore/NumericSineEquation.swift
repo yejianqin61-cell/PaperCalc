@@ -106,7 +106,7 @@ public struct NumericTrigonometricEquation: Sendable {
               residualTolerance.isFinite, residualTolerance > 0, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000,
               first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000,
               firstTarget.isFinite, lastTarget.isFinite, abs(firstTarget) <= 1_000_000, abs(lastTarget) <= 1_000_000 else { return .invalidInput }
-        if constantOutsideRange { return .notBracketed }
+        if constantOutsideRange { return .noRealRoots }
         // Large terms can cancel after conversion to Double and fabricate an exact zero.
         // Fail closed if a conservative rounding estimate consumes too much tolerance.
         guard roundingRisk(atMagnitude: max(abs(lower), abs(upper))) <= residualTolerance / 4 else { return .notConverged }
