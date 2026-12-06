@@ -3,6 +3,15 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testReciprocalBaseThroughModel() throws {
+        let node = FormulaNode.log(base: [.fraction([.number("1")], [.number("2")])], argument: [.variable("x")])
+        let equation = try NumericLogEquation.compile(EditorSnapshot(expression: [node, .operatorSymbol("="), .number("3")], cursor: Cursor()))
+        var model = NumericLogEquationModel(equation: equation, lower: "0.05", upper: "1")
+        model.solve()
+        guard let text = model.result, text.hasPrefix("x ≈ "), let value = Double(text.dropFirst(4)) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, 0.125, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(equation.residual(at: value)), 1e-10)
+    }
     func testIntegerBaseFromEditorKeys() async throws {
         try await MainActor.run {
             let editor = CalculatorScreenModel(enableAnimation: false)

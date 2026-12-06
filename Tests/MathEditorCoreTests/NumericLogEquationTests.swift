@@ -3,6 +3,22 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericLogEquationTests: XCTestCase {
+    func testReciprocalIntegerBaseLogarithm() throws {
+        let logarithm = FormulaNode.log(base: [.fraction([.number("1")], [.number("2")])], argument: [.variable("x")])
+        let snapshot = EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("3")], cursor: Cursor())
+        let request = try NumericLogEquation.compile(snapshot)
+        XCTAssertEqual(request.base, .reciprocal)
+        XCTAssertEqual(request.integerBase, 2)
+        XCTAssertEqual(request.baseDescription, "log_(1/2)")
+        guard case let .root(value, residual) = request.solve(lower: 0.05, upper: 1) else { return XCTFail("missing root") }
+        XCTAssertEqual(value, 0.125, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(residual, 1e-10)
+        XCTAssertEqual(request.solve(lower: -1, upper: 1), .nonFiniteValue)
+        for (numerator, denominator) in [("1", "0"), ("1", "1"), ("1", "1001"), ("2", "4")] {
+            let node = FormulaNode.log(base: [.fraction([.number(numerator)], [.number(denominator)])], argument: [.variable("x")])
+            XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [node, .operatorSymbol("="), .number("1")], cursor: Cursor())))
+        }
+    }
     func testIntegerBaseLogarithm() throws {
         let logarithm = FormulaNode.log(base: [.number("2")], argument: [.variable("x")])
         let snapshot = EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("3")], cursor: Cursor())
