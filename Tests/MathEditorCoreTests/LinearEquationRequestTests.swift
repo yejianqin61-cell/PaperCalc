@@ -105,7 +105,7 @@ final class LinearEquationRequestTests: XCTestCase {
         }
         let nodes: [FormulaNode] = [.number("0.00"), .variable("x"), .operatorSymbol("+"), .number("99.99"), .operatorSymbol("="), .number("99.99")]
         XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor())).result, "无穷多解")
-        let tooLarge: [FormulaNode] = [.number("100"), .variable("x"), .operatorSymbol("="), .number("1")]
+        let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
     }
     func testHundredthsAndScalingBoundaries() throws {
@@ -136,8 +136,25 @@ final class LinearEquationRequestTests: XCTestCase {
         XCTAssertEqual(try request.verifiedResult(roots: ["-2"]), "x = -2")
         let zero: [FormulaNode] = [.number("00"), .variable("x"), .operatorSymbol("-"), .number("12"), .operatorSymbol("="), .operatorSymbol("-"), .number("12")]
         XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: zero, cursor: Cursor())).result, "无穷多解")
-        let tooLarge: [FormulaNode] = [.number("100"), .variable("x"), .operatorSymbol("="), .number("1")]
+        let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
+    }
+    func testFourDigitIntegerEquationsAndDegenerateCases() throws {
+        let cases: [([FormulaNode], String)] = [
+            ([.number("1200"), .variable("x"), .operatorSymbol("+"), .number("3400"), .operatorSymbol("="), .number("1000")], "-2"),
+            ([.number("9999"), .variable("x"), .operatorSymbol("="), .number("1")], "1/9999"),
+            ([.number("9999"), .operatorSymbol("="), .number("1000"), .variable("x"), .operatorSymbol("+"), .number("999")], "9"),
+            ([.number("9999"), .variable("x"), .operatorSymbol("+"), .number("9999"), .operatorSymbol("="), .operatorSymbol("-"), .number("9999"), .variable("x"), .operatorSymbol("-"), .number("9999")], "-1")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+        for (right, expected) in [("9999", "无穷多解"), ("9998", "无解")] {
+            let nodes: [FormulaNode] = [.number("9999"), .variable("x"), .operatorSymbol("+"), .number("9999"), .operatorSymbol("="), .number("9999"), .variable("x"), .operatorSymbol("+"), .number(right)]
+            XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor())).result, expected)
+        }
     }
     func testZeroCoefficientClassifiesAllBoundedConstants() throws {
         for b in 0...9 {

@@ -91,7 +91,7 @@ public struct LinearEquationRequest: Sendable {
         if !normalized, let scaled = normalizedDecimals(snapshot) { return try coefficients(scaled.snapshot, normalized: true) }
         if !normalized {
             guard snapshot.expression.allSatisfy({ node in
-                if case let .number(text) = node { return text.utf8.count <= 2 }
+                if case let .number(text) = node { return text.utf8.count <= 4 }
                 return true
             }) else { throw ExactCalculation.Failure.unsupported }
         }

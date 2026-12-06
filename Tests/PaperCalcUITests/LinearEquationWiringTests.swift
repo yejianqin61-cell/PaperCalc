@@ -4,6 +4,21 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testFourDigitCoefficientThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
+                XCTAssertEqual(expression, "((9999*x)+(0)-(1))")
+                XCTAssertEqual(variable, "x")
+                return ["1/9999"]
+            })
+        }
+        await MainActor.run { for key in ["9", "9", "9", "9", "x", "=", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 1/9999")
+            XCTAssertNotNil(model.equationExplanation)
+        }
+    }
     func testDecimalCoefficientThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((5*x)+(10)-(20))" ? ["2"] : [] })
