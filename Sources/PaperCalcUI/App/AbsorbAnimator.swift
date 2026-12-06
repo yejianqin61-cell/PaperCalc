@@ -855,6 +855,7 @@ public final class CalculatorScreenModel {
         switch error as? ExactCalculation.Failure {
         case .divisionByZero: return "分母不能为零"
         case .undefined: return "超出实数定义域"
+        case .outOfRange: return "计算超出范围"
         default: return "无法计算"
         }
     }

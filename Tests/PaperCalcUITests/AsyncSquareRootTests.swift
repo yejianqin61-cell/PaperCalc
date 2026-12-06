@@ -3,6 +3,29 @@ import XCTest
 import MathEditorCore
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testCompoundPercentagePreview() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                try await Task.sleep(for: .milliseconds(20))
+                return program == "#2,S,#50,#100,/,*" ? "0.7071067811865475244008443621048490392848" : "0"
+            })
+        }
+        await MainActor.run { for key in ["√", "2", "→", "×", "5", "0", "%", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.7071067812") }
+    }
+
+    func testCompoundFactorialCancellationDiscardsLateResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["√", "2", "→", "+", "5", "n!", "="] { model.sendKey(key) }; model.cancelCalculation() }
+        try await Task.sleep(for: .milliseconds(130))
+        await MainActor.run { XCTAssertNil(model.calculationResult); XCTAssertNil(model.calculationPreview) }
+    }
+
     func testCompoundFactorialPreview() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
@@ -129,7 +152,7 @@ final class AsyncSquareRootTests: XCTestCase {
     }
 
     func testCompoundFailureShowsSpecificErrorAndRepeatsOnEquals() async throws {
-        for (failure, expected) in [(ExactCalculation.Failure.divisionByZero, "分母不能为零"), (.undefined, "超出实数定义域")] {
+        for (failure, expected) in [(ExactCalculation.Failure.divisionByZero, "分母不能为零"), (.undefined, "超出实数定义域"), (.outOfRange, "计算超出范围")] {
             let model = await MainActor.run {
                 CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
                     try await Task.sleep(for: .milliseconds(20)); throw failure

@@ -8,6 +8,7 @@ public enum CalcEngine {
         case invalidDecimal
         case divisionByZero
         case undefined
+        case outOfRange
         case arithmeticFailure(Int32)
         case outputBufferTooSmall
     }
@@ -193,6 +194,7 @@ public enum CalcEngine {
             if status == -4 { throw CalculationError.outputBufferTooSmall }
             if status == -5 { throw CalculationError.divisionByZero }
             if status == -6 { throw CalculationError.undefined }
+            if status == -7 { throw CalculationError.outOfRange }
             throw CalculationError.arithmeticFailure(status)
         }
         return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }

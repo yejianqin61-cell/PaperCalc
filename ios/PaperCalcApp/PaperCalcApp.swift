@@ -16,6 +16,7 @@ struct PaperCalcPrototypeApp: App {
                     do { return try CalcEngine.approximateProgram(program) }
                     catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }
                     catch CalcEngine.CalculationError.undefined { throw ExactCalculation.Failure.undefined }
+                    catch CalcEngine.CalculationError.outOfRange { throw ExactCalculation.Failure.outOfRange }
                 },
                 asynchronousFactorial: { try CalcEngine.factorial($0) },
                 asynchronousCombinatorial: { try CalcEngine.combinatorial(n: $0, r: $1, combination: $2) },

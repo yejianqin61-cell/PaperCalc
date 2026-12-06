@@ -68,6 +68,8 @@ final class ApproximateProgramTests: XCTestCase {
         var percent = MathEditor()
         for key in ["sqrt", "2", "right", "*", "5", "0", "%"] { percent.input(key) }
         XCTAssertEqual(try ApproximateProgram.compile(percent.snapshot), "#2,S,#50,#100,/,*")
+        percent.input("%")
+        XCTAssertEqual(try ApproximateProgram.compile(percent.snapshot), "#2,S,#50,#100,/,#100,/,*")
         var negative = MathEditor()
         for key in ["-", "3", "!", "+", "sqrt", "2"] { negative.input(key) }
         XCTAssertEqual(try ApproximateProgram.compile(negative.snapshot), "#3,F,N,#2,S,+")

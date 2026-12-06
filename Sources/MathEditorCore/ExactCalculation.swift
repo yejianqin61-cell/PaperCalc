@@ -186,7 +186,16 @@ public enum ExactCalculation {
             }
             guard let node = next else { throw Failure.incomplete }
             position += 1
-            let value = try ExactCalculation.evaluatePi(node)
+            var value = try ExactCalculation.evaluatePi(node)
+            while next == .symbol("%") || next == .symbol("!") {
+                if next == .symbol("%") {
+                    value = try value.divided(by: .rational(Rational(100, 1)))
+                } else {
+                    guard case let .rational(number) = value else { throw Failure.unsupported }
+                    value = .rational(try number.factorial())
+                }
+                position += 1
+            }
             return try negative ? value.negated() : value
         }
     }

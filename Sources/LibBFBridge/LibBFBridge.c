@@ -13,6 +13,7 @@ enum {
     PAPERCALC_OUTPUT_TOO_SMALL = -4,
     PAPERCALC_DIVISION_BY_ZERO = -5,
     PAPERCALC_UNDEFINED = -6,
+    PAPERCALC_OUT_OF_RANGE = -7,
     PAPERCALC_MAX_PRECISION = 1000
 };
 
@@ -902,6 +903,24 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             number[length - 1] = '\0';
             status = parse_decimal(&stack[depth], number, precision);
             if (!status) depth++;
+        } else if (length == 1 && cursor[0] == 'F') {
+            if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            bf_t *input = &stack[depth - 1];
+            if (!bf_is_finite(input)) { status = PAPERCALC_ARITHMETIC_ERROR; break; }
+            if (input->sign && !bf_is_zero(input)) { status = PAPERCALC_UNDEFINED; break; }
+            int flags = bf_set(&aux, input);
+            if (!(flags & mask)) flags = bf_rint(&aux, BF_RNDZ);
+            if (flags & mask) { status = papercalc_program_error(flags); break; }
+            if (!bf_cmp_eq(input, &aux)) { status = PAPERCALC_UNDEFINED; break; }
+            int64_t integer = 0;
+            flags = bf_get_int64(&integer, input, 0);
+            if ((flags & BF_ST_INVALID_OP) || integer > 1000) { status = PAPERCALC_OUT_OF_RANGE; break; }
+            if (flags & mask) { status = papercalc_program_error(flags); break; }
+            flags = bf_set_ui(&temp, 1);
+            for (int64_t factor = 2; factor <= integer && !(flags & mask); factor++)
+                flags = bf_mul_ui(&temp, &temp, (uint64_t)factor, precision, BF_RNDN);
+            if (flags & mask) status = papercalc_program_error(flags);
+            else if (bf_set(input, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("HCThfg", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             int flags = papercalc_program_hyperbolic(&temp, &stack[depth - 1], cursor[0], precision);

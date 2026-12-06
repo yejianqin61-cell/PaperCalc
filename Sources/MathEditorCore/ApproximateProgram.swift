@@ -130,6 +130,11 @@ public enum ApproximateProgram {
             guard let node = next else { throw Failure.incomplete }
             position += 1
             var result = try ApproximateProgram.compile(node, depth: depth + 1, degrees: degrees)
+            while next == .symbol("%") || next == .symbol("!") {
+                if next == .symbol("%") { result += ["#100", "/"] }
+                else { result.append("F") }
+                position += 1
+            }
             if negative { result.append("N") }
             return result
         }
