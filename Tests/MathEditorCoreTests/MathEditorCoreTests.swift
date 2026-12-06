@@ -2,6 +2,25 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testReciprocalWrapsThePreviousOperandAndPreservesUndo() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "reciprocal"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .power([.number("50"), .operatorSymbol("%")], [.operatorSymbol("-"), .number("1")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "2")
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("50"), .operatorSymbol("%")])
+        editor.input("redo")
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "2")
+    }
+
+    func testReciprocalWithoutOperandHasEmptyBase() {
+        var editor = MathEditor()
+        editor.input("reciprocal")
+        XCTAssertEqual(editor.expression, [.power([], [.operatorSymbol("-"), .number("1")])])
+    }
+
     func testPercentageIsAbsorbedWithItsOperandIntoFractionAndPower() throws {
         var editor = MathEditor()
         for key in ["5", "0", "%", "fraction", "2"] { editor.input(key) }

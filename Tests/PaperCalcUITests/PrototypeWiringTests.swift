@@ -4,6 +4,18 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testReciprocalKeyPreviewsAndHandlesZero() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["4", "x⁻¹"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "1/4")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "1/4")
+            for key in ["AC", "0", "x⁻¹", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+        }
+    }
+
     func testFractionAbsorptionAnimationCoversTheWholePercentage() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
