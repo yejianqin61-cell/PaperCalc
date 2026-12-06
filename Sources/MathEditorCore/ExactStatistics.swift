@@ -28,6 +28,9 @@ public enum ExactStatistics {
         public let determination: String?
         /// True if R² could not be represented within the exact arithmetic range.
         public let determinationOutOfRange: Bool
+        /// Signed Pearson correlation, when its exact root is supported.
+        public let correlation: String?
+        public let correlationOutOfRange: Bool
     }
     private static func operand(_ value: String) -> FormulaNode {
         let negative = value.hasPrefix("-")
@@ -128,8 +131,16 @@ public enum ExactStatistics {
                 }
             } else { determinationOutOfRange = true }
         }
+        var correlation: String?
+        var correlationOutOfRange = determinationOutOfRange
+        if let determination {
+            if let magnitude = try standardDeviation(determination) {
+                correlation = sxy.hasPrefix("-") && magnitude != "0" ? "-" + magnitude : magnitude
+            } else { correlationOutOfRange = true }
+        }
         return PairedResult(count: xs.count, meanX: meanX, meanY: meanY, populationCovariance: population,
                             sampleCovariance: sample, slope: slope, intercept: intercept, determination: determination,
-                            determinationOutOfRange: determinationOutOfRange)
+                            determinationOutOfRange: determinationOutOfRange, correlation: correlation,
+                            correlationOutOfRange: correlationOutOfRange)
     }
 }

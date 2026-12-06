@@ -11,6 +11,7 @@ final class StatisticsModelTests: XCTestCase {
         XCTAssertEqual(model.pairedResult?.slope, "2")
         XCTAssertEqual(model.pairedResult?.intercept, "1")
         XCTAssertEqual(model.pairedResult?.determination, "1")
+        XCTAssertEqual(model.pairedResult?.correlation, "1")
         model.setPairedInput("1,2")
         XCTAssertNil(model.pairedResult)
         model.calculate()
