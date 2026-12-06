@@ -3,6 +3,21 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testShiftedQuarticMarksExactRootAndTangentIntersection() throws {
+        let x = FormulaNode.variable("x")
+        let fourth = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("4")])
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [fourth], cursor: Cursor()))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let features = graph.features(in: .defaultViewport)
+        XCTAssertTrue(features.contains { $0.kind == .minimum && $0.x == 1 && $0.y == 0 })
+        XCTAssertEqual(features.filter { $0.kind == .root }.map(\.x), [1])
+        XCTAssertEqual(graph.intersections(with: zero, in: .defaultViewport).map(\.x), [1])
+        let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [fourth, .operatorSymbol("+"), .number("0.000001")], cursor: Cursor()))
+        XCTAssertTrue(positive.features(in: .defaultViewport).filter { $0.kind == .root }.isEmpty)
+        XCTAssertTrue(positive.intersections(with: zero, in: .defaultViewport).isEmpty)
+        let outside = GraphViewport(xMin: -2, xMax: 0, yMin: -1, yMax: 1)
+        XCTAssertTrue(graph.features(in: outside).filter { $0.kind == .root }.isEmpty)
+    }
     func testZeroFactorRetainsSupportedHighDegreeRoots() throws {
         let x = FormulaNode.variable("x")
         let shifted = FormulaNode.power([.paren([x, .operatorSymbol("-"), .number("1")], close: .real)], [.number("5")])

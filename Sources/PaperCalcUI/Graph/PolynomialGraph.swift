@@ -174,8 +174,14 @@ extension PolynomialGraph {
                         if let yNumerator = Double(yParts[0]), let yDenominator = yParts.count == 2 ? Double(yParts[1]) : 1.0 {
                             let y = yNumerator / yDenominator
                             if x.isFinite, y.isFinite, x >= viewport.xMin, x <= viewport.xMax,
-                               y >= viewport.yMin, y <= viewport.yMax, !result.contains(where: { $0.x == x }) {
-                                result.append(.init(kind: exactCoefficients[4].hasPrefix("-") ? .maximum : .minimum, x: x, y: y))
+                               y >= viewport.yMin, y <= viewport.yMax {
+                                let kind: PolynomialGraphFeature.Kind = exactCoefficients[4].hasPrefix("-") ? .maximum : .minimum
+                                if !result.contains(where: { $0.kind == kind && $0.x == x }) {
+                                    result.append(.init(kind: kind, x: x, y: y))
+                                }
+                                if exactY == "0", !result.contains(where: { $0.kind == .root && $0.x == x }) {
+                                    result.append(.init(kind: .root, x: x, y: 0))
+                                }
                             }
                         }
                     }
