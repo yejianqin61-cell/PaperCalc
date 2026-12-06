@@ -560,6 +560,1086 @@
       "upper": "-6861",
       "degrees": false,
       "expected": "-0.52032311934838252870646202999852434309738165361324"
+    },
+    {
+      "name": "sin",
+      "lower": "-9500",
+      "upper": "-9700",
+      "degrees": true,
+      "coefficient": -16,
+      "phase": "-99.9",
+      "expected": "-1.57125578651415357401689200525504957487227236539"
+    },
+    {
+      "name": "sin",
+      "lower": "-8887",
+      "upper": "-9046",
+      "degrees": false,
+      "coefficient": -15,
+      "phase": "-96.8",
+      "expected": "-0.028665233062793538620715759436593530535295332863078"
+    },
+    {
+      "name": "cos",
+      "lower": "-8274",
+      "upper": "-8392",
+      "degrees": true,
+      "coefficient": -14,
+      "phase": "-93.7",
+      "expected": "-2.4705033275868455180897505615786920477235948018341"
+    },
+    {
+      "name": "cos",
+      "lower": "-7661",
+      "upper": "-7738",
+      "degrees": false,
+      "coefficient": -13,
+      "phase": "-90.6",
+      "expected": "0.12344110939461097639141267573252069934201539778654"
+    },
+    {
+      "name": "sin",
+      "lower": "-7048",
+      "upper": "-7084",
+      "degrees": true,
+      "coefficient": -12,
+      "phase": "-87.5",
+      "expected": "5.4341504561938614624929856305230537038496432268897"
+    },
+    {
+      "name": "sin",
+      "lower": "-6435",
+      "upper": "-6430",
+      "degrees": false,
+      "coefficient": -11,
+      "phase": "-84.4",
+      "expected": "-0.021300284229899925513239145848479671753990943414809"
+    },
+    {
+      "name": "cos",
+      "lower": "-5822",
+      "upper": "-5776",
+      "degrees": true,
+      "coefficient": -10,
+      "phase": "-81.3",
+      "expected": "-5.4885192801257415042948699258094358818053939892938"
+    },
+    {
+      "name": "cos",
+      "lower": "-5209",
+      "upper": "-5122",
+      "degrees": false,
+      "coefficient": -9,
+      "phase": "-78.2",
+      "expected": "-0.17632426715464884518377434351133466084684290612935"
+    },
+    {
+      "name": "sin",
+      "lower": "-4596",
+      "upper": "-4468",
+      "degrees": true,
+      "coefficient": -8,
+      "phase": "-75.1",
+      "expected": "-0.10562675777547627208986315884724861010104374433134"
+    },
+    {
+      "name": "sin",
+      "lower": "-3983",
+      "upper": "-3814",
+      "degrees": false,
+      "coefficient": -7,
+      "phase": "-72.0",
+      "expected": "-0.20967721823468441642548782779292885638571337436778"
+    },
+    {
+      "name": "cos",
+      "lower": "-3370",
+      "upper": "-3561",
+      "degrees": true,
+      "coefficient": -6,
+      "phase": "-68.9",
+      "expected": "-9.4951544691609835741234254741612228818930870444717"
+    },
+    {
+      "name": "cos",
+      "lower": "-2757",
+      "upper": "-2907",
+      "degrees": false,
+      "coefficient": -5,
+      "phase": "-65.8",
+      "expected": "0.19256739249473830465380573183277076518010786560848"
+    },
+    {
+      "name": "sin",
+      "lower": "-2144",
+      "upper": "-2253",
+      "degrees": true,
+      "coefficient": -4,
+      "phase": "-62.7",
+      "expected": "17.632862369613666342012208075814526167535692600634"
+    },
+    {
+      "name": "sin",
+      "lower": "-1531",
+      "upper": "-1599",
+      "degrees": false,
+      "coefficient": -3,
+      "phase": "-59.6",
+      "expected": "0.66308574684251767350982348450318896162563275497715"
+    },
+    {
+      "name": "cos",
+      "lower": "-918",
+      "upper": "-945",
+      "degrees": true,
+      "coefficient": -2,
+      "phase": "-56.5",
+      "expected": "-25.844532358025722972916602390736268354661619284944"
+    },
+    {
+      "name": "cos",
+      "lower": "-305",
+      "upper": "-291",
+      "degrees": false,
+      "coefficient": -1,
+      "phase": "-53.4",
+      "expected": "1.1864430955841168694862634677642538689425183114126"
+    },
+    {
+      "name": "sin",
+      "lower": "308",
+      "upper": "363",
+      "degrees": true,
+      "coefficient": 0,
+      "phase": "-50.3",
+      "expected": "-42.316975527579227525446017874921476082214678629201"
+    },
+    {
+      "name": "sin",
+      "lower": "921",
+      "upper": "1017",
+      "degrees": false,
+      "coefficient": 1,
+      "phase": "-47.2",
+      "expected": "1.4858720632867578667235971772155591733648229378154"
+    },
+    {
+      "name": "cos",
+      "lower": "1534",
+      "upper": "1671",
+      "degrees": true,
+      "coefficient": 2,
+      "phase": "-44.1",
+      "expected": "7.3890231236906198950509065485126512981664049643372"
+    },
+    {
+      "name": "cos",
+      "lower": "2147",
+      "upper": "2325",
+      "degrees": false,
+      "coefficient": 3,
+      "phase": "-41.0",
+      "expected": "0.020219010189752607196171804546458891503246333059939"
+    },
+    {
+      "name": "sin",
+      "lower": "2760",
+      "upper": "2578",
+      "degrees": true,
+      "coefficient": 4,
+      "phase": "-37.9",
+      "expected": "0.62084824916820743592055657901094679065041395513286"
+    },
+    {
+      "name": "sin",
+      "lower": "3373",
+      "upper": "3232",
+      "degrees": false,
+      "coefficient": 5,
+      "phase": "-34.8",
+      "expected": "0.011135653494382972911237764156966312863770172352385"
+    },
+    {
+      "name": "cos",
+      "lower": "3986",
+      "upper": "3886",
+      "degrees": true,
+      "coefficient": 6,
+      "phase": "-31.7",
+      "expected": "-16.493309345923028468073105304603940676099653769726"
+    },
+    {
+      "name": "cos",
+      "lower": "4599",
+      "upper": "4540",
+      "degrees": false,
+      "coefficient": 7,
+      "phase": "-28.6",
+      "expected": "-0.010411127291892188601725457298110006789906905052303"
+    },
+    {
+      "name": "sin",
+      "lower": "5212",
+      "upper": "5194",
+      "degrees": true,
+      "coefficient": 8,
+      "phase": "-25.5",
+      "expected": "4.3226036116112441748318728366707633366576428629147"
+    },
+    {
+      "name": "sin",
+      "lower": "5825",
+      "upper": "5848",
+      "degrees": false,
+      "coefficient": 9,
+      "phase": "-22.4",
+      "expected": "-0.023453807814848435150780987026046861477144471862443"
+    },
+    {
+      "name": "cos",
+      "lower": "6438",
+      "upper": "6502",
+      "degrees": true,
+      "coefficient": 10,
+      "phase": "-19.3",
+      "expected": "3.6046949424898661062048647301565092100290300551053"
+    },
+    {
+      "name": "cos",
+      "lower": "7051",
+      "upper": "7156",
+      "degrees": false,
+      "coefficient": 11,
+      "phase": "-16.2",
+      "expected": "0.090792540048718167969951892846987807800470930815353"
+    },
+    {
+      "name": "sin",
+      "lower": "7664",
+      "upper": "7810",
+      "degrees": true,
+      "coefficient": 12,
+      "phase": "-13.1",
+      "expected": "-2.9357717878078474623843262749137190294998402435244"
+    },
+    {
+      "name": "sin",
+      "lower": "8277",
+      "upper": "8464",
+      "degrees": false,
+      "coefficient": 13,
+      "phase": "-10.0",
+      "expected": "0.024623454038132699895407761803958664773845009194026"
+    },
+    {
+      "name": "cos",
+      "lower": "8890",
+      "upper": "8717",
+      "degrees": true,
+      "coefficient": 14,
+      "phase": "-6.9",
+      "expected": "3.282651997534901094151784930564428072174341787742"
+    },
+    {
+      "name": "cos",
+      "lower": "-9498",
+      "upper": "-9630",
+      "degrees": false,
+      "coefficient": 15,
+      "phase": "-3.8",
+      "expected": "0.050968803460411123432245617736073904916487109452007"
+    },
+    {
+      "name": "sin",
+      "lower": "-8885",
+      "upper": "-8976",
+      "degrees": true,
+      "coefficient": 16,
+      "phase": "-0.7",
+      "expected": "-0.51783270782341043970384873079604996634840213289201"
+    },
+    {
+      "name": "sin",
+      "lower": "-8272",
+      "upper": "-8322",
+      "degrees": false,
+      "coefficient": -16,
+      "phase": "2.4",
+      "expected": "-0.012652629886235245668879152409921712617430391499027"
+    },
+    {
+      "name": "cos",
+      "lower": "-7659",
+      "upper": "-7668",
+      "degrees": true,
+      "coefficient": -15,
+      "phase": "5.5",
+      "expected": "3.3134926066880676380121195455587919207928152926009"
+    },
+    {
+      "name": "cos",
+      "lower": "-7046",
+      "upper": "-7014",
+      "degrees": false,
+      "coefficient": -14,
+      "phase": "8.6",
+      "expected": "0.093039159045390302834397700971920688595010809978353"
+    },
+    {
+      "name": "sin",
+      "lower": "-6433",
+      "upper": "-6360",
+      "degrees": true,
+      "coefficient": -13,
+      "phase": "11.7",
+      "expected": "0.86627014851918513761612333109270666166852951987604"
+    },
+    {
+      "name": "sin",
+      "lower": "-5820",
+      "upper": "-5706",
+      "degrees": false,
+      "coefficient": -12,
+      "phase": "14.8",
+      "expected": "0.090011803791870920090512707578977610108178185639598"
+    },
+    {
+      "name": "cos",
+      "lower": "-5207",
+      "upper": "-5052",
+      "degrees": true,
+      "coefficient": -11,
+      "phase": "17.9",
+      "expected": "1.649279745322099769486353062233963129673127652212"
+    },
+    {
+      "name": "cos",
+      "lower": "-4594",
+      "upper": "-4398",
+      "degrees": false,
+      "coefficient": -10,
+      "phase": "21.0",
+      "expected": "-0.033370309532280504692093005588293158951694962038252"
+    },
+    {
+      "name": "sin",
+      "lower": "-3981",
+      "upper": "-4145",
+      "degrees": true,
+      "coefficient": -9,
+      "phase": "24.1",
+      "expected": "3.0620183476123993845191088566187746445877549381188"
+    },
+    {
+      "name": "sin",
+      "lower": "-3368",
+      "upper": "-3491",
+      "degrees": false,
+      "coefficient": -8,
+      "phase": "27.2",
+      "expected": "0.13362298215198165781033902867359977434183392417861"
+    },
+    {
+      "name": "cos",
+      "lower": "-2755",
+      "upper": "-2837",
+      "degrees": true,
+      "coefficient": -7,
+      "phase": "30.3",
+      "expected": "-14.913841030356318539573688855455735482450395913067"
+    },
+    {
+      "name": "cos",
+      "lower": "-2142",
+      "upper": "-2183",
+      "degrees": false,
+      "coefficient": -6,
+      "phase": "33.4",
+      "expected": "-0.091011035110141450983802077822467399549893867511099"
+    },
+    {
+      "name": "sin",
+      "lower": "-1529",
+      "upper": "-1529",
+      "degrees": true,
+      "coefficient": -5,
+      "phase": "36.5",
+      "expected": "0.0"
+    },
+    {
+      "name": "sin",
+      "lower": "-916",
+      "upper": "-875",
+      "degrees": false,
+      "coefficient": -4,
+      "phase": "39.6",
+      "expected": "0.095568158244352383032146776535717287078919220592646"
+    },
+    {
+      "name": "cos",
+      "lower": "-303",
+      "upper": "-221",
+      "degrees": true,
+      "coefficient": -3,
+      "phase": "42.7",
+      "expected": "-10.270790973409740043274277936178780839614508037798"
+    },
+    {
+      "name": "cos",
+      "lower": "310",
+      "upper": "433",
+      "degrees": false,
+      "coefficient": -2,
+      "phase": "45.8",
+      "expected": "-0.44741551107748795127486170366519000506761842554146"
+    },
+    {
+      "name": "sin",
+      "lower": "923",
+      "upper": "1087",
+      "degrees": true,
+      "coefficient": -1,
+      "phase": "48.9",
+      "expected": "94.186774404195638921035743157461753961027410662233"
+    },
+    {
+      "name": "sin",
+      "lower": "1536",
+      "upper": "1340",
+      "degrees": false,
+      "coefficient": 0,
+      "phase": "52.0",
+      "expected": "-193.37900803993511813116351114960106180857359662528"
+    },
+    {
+      "name": "cos",
+      "lower": "2149",
+      "upper": "1994",
+      "degrees": true,
+      "coefficient": 1,
+      "phase": "55.1",
+      "expected": "-93.398839734718429390501740419741673267287266417214"
+    },
+    {
+      "name": "cos",
+      "lower": "2762",
+      "upper": "2648",
+      "degrees": false,
+      "coefficient": 2,
+      "phase": "58.2",
+      "expected": "0.20027529264841690516853706172221101537714686705036"
+    },
+    {
+      "name": "sin",
+      "lower": "3375",
+      "upper": "3302",
+      "degrees": true,
+      "coefficient": 3,
+      "phase": "61.3",
+      "expected": "2.0099232142641536835277727853031985667892580970089"
+    },
+    {
+      "name": "sin",
+      "lower": "3988",
+      "upper": "3956",
+      "degrees": false,
+      "coefficient": 4,
+      "phase": "64.4",
+      "expected": "0.26258113006405995603564777035543915204400724409497"
+    },
+    {
+      "name": "cos",
+      "lower": "4601",
+      "upper": "4610",
+      "degrees": true,
+      "coefficient": 5,
+      "phase": "67.5",
+      "expected": "5.0305281742282492298749293394120980092751121321235"
+    },
+    {
+      "name": "cos",
+      "lower": "5214",
+      "upper": "5264",
+      "degrees": false,
+      "coefficient": 6,
+      "phase": "70.6",
+      "expected": "-0.18088711148808690157812513484005876067265117978802"
+    },
+    {
+      "name": "sin",
+      "lower": "5827",
+      "upper": "5918",
+      "degrees": true,
+      "coefficient": 7,
+      "phase": "73.7",
+      "expected": "-6.7969205274027105205503798164905818244571487898589"
+    },
+    {
+      "name": "sin",
+      "lower": "6440",
+      "upper": "6572",
+      "degrees": false,
+      "coefficient": 8,
+      "phase": "76.8",
+      "expected": "-0.025515713804586951726874815617517405109639262148946"
+    },
+    {
+      "name": "cos",
+      "lower": "7053",
+      "upper": "7226",
+      "degrees": true,
+      "coefficient": 9,
+      "phase": "79.9",
+      "expected": "-2.7365032038186357274697213674515116254149172722209"
+    },
+    {
+      "name": "cos",
+      "lower": "7666",
+      "upper": "7479",
+      "degrees": false,
+      "coefficient": 10,
+      "phase": "83.0",
+      "expected": "0.037233806201761603553794983057720459032683282847619"
+    },
+    {
+      "name": "sin",
+      "lower": "8279",
+      "upper": "8133",
+      "degrees": true,
+      "coefficient": 11,
+      "phase": "86.1",
+      "expected": "1.4211442556013250079868265508227049549105768844655"
+    },
+    {
+      "name": "sin",
+      "lower": "8892",
+      "upper": "8787",
+      "degrees": false,
+      "coefficient": 12,
+      "phase": "89.2",
+      "expected": "-0.0989957320628310104407320308430042495873128077566"
+    },
+    {
+      "name": "cos",
+      "lower": "-9496",
+      "upper": "-9560",
+      "degrees": true,
+      "coefficient": 13,
+      "phase": "92.3",
+      "expected": "-2.7020156689203706134904809945588809166429690579202"
+    },
+    {
+      "name": "cos",
+      "lower": "-8883",
+      "upper": "-8906",
+      "degrees": false,
+      "coefficient": 14,
+      "phase": "95.4",
+      "expected": "-0.011071999808192009960569110872586301527295615741808"
+    },
+    {
+      "name": "sin",
+      "lower": "-8270",
+      "upper": "-8252",
+      "degrees": true,
+      "coefficient": 15,
+      "phase": "98.5",
+      "expected": "2.1540017568351218572291743989335716655999435759779"
+    },
+    {
+      "name": "sin",
+      "lower": "-7657",
+      "upper": "-7598",
+      "degrees": false,
+      "coefficient": 16,
+      "phase": "-98.3",
+      "expected": "0.044266031340350027827753452530428615615294470787441"
+    },
+    {
+      "name": "cos",
+      "lower": "-7044",
+      "upper": "-6944",
+      "degrees": true,
+      "coefficient": -16,
+      "phase": "-95.2",
+      "expected": "-6.1807364680437172613536789728268226619696376585324"
+    },
+    {
+      "name": "cos",
+      "lower": "-6431",
+      "upper": "-6290",
+      "degrees": false,
+      "coefficient": -15,
+      "phase": "-92.1",
+      "expected": "0.10846258367597577466709845559885635887541776679686"
+    },
+    {
+      "name": "sin",
+      "lower": "-5818",
+      "upper": "-5636",
+      "degrees": true,
+      "coefficient": -14,
+      "phase": "-89.0",
+      "expected": "-0.37783189296489852169581241735446965569527302151181"
+    },
+    {
+      "name": "sin",
+      "lower": "-5205",
+      "upper": "-5383",
+      "degrees": false,
+      "coefficient": -13,
+      "phase": "-85.9",
+      "expected": "0.1115281527199984073172558504765083588496985695728"
+    },
+    {
+      "name": "cos",
+      "lower": "-4592",
+      "upper": "-4729",
+      "degrees": true,
+      "coefficient": -12,
+      "phase": "-82.8",
+      "expected": "-6.8090200660582461465536040158108849331157403525675"
+    },
+    {
+      "name": "cos",
+      "lower": "-3979",
+      "upper": "-4075",
+      "degrees": false,
+      "coefficient": -11,
+      "phase": "-79.7",
+      "expected": "0.031275226857917423601704427422604073196684360768155"
+    },
+    {
+      "name": "sin",
+      "lower": "-3366",
+      "upper": "-3421",
+      "degrees": true,
+      "coefficient": -10,
+      "phase": "-76.6",
+      "expected": "3.6033074757116439512706690193778480483995545398751"
+    },
+    {
+      "name": "sin",
+      "lower": "-2753",
+      "upper": "-2767",
+      "degrees": false,
+      "coefficient": -9,
+      "phase": "-73.5",
+      "expected": "0.036073374285496808464220547331242558197591872504108"
+    },
+    {
+      "name": "cos",
+      "lower": "-2140",
+      "upper": "-2113",
+      "degrees": true,
+      "coefficient": -8,
+      "phase": "-70.4",
+      "expected": "12.666234531272603009130052414512906107900559524791"
+    },
+    {
+      "name": "cos",
+      "lower": "-1527",
+      "upper": "-1459",
+      "degrees": false,
+      "coefficient": -7,
+      "phase": "-67.3",
+      "expected": "0.14600874286826424572024481737484483718320030988293"
+    },
+    {
+      "name": "sin",
+      "lower": "-914",
+      "upper": "-805",
+      "degrees": true,
+      "coefficient": -6,
+      "phase": "-64.2",
+      "expected": "-8.2853762485900346942583334942697016716745493161572"
+    },
+    {
+      "name": "sin",
+      "lower": "-301",
+      "upper": "-151",
+      "degrees": false,
+      "coefficient": -5,
+      "phase": "-61.1",
+      "expected": "-0.25118449613756196582356967532305003777015109538468"
+    },
+    {
+      "name": "cos",
+      "lower": "312",
+      "upper": "503",
+      "degrees": true,
+      "coefficient": -4,
+      "phase": "-58.0",
+      "expected": "-4.0201612294735764453369305004481192089239466634106"
+    },
+    {
+      "name": "cos",
+      "lower": "925",
+      "upper": "756",
+      "degrees": false,
+      "coefficient": -3,
+      "phase": "-54.9",
+      "expected": "-0.52596489467440103534933604002820821282530630148266"
+    },
+    {
+      "name": "sin",
+      "lower": "1538",
+      "upper": "1410",
+      "degrees": true,
+      "coefficient": -2,
+      "phase": "-51.8",
+      "expected": "39.179341552991382003216481940851593164381571428213"
+    },
+    {
+      "name": "sin",
+      "lower": "2151",
+      "upper": "2064",
+      "degrees": false,
+      "coefficient": -1,
+      "phase": "-48.7",
+      "expected": "-0.81257541360590069334152450826703098452675852048485"
+    },
+    {
+      "name": "cos",
+      "lower": "2764",
+      "upper": "2718",
+      "degrees": true,
+      "coefficient": 0,
+      "phase": "-45.6",
+      "expected": "-32.184513663614809031143429112981599822293591829661"
+    },
+    {
+      "name": "cos",
+      "lower": "3377",
+      "upper": "3372",
+      "degrees": false,
+      "coefficient": 1,
+      "phase": "-42.5",
+      "expected": "0.40028339405594411820870562110008817159915526743538"
+    },
+    {
+      "name": "sin",
+      "lower": "3990",
+      "upper": "4026",
+      "degrees": true,
+      "coefficient": 2,
+      "phase": "-39.4",
+      "expected": "28.115684268363354468027034040753415336521347258175"
+    },
+    {
+      "name": "sin",
+      "lower": "4603",
+      "upper": "4680",
+      "degrees": false,
+      "coefficient": 3,
+      "phase": "-36.3",
+      "expected": "0.31612838249871140239167840175452082866097853758382"
+    },
+    {
+      "name": "cos",
+      "lower": "5216",
+      "upper": "5334",
+      "degrees": true,
+      "coefficient": 4,
+      "phase": "-33.2",
+      "expected": "23.583106555135004956695615777677317784896461698324"
+    },
+    {
+      "name": "cos",
+      "lower": "5829",
+      "upper": "5988",
+      "degrees": false,
+      "coefficient": 5,
+      "phase": "-30.1",
+      "expected": "0.38306915940110041239895627651295762083881211458641"
+    },
+    {
+      "name": "sin",
+      "lower": "6442",
+      "upper": "6642",
+      "degrees": true,
+      "coefficient": 6,
+      "phase": "-27.0",
+      "expected": "4.2808325475148724732019805217764058479004569379973"
+    },
+    {
+      "name": "sin",
+      "lower": "7055",
+      "upper": "6895",
+      "degrees": false,
+      "coefficient": 7,
+      "phase": "-23.9",
+      "expected": "0.079596383890664263615522365426124864638471737162709"
+    },
+    {
+      "name": "cos",
+      "lower": "7668",
+      "upper": "7549",
+      "degrees": true,
+      "coefficient": 8,
+      "phase": "-20.8",
+      "expected": "-12.772758861521477806781266297837184514178528320138"
+    },
+    {
+      "name": "cos",
+      "lower": "8281",
+      "upper": "8203",
+      "degrees": false,
+      "coefficient": 9,
+      "phase": "-17.7",
+      "expected": "0.1666169550699216297266068864783708845623003002498"
+    },
+    {
+      "name": "sin",
+      "lower": "8894",
+      "upper": "8857",
+      "degrees": true,
+      "coefficient": 10,
+      "phase": "-14.6",
+      "expected": "-0.0069724027817480634332926343228350871752452619606965"
+    },
+    {
+      "name": "sin",
+      "lower": "-9494",
+      "upper": "-9490",
+      "degrees": false,
+      "coefficient": 11,
+      "phase": "-11.5",
+      "expected": "-0.00016352658070856291502428563047574515039335205780368"
+    },
+    {
+      "name": "cos",
+      "lower": "-8881",
+      "upper": "-8836",
+      "degrees": true,
+      "coefficient": 12,
+      "phase": "-8.4",
+      "expected": "3.3286178612957369368743670574234985168517862073657"
+    },
+    {
+      "name": "cos",
+      "lower": "-8268",
+      "upper": "-8182",
+      "degrees": false,
+      "coefficient": 13,
+      "phase": "-5.3",
+      "expected": "0.030967428243897563629011609487799267009273446774845"
+    },
+    {
+      "name": "sin",
+      "lower": "-7655",
+      "upper": "-7528",
+      "degrees": true,
+      "coefficient": 14,
+      "phase": "-2.2",
+      "expected": "-1.550806456136500471789273596202981203249508440402"
+    },
+    {
+      "name": "sin",
+      "lower": "-7042",
+      "upper": "-6874",
+      "degrees": false,
+      "coefficient": 15,
+      "phase": "0.9",
+      "expected": "-0.022767688340968805268656644908744047367594603188912"
+    },
+    {
+      "name": "cos",
+      "lower": "-6429",
+      "upper": "-6621",
+      "degrees": true,
+      "coefficient": 16,
+      "phase": "4.0",
+      "expected": "-7.1053877719777879700428659800079766344846910659943"
+    },
+    {
+      "name": "cos",
+      "lower": "-5816",
+      "upper": "-5967",
+      "degrees": false,
+      "coefficient": -16,
+      "phase": "7.1",
+      "expected": "0.0298516728326054816458045091311661431430483151172"
+    },
+    {
+      "name": "sin",
+      "lower": "-5203",
+      "upper": "-5313",
+      "degrees": true,
+      "coefficient": -15,
+      "phase": "10.2",
+      "expected": "-4.7629160296410282431334058550285347950392381466393"
+    },
+    {
+      "name": "sin",
+      "lower": "-4590",
+      "upper": "-4659",
+      "degrees": false,
+      "coefficient": -14,
+      "phase": "13.3",
+      "expected": "0.10048758407293472703702084822543498625608986710357"
+    },
+    {
+      "name": "cos",
+      "lower": "-3977",
+      "upper": "-4005",
+      "degrees": true,
+      "coefficient": -13,
+      "phase": "16.4",
+      "expected": "0.15659632209017917502800727948561487056601085280279"
+    },
+    {
+      "name": "cos",
+      "lower": "-3364",
+      "upper": "-3351",
+      "degrees": false,
+      "coefficient": -12,
+      "phase": "19.5",
+      "expected": "-0.0824364308293818651711829701090071545023428603304"
+    },
+    {
+      "name": "sin",
+      "lower": "-2751",
+      "upper": "-2697",
+      "degrees": true,
+      "coefficient": -11,
+      "phase": "22.6",
+      "expected": "-8.8951350390528528504093708392083740842748804882084"
+    },
+    {
+      "name": "sin",
+      "lower": "-2138",
+      "upper": "-2043",
+      "degrees": false,
+      "coefficient": -10,
+      "phase": "25.7",
+      "expected": "-0.11462431226014406002214356048651719419147760424564"
+    },
+    {
+      "name": "cos",
+      "lower": "-1525",
+      "upper": "-1389",
+      "degrees": true,
+      "coefficient": -9,
+      "phase": "28.8",
+      "expected": "12.103252485383551220775770755775393552070489733284"
+    },
+    {
+      "name": "cos",
+      "lower": "-912",
+      "upper": "-735",
+      "degrees": false,
+      "coefficient": -8,
+      "phase": "31.9",
+      "expected": "0.19208857882978986883901933293636074565765505944501"
+    },
+    {
+      "name": "sin",
+      "lower": "-299",
+      "upper": "-482",
+      "degrees": true,
+      "coefficient": -7,
+      "phase": "35.0",
+      "expected": "-14.976095914390454669297137957414806401737788222224"
+    },
+    {
+      "name": "sin",
+      "lower": "314",
+      "upper": "172",
+      "degrees": false,
+      "coefficient": -6,
+      "phase": "38.1",
+      "expected": "0.031610667683441604238031422350583459714912558993255"
+    },
+    {
+      "name": "cos",
+      "lower": "927",
+      "upper": "826",
+      "degrees": true,
+      "coefficient": -5,
+      "phase": "41.2",
+      "expected": "20.36451782599582419870246272202194760814153747279"
+    },
+    {
+      "name": "cos",
+      "lower": "1540",
+      "upper": "1480",
+      "degrees": false,
+      "coefficient": -4,
+      "phase": "44.3",
+      "expected": "-0.0085858061608035285756577140391269053239536587081686"
+    },
+    {
+      "name": "sin",
+      "lower": "2153",
+      "upper": "2134",
+      "degrees": true,
+      "coefficient": -3,
+      "phase": "47.4",
+      "expected": "-18.094116510199777335877429726033077822377943253326"
+    },
+    {
+      "name": "sin",
+      "lower": "2766",
+      "upper": "2788",
+      "degrees": false,
+      "coefficient": -2,
+      "phase": "50.5",
+      "expected": "-0.0047789022568881172956827263886772000392743506846468"
+    },
+    {
+      "name": "cos",
+      "lower": "3379",
+      "upper": "3442",
+      "degrees": true,
+      "coefficient": -1,
+      "phase": "53.6",
+      "expected": "-27.08904190690227922013336419897502988655181302386"
+    },
+    {
+      "name": "cos",
+      "lower": "3992",
+      "upper": "4096",
+      "degrees": false,
+      "coefficient": 0,
+      "phase": "56.7",
+      "expected": "102.81139583172417651880051928040684910119445203025"
+    },
+    {
+      "name": "sin",
+      "lower": "4605",
+      "upper": "4750",
+      "degrees": true,
+      "coefficient": 1,
+      "phase": "59.8",
+      "expected": "91.966956499648574520951903491899567708090545372283"
+    },
+    {
+      "name": "sin",
+      "lower": "5218",
+      "upper": "5404",
+      "degrees": false,
+      "coefficient": 2,
+      "phase": "62.9",
+      "expected": "0.20268733200757384199315862834270255632097111237517"
+    },
+    {
+      "name": "cos",
+      "lower": "5831",
+      "upper": "5657",
+      "degrees": true,
+      "coefficient": 3,
+      "phase": "66.0",
+      "expected": "35.880428914998580163084977382610625680397176158523"
+    },
+    {
+      "name": "cos",
+      "lower": "6444",
+      "upper": "6311",
+      "degrees": false,
+      "coefficient": 4,
+      "phase": "69.1",
+      "expected": "-0.41637893640847968555529900384512198103549525115775"
     }
   ]
 }

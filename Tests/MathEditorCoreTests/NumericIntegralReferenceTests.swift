@@ -7,6 +7,8 @@ final class NumericIntegralReferenceTests: XCTestCase {
         struct Case: Decodable {
             let name, lower, upper, expected: String
             let degrees: Bool
+            let coefficient: Int?
+            let phase: String?
         }
         let schema: String
         let cases: [Case]
@@ -21,11 +23,15 @@ final class NumericIntegralReferenceTests: XCTestCase {
         let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/trig-integral-reference.json"))
         let reference = try JSONDecoder().decode(Reference.self, from: data)
         XCTAssertEqual(reference.schema, "papercalc.trig-integral-reference/1")
-        XCTAssertEqual(reference.cases.count, 80)
+        XCTAssertEqual(reference.cases.count, 200)
         var timings: [Double] = []
         var passed = 0
         for (index, item) in reference.cases.enumerated() {
-            let node = FormulaNode.integral(lower: bound(item.lower), upper: bound(item.upper), body: [.function(item.name, [.variable("x")], close: .real)], variable: "x")
+            var argument: [FormulaNode] = [.variable("x")]
+            if let coefficient = item.coefficient, let phase = item.phase {
+                argument = bound(String(coefficient)) + [.variable("x"), .operatorSymbol(phase.hasPrefix("-") ? "-" : "+"), .number(phase.hasPrefix("-") ? String(phase.dropFirst()) : phase)]
+            }
+            let node = FormulaNode.integral(lower: bound(item.lower), upper: bound(item.upper), body: [.function(item.name, argument, close: .real)], variable: "x")
             let snapshot = EditorSnapshot(expression: [node], cursor: Cursor())
             let start = ProcessInfo.processInfo.systemUptime
             do {

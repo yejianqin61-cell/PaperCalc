@@ -59,15 +59,19 @@ public enum NumericTrigonometricIntegral {
         let unit = degrees ? Double.pi / 180 : 1.0
         let factor = unit * Double(coefficient)
         let offset = unit * phase
+        let startPhase = offset.addingProduct(a, factor)
+        let phaseWidth = width * factor
         var count = max(2, Int(ceil(abs(width * factor) / (Double.pi / 8))))
         if count % 2 != 0 { count += 1 }
         func simpson(_ n: Int) throws -> Double {
             let step = width / Double(n)
-            func f(_ x: Double) -> Double { name == "sin" ? sin(x * factor + offset) : cos(x * factor + offset) }
-            var total = f(a) + f(b), correction = 0.0
+            let phaseStep = phaseWidth / Double(n)
+            func f(_ angle: Double) -> Double { name == "sin" ? sin(angle) : cos(angle) }
+            var total = f(startPhase) + f(startPhase + phaseWidth), correction = 0.0
             for i in 1..<n {
                 if i % 64 == 0 { try Task<Never, Never>.checkCancellation() }
-                let term = (i % 2 == 0 ? 2.0 : 4.0) * f(a + Double(i) * step)
+                let angle = startPhase.addingProduct(Double(i), phaseStep)
+                let term = (i % 2 == 0 ? 2.0 : 4.0) * f(angle)
                 let adjusted = term - correction
                 let next = total + adjusted
                 correction = (next - total) - adjusted
@@ -76,7 +80,7 @@ public enum NumericTrigonometricIntegral {
             return total * step / 3
         }
         var previous = try simpson(count)
-        while count <= 65_536 {
+        while count <= 524_288 {
             try Task<Never, Never>.checkCancellation()
             count *= 2
             let current = try simpson(count)
