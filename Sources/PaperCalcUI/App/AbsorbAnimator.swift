@@ -285,8 +285,7 @@ public final class CalculatorScreenModel {
 
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
-        if mapped == "=" && !editor.isEditingSummationLowerBound {
-            submitCalculation()
+        if mapped == "=", !editor.isEditingSummationLowerBound, submitCalculation() {
             onStateChange?()
             return
         }
@@ -321,10 +320,11 @@ public final class CalculatorScreenModel {
         }
     }
 
-    private func submitCalculation() {
+    /// A symbolic expression can still use equals to enter a relation.
+    private func submitCalculation() -> Bool {
         guard !snapshot.expression.isEmpty else {
             calculationResult = nil
-            return
+            return true
         }
         do {
             calculationResult = try ExactCalculation.evaluate(snapshot)
@@ -333,8 +333,10 @@ public final class CalculatorScreenModel {
             case .incomplete: calculationResult = "请补齐算式"
             case .divisionByZero: calculationResult = "分母不能为零"
             case .outOfRange: calculationResult = "计算超出范围"
-            case .unsupported, nil: calculationResult = "暂不支持此算式"
+            case .unsupported: return false
+            case nil: calculationResult = "无法计算"
             }
         }
+        return true
     }
 }

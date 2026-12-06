@@ -4,6 +4,20 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testEqualsSubmitsExactFractionAndClearsResultAfterEditing() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭", "2", "→", "+", "1", "▭/▭", "3", "="] {
+                model.sendKey(key)
+            }
+            XCTAssertEqual(model.calculationResult, "5/6")
+            model.sendKey("←")
+            XCTAssertEqual(model.calculationResult, "5/6")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
     func testEqualsStillEntersTheSummationIndexRelation() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
