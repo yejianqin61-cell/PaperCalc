@@ -10,6 +10,35 @@ public enum CalcEngine {
         case outputBufferTooSmall
     }
 
+    public enum TrigonometricFunction {
+        case sin
+        case cos
+    }
+
+    public static func trigonometric(_ function: TrigonometricFunction,
+                                     numerator: String, denominator: String,
+                                     degrees: Bool, precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            numerator.withCString { top in
+                denominator.withCString { bottom in
+                    papercalc_libbf_trigonometric(function == .cos ? 1 : 0, top, bottom,
+                                                   degrees ? 1 : 0, UInt32(precision),
+                                                   buffer.baseAddress!, buffer.count)
+                }
+            }
+        }
+        guard status == 0 else {
+            switch status {
+            case -2: throw CalculationError.invalidDecimal
+            case -4: throw CalculationError.outputBufferTooSmall
+            default: throw CalculationError.arithmeticFailure(status)
+            }
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func logarithm(numerator: String, denominator: String,
                                  baseNumerator: String, baseDenominator: String,
                                  precision: Int = 40) throws -> String {

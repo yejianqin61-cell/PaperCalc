@@ -1,6 +1,7 @@
 #include "LibBFBridge.h"
 #include <libbf.h>
 
+#include <errno.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -313,4 +314,115 @@ int papercalc_libbf_logarithm_base(const char *numerator, const char *denominato
     if (base_numerator == NULL || base_denominator == NULL) return PAPERCALC_INVALID_ARGUMENT;
     return papercalc_logarithm_impl(numerator, denominator, base_numerator, base_denominator,
                                    precision_digits, output, output_capacity);
+}
+
+static int parse_integer64(const char *text, int64_t *value) {
+    if (text == NULL || *text == '\0') return PAPERCALC_INVALID_DECIMAL;
+    const char *digits = text;
+    if (*digits == '-' || *digits == '+') digits++;
+    if (*digits == '\0') return PAPERCALC_INVALID_DECIMAL;
+    for (const char *cursor = digits; *cursor; cursor++) {
+        if (*cursor < '0' || *cursor > '9') return PAPERCALC_INVALID_DECIMAL;
+    }
+    errno = 0;
+    char *end = NULL;
+    long long parsed = strtoll(text, &end, 10);
+    if (errno == ERANGE || end == text || *end != '\0') return PAPERCALC_INVALID_DECIMAL;
+    *value = (int64_t)parsed;
+    return 0;
+}
+
+int papercalc_libbf_trigonometric(int cosine, const char *numerator, const char *denominator,
+                                  int degrees, uint32_t precision_digits,
+                                  char *output, size_t output_capacity) {
+    if (output == NULL || output_capacity == 0 ||
+        (cosine != 0 && cosine != 1) || (degrees != 0 && degrees != 1) ||
+        precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    int64_t top, bottom;
+    int status = parse_integer64(numerator, &top);
+    if (status == 0) status = parse_integer64(denominator, &bottom);
+    if (status != 0) return status;
+    if (bottom <= 0) return PAPERCALC_ARITHMETIC_ERROR;
+
+    int special = 0;
+    int special_value = 0;
+    if (degrees) {
+        __int128 quarter_turn = (__int128)90 * bottom;
+        __int128 remainder = (__int128)top % ((__int128)360 * bottom);
+        top = (int64_t)remainder;
+        if (remainder % quarter_turn == 0) {
+            int quadrant = (int)(remainder / quarter_turn);
+            quadrant = (quadrant % 4 + 4) % 4;
+            static const int sine[] = {0, 1, 0, -1};
+            static const int cosine_values[] = {1, 0, -1, 0};
+            special = 1;
+            special_value = cosine ? cosine_values[quadrant] : sine[quadrant];
+        }
+    }
+    if (special && special_value == 0) {
+        if (output_capacity < 2) return PAPERCALC_OUTPUT_TOO_SMALL;
+        memcpy(output, "0", 2);
+        return 0;
+    }
+
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
+    limb_t working_precision = precision + 64;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t a, b, input, pi, result;
+    bf_init(&context, &a);
+    bf_init(&context, &b);
+    bf_init(&context, &input);
+    bf_init(&context, &pi);
+    bf_init(&context, &result);
+
+    int flags = 0;
+    if (special) {
+        flags = bf_set_si(&result, special_value);
+    } else {
+        flags = bf_set_si(&a, top);
+        if (flags == 0) flags = bf_set_si(&b, bottom);
+        if (flags == 0) flags = bf_div(&input, &a, &b, working_precision, BF_RNDN);
+        if (degrees && !(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                                  BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+            flags = bf_const_pi(&pi, working_precision, BF_RNDN);
+            if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                           BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+                flags = bf_mul(&input, &input, &pi, working_precision, BF_RNDN);
+                if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                               BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+                    flags = bf_set_ui(&b, 180);
+                    if (flags == 0) flags = bf_div(&input, &input, &b, working_precision, BF_RNDN);
+                }
+            }
+        }
+        if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                       BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+            flags = cosine ? bf_cos(&result, &input, precision, BF_RNDN)
+                           : bf_sin(&result, &input, precision, BF_RNDN);
+        }
+    }
+    if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                 BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (status == 0) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result);
+    bf_delete(&pi);
+    bf_delete(&input);
+    bf_delete(&b);
+    bf_delete(&a);
+    bf_context_end(&context);
+    return status;
 }
