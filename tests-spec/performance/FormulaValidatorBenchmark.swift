@@ -15,12 +15,16 @@ for index in 0..<2000 {
 }
 let tangent = FormulaNode.function("tan", [.variable("pi"), .operatorSymbol("/"), .number("2"), .operatorSymbol("+"), .number("1")], close: .real)
 let manyTangents = EditorSnapshot(expression: Array(repeating: tangent, count: 500), cursor: Cursor())
+let fractionalPower = FormulaNode.power([.operatorSymbol("-"), .number("8")], [.fraction([.number("2")], [.number("6")])])
+let manyFractionalPowers = EditorSnapshot(expression: Array(repeating: fractionalPower, count: 500), cursor: Cursor())
+precondition(FormulaValidator.validate(manyFractionalPowers).isEmpty, "fractional-power benchmark must traverse a valid formula")
 var deep: FormulaNode = .number("1")
 for _ in 0..<64 { deep = .paren([deep], close: .real) }
 let scenarios = [
     Scenario(name: "ordinary", snapshot: ordinary, degrees: true, iterations: 1000),
     Scenario(name: "wide-3999-nodes", snapshot: EditorSnapshot(expression: wide, cursor: Cursor()), degrees: true, iterations: 100),
     Scenario(name: "500-radian-tangents", snapshot: manyTangents, degrees: false, iterations: 100),
+    Scenario(name: "500-reduced-fractional-powers", snapshot: manyFractionalPowers, degrees: true, iterations: 100),
     Scenario(name: "depth-limit", snapshot: EditorSnapshot(expression: [deep], cursor: Cursor()), degrees: true, iterations: 300)
 ]
 var checksum = 0
