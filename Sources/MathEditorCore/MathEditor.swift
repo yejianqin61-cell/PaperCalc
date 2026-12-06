@@ -161,6 +161,11 @@ public struct MathEditor {
         if key == "right" { moveCursorRight(); return }
         if key == "backspace" { deleteBackward(); return }
         if key == "fraction" { insertFraction(selection: selected); return }
+        if key == "times10pow" {
+            insert(.operatorSymbol("*"))
+            insertStructured(.power([.number("10")], []), active: .exponent)
+            return
+        }
         if key == "exp_e" || key == "exp_10" {
             let base: FormulaNode = key == "exp_e" ? .variable("e") : .number("10")
             insertStructured(.power([base], []), active: .exponent)
