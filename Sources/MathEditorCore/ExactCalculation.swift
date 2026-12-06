@@ -1,5 +1,3 @@
-import Foundation
-
 /// Evaluates the exact integer and fraction operations supported by the first calculation flow.
 public enum ExactCalculation {
     public enum Failure: Error, Equatable {
@@ -17,11 +15,54 @@ public enum ExactCalculation {
             denominator == 1 ? String(numerator) : "\(numerator)/\(denominator)"
         }
 
+        public static let displayPrecisionRange = 10...30
+
         public var decimal: String {
-            var quotient = Decimal(numerator) / Decimal(denominator)
-            var rounded = Decimal()
-            NSDecimalRound(&rounded, &quotient, 10, .plain)
-            return NSDecimalNumber(decimal: rounded).stringValue
+            decimal(significantDigits: Self.displayPrecisionRange.lowerBound)
+        }
+
+        public func decimal(significantDigits: Int) -> String {
+            if numerator == 0 { return "0" }
+            let precision = min(max(significantDigits, Self.displayPrecisionRange.lowerBound),
+                                Self.displayPrecisionRange.upperBound)
+            let divisor = denominator.magnitude
+            var remainder = numerator.magnitude % divisor
+            var digits = Array(String(numerator.magnitude / divisor).utf8)
+            var wholeCount = digits.count
+            var significantCount = digits == [48] ? 0 : digits.count
+
+            // Generate one extra digit for rounding. Leading fractional zeros do not count.
+            while significantCount <= precision, remainder != 0 {
+                let step = divisor.dividingFullWidth(remainder.multipliedFullWidth(by: 10))
+                digits.append(48 + UInt8(step.quotient))
+                remainder = step.remainder
+                if significantCount > 0 || step.quotient != 0 { significantCount += 1 }
+            }
+
+            if significantCount > precision {
+                let roundingIndex = digits.count - (significantCount - precision)
+                let roundUp = digits[roundingIndex] >= 53
+                digits.removeSubrange(roundingIndex...)
+                if roundUp {
+                    var index = digits.endIndex
+                    while index > digits.startIndex, digits[index - 1] == 57 {
+                        index -= 1
+                        digits[index] = 48
+                    }
+                    if index > digits.startIndex {
+                        digits[index - 1] += 1
+                    } else {
+                        digits.insert(49, at: 0)
+                        wholeCount += 1
+                    }
+                }
+            }
+
+            while digits.count < wholeCount { digits.append(48) }
+            while digits.count > wholeCount, digits.last == 48 { digits.removeLast() }
+            if digits.count > wholeCount { digits.insert(46, at: wholeCount) }
+            if numerator < 0 { digits.insert(45, at: 0) }
+            return String(decoding: digits, as: UTF8.self)
         }
     }
 
