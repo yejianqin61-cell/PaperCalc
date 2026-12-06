@@ -481,7 +481,7 @@ public struct MathEditor {
     private func precedingOperandRange(in nodes: [FormulaNode], before offset: Int) -> Range<Int>? {
         guard offset > 0, offset <= nodes.count else { return nil }
         var start = offset - 1
-        while nodes[start] == .operatorSymbol("%") {
+        while nodes[start] == .operatorSymbol("%") || nodes[start] == .operatorSymbol("!") {
             guard start > 0 else { return nil }
             start -= 1
         }
@@ -493,8 +493,9 @@ public struct MathEditor {
         func complete(_ nodes: [FormulaNode]) -> Bool {
             guard !nodes.isEmpty else { return false }
             return nodes.enumerated().allSatisfy { index, node in
-                if node == .operatorSymbol("%") {
+                if node == .operatorSymbol("%") || node == .operatorSymbol("!") {
                     return index > 0 && (nodes[index - 1] == .operatorSymbol("%") ||
+                                         nodes[index - 1] == .operatorSymbol("!") ||
                                          isCompletePrecedingAtom(nodes[index - 1]))
                 }
                 return isCompletePrecedingAtom(node)

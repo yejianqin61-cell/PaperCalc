@@ -145,6 +145,34 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testFactorialReferenceBankWithinCurrentIntegerRange() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/numeric_cases.json"))
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cases = try XCTUnwrap(payload["cases"] as? [[String: Any]])
+            .filter { $0["category"] as? String == "factorial" }
+        XCTAssertEqual(cases.count, 20)
+        var passed = 0
+        var outOfRange = 0
+        for item in cases {
+            let expression = try XCTUnwrap(item["expression"] as? String)
+            let expected = try XCTUnwrap(item["expected"] as? String)
+            let number = try XCTUnwrap(Int(expression.dropLast()))
+            if number <= 20 {
+                XCTAssertEqual(try calculate(expression.map(String.init)), expected, expression)
+                passed += 1
+            } else {
+                XCTAssertThrowsError(try calculate(expression.map(String.init)), expression) {
+                    XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+                }
+                outOfRange += 1
+            }
+        }
+        XCTAssertEqual(passed, 14)
+        XCTAssertEqual(outOfRange, 6)
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {

@@ -144,9 +144,14 @@ public enum ExactCalculation {
             guard let node = next else { throw Failure.incomplete }
             position += 1
             var value = try ExactCalculation.evaluate(node)
-            while next == .symbol("%") {
+            while next == .symbol("%") || next == .symbol("!") {
+                let operation = next
                 position += 1
-                value = try value.divided(by: Rational(100, 1))
+                if operation == .symbol("%") {
+                    value = try value.divided(by: Rational(100, 1))
+                } else {
+                    value = try value.factorial()
+                }
             }
             return try negative ? value.negated() : value
         }
@@ -241,6 +246,18 @@ public enum ExactCalculation {
                 else { low = candidate + 1 }
             }
             return nil
+        }
+
+        func factorial() throws -> Self {
+            guard denominator == 1, numerator >= 0 else { throw Failure.undefined }
+            guard numerator <= 20 else { throw Failure.outOfRange }
+            var result: Int64 = 1
+            if numerator >= 2 {
+                for factor in 2...numerator {
+                    result = try Self.checked(result.multipliedReportingOverflow(by: factor))
+                }
+            }
+            return try Self(result, 1)
         }
 
         func adding(_ other: Self) throws -> Self {

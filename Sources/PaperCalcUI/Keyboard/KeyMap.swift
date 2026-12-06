@@ -13,6 +13,7 @@ public enum KeyMap {
         "π": "pi",
         "e": "e",
         "%": "%",
+        "n!": "!",
         "(−)": "-",
         "−": "-",
         "×": "*",
@@ -48,7 +49,7 @@ public enum KeyMap {
     public static let phase3StructuredKeys: Set<String> = [
         "fraction", "pow", "sq", "reciprocal", "sqrt", "nthroot", "log_a", "ln", "integral", "sum", "derivative", "abs"
     ]
-    public static let phase3Operators: Set<String> = ["+", "-", "*", "/", "%", "=", "(", ")"]
+    public static let phase3Operators: Set<String> = ["+", "-", "*", "/", "%", "!", "=", "(", ")"]
 
     public static func editorKey(for uiLabel: String) -> String {
         if let mapped = table[uiLabel] {
