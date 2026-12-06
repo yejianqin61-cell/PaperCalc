@@ -1,3 +1,5 @@
+import Foundation
+
 /// Evaluates the exact integer and fraction operations supported by the first calculation flow.
 public enum ExactCalculation {
     public enum Failure: Error, Equatable {
@@ -7,11 +9,29 @@ public enum ExactCalculation {
         case outOfRange
     }
 
+    public struct Value: Sendable {
+        fileprivate let numerator: Int64
+        fileprivate let denominator: Int64
+
+        public var exact: String {
+            denominator == 1 ? String(numerator) : "\(numerator)/\(denominator)"
+        }
+
+        public var decimal: String {
+            var quotient = Decimal(numerator) / Decimal(denominator)
+            var rounded = Decimal()
+            NSDecimalRound(&rounded, &quotient, 10, .plain)
+            return NSDecimalNumber(decimal: rounded).stringValue
+        }
+    }
+
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
+        try value(for: snapshot).exact
+    }
+
+    public static func value(for snapshot: EditorSnapshot) throws -> Value {
         let value = try evaluate(.sequence(snapshot.expression.map(\.ir)))
-        return value.denominator == 1
-            ? String(value.numerator)
-            : "\(value.numerator)/\(value.denominator)"
+        return Value(numerator: value.numerator, denominator: value.denominator)
     }
 
     private static func evaluate(_ expression: MathIR) throws -> Rational {
