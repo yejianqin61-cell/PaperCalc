@@ -2,6 +2,24 @@ import XCTest
 
 final class PaperCalcAppUITests: XCTestCase {
 
+    @MainActor
+    func testEqualsDisplaysExactFraction() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 15))
+
+        for label in ["1", "▭/▭", "2", "→", "+", "1", "▭/▭", "3", "="] {
+            app.buttons["key-\(label)"].tap()
+        }
+
+        let result = app.staticTexts["calculation-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "5/6")
+
+        app.buttons["key-AC"].tap()
+        XCTAssertFalse(result.exists)
+    }
+
     func testAppDisplaysLibBFPowerResult() {
         let app = XCUIApplication()
         app.launch()
