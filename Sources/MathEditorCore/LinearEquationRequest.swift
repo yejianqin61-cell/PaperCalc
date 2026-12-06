@@ -4,13 +4,18 @@ public struct LinearEquationRequest: Sendable {
     public let root: String
     public let steps: [String]
 
+    fileprivate static func magnitude(_ text: String) -> Int? {
+        guard (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+        return Int(text)
+    }
+
     public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
         var nodes = snapshot.expression[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
         var magnitude = 1
         if let first = nodes.first, case let .number(text) = first {
-            guard text.utf8.count == 1, let parsed = Int(text), (1...9).contains(parsed) else { throw ExactCalculation.Failure.unsupported }
+            guard let parsed = Self.magnitude(text), (1...99).contains(parsed) else { throw ExactCalculation.Failure.unsupported }
             magnitude = parsed
             nodes = nodes.dropFirst()
             if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
@@ -23,7 +28,7 @@ public struct LinearEquationRequest: Sendable {
         if let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") {
             nodes = nodes.dropFirst()
             guard let constantNode = nodes.first, case let .number(constantText) = constantNode,
-                  constantText.utf8.count == 1, let magnitudeB = Int(constantText), (0...9).contains(magnitudeB) else { throw ExactCalculation.Failure.unsupported }
+                  let magnitudeB = Self.magnitude(constantText) else { throw ExactCalculation.Failure.unsupported }
             b = operation == .operatorSymbol("-") ? -magnitudeB : magnitudeB
             nodes = nodes.dropFirst()
             hasConstant = true
@@ -33,7 +38,7 @@ public struct LinearEquationRequest: Sendable {
         var rightSign = 1
         if nodes.first == .operatorSymbol("-") { rightSign = -1; nodes = nodes.dropFirst() }
         guard nodes.count == 1, let last = nodes.first, case let .number(rightText) = last,
-              rightText.utf8.count == 1, let rightMagnitude = Int(rightText), (0...9).contains(rightMagnitude) else { throw ExactCalculation.Failure.unsupported }
+              let rightMagnitude = Self.magnitude(rightText) else { throw ExactCalculation.Failure.unsupported }
         let c = rightSign * rightMagnitude
         let numerator = c - b
         func integer(_ value: Int) -> [FormulaNode] {
@@ -68,7 +73,8 @@ public struct DegenerateLinearEquation: Sendable {
         var replacement = snapshot
         let coefficientIndex = replacement.expression.first == .operatorSymbol("-") ? 1 : 0
         guard replacement.expression.indices.contains(coefficientIndex),
-              replacement.expression[coefficientIndex] == .number("0") else { throw ExactCalculation.Failure.unsupported }
+              case let .number(text) = replacement.expression[coefficientIndex],
+              LinearEquationRequest.magnitude(text) == 0 else { throw ExactCalculation.Failure.unsupported }
         replacement.expression[coefficientIndex] = .number("1")
         let nonzero = try LinearEquationRequest.compile(replacement)
         // The synthetic equation has coefficient ±1; its zero root means c − b = 0.

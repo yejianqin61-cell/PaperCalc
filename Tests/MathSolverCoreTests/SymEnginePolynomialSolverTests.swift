@@ -3,6 +3,24 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testTwoDigitLinearEquationsMatchRealKernel() throws {
+        for a in [-99, -12, 12, 99] {
+            for b in [0, 10, 99] {
+                for c in [-99, -10, 0, 10, 99] {
+                    for operation in ["+", "-"] {
+                        for explicit in [false, true] {
+                            let sign: [FormulaNode] = a < 0 ? [.operatorSymbol("-")] : []
+                            let multiplication: [FormulaNode] = explicit ? [.operatorSymbol("*")] : []
+                            let right: [FormulaNode] = c < 0 ? [.operatorSymbol("-"), .number(String(-c))] : [.number(String(c))]
+                            let snapshot = EditorSnapshot(expression: sign + [.number(String(abs(a)))] + multiplication + [.variable("x"), .operatorSymbol(operation), .number(String(b)), .operatorSymbol("=")] + right, cursor: Cursor())
+                            let request = try LinearEquationRequest.compile(snapshot)
+                            XCTAssertEqual(try request.verifiedResult(roots: SymEnginePolynomialSolver.solveRealPolynomial(request.expression)), "x = \(request.root)")
+                        }
+                    }
+                }
+            }
+        }
+    }
     func testLinearEquationsWithoutConstantMatchRealKernel() throws {
         for a in -9...9 where a != 0 {
             for c in -9...9 {

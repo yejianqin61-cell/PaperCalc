@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testTwoDigitValuesAndLimits() throws {
+        let nodes: [FormulaNode] = [.number("12"), .variable("x"), .operatorSymbol("+"), .number("34"), .operatorSymbol("="), .number("10")]
+        let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        XCTAssertEqual(request.root, "-2")
+        XCTAssertEqual(try request.verifiedResult(roots: ["-2"]), "x = -2")
+        let zero: [FormulaNode] = [.number("00"), .variable("x"), .operatorSymbol("-"), .number("12"), .operatorSymbol("="), .operatorSymbol("-"), .number("12")]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: zero, cursor: Cursor())).result, "无穷多解")
+        let tooLarge: [FormulaNode] = [.number("100"), .variable("x"), .operatorSymbol("="), .number("1")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
+    }
     func testZeroCoefficientClassifiesAllBoundedConstants() throws {
         for b in 0...9 {
             for c in -9...9 {
