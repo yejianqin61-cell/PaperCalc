@@ -21,6 +21,18 @@ public enum DerivativeExplanation {
                     "应用链式法则：(ln u)′ = u′/u。",
                     "代入得到导数：2x/(x² + \(constant))。"]
         }
+        if case let .radical(index, radicand) = body[0],
+           (index == nil || index == [.number("2")]), radicand.count == 3,
+           case let .power(base, exponent) = radicand[0],
+           base == [.variable("x")], exponent == [.number("2")],
+           radicand[1] == .operatorSymbol("+"), case let .number(text) = radicand[2],
+           text.utf8.count == 1, let constant = Int(text), (1...9).contains(constant),
+           kernelResult == "x/sqrt(\(constant) + x**2)" {
+            return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，根式处处可导。",
+                    "令 u = x² + \(constant)，则 u′ = 2x。",
+                    "应用链式法则：(√u)′ = u′/(2√u)。",
+                    "代入并约分得到导数：x/√(x² + \(constant))。"]
+        }
         switch body[0] {
         case .variable("x"):
             guard kernelResult == "1" else { return nil }

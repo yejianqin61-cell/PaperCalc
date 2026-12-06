@@ -72,7 +72,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
         }
         await MainActor.run { for key in ["d/dx", "√", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(80))
-        await MainActor.run { XCTAssertEqual(model.calculationResult, "x/sqrt(1 + x**2)") }
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x/sqrt(1 + x**2)"); XCTAssertEqual(model.derivativeExplanation?.count, 4) }
     }
     func testPositiveDenominatorDerivativeUsesEditorInput() async throws {
         let model = await MainActor.run {

@@ -2,6 +2,25 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testPositiveQuadraticRootExplanationAndBounds() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for constant in 1...9 {
+            let radicand: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(constant))]
+            for index: [FormulaNode]? in [nil, [.number("2")]] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
+                let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "x/sqrt(\(constant) + x**2)"))
+                XCTAssertEqual(steps.count, 4)
+                XCTAssertTrue(steps[0].contains("> 0"))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+        for radicand: [FormulaNode] in [[square], [square, .operatorSymbol("+"), .number("0")], [square, .operatorSymbol("-"), .number("1")]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: nil, radicand: radicand)])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "x/sqrt(1 + x**2)"))
+        }
+        let cube = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: [.number("3")], radicand: [square, .operatorSymbol("+"), .number("1")])])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: cube, kernelResult: "x/sqrt(1 + x**2)"))
+    }
     func testPositiveQuadraticLogExplanationRequiresDomainAndMatchingResult() throws {
         let x = FormulaNode.variable("x"), square = FormulaNode.power([.variable("x")], [.number("2")])
         for constant in 1...9 {
