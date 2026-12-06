@@ -22,7 +22,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
             }
         }
         guard let polynomial = try? PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor())),
-              polynomial.exactCoefficients.count == 2, polynomial.exactCoefficients[1] != "0",
+              (1...2).contains(polynomial.exactCoefficients.count),
               closed(argument) else { return nil }
         self.name = name
         self.degrees = degrees
@@ -37,7 +37,8 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
-        guard viewport.isValid, let first = argument.value(at: viewport.xMin),
+        guard viewport.isValid, argument.exactCoefficients.count == 2,
+              let first = argument.value(at: viewport.xMin),
               let last = argument.value(at: viewport.xMax) else { return [] }
         func coefficient(_ text: String) -> Double? {
             let parts = text.split(separator: "/")

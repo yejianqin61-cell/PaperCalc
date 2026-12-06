@@ -63,6 +63,18 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertNil(model.editorYIntercept)
     }
 
+    func testConstantTrigonometricArguments() throws {
+        let constant = EditorSnapshot(expression: [.function("sin", [.number("30")], close: .real)], cursor: Cursor())
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: constant, degrees: true))
+        XCTAssertEqual(sine.value(at: -100), 0.5, accuracy: 1e-12)
+        XCTAssertEqual(sine.value(at: 100), 0.5, accuracy: 1e-12)
+        XCTAssertTrue(sine.features(in: .defaultViewport).isEmpty)
+        let zero = EditorSnapshot(expression: [.function("sin", [.number("0"), .variable("x")], close: .real)], cursor: Cursor())
+        let zeroGraph = try XCTUnwrap(TrigonometricGraph(snapshot: zero, degrees: false))
+        XCTAssertEqual(zeroGraph.value(at: 2), 0)
+        XCTAssertTrue(zeroGraph.features(in: .defaultViewport).isEmpty)
+    }
+
     func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {
         var model = GraphDemoModel()
         let original = model.viewport
