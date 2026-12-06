@@ -13,17 +13,24 @@ public enum CalcEngine {
     public enum TrigonometricFunction {
         case sin
         case cos
+        case tan
     }
 
     public static func trigonometric(_ function: TrigonometricFunction,
                                      numerator: String, denominator: String,
                                      degrees: Bool, precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        let operation: Int32
+        switch function {
+        case .sin: operation = 0
+        case .cos: operation = 1
+        case .tan: operation = 2
+        }
         var output = [CChar](repeating: 0, count: 8192)
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
-                    papercalc_libbf_trigonometric(function == .cos ? 1 : 0, top, bottom,
+                    papercalc_libbf_trigonometric(operation, top, bottom,
                                                    degrees ? 1 : 0, UInt32(precision),
                                                    buffer.baseAddress!, buffer.count)
                 }

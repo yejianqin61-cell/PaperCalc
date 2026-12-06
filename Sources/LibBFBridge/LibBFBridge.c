@@ -332,11 +332,11 @@ static int parse_integer64(const char *text, int64_t *value) {
     return 0;
 }
 
-int papercalc_libbf_trigonometric(int cosine, const char *numerator, const char *denominator,
+int papercalc_libbf_trigonometric(int operation, const char *numerator, const char *denominator,
                                   int degrees, uint32_t precision_digits,
                                   char *output, size_t output_capacity) {
     if (output == NULL || output_capacity == 0 ||
-        (cosine != 0 && cosine != 1) || (degrees != 0 && degrees != 1) ||
+        (operation < 0 || operation > 2) || (degrees != 0 && degrees != 1) ||
         precision_digits == 0 || precision_digits > PAPERCALC_MAX_PRECISION) {
         return PAPERCALC_INVALID_ARGUMENT;
     }
@@ -358,8 +358,11 @@ int papercalc_libbf_trigonometric(int cosine, const char *numerator, const char 
             quadrant = (quadrant % 4 + 4) % 4;
             static const int sine[] = {0, 1, 0, -1};
             static const int cosine_values[] = {1, 0, -1, 0};
+            if (operation == 2 && quadrant % 2 != 0) {
+                return PAPERCALC_ARITHMETIC_ERROR;
+            }
             special = 1;
-            special_value = cosine ? cosine_values[quadrant] : sine[quadrant];
+            special_value = operation == 2 ? 0 : (operation == 1 ? cosine_values[quadrant] : sine[quadrant]);
         }
     }
     if (special && special_value == 0) {
@@ -369,7 +372,7 @@ int papercalc_libbf_trigonometric(int cosine, const char *numerator, const char 
     }
 
     limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
-    limb_t working_precision = precision + 64;
+    limb_t working_precision = precision + 128;
     bf_context_t context;
     bf_context_init(&context, papercalc_realloc, NULL);
     bf_t a, b, input, pi, result;
@@ -401,8 +404,11 @@ int papercalc_libbf_trigonometric(int cosine, const char *numerator, const char 
         }
         if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
                        BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
-            flags = cosine ? bf_cos(&result, &input, precision, BF_RNDN)
-                           : bf_sin(&result, &input, precision, BF_RNDN);
+            switch (operation) {
+            case 0: flags = bf_sin(&result, &input, precision, BF_RNDN); break;
+            case 1: flags = bf_cos(&result, &input, precision, BF_RNDN); break;
+            default: flags = bf_tan(&result, &input, precision, BF_RNDN); break;
+            }
         }
     }
     if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
