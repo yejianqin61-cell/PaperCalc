@@ -64,7 +64,7 @@ struct RealEquationModelIntegration {
 
     static func main() async throws {
         try await calculateCubic(keys: ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="], expected: "x = 1, 2, 3")
-        try await calculateCubic(keys: ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="], expected: "x = -sqrt(2), 0, sqrt(2)")
+        try await calculateCubic(keys: ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="], expected: "x = -sqrt(2), 0, sqrt(2)", decimal: "x ≈ -1.414213562, 0, 1.414213562")
         try await calculateCubic(keys: ["(", "x", "+", "1", ")", "(", "2", "x", "-", "1", ")", "(", "3", "x", "-", "1", ")", "=", "0", "="], expected: "x = -1, 1/3, 1/2", decimal: "x ≈ -1, 0.3333333333, 0.5")
         try await calculate(["x", "x²", "+", "2", "=", "0", "="], expected: "无实数解", explanation: "没有实数解")
         try await calculate(["x", "x²", "=", "4", "="], expected: "x = -2, 2", explanation: "x = -2, 2")

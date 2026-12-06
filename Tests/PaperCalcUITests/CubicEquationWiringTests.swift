@@ -4,6 +4,26 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testScaledRadicalCubicKeepsIntegerRootOrder() async throws {
+        let x = FormulaNode.variable("x")
+        let factor = FormulaNode.paren([x, .operatorSymbol("-"), .number("2")], close: .real)
+        let quadratic = FormulaNode.paren([.number("2"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("1")], close: .real)
+        let snapshot = EditorSnapshot(expression: [factor, quadratic, .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "(x−2)(2x²−1)=0", result: "", angleUnit: "DEG", displayPrecision: 10)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["2", "(-1/2)*sqrt(2)", "(1/2)*sqrt(2)"] }) }
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -1/2*sqrt(2), 1/2*sqrt(2), 2")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -0.7071067812, 0.7071067812, 2")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = -1/2*sqrt(2), 1/2*sqrt(2), 2")
+        }
+    }
     func testRationalCubicDecimalToggleAndExplanation() async throws {
         let x = FormulaNode.variable("x")
         let factors: [FormulaNode] = [
@@ -40,6 +60,16 @@ final class CubicEquationWiringTests: XCTestCase {
                 XCTAssertEqual(result, "x = -sqrt(2), 0, sqrt(2)")
                 let steps = await MainActor.run { model.equationExplanation }
                 XCTAssertTrue(steps?.contains { $0.contains("精确除法") } == true)
+                await MainActor.run {
+                    XCTAssertTrue(model.canToggleCalculationFormat)
+                    model.toggleCalculationFormat()
+                    XCTAssertEqual(model.calculationResult, "x ≈ -1.414213562, 0, 1.414213562")
+                    XCTAssertNotNil(model.equationExplanation)
+                    model.setDisplayPrecision(30)
+                    XCTAssertEqual(model.calculationResult, "x ≈ -1.41421356237309504880168872421, 0, 1.41421356237309504880168872421")
+                    model.toggleCalculationFormat()
+                    XCTAssertEqual(model.calculationResult, "x = -sqrt(2), 0, sqrt(2)")
+                }
                 return
             }
             try await Task.sleep(for: .milliseconds(20))

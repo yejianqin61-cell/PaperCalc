@@ -6,6 +6,12 @@ public struct CubicEquationRequest: Sendable {
     private let radicalQuotient: QuadraticEquationRequest?
     private let integerFactor: String?
 
+    public var radicalPresentation: (negative: String, positive: String, magnitude: String, integer: String)? {
+        guard let quadratic = radicalQuotient, let integer = integerFactor,
+              quadratic.roots.count == 2, let magnitude = quadratic.radicalDecimalMagnitude else { return nil }
+        return (quadratic.roots[0], quadratic.roots[1], magnitude, integer)
+    }
+
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
         let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
