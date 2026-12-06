@@ -53,10 +53,24 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
             [.power([.number("0")], [.variable("x")])],
             [.power([.operatorSymbol("-"), .number("2")], [.variable("x")])],
             [.power([.variable("x")], [.variable("x")])],
-            [.power([.number("2")], [.variable("x"), .operatorSymbol("+"), .number("100")])],
             [.function("acosh", [.variable("x")], close: .real)],
             [.function("atanh", [.variable("x")], close: .real)]
         ] { XCTAssertThrowsError(try request(body), "\(body)") }
+    }
+
+    func testGeneralPowersRequireStrictlyPositiveBase() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive: [FormulaNode] = [square, .operatorSymbol("+"), .number("1")]
+        XCTAssertEqual(try request([.power(positive, [x])]).expression, "(((x^2)+1)^x)")
+        XCTAssertEqual(try request([.power([.variable("e")], [square])]).expression, "(E^(x^2))")
+        XCTAssertEqual(try request([.power([.number("2")], [x, .operatorSymbol("+"), .number("100")])]).expression, "(2^(x+100))")
+        XCTAssertEqual(try request([.log(base: nil, argument: [.power(positive, [x])])]).expression, "log((((x^2)+1)^x))")
+        for base: [FormulaNode] in [[x], [square], [.number("0")], [square, .operatorSymbol("-") , .number("1")]] {
+            XCTAssertThrowsError(try request([.power(base, [x])]), "\(base)")
+        }
+        XCTAssertThrowsError(try request([.power(positive, [])]))
+        XCTAssertThrowsError(try request([.power(positive, [.fraction([x], [x])])]))
     }
 
     func testLogarithmsRequireProvablyPositiveArguments() throws {

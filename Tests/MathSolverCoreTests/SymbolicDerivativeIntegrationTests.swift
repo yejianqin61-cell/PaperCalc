@@ -3,6 +3,22 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testPositiveBasePowersThroughRealSymEngine() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive: [FormulaNode] = [square, .operatorSymbol("+"), .number("1")]
+        let power = FormulaNode.power(positive, [x])
+        let examples: [([FormulaNode], String)] = [
+            ([power], "(1 + x**2)**x*(2*x**2/(1 + x**2) + log(1 + x**2))"),
+            ([.power([.variable("e")], [square])], "2*x*exp(x**2)"),
+            ([.log(base: nil, argument: [power])], "2*x**2/(1 + x**2) + log(1 + x**2)"),
+            ([.power([.number("2")], [x, .operatorSymbol("+"), .number("100")])], "2**(100 + x)*log(2)")
+        ]
+        for (body, expected) in examples {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression), expected)
+        }
+    }
     func testPositiveRootsThroughRealSymEngine() throws {
         let x = FormulaNode.variable("x")
         let positive: [FormulaNode] = [.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")]

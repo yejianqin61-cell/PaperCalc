@@ -90,15 +90,8 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                     (value.isMultiple(of: 2) || base.sign == .nonnegative ? .nonnegative : .unknown)
                 return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false, sign: sign)
             }
-            guard base.count == 1 else { throw Failure.unsupported }
-            switch base[0] {
-            case .number, .variable("e"), .variable("pi"), .variable("π"): break
-            default: throw Failure.unsupported
-            }
-            guard let last = exponent.last, last == .variable("x"),
-                  exponent.dropLast().allSatisfy({ $0 == .operatorSymbol("+") || $0 == .operatorSymbol("-") }) else { throw Failure.unsupported }
             let base = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
-            guard base.nonzeroConstant else { throw Failure.unsupported }
+            guard base.sign == .positive else { throw Failure.unsupported }
             let exponent = try sequence(exponent, depth: depth + 1, budget: &budget, degrees: degrees)
             return Term(text: "(\(base.text)^\(exponent.text))", nonzeroConstant: false, sign: .positive)
         case let .radical(index, radicand):
