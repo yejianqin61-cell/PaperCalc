@@ -212,6 +212,19 @@ public final class CalculatorScreenModel {
 
     public private(set) var editor = MathEditor()
     public private(set) var calculationResult: String?
+    public private(set) var isShowingDecimal = false
+    private var evaluation: Result<ExactCalculation.Value, Error>?
+    private var submittedValue: ExactCalculation.Value?
+
+    public var calculationPreview: String? {
+        guard case let .success(value) = evaluation else { return nil }
+        return value.exact
+    }
+
+    public var canToggleCalculationFormat: Bool {
+        guard let value = submittedValue else { return false }
+        return value.exact != value.decimal
+    }
     public let animator = AbsorbAnimator()
     public var enableAnimation: Bool
     public var reduceMotion: Bool
@@ -237,6 +250,13 @@ public final class CalculatorScreenModel {
         self.animator.onStageChange = { [weak self] in
             self?.onStateChange?()
         }
+    }
+
+    public func toggleCalculationFormat() {
+        guard let value = submittedValue, canToggleCalculationFormat else { return }
+        isShowingDecimal.toggle()
+        calculationResult = isShowingDecimal ? value.decimal : value.exact
+        onStateChange?()
     }
 
     public func toggleAngleUnit() {
@@ -292,7 +312,7 @@ public final class CalculatorScreenModel {
         if mapped == "ac" {
             animator.cancel()
             editor.input(mapped)
-            calculationResult = nil
+            refreshCalculation(for: editor.snapshot)
             onStateChange?()
             return
         }
@@ -305,7 +325,7 @@ public final class CalculatorScreenModel {
         editor.input(mapped)
         let after = editor.snapshot
         if before.expression != after.expression {
-            calculationResult = nil
+            refreshCalculation(for: after)
         }
         onStateChange?()
 
@@ -320,14 +340,21 @@ public final class CalculatorScreenModel {
         }
     }
 
+    private func refreshCalculation(for snapshot: EditorSnapshot) {
+        evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
+        submittedValue = nil
+        calculationResult = nil
+        isShowingDecimal = false
+    }
+
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
-        guard !snapshot.expression.isEmpty else {
-            calculationResult = nil
-            return true
-        }
+        guard let evaluation else { return true }
         do {
-            calculationResult = try ExactCalculation.evaluate(snapshot)
+            let value = try evaluation.get()
+            submittedValue = value
+            isShowingDecimal = false
+            calculationResult = value.exact
         } catch {
             switch error as? ExactCalculation.Failure {
             case .incomplete: calculationResult = "请补齐算式"
