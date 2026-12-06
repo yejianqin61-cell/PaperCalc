@@ -14,6 +14,9 @@ public enum CalcEngine {
         case sinh
         case cosh
         case tanh
+        case asinh
+        case acosh
+        case atanh
     }
 
     public static func hyperbolic(_ function: HyperbolicFunction,
@@ -25,6 +28,9 @@ public enum CalcEngine {
         case .sinh: operation = 0
         case .cosh: operation = 1
         case .tanh: operation = 2
+        case .asinh: operation = 3
+        case .acosh: operation = 4
+        case .atanh: operation = 5
         }
         var output = [CChar](repeating: 0, count: 8192)
         let status = output.withUnsafeMutableBufferPointer { buffer in
