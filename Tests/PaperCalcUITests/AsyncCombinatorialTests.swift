@@ -14,6 +14,42 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
     }
 
+    func testLargeRatioRemainsAvailableWhenDecimalFails() async throws {
+        enum DecimalError: Error { case failed }
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousRatioDecimal: { _, _ in throw DecimalError.failed },
+                asynchronousExactIntegerProgram: { _ in "51090942171709440001/2" },
+                calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "51090942171709440001/2")
+            XCTAssertFalse(model.canToggleCalculationFormat)
+        }
+    }
+
+    func testLargeRatioSwitchesBetweenExactAndDecimal() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousRatioDecimal: { _, _ in "25545471085854720000.50000000000000000000" },
+                asynchronousExactIntegerProgram: { _ in "51090942171709440001/2" },
+                calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "51090942171709440001/2")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.setDisplayPrecision(30)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "25545471085854720000.5")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "51090942171709440001/2")
+        }
+    }
+
     func testLargeRatioUsesExactBackgroundProgram() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { program in

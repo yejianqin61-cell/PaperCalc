@@ -52,4 +52,6 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ou
 
 int papercalc_libbf_integer_ratio(const char *numerator, const char *denominator, char *output, size_t output_capacity);
 
+int papercalc_libbf_integer_ratio_decimal(const char *numerator, const char *denominator, uint32_t digits, char *output, size_t output_capacity);
+
 #endif

@@ -220,6 +220,8 @@ public final class CalculatorScreenModel {
     private let squareRootFraction: ((String, String) throws -> String)?
     private let asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)?
     private let asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)?
+    private let asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)?
+    private var scheduledIntegerProgram = false
     private let asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)?
     private let asynchronousApproximateProgram: (@Sendable (String) async throws -> String)?
     private var scheduledRootExact: String?
@@ -292,6 +294,7 @@ public final class CalculatorScreenModel {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
+                asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
                 asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
@@ -315,6 +318,7 @@ public final class CalculatorScreenModel {
         self.squareRootFraction = squareRootFraction
         self.asynchronousSquareRoot = asynchronousSquareRoot
         self.asynchronousNthRoot = asynchronousNthRoot
+        self.asynchronousRatioDecimal = asynchronousRatioDecimal
         self.asynchronousExactIntegerProgram = asynchronousExactIntegerProgram
         self.asynchronousApproximateProgram = asynchronousApproximateProgram
         self.factorial = factorial
@@ -346,6 +350,16 @@ public final class CalculatorScreenModel {
                         self.rootSubmitted = true
                         self.isShowingDecimal = false
                         self.calculationResult = exact
+                    }
+                } else if self.scheduledIntegerProgram, value.contains("\n") {
+                    let parts = value.split(separator: "\n", maxSplits: 1).map(String.init)
+                    if parts.count == 2 {
+                        self.rootResult = (exact: parts[0], decimal: parts[1])
+                        if self.pendingCalculationSubmission {
+                            self.rootSubmitted = true
+                            self.isShowingDecimal = false
+                            self.calculationResult = parts[0]
+                        }
                     }
                 } else if self.scheduledApproximation {
                     self.approximateResult = value
@@ -486,6 +500,7 @@ public final class CalculatorScreenModel {
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
+        scheduledIntegerProgram = false
         scheduledRootExact = nil
         evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
         submittedValue = nil
@@ -749,7 +764,17 @@ public final class CalculatorScreenModel {
            calculationScheduler.state == .idle, largeIntegerResult == nil,
            let asynchronousExactIntegerProgram,
            let program = try? ExactIntegerProgram.compile(snapshot) {
-            calculationScheduler.start { try await asynchronousExactIntegerProgram(program) }
+            scheduledIntegerProgram = true
+            let decimalCalculator = asynchronousRatioDecimal
+            calculationScheduler.start {
+                let exact = try await asynchronousExactIntegerProgram(program)
+                let parts = exact.split(separator: "/", omittingEmptySubsequences: false)
+                if parts.count == 2, let decimalCalculator,
+                   let decimal = try? await decimalCalculator(String(parts[0]), String(parts[1])) {
+                    return exact + "\n" + decimal
+                }
+                return exact
+            }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,

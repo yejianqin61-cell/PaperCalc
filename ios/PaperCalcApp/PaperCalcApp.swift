@@ -12,6 +12,7 @@ struct PaperCalcPrototypeApp: App {
             CalculatorScreen(
                 asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousNthRoot: { try CalcEngine.nthRoot(numerator: $0, denominator: $1, index: $2) },
+                asynchronousRatioDecimal: { try CalcEngine.integerRatioDecimal(numerator: $0, denominator: $1) },
                 asynchronousExactIntegerProgram: { program in
                     do { return try CalcEngine.exactIntegerOrRatioProgram(program) }
                     catch CalcEngine.CalculationError.divisionByZero { throw ExactCalculation.Failure.divisionByZero }

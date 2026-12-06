@@ -3,6 +3,7 @@
 import ctypes
 import hashlib
 from fractions import Fraction
+from decimal import Decimal, localcontext
 import importlib.util
 import math
 from pathlib import Path
@@ -103,6 +104,31 @@ with tempfile.TemporaryDirectory(prefix='papercalc-compound-integer-') as direct
         if ratio(numerator, denominator, output, len(output)) != expected:
             failures.append(('ratio invalid input', numerator, denominator))
     print(f'libbf exact ratios: {ratio_count} Python Fraction references and 3 invalid cases')
+    ratio_decimal = ctypes.CDLL(str(library)).papercalc_libbf_integer_ratio_decimal
+    ratio_decimal.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+    ratio_decimal.restype = ctypes.c_int
+    decimal_count = 0
+    with localcontext() as context:
+        context.prec = 40
+        for n in range(0, 1001, 10):
+            for offset in (-1, 1):
+                for sign in (-1, 1):
+                    for denominator in (-30030, -7, 2, 30030):
+                        numerator = sign * (math.factorial(n) + offset)
+                        output = ctypes.create_string_buffer(8192)
+                        status = ratio_decimal(str(numerator).encode(), str(denominator).encode(), 40, output, len(output))
+                        expected = Decimal(numerator) / Decimal(denominator)
+                        if status or Decimal(output.value.decode()) != expected:
+                            failures.append(('ratio decimal', n, offset, sign, denominator, status))
+                        decimal_count += 1
+        for numerator, denominator in [(1, 10**1000 + 1), (10**1000 + 1, 7), (-1, 10**1000 + 1)]:
+            output = ctypes.create_string_buffer(8192)
+            status = ratio_decimal(str(numerator).encode(), str(denominator).encode(), 40, output, len(output))
+            if status or Decimal(output.value.decode()) != Decimal(numerator) / Decimal(denominator):
+                failures.append(('ratio decimal extreme', status))
+            decimal_count += 1
+    print(f'libbf decimal ratios: {decimal_count} Decimal references')
+
     for failure in failures[:10]: print('integer program mismatch:', failure)
     print(f'libbf compound integers: {count} references and 18 boundary cases; {len(failures)} failures')
     if failures: raise SystemExit(1)

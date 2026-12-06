@@ -73,6 +73,26 @@ public enum CalcEngine {
         }
     }
 
+    public static func integerRatioDecimal(numerator: String, denominator: String, precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            numerator.withCString { top in
+                denominator.withCString { bottom in
+                    papercalc_libbf_integer_ratio_decimal(top, bottom, UInt32(precision), buffer.baseAddress!, buffer.count)
+                }
+            }
+        }
+        switch status {
+        case 0: return String(cString: output)
+        case -2: throw CalculationError.invalidDecimal
+        case -4: throw CalculationError.outputBufferTooSmall
+        case -5: throw CalculationError.divisionByZero
+        case -7: throw CalculationError.outOfRange
+        default: throw CalculationError.arithmeticFailure(status)
+        }
+    }
+
     public static func exponential(base10: Bool, numerator: String, denominator: String,
                                    precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }

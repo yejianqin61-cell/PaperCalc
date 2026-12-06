@@ -1298,3 +1298,42 @@ int papercalc_libbf_integer_ratio(const char *numerator, const char *denominator
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_integer_ratio_decimal(const char *numerator, const char *denominator,
+                                          uint32_t digits, char *output, size_t capacity) {
+    if (!numerator || !denominator || !output || !capacity || !digits || digits > PAPERCALC_MAX_PRECISION ||
+        strlen(numerator) > 19730 || strlen(denominator) > 19730) return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    const char *inputs[2] = { numerator, denominator };
+    for (int i = 0; i < 2; i++) {
+        const char *p = inputs[i];
+        if (*p == '-') p++;
+        if (!*p) return PAPERCALC_INVALID_DECIMAL;
+        for (; *p; p++) if (*p < '0' || *p > '9') return PAPERCALC_INVALID_DECIMAL;
+    }
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t n, d, result;
+    bf_init(&context, &n); bf_init(&context, &d); bf_init(&context, &result);
+    int status = parse_decimal(&n, numerator, BF_PREC_INF);
+    if (!status) status = parse_decimal(&d, denominator, BF_PREC_INF);
+    if (!status && ((!bf_is_zero(&n) && n.expn > 65536) || (!bf_is_zero(&d) && d.expn > 65536))) status = PAPERCALC_OUT_OF_RANGE;
+    if (!status && bf_is_zero(&d)) status = PAPERCALC_DIVISION_BY_ZERO;
+    limb_t precision = (limb_t)ceil((double)digits * 3.3219280948873626) + 64;
+    if (!status) {
+        int flags = bf_div(&result, &n, &d, precision, BF_RNDN);
+        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (!status) {
+        char *formatted = bf_ftoa(NULL, &result, 10, digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t size = strlen(formatted) + 1;
+            if (size > capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, size);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&n); bf_delete(&d); bf_delete(&result); bf_context_end(&context);
+    return status;
+}
