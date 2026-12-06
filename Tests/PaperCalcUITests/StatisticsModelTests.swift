@@ -2,6 +2,17 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testExactRangeAndResultInvalidation() {
+        var model = StatisticsModel()
+        model.setInput("-1/2, 1/4, 3/2")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.result?.range, "2")
+        model.setInput("5")
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result?.range, "0")
+    }
     func testLargeVarianceThroughSingleVariableInput() {
         var model = StatisticsModel()
         model.setInput("-4000000000,0,0,0,4000000000")

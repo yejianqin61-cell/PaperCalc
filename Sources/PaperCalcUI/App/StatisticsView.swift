@@ -53,6 +53,7 @@ struct StatisticsView: View {
                         Text("最小值：\(result.minimum)")
                         Text("中位数：\(result.median)")
                         Text("最大值：\(result.maximum)")
+                        Text("极差：\(result.range ?? "超出精确支持范围")")
                         Text("总体方差：\(result.populationVariance)")
                         Text("样本方差：\(result.sampleVariance ?? "至少需要两个数据")")
                         Text("总体标准差：\(result.populationStandardDeviation ?? "根式超出精确支持范围")")

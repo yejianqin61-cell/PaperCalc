@@ -6,6 +6,8 @@ public enum ExactStatistics {
         public let mean: String
         public let minimum: String
         public let maximum: String
+        /// Maximum minus minimum; nil if the exact result exceeds the supported range.
+        public let range: String?
         public let median: String
         public let populationVariance: String
         /// Undefined for a single observation.
@@ -103,7 +105,7 @@ public enum ExactStatistics {
         if values.dropFirst().allSatisfy({ $0 == values[0] }) {
             let value = values[0]
             let sample: String? = values.count > 1 ? "0" : nil
-            return Result(count: values.count, mean: value, minimum: value, maximum: value, median: value,
+            return Result(count: values.count, mean: value, minimum: value, maximum: value, range: "0", median: value,
                           populationVariance: "0", sampleVariance: sample,
                           populationStandardDeviation: "0", sampleStandardDeviation: sample)
         }
@@ -155,7 +157,10 @@ public enum ExactStatistics {
                 median = try calculate(lower, "+", calculate(calculate(upper, "-", lower), "/", "2"))
             }
         } else { median = ordered[middle].text }
-        return Result(count: values.count, mean: mean, minimum: ordered[0].text, maximum: ordered[ordered.count - 1].text,
+        let range: String?
+        do { range = try calculate(ordered[ordered.count - 1].text, "-", ordered[0].text) }
+        catch ExactCalculation.Failure.outOfRange { range = nil }
+        return Result(count: values.count, mean: mean, minimum: ordered[0].text, maximum: ordered[ordered.count - 1].text, range: range,
                       median: median, populationVariance: population, sampleVariance: sample,
                       populationStandardDeviation: populationDeviation, sampleStandardDeviation: sampleDeviation)
     }
