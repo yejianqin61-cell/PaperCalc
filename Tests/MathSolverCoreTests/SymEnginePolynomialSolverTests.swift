@@ -172,6 +172,27 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         }
         XCTAssertEqual(count, 2907)
     }
+    func testBoundedRationalRadicalsMatchRealKernel() throws {
+        func gcd(_ a: Int, _ b: Int) -> Int {
+            var x = a, y = b
+            while y != 0 { (x, y) = (y, x % y) }
+            return x
+        }
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        var count = 0
+        for q in 2...1000 {
+            for p in 1...(1000 / q) where gcd(p, q) == 1 {
+                let rootP = Int(Double(p).squareRoot()), rootQ = Int(Double(q).squareRoot())
+                if rootP * rootP == p && rootQ * rootQ == q { continue }
+                let snapshot = EditorSnapshot(expression: [.number(String(q)), square, .operatorSymbol("="), .number(String(p))], cursor: Cursor())
+                let request = try QuadraticEquationRequest.compile(snapshot)
+                let actual = try SymEnginePolynomialSolver.solveRealPolynomial(request.expression)
+                XCTAssertNoThrow(try request.verifiedResult(roots: actual), "p=\(p), q=\(q), expected \(request.roots), actual \(actual)")
+                count += 1
+            }
+        }
+        XCTAssertEqual(count, 3927)
+    }
     func testQuadraticRequestsMatchRealKernel() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
