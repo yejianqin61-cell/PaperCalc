@@ -51,16 +51,26 @@ public struct NumericLogEquation: Sendable {
         return value.isFinite ? value : nil
     }
 
-    /// Prove a zero argument at an integer endpoint without relying on Double cancellation.
+    /// Prove a zero argument at a bounded dyadic endpoint without relying on Double cancellation.
     private func hasExactZeroArgument(at x: Double) -> Bool {
-        guard x.isFinite, abs(x) <= 1_000_000, x.rounded(.towardZero) == x else { return false }
+        guard x.isFinite, abs(x) <= 1_000_000 else { return false }
+        var endpoint: String?
+        for power in 0...20 {
+            let denominator = Int64(1) << power
+            let scaled = x * Double(denominator)
+            if scaled.rounded(.towardZero) == scaled {
+                endpoint = "\(Int64(scaled))/\(denominator)"
+                break
+            }
+        }
+        guard let endpoint else { return false }
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
             let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
             return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
         }
-        let nodes: [FormulaNode] = [operand(slope), .operatorSymbol("*"), operand(String(Int(x))), .operatorSymbol("+"), operand(offset)]
+        let nodes: [FormulaNode] = [operand(slope), .operatorSymbol("*"), operand(endpoint), .operatorSymbol("+"), operand(offset)]
         return (try? ExactCalculation.evaluate(EditorSnapshot(expression: nodes, cursor: Cursor()))) == "0"
     }
 

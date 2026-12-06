@@ -3,6 +3,13 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testFractionalDomainBoundary() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        var model = NumericLogEquationModel(equation: try NumericLogEquation.compile(snapshot), lower: "1/2", upper: "2")
+        model.solve()
+        XCTAssertEqual(model.result, "区间包含对数未定义的值")
+    }
     func testLogEquationFromEditorKeys() async throws {
         try await MainActor.run {
             let editor = CalculatorScreenModel(enableAnimation: false)

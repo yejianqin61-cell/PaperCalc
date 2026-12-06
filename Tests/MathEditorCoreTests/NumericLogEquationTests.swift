@@ -38,6 +38,13 @@ final class NumericLogEquationTests: XCTestCase {
         let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("0")], cursor: Cursor()))
         XCTAssertEqual(request.solve(lower: 1, upper: 3), .nonFiniteValue)
     }
+    func testDyadicBoundaryAndNearbyPositiveValue() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("1")]
+        let logarithm = FormulaNode.function("ln", argument, close: .real)
+        let request = try NumericLogEquation.compile(EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("0")], cursor: Cursor()))
+        XCTAssertEqual(request.solve(lower: 0.5, upper: 2), .nonFiniteValue)
+        XCTAssertEqual(request.solve(lower: 0.5.nextUp, upper: 2), .notConverged)
+    }
     func testInteriorRootWhenEndpointSignsMatch() throws {
         let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)
         let rhs = FormulaNode.fraction([.variable("x"), .operatorSymbol("-"), .number("1")], [.number("2")])
