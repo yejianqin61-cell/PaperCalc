@@ -285,7 +285,7 @@ public final class CalculatorScreenModel {
 
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
-        if mapped == "=" {
+        if mapped == "=" && !editor.isEditingSummationLowerBound {
             submitCalculation()
             onStateChange?()
             return
@@ -337,5 +337,4 @@ public final class CalculatorScreenModel {
             }
         }
     }
-
 }

@@ -184,6 +184,15 @@ public struct MathEditor {
         insert(node)
     }
 
+    public var isEditingSummationLowerBound: Bool {
+        for (depth, step) in cursor.path.enumerated() where step.slot == .lower {
+            guard let parent = cell(at: Array(cursor.path.prefix(depth))),
+                  parent.indices.contains(step.atom) else { continue }
+            if case .sum = parent[step.atom] { return true }
+        }
+        return false
+    }
+
     public var snapshot: EditorSnapshot { EditorSnapshot(expression: expression, cursor: cursor) }
 
     @discardableResult
