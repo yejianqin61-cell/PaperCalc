@@ -90,6 +90,10 @@ XCTMain([testCase([
     ("testScaledPowerExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testScaledPowerExplanationsMatchRealKernel),
 ])])
 RUNNER
+python3 "$repo_root/scripts/check-swift-test-registration.py" "$build_dir/main.swift" \
+  "$repo_root/Tests/MathSolverCoreTests/SymEngineDifferentiatorTests.swift" \
+  "$repo_root/Tests/MathSolverCoreTests/SymEnginePolynomialSolverTests.swift" \
+  "$repo_root/Tests/MathSolverCoreTests/SymbolicDerivativeIntegrationTests.swift"
 swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" -lMathSolverCore -lMathEditorCore \
   -Xlinker -rpath -Xlinker "$build_dir" \
   "$repo_root/Tests/MathSolverCoreTests/SymEngineDifferentiatorTests.swift" \
