@@ -26,6 +26,15 @@ public struct PolynomialGraph: Equatable, Sendable {
         self.coefficients = values
     }
 
+    private init(exactCoefficients: [String], coefficients: [Double]) {
+        self.exactCoefficients = exactCoefficients
+        self.coefficients = coefficients
+    }
+
+    public var hasHighDegree: Bool {
+        (exactCoefficients.lastIndex(where: { $0 != "0" }) ?? 0) > 2
+    }
+
     /// The y-axis intersection, when it lies inside the visible viewport.
     public func yIntercept(in viewport: GraphViewport) -> Double? {
         guard viewport.isValid, viewport.xMin <= 0, viewport.xMax >= 0,
@@ -53,11 +62,32 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
-    /// Roots and vertex for degree at most two; failure to verify yields no root marker.
+    /// Verified roots and low-degree vertices; high-degree results can be incomplete.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         guard viewport.isValid else { return [] }
         var degree = exactCoefficients.count - 1
         while degree > 0 && exactCoefficients[degree] == "0" { degree -= 1 }
+        if degree > 2 {
+            var zeros = 0
+            while zeros < degree && exactCoefficients[zeros] == "0" { zeros += 1 }
+            guard zeros > 0 else { return [] }
+            var roots: [PolynomialGraphFeature] = []
+            if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0 {
+                roots.append(.init(kind: .root, x: 0, y: 0))
+            }
+            if degree - zeros <= 2 {
+                let reduced = PolynomialGraph(exactCoefficients: Array(exactCoefficients[zeros...]), coefficients: Array(coefficients[zeros...]))
+                for feature in reduced.features(in: viewport) where feature.kind == .root {
+                    guard let residual = value(at: feature.x) else { continue }
+                    var scale = 0.0
+                    for coefficient in coefficients.reversed() { scale = scale * abs(feature.x) + abs(coefficient) }
+                    guard scale.isFinite, abs(residual) <= max(scale, 1) * 1e-12,
+                          !roots.contains(where: { $0.x == feature.x }) else { continue }
+                    roots.append(feature)
+                }
+            }
+            return roots
+        }
         guard degree == 1 || degree == 2 else { return [] }
         let c = coefficients[0], b = coefficients[1]
         func visible(_ x: Double, _ y: Double) -> Bool {

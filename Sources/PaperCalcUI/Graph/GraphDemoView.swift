@@ -155,6 +155,11 @@ private struct GraphDemoContentView: View {
                 .accessibilityIdentifier("graph-function-subtitle")
 
             if model.showingEditorPolynomial {
+                if model.editorPolynomial?.hasHighDegree == true {
+                    Text("高次式可能有其他根或极值未标记。")
+                        .font(.caption2)
+                        .foregroundStyle(SemanticColors.inkSecondary)
+                }
                 if let polynomial = model.editorPolynomial, let onPin {
                     Button("固定当前曲线") {
                         onPin(polynomial, editorFormula ?? "")

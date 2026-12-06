@@ -13,6 +13,22 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.value(at: .infinity))
         XCTAssertNil(graph.value(at: .greatestFiniteMagnitude))
     }
+    func testHighDegreeRootsWithExactZeroFactors() throws {
+        let x = FormulaNode.variable("x")
+        func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
+        let factorable = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4), .operatorSymbol("-"), power(2)], cursor: Cursor()))
+        XCTAssertTrue(factorable.hasHighDegree)
+        let roots = factorable.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted()
+        XCTAssertEqual(roots, [-1, 0, 1])
+        let high = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(16), .operatorSymbol("-"), power(14)], cursor: Cursor()))
+        XCTAssertEqual(high.features(in: .defaultViewport).filter { $0.kind == .root }.map(\.x).sorted(), [-1, 0, 1])
+        let partial = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(5), .operatorSymbol("+"), power(2)], cursor: Cursor()))
+        XCTAssertEqual(partial.features(in: .defaultViewport).map(\.x), [0])
+        let noZero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(3), .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertTrue(noZero.features(in: .defaultViewport).isEmpty)
+        let outside = GraphViewport(xMin: 0.5, xMax: 2, yMin: -2, yMax: 2)
+        XCTAssertEqual(factorable.features(in: outside).map(\.x), [1])
+    }
     func testHigherTermsCancelBeforeIntersectionAnalysis() throws {
         let x = FormulaNode.variable("x")
         let cubic = FormulaNode.power([x], [.number("3")])
