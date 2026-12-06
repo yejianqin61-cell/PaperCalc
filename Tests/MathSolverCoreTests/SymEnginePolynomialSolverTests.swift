@@ -1,9 +1,27 @@
 import Foundation
 import XCTest
 import MathEditorCore
+import SymEngineBridge
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testVerifiedIntegerRootCubicFallback() throws {
+        XCTAssertEqual(Set(try SymEnginePolynomialSolver.solveRealPolynomial("(x-1)*(x-2)*(x-3)")), Set(["1", "2", "3"]))
+        XCTAssertEqual(Set(try SymEnginePolynomialSolver.solveRealPolynomial("(x-1)**2*(x+2)")), Set(["1", "-2"]))
+        XCTAssertEqual(try SymEnginePolynomialSolver.solveRealPolynomial("(x-3)*(x**2+1)"), ["3"])
+        XCTAssertThrowsError(try SymEnginePolynomialSolver.solveRealPolynomial("x**3-x-1"))
+        XCTAssertThrowsError(try SymEnginePolynomialSolver.solveRealPolynomial("(x-101)*(x**2-2)"))
+        var output = [CChar](repeating: 42, count: 2)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            "(x-1)*(x-2)*(x-3)".withCString { expression in
+                "x".withCString { variable in
+                    papercalc_solve_real_polynomial(expression, variable, buffer.baseAddress!, buffer.count)
+                }
+            }
+        }
+        XCTAssertEqual(status, -1)
+        XCTAssertEqual(output[0], 0)
+    }
     func testFractionLinearReferencesMatchRealKernel() throws {
         struct Reference: Decodable {
             struct Case: Decodable { let a, b, n, d, c, q: Int; let expected: String }

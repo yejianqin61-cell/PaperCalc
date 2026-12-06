@@ -36,6 +36,7 @@ XCTMain([testCase([
     ("testInvalidInputsAndParseErrors", SymEngineDifferentiatorTests.testInvalidInputsAndParseErrors),
     ("testBridgeRejectsSmallOutputWithoutPartialResult", SymEngineDifferentiatorTests.testBridgeRejectsSmallOutputWithoutPartialResult),
 ]), testCase([
+    ("testVerifiedIntegerRootCubicFallback", SymEnginePolynomialSolverTests.testVerifiedIntegerRootCubicFallback),
     ("testFactorsIntoTwoRealRoots", SymEnginePolynomialSolverTests.testFactorsIntoTwoRealRoots),
     ("testRepeatedRootIsReportedOnce", SymEnginePolynomialSolverTests.testRepeatedRootIsReportedOnce),
     ("testNonRealRootsAreOmittedInRealMode", SymEnginePolynomialSolverTests.testNonRealRootsAreOmittedInRealMode),

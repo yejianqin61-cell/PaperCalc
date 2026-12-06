@@ -39,6 +39,53 @@ struct BasicStack {
 struct SetDeleter {
     void operator()(CSetBasic *value) const { setbasic_free(value); }
 };
+
+struct MapDeleter {
+    void operator()(CMapBasicBasic *value) const { mapbasicbasic_free(value); }
+};
+
+// SymEngine's general cubic solver can return an unevaluated realness test.
+// Factor only a proven rational cubic with an exactly verified integer root;
+// the remaining quadratic is solved by the same kernel before publishing.
+bool solve_integer_root_cubic(const basic polynomial, const basic symbol, CSetBasic *solutions) {
+    BasicStack zero, current, next, at_zero, divisor, coefficients[4];
+    if (integer_set_si(zero.value, 0) != SYMENGINE_NO_EXCEPTION ||
+        basic_assign(current.value, polynomial) != SYMENGINE_NO_EXCEPTION) return false;
+    std::unique_ptr<CMapBasicBasic, MapDeleter> substitutions(mapbasicbasic_new());
+    if (!substitutions) return false;
+    mapbasicbasic_insert(substitutions.get(), symbol, zero.value);
+    const long factorial[] = {1, 1, 2, 6};
+    for (int i = 0; i < 4; ++i) {
+        if (basic_subs(at_zero.value, current.value, substitutions.get()) != SYMENGINE_NO_EXCEPTION ||
+            integer_set_si(divisor.value, factorial[i]) != SYMENGINE_NO_EXCEPTION ||
+            basic_div(coefficients[i].value, at_zero.value, divisor.value) != SYMENGINE_NO_EXCEPTION) return false;
+        const auto type = basic_get_type(coefficients[i].value);
+        if (type != SYMENGINE_INTEGER && type != SYMENGINE_RATIONAL) return false;
+        if (basic_diff(next.value, current.value, symbol) != SYMENGINE_NO_EXCEPTION ||
+            basic_assign(current.value, next.value) != SYMENGINE_NO_EXCEPTION) return false;
+    }
+    if (!basic_eq(current.value, zero.value) || basic_eq(coefficients[3].value, zero.value)) return false;
+    BasicStack candidate, q1, q0, temporary, remainder, square, term, quadratic;
+    for (long i = -100; i <= 100; ++i) {
+        if (integer_set_si(candidate.value, i) != SYMENGINE_NO_EXCEPTION ||
+            basic_mul(temporary.value, coefficients[3].value, candidate.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_add(q1.value, coefficients[2].value, temporary.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_mul(temporary.value, q1.value, candidate.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_add(q0.value, coefficients[1].value, temporary.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_mul(temporary.value, q0.value, candidate.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_add(remainder.value, coefficients[0].value, temporary.value) != SYMENGINE_NO_EXCEPTION) return false;
+        if (!basic_eq(remainder.value, zero.value)) continue;
+        if (basic_mul(square.value, symbol, symbol) != SYMENGINE_NO_EXCEPTION ||
+            basic_mul(quadratic.value, coefficients[3].value, square.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_mul(term.value, q1.value, symbol) != SYMENGINE_NO_EXCEPTION ||
+            basic_add(temporary.value, quadratic.value, term.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_add(quadratic.value, temporary.value, q0.value) != SYMENGINE_NO_EXCEPTION ||
+            basic_solve_poly(solutions, quadratic.value, symbol) != SYMENGINE_NO_EXCEPTION) return false;
+        setbasic_insert(solutions, candidate.value);
+        return true;
+    }
+    return false;
+}
 }
 
 extern "C" int papercalc_differentiate(const char *expression, const char *variable,
@@ -99,8 +146,13 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
     std::unique_ptr<CSetBasic, SetDeleter> solutions(setbasic_new());
     auto solve_status = basic_solve_poly(solutions.get(), polynomial.value,
                                          symbol.value);
+    bool used_fallback = false;
     if (solve_status != SYMENGINE_NO_EXCEPTION) {
-        return solve_status;
+        solutions.reset(setbasic_new());
+        if (!solutions || !solve_integer_root_cubic(polynomial.value, symbol.value, solutions.get())) {
+            return solve_status;
+        }
+        used_fallback = true;
     }
 
     std::string result;
@@ -123,6 +175,16 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
             }
             if (!SymEngine::is_true(real)) {
                 basic_str_free(text);
+                if (!used_fallback) {
+                    solutions.reset(setbasic_new());
+                    if (solutions && solve_integer_root_cubic(polynomial.value, symbol.value, solutions.get())) {
+                        used_fallback = true;
+                        solution_count = setbasic_size(solutions.get());
+                        result.clear();
+                        index = static_cast<size_t>(-1);
+                        continue;
+                    }
+                }
                 return SYMENGINE_RUNTIME_ERROR;
             }
         } catch (...) {
