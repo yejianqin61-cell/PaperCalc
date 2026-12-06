@@ -71,12 +71,23 @@ public enum ExactStatistics {
                           populationVariance: "0", sampleVariance: sample,
                           populationStandardDeviation: "0", sampleStandardDeviation: sample)
         }
-        var total = "0"
-        for value in values {
-            try Task<Never, Never>.checkCancellation()
-            total = try calculate(total, "+", value)
+        let mean: String
+        do {
+            var total = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                total = try calculate(total, "+", value)
+            }
+            mean = try calculate(total, "/", String(values.count))
+        } catch ExactCalculation.Failure.outOfRange {
+            let anchor = values[0]
+            var offsets = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                offsets = try calculate(offsets, "+", calculate(value, "-", anchor))
+            }
+            mean = try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
         }
-        let mean = try calculate(total, "/", String(values.count))
         var squaredDeviations = "0"
         for value in values {
             try Task<Never, Never>.checkCancellation()
@@ -94,9 +105,14 @@ public enum ExactStatistics {
             return left.high == right.high ? left.low < right.low : left.high < right.high
         }
         let middle = ordered.count / 2
-        let median = ordered.count.isMultiple(of: 2)
-            ? try calculate(calculate(ordered[middle - 1].text, "+", ordered[middle].text), "/", "2")
-            : ordered[middle].text
+        let median: String
+        if ordered.count.isMultiple(of: 2) {
+            let lower = ordered[middle - 1].text, upper = ordered[middle].text
+            do { median = try calculate(calculate(lower, "+", upper), "/", "2") }
+            catch ExactCalculation.Failure.outOfRange {
+                median = try calculate(lower, "+", calculate(calculate(upper, "-", lower), "/", "2"))
+            }
+        } else { median = ordered[middle].text }
         return Result(count: values.count, mean: mean, minimum: ordered[0].text, maximum: ordered[ordered.count - 1].text,
                       median: median, populationVariance: population, sampleVariance: sample,
                       populationStandardDeviation: populationDeviation, sampleStandardDeviation: sampleDeviation)

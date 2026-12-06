@@ -101,6 +101,17 @@ final class ExactStatisticsTests: XCTestCase {
         XCTAssertEqual(singleton.median, "-7/3")
         XCTAssertEqual(singleton.maximum, "-7/3")
     }
+    func testNearbyLargeValuesAvoidIntermediateSumOverflow() throws {
+        let result = try ExactStatistics.summarize(["9223372036854775807", "9223372036854775805"])
+        XCTAssertEqual(result.mean, "9223372036854775806")
+        XCTAssertEqual(result.median, result.mean)
+        XCTAssertEqual(result.populationVariance, "1")
+        XCTAssertEqual(result.sampleVariance, "2")
+        let negative = try ExactStatistics.summarize(["-9223372036854775807", "-9223372036854775805"])
+        XCTAssertEqual(negative.mean, "-9223372036854775806")
+        XCTAssertEqual(negative.median, negative.mean)
+        XCTAssertEqual(negative.populationVariance, "1")
+    }
     func testUnsupportedStandardDeviationPreservesVariance() throws {
         let result = try ExactStatistics.summarize(["0", "1", "100"])
         XCTAssertEqual(result.populationVariance, "19802/9")
