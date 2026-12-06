@@ -19,6 +19,12 @@ final class ExactComplexTests: XCTestCase {
         XCTAssertEqual(try ExactComplex.principalSquareRoot(ofReal: "0").formatted, "0")
         XCTAssertThrowsError(try ExactComplex.principalSquareRoot(ofReal: "-2")) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
         XCTAssertThrowsError(try ExactComplex.principalSquareRoot(ofReal: "1/0"))
+        for (input, expected) in [("4000000000000000000", "2000000000"), ("-4000000000000000000", "2000000000i")] {
+            let original = try ExactComplex(real: input, imaginary: "0")
+            let root = try original.principalSquareRoot()
+            XCTAssertEqual(root.formatted, expected)
+            XCTAssertEqual(try root.multiplied(by: root), original)
+        }
     }
     func testBoundedRadicalSquareRoots() throws {
         XCTAssertEqual(try ExactComplex.principalSquareRootText(ofReal: "-2"), "sqrt(2)i")
