@@ -38,6 +38,8 @@ public struct CalculatorScreen: View {
                         Spacer()
                         Text(result)
                             .font(.title3)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
                             .foregroundStyle(SemanticColors.ink)
                             .accessibilityIdentifier("calculation-result")
                         if model.canToggleCalculationFormat {
@@ -113,6 +115,21 @@ public struct CalculatorScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("open-graph-demo-button")
+
+            Menu {
+                ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { precision in
+                    Button("\(precision) 位") {
+                        model.setDisplayPrecision(precision)
+                    }
+                }
+            } label: {
+                Text("\(model.displayPrecision) 位")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(SemanticColors.accent)
+            }
+            .accessibilityLabel("显示精度")
+            .accessibilityValue("\(model.displayPrecision) 位有效数字")
+            .accessibilityIdentifier("calculation-precision")
 
             Spacer()
 
