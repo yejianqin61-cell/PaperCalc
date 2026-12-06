@@ -4,6 +4,29 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testSquareRootOfIntegerExpressionAndBackendFailure() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, squareRoot: { value in
+                XCTAssertEqual(value, "2")
+                return "1.414213562373095048801688724209698078570"
+            })
+            for key in ["√", "1", "+", "1"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "√2")
+            model.sendKey("=")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1.414213562")
+
+            let failing = CalculatorScreenModel(enableAnimation: false, squareRoot: { _ in
+                throw NSError(domain: "test", code: 1)
+            })
+            for key in ["√", "2"] { failing.sendKey(key) }
+            let expression = failing.snapshot.expression
+            failing.sendKey("=")
+            XCTAssertEqual(failing.calculationResult, "无法计算")
+            XCTAssertEqual(failing.snapshot.expression, expression)
+        }
+    }
+
     func testSquareRootPreviewAndResultSwitching() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, squareRoot: { _ in
