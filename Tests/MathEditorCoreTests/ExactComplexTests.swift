@@ -13,7 +13,7 @@ final class ExactComplexTests: XCTestCase {
         let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/complex-division-reference.json"))
         let references = try JSONDecoder().decode(References.self, from: data)
         XCTAssertEqual(references.schema, "papercalc.complex-division-reference/1")
-        XCTAssertEqual(references.cases.count, 64)
+        XCTAssertEqual(references.cases.count, 256)
         for item in references.cases {
             let value = try ExactComplex(real: item.a, imaginary: item.b)
             let divisor = try ExactComplex(real: item.c, imaginary: item.d)
