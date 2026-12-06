@@ -4,6 +4,23 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testFractionLinearReferencesMatchRealKernel() throws {
+        struct Reference: Decodable {
+            struct Case: Decodable { let a, b, n, d, c, q: Int; let expected: String }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let reference = try JSONDecoder().decode(Reference.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/fraction-linear-equation-reference.json")))
+        XCTAssertEqual(reference.schema, "papercalc.fraction-linear-reference/1")
+        var count = 0
+        for (index, item) in reference.cases.enumerated() where item.expected != "all" && item.expected != "none" {
+            let expression = "((\(item.a))*x+(\(item.b)))/(\(item.n))-((\(item.d))*x+(\(item.c)))/(\(item.q))"
+            XCTAssertEqual(try SymEnginePolynomialSolver.solveRealPolynomial(expression), [item.expected], "case \(index)")
+            count += 1
+        }
+        XCTAssertEqual(count, 180)
+    }
     func testScaledLinearReferencesMatchRealKernel() throws {
         struct Reference: Decodable {
             struct Case: Decodable { let m, a, b, d, c: Int; let expected: String }
