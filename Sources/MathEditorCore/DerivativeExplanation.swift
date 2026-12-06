@@ -86,6 +86,30 @@ public enum DerivativeExplanation {
                 "所以 (\(coefficient)x \(symbol) \(constant))′ = \(coefficient) \(symbol) 0 = \(coefficient)。"]
     }
 
+    private static func constantFirstLinearSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        var nodes = body[...]
+        var constantSign = 1
+        if nodes.first == .operatorSymbol("-") { constantSign = -1; nodes = nodes.dropFirst() }
+        guard let first = nodes.first, case let .number(text) = first,
+              text.utf8.count == 1, let constant = Int(text), (0...9).contains(constant) else { return nil }
+        nodes = nodes.dropFirst()
+        guard let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") else { return nil }
+        nodes = nodes.dropFirst()
+        var magnitude = 1
+        if let first = nodes.first, case let .number(text) = first {
+            guard text.utf8.count == 1, let value = Int(text), (0...9).contains(value) else { return nil }
+            magnitude = value
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        }
+        guard nodes.count == 1, nodes.first == .variable("x") else { return nil }
+        let coefficient = operation == .operatorSymbol("-") ? -magnitude : magnitude
+        guard kernelResult == String(coefficient) else { return nil }
+        return ["应用加减法求导法则：各项分别求导。",
+                "常数 \(constantSign * constant) 的导数为 0，(\(coefficient)x)′ = \(coefficient)。",
+                "因此整个表达式的导数为 \(coefficient)。"]
+    }
+
     public static func steps(for snapshot: EditorSnapshot, kernelResult: String, degrees: Bool = true) -> [String]? {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
@@ -99,7 +123,7 @@ public enum DerivativeExplanation {
             }
         }
         if body.count > 1 {
-            return scaledPowerSteps(body, kernelResult: kernelResult) ?? powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult)
+            return scaledPowerSteps(body, kernelResult: kernelResult) ?? powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult) ?? constantFirstLinearSteps(body, kernelResult: kernelResult)
         }
         let logArgument: [FormulaNode]?
         switch body[0] {
