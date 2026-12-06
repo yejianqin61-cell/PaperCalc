@@ -26,6 +26,14 @@ final class DerivativeExplanationTests: XCTestCase {
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "3*x**2"))
         }
     }
+    func testNegativePowerExplanation() throws {
+        let power = FormulaNode.power([.variable("x")], [.number("3")])
+        for suffix: [FormulaNode] in [[], [.operatorSymbol("+"), .number("2")], [.operatorSymbol("-"), .number("2")]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.operatorSymbol("-"), power] + suffix)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "-3*x**2"))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "3*x**2"))
+        }
+    }
     func testTwoDigitLinearExplanations() throws {
         let examples: [([FormulaNode], String)] = [
             ([.number("12"), .variable("x"), .operatorSymbol("+"), .number("34")], "12"),

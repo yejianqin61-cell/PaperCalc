@@ -75,6 +75,7 @@ XCTMain([testCase([
     ("testScaledVariableExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testScaledVariableExplanationsMatchRealKernel),
     ("testLinearExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testLinearExplanationsMatchRealKernel),
     ("testPowerPlusConstantExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testPowerPlusConstantExplanationsMatchRealKernel),
+    ("testNegativePowerExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testNegativePowerExplanationsMatchRealKernel),
     ("testScaledPowerExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testScaledPowerExplanationsMatchRealKernel),
 ])])
 RUNNER

@@ -4,10 +4,13 @@ public enum DerivativeExplanation {
         var nodes = body[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
-        guard let first = nodes.first, case let .number(coefficientText) = first,
-              coefficientText.utf8.count == 1, let magnitude = Int(coefficientText), (0...9).contains(magnitude) else { return nil }
-        nodes = nodes.dropFirst()
-        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        var magnitude = 1
+        if let first = nodes.first, case let .number(coefficientText) = first {
+            guard coefficientText.utf8.count == 1, let parsed = Int(coefficientText), (0...9).contains(parsed) else { return nil }
+            magnitude = parsed
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        } else if sign != -1 { return nil }
         guard let powerNode = nodes.first, case let .power(base, exponent) = powerNode,
               base == [.variable("x")], exponent.count == 1, case let .number(powerText) = exponent[0],
               !powerText.isEmpty, powerText.utf8.count <= 2, powerText.utf8.allSatisfy({ (48...57).contains($0) }),
