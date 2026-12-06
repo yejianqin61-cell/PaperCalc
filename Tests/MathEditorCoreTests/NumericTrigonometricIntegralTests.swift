@@ -21,6 +21,12 @@ final class NumericTrigonometricIntegralTests: XCTestCase {
         }
     }
 
+    func testNarrowIntervalUsesExactRationalWidth() throws {
+        let input = snapshot("cos", "9999.999999999", "10000")
+        let result = try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: false)))
+        XCTAssertEqual(result, -0.00000000095215536841182204552582026995452461, accuracy: 1e-20)
+    }
+
     func testRejectsUnsupportedFunctionsAndLargeBounds() {
         XCTAssertFalse(NumericTrigonometricIntegral.supports(snapshot("tan", "0", "1")))
         XCTAssertThrowsError(try NumericTrigonometricIntegral.evaluate(snapshot("tan", "0", "1"), degrees: false))
