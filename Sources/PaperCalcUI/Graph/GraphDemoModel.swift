@@ -73,7 +73,19 @@ public struct TrigonometricGraph: Equatable, Sendable {
             }
             previous = (x, y)
         }
-        return result
+        if hasNonlinearArgument, other.exactCoefficients == ["0"] {
+            result.append(contentsOf: features(in: viewport).filter { $0.kind == .root }.map {
+                PolynomialGraphIntersection(x: $0.x, y: 0)
+            })
+        }
+        let tolerance = max(viewport.xSpan * 1e-10, 1e-12)
+        var unique: [PolynomialGraphIntersection] = []
+        for point in result.sorted(by: { $0.x < $1.x }) {
+            if unique.last.map({ abs($0.x - point.x) <= tolerance }) == true { continue }
+            unique.append(point)
+            if unique.count == 32 { break }
+        }
+        return unique
     }
 
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
