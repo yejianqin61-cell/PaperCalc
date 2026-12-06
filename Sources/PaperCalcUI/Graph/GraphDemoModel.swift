@@ -94,6 +94,11 @@ public struct GraphDemoModel: Equatable, Sendable {
         self.showingEditorPolynomial = showingEditorPolynomial && editorPolynomial != nil
     }
 
+    public var editorFeatures: [PolynomialGraphFeature] {
+        guard showingEditorPolynomial, let editorPolynomial else { return [] }
+        return editorPolynomial.features(in: viewport)
+    }
+
     public func evaluate(at x: Double) -> Double {
         if showingEditorPolynomial { return editorPolynomial?.value(at: x) ?? .nan }
         return selectedFunction.value(at: x)

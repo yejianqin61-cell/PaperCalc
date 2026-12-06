@@ -176,6 +176,15 @@ private struct GraphDemoContentView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.0))
             }
 
+            ForEach(Array(model.editorFeatures.enumerated()), id: \.offset) { _, feature in
+                PointMark(x: .value("x", feature.x), y: .value("y", feature.y))
+                    .foregroundStyle(SemanticColors.accent)
+                    .annotation(position: .top) {
+                        Text("\(feature.kind == .root ? "根" : feature.kind == .minimum ? "极小" : "极大") ≈ (\(feature.x, specifier: "%.3g"), \(feature.y, specifier: "%.3g"))")
+                            .font(.caption2)
+                    }
+            }
+
             if let firstDomain = domains.first {
                 LinePlot(x: "x", y: "y1", domain: firstDomain) { [graphModel] x in
                     graphModel.evaluate(at: x)

@@ -37,3 +37,63 @@ public struct PolynomialGraph: Equatable, Sendable {
         return result
     }
 }
+
+public struct PolynomialGraphFeature: Equatable, Sendable {
+    public enum Kind: String, Sendable { case root, minimum, maximum }
+    public let kind: Kind
+    public let x: Double
+    public let y: Double
+}
+
+extension PolynomialGraph {
+    /// Roots and vertex for degree at most two; failure to verify yields no root marker.
+    public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
+        guard viewport.isValid else { return [] }
+        var degree = exactCoefficients.count - 1
+        while degree > 0 && exactCoefficients[degree] == "0" { degree -= 1 }
+        guard degree == 1 || degree == 2 else { return [] }
+        let c = coefficients[0], b = coefficients[1]
+        func visible(_ x: Double, _ y: Double) -> Bool {
+            x.isFinite && y.isFinite && x >= viewport.xMin && x <= viewport.xMax && y >= viewport.yMin && y <= viewport.yMax
+        }
+        func rootIsReliable(_ x: Double) -> Bool {
+            guard let residual = value(at: x) else { return false }
+            let scale = degree == 1 ? abs(b * x) + abs(c) : abs(coefficients[2] * x * x) + abs(b * x) + abs(c)
+            return scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12
+        }
+        var result: [PolynomialGraphFeature] = []
+        func addRoot(_ x: Double) {
+            guard visible(x, 0), rootIsReliable(x), !result.contains(where: { $0.kind == .root && $0.x == x }) else { return }
+            result.append(.init(kind: .root, x: x, y: 0))
+        }
+        if degree == 1 {
+            addRoot(-c / b)
+            return result
+        }
+        let a = coefficients[2]
+        let vertexX = -b / (2 * a)
+        if let vertexY = value(at: vertexX), visible(vertexX, vertexY) {
+            result.append(.init(kind: a > 0 ? .minimum : .maximum, x: vertexX, y: vertexY))
+        }
+        // Determine the discriminant using the exact rational evaluator; overflow means no root markers.
+        func operand(_ value: String) -> FormulaNode {
+            let negative = value.hasPrefix("-")
+            let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+            let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+            return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+        }
+        let aa = operand(exactCoefficients[2]), bb = operand(exactCoefficients[1]), cc = operand(exactCoefficients[0])
+        let expression: [FormulaNode] = [bb, .operatorSymbol("*"), bb, .operatorSymbol("-"), .number("4"), .operatorSymbol("*"), aa, .operatorSymbol("*"), cc]
+        guard let exactD = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())), !exactD.hasPrefix("-") else { return result }
+        if exactD == "0" { addRoot(vertexX); return result }
+        let parts = exactD.split(separator: "/")
+        guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1.0 else { return result }
+        let d = numerator / denominator
+        guard d > 0, d.isFinite else { return result }
+        let q = -0.5 * (b + (b < 0 ? -sqrt(d) : sqrt(d)))
+        guard q.isFinite, q != 0 else { return result }
+        addRoot(q / a)
+        addRoot(c / q)
+        return result
+    }
+}
