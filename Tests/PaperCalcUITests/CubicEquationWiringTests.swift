@@ -4,6 +4,49 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testSingleCubicRootStoredAsVariableAndRestored() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["2"] }, variableStore: variables) }
+        let keys = ["(", "x", "-", "2", ")", "(", "x", "x²", "+", "1", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 2")
+            for key in ["STO→", "A"] { model.sendKey(key) }
+            XCTAssertEqual(model.variableMessage, "已保存 A")
+        }
+        XCTAssertEqual(try variables.load()["A"], "2")
+        let restarted = await MainActor.run { CalculatorScreenModel(enableAnimation: false, variableStore: variables) }
+        await MainActor.run {
+            for key in ["A", "+", "1", "="] { restarted.sendKey(key) }
+            XCTAssertEqual(restarted.calculationResult, "3")
+        }
+    }
+
+    func testMultipleCubicRootsCannotOverwriteVariable() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "7")
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1", "2", "3"] }, variableStore: variables) }
+        let keys = ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 1, 2, 3")
+            for key in ["STO→", "A"] { model.sendKey(key) }
+            XCTAssertEqual(model.variableMessage, "没有可保存的结果")
+        }
+        XCTAssertEqual(try variables.load()["A"], "7")
+    }
     func testSingleRealRootCanBeReusedAfterRestart() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
