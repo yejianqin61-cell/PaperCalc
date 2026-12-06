@@ -1,0 +1,39 @@
+/// A vector of up to six exact rational values.
+public struct ExactVector: Equatable, Sendable {
+    public enum Failure: Error, Equatable { case invalidDimension, incompatibleDimensions, crossRequiresThreeDimensions }
+    public let values: [String]
+    public var dimension: Int { values.count }
+
+    public init(_ values: [String]) throws {
+        guard (1...6).contains(values.count) else { throw Failure.invalidDimension }
+        self.values = try values.map(LinearSystemSolver.normalizedCoefficient)
+    }
+
+    public func adding(_ other: ExactVector) throws -> ExactVector {
+        guard dimension == other.dimension else { throw Failure.incompatibleDimensions }
+        let result = try ExactMatrix(rows: [values]).adding(ExactMatrix(rows: [other.values]))
+        return try ExactVector(result.rows[0])
+    }
+
+    public func dot(_ other: ExactVector) throws -> String {
+        guard dimension == other.dimension else { throw Failure.incompatibleDimensions }
+        let left = try ExactMatrix(rows: [values])
+        let right = try ExactMatrix(rows: other.values.map { [$0] })
+        return try left.multiplied(by: right).rows[0][0]
+    }
+
+    public func cross(_ other: ExactVector) throws -> ExactVector {
+        guard dimension == 3, other.dimension == 3 else { throw Failure.crossRequiresThreeDimensions }
+        func negate(_ value: String) -> String {
+            if value == "0" { return value }
+            return value.hasPrefix("-") ? String(value.dropFirst()) : "-" + value
+        }
+        let skew = try ExactMatrix(rows: [
+            ["0", negate(values[2]), values[1]],
+            [values[2], "0", negate(values[0])],
+            [negate(values[1]), values[0], "0"]
+        ])
+        let column = try ExactMatrix(rows: other.values.map { [$0] })
+        return try ExactVector(skew.multiplied(by: column).rows.map { $0[0] })
+    }
+}

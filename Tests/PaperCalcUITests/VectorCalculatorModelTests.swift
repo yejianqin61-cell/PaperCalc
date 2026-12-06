@@ -1,0 +1,39 @@
+import XCTest
+import PaperCalcUI
+
+final class VectorCalculatorModelTests: XCTestCase {
+    func testInputOperationsAndValidation() {
+        var model = VectorCalculatorModel()
+        for (index, value) in ["1", "2", "3"].enumerated() { model.setValue(value, vector: .a, index: index) }
+        for (index, value) in ["4", "5", "6"].enumerated() { model.setValue(value, vector: .b, index: index) }
+        model.calculate()
+        XCTAssertEqual(model.result, "32")
+        model.setOperation(.cross)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result, "(-3, 6, -3)")
+        model.setOperation(.add)
+        model.calculate()
+        XCTAssertEqual(model.result, "(5, 7, 9)")
+        model.setValue("1/0", vector: .b, index: 1)
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.invalidCell?.vector, .b)
+        XCTAssertEqual(model.invalidCell?.index, 1)
+        XCTAssertNotNil(model.error)
+    }
+
+    func testDraftsAndCrossDimension() {
+        var model = VectorCalculatorModel()
+        model.setValue("7", vector: .a, index: 2)
+        model.setDimension(2)
+        model.setOperation(.cross)
+        model.calculate()
+        XCTAssertEqual(model.error, "叉积需要三维向量")
+        model.setDimension(3)
+        XCTAssertEqual(model.value(.a, index: 2), "7")
+        XCTAssertNil(model.error)
+        model.setDimension(7)
+        XCTAssertEqual(model.dimension, 3)
+    }
+}

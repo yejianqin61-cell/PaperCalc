@@ -1,0 +1,30 @@
+import XCTest
+@testable import MathEditorCore
+
+final class ExactVectorTests: XCTestCase {
+    func testExactArithmeticAndCrossProductOrientation() throws {
+        let a = try ExactVector(["1/2", "-2", "3"])
+        let b = try ExactVector(["4", "1/2", "-1"])
+        XCTAssertEqual(try a.adding(b).values, ["9/2", "-3/2", "2"])
+        XCTAssertEqual(try a.dot(b), "-2")
+        XCTAssertEqual(try a.cross(b).values, ["1/2", "25/2", "33/4"])
+        XCTAssertEqual(try b.cross(a).values, ["-1/2", "-25/2", "-33/4"])
+        XCTAssertEqual(try a.dot(a.cross(b)), "0")
+        XCTAssertEqual(try b.dot(a.cross(b)), "0")
+    }
+
+    func testDimensionsValidationAndOverflow() throws {
+        let six = try ExactVector(["1", "2", "3", "4", "5", "6"])
+        XCTAssertEqual(try six.dot(six), "91")
+        XCTAssertThrowsError(try ExactVector([])) { XCTAssertEqual($0 as? ExactVector.Failure, .invalidDimension) }
+        XCTAssertThrowsError(try ExactVector(Array(repeating: "0", count: 7))) { XCTAssertEqual($0 as? ExactVector.Failure, .invalidDimension) }
+        XCTAssertThrowsError(try ExactVector(["1/0"]))
+        let two = try ExactVector(["1", "2"])
+        XCTAssertThrowsError(try two.dot(six)) { XCTAssertEqual($0 as? ExactVector.Failure, .incompatibleDimensions) }
+        XCTAssertThrowsError(try two.adding(six)) { XCTAssertEqual($0 as? ExactVector.Failure, .incompatibleDimensions) }
+        XCTAssertThrowsError(try two.cross(two)) { XCTAssertEqual($0 as? ExactVector.Failure, .crossRequiresThreeDimensions) }
+        let huge = try ExactVector(["9223372036854775807"])
+        XCTAssertThrowsError(try huge.dot(huge))
+        XCTAssertEqual(huge.values, ["9223372036854775807"])
+    }
+}
