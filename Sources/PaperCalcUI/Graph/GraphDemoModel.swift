@@ -5,19 +5,33 @@ import MathEditorCore
 public struct TrigonometricGraph: Equatable, Sendable {
     private let name: String
     private let degrees: Bool
+    private let argument: PolynomialGraph
 
     public init?(snapshot: EditorSnapshot, degrees: Bool) {
         guard snapshot.expression.count == 1,
               case let .function(name, argument, close) = snapshot.expression[0],
-              (name == "sin" || name == "cos"), close == .real,
-              argument == [.variable("x")] else { return nil }
+              (name == "sin" || name == "cos"), close == .real else { return nil }
+        func closed(_ nodes: [FormulaNode]) -> Bool {
+            nodes.allSatisfy { node in
+                switch node {
+                case .number, .variable, .operatorSymbol: return true
+                case let .paren(body, close): return close == .real && closed(body)
+                case let .fraction(top, bottom), let .power(top, bottom): return closed(top) && closed(bottom)
+                default: return false
+                }
+            }
+        }
+        guard let polynomial = try? PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor())),
+              polynomial.exactCoefficients.count == 2, polynomial.exactCoefficients[1] != "0",
+              closed(argument) else { return nil }
         self.name = name
         self.degrees = degrees
+        self.argument = polynomial
     }
 
     public func value(at x: Double) -> Double {
-        guard x.isFinite else { return .nan }
-        let angle = degrees ? x * (.pi / 180) : x
+        guard let input = argument.value(at: x) else { return .nan }
+        let angle = degrees ? input * (.pi / 180) : input
         return name == "sin" ? sin(angle) : cos(angle)
     }
 }
