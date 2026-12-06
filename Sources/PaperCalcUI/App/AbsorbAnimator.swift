@@ -229,7 +229,7 @@ public final class CalculatorScreenModel {
     private var rootSubmitted = false
 
     public var calculationPreview: String? {
-        if let approximateResult { return "≈" + roundedRoot(approximateResult) }
+        if let approximateResult { return "≈" + roundedApproximation(approximateResult) }
         if let largeFactorialResult { return largeFactorialResult }
         if let rootResult { return rootResult.exact }
         guard case let .success(value) = evaluation else { return nil }
@@ -290,7 +290,7 @@ public final class CalculatorScreenModel {
     public func toggleCalculationFormat() {
         if rootSubmitted, let rootResult {
             isShowingDecimal.toggle()
-            calculationResult = isShowingDecimal ? roundedRoot(rootResult.decimal) : rootResult.exact
+            calculationResult = isShowingDecimal ? roundedApproximation(rootResult.decimal) : rootResult.exact
             onStateChange?()
             return
         }
@@ -305,9 +305,9 @@ public final class CalculatorScreenModel {
               precision != displayPrecision else { return }
         displayPrecision = precision
         if approximateSubmitted, let approximateResult {
-            calculationResult = "≈" + roundedRoot(approximateResult)
+            calculationResult = "≈" + roundedApproximation(approximateResult)
         } else if isShowingDecimal, rootSubmitted, let rootResult {
-            calculationResult = roundedRoot(rootResult.decimal)
+            calculationResult = roundedApproximation(rootResult.decimal)
         } else if isShowingDecimal, let value = submittedValue {
             isShowingDecimal = canToggleCalculationFormat
             calculationResult = value.decimal(significantDigits: precision)
@@ -521,20 +521,58 @@ public final class CalculatorScreenModel {
         isShowingDecimal = false
     }
 
-    private func roundedRoot(_ value: String) -> String {
-        let decimal = NSDecimalNumber(string: value, locale: Locale(identifier: "en_US_POSIX"))
-        let unsigned = value.hasPrefix("-") ? String(value.dropFirst()) : value
+    private func roundedApproximation(_ value: String) -> String {
+        let negative = value.hasPrefix("-")
+        let unsigned = negative ? String(value.dropFirst()) : value
         let scientific = unsigned.lowercased().split(separator: "e", omittingEmptySubsequences: false)
-        let exponent = scientific.count == 2 ? (Int(scientific[1]) ?? 0) : 0
+        let explicitExponent = scientific.count == 2 ? (Int(scientific[1]) ?? 0) : 0
         let parts = scientific[0].split(separator: ".", omittingEmptySubsequences: false)
-        let integerDigits = parts[0].drop(while: { $0 == "0" }).count
-        let leadingZeros = parts.count > 1 ? parts[1].prefix(while: { $0 == "0" }).count : 0
-        let magnitude = integerDigits > 0 ? integerDigits + exponent : exponent - leadingZeros
-        let scale = displayPrecision - magnitude
-        var input = decimal.decimalValue
-        var rounded = Decimal()
-        NSDecimalRound(&rounded, &input, scale, .plain)
-        return NSDecimalNumber(decimal: rounded).stringValue
+        let integerDigits = parts[0].count
+        let allDigits = Array(scientific[0].utf8.filter { $0 != 46 })
+        guard let first = allDigits.firstIndex(where: { $0 != 48 }) else { return "0" }
+
+        var exponent = integerDigits + explicitExponent - first - 1
+        var digits = Array(allDigits[first...])
+        if digits.count > displayPrecision {
+            let roundUp = digits[displayPrecision] >= 53
+            digits.removeSubrange(displayPrecision...)
+            if roundUp {
+                var position = digits.count
+                while position > 0, digits[position - 1] == 57 {
+                    position -= 1
+                    digits[position] = 48
+                }
+                if position == 0 {
+                    digits[0] = 49
+                    exponent += 1
+                } else {
+                    digits[position - 1] += 1
+                }
+            }
+        }
+        while digits.count > 1, digits.last == 48 { digits.removeLast() }
+
+        var formatted: String
+        if exponent >= -6 && exponent < displayPrecision {
+            if exponent < 0 {
+                formatted = "0." + String(repeating: "0", count: -exponent - 1)
+                    + String(decoding: digits, as: UTF8.self)
+            } else {
+                let integerCount = exponent + 1
+                if integerCount >= digits.count {
+                    formatted = String(decoding: digits, as: UTF8.self)
+                        + String(repeating: "0", count: integerCount - digits.count)
+                } else {
+                    digits.insert(46, at: integerCount)
+                    formatted = String(decoding: digits, as: UTF8.self)
+                }
+            }
+        } else {
+            let fraction = digits.count > 1 ? "." + String(decoding: digits.dropFirst(), as: UTF8.self) : ""
+            formatted = String(decoding: digits.prefix(1), as: UTF8.self) + fraction
+                + "e" + (exponent >= 0 ? "+" : "") + String(exponent)
+        }
+        return negative ? "-" + formatted : formatted
     }
 
     private func containsVariable(_ nodes: [FormulaNode]) -> Bool {
@@ -561,7 +599,7 @@ public final class CalculatorScreenModel {
     private func submitCalculation() -> Bool {
         if let approximateResult {
             approximateSubmitted = true
-            calculationResult = "≈" + roundedRoot(approximateResult)
+            calculationResult = "≈" + roundedApproximation(approximateResult)
             return true
         }
         if let largeFactorialResult {
