@@ -878,7 +878,17 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
         const char *end = strchr(cursor, ',');
         size_t length = end ? (size_t)(end - cursor) : strlen(cursor);
         if (++instructions > 512 || !length || length > 129) { status = PAPERCALC_INVALID_ARGUMENT; break; }
-        if (cursor[0] == '#') {
+        if (length == 1 && (cursor[0] == 'p' || cursor[0] == 'E')) {
+            if (depth == 128) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            int flags;
+            if (cursor[0] == 'p') flags = bf_const_pi(&stack[depth], precision, BF_RNDN);
+            else {
+                flags = bf_set_ui(&aux, 1);
+                if (!(flags & mask)) flags = bf_exp(&stack[depth], &aux, precision, BF_RNDN);
+            }
+            if (flags & mask) status = papercalc_program_error(flags);
+            else depth++;
+        } else if (cursor[0] == '#') {
             if (depth == 128 || length == 1) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             char number[129];
             size_t digits = 0, dots = 0;

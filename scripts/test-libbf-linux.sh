@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testCompositeConstants", CalcEngineTests.testCompositeConstants),
         ("testCompoundErrorsPreserveCategory", CalcEngineTests.testCompoundErrorsPreserveCategory),
         ("testCompoundHyperbolicAndDomains", CalcEngineTests.testCompoundHyperbolicAndDomains),
         ("testCompoundInverseTrigonometryAndDomains", CalcEngineTests.testCompoundInverseTrigonometryAndDomains),

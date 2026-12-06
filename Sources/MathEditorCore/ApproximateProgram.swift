@@ -21,6 +21,10 @@ public enum ApproximateProgram {
                   number.filter({ $0 == "." }).count <= 1,
                   number.utf8.contains(where: { (48...57).contains($0) }) else { throw Failure.unsupported }
             return ["#" + number]
+        case .symbol("pi"), .symbol("π"):
+            return ["p"]
+        case .symbol("e"):
+            return ["E"]
         case let .sequence(nodes):
             var parser = Parser(nodes: nodes, depth: depth + 1, degrees: degrees)
             let result = try parser.sum()
@@ -98,7 +102,7 @@ public enum ApproximateProgram {
                     position += 1
                     result += try operand()
                     result.append(node == .symbol("*") ? "*" : "/")
-                case .literal, .sequence, .fraction, .call, .hole:
+                case .literal, .sequence, .fraction, .call, .hole, .symbol("pi"), .symbol("π"), .symbol("e"):
                     result += try operand()
                     result.append("*")
                 default: return result

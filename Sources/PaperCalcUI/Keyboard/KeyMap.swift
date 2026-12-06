@@ -85,7 +85,7 @@ public enum KeyMap {
     }
 
     public static func isSupportedByEditorCore(_ mappedKey: String) -> Bool {
-        if mappedKey == "ac" || mappedKey == "neg" { return true }
+        if mappedKey == "ac" || mappedKey == "neg" || mappedKey == "pi" { return true }
         if mappedKey == "backspace" { return true }
         if phase3StructuredKeys.contains(mappedKey) { return true }
         if phase1CoreFunctions.contains(mappedKey) || ["asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh"].contains(mappedKey) { return true }
