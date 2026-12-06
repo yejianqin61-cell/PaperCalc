@@ -1,5 +1,22 @@
 /// Verified, deliberately narrow explanations for basic derivatives.
 public enum DerivativeExplanation {
+    private static func powerPlusConstantSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        guard body.count == 3, case let .power(base, exponent) = body[0],
+              base == [.variable("x")], exponent.count == 1,
+              case let .number(powerText) = exponent[0], !powerText.isEmpty,
+              powerText.utf8.count <= 2, powerText.utf8.allSatisfy({ (48...57).contains($0) }),
+              let power = Int(powerText), (1...16).contains(power),
+              body[1] == .operatorSymbol("+") || body[1] == .operatorSymbol("-"),
+              case let .number(constantText) = body[2], constantText.utf8.count == 1,
+              let constant = Int(constantText), (0...9).contains(constant) else { return nil }
+        let expected = power == 1 ? "1" : power == 2 ? "2*x" : "\(power)*x**\(power - 1)"
+        guard kernelResult == expected else { return nil }
+        let result = power == 1 ? "1" : power == 2 ? "2x" : "\(power)x^(\(power - 1))"
+        return ["应用加减法求导法则：各项分别求导。",
+                "幂函数求导得到 (x^\(power))′ = \(result)。",
+                "常数 \(constant) 的导数为 0，所以整个表达式的导数为 \(result)。"]
+    }
+
     private static func linearSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
         var nodes = body[...]
         var sign = 1
@@ -26,7 +43,9 @@ public enum DerivativeExplanation {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
               !body.isEmpty, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
-        if body.count > 1 { return linearSteps(body, kernelResult: kernelResult) }
+        if body.count > 1 {
+            return powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult)
+        }
         let logArgument: [FormulaNode]?
         switch body[0] {
         case let .log(base, argument) where base == nil: logArgument = argument

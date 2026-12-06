@@ -3,6 +3,18 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testPowerPlusConstantExplanationsMatchRealKernel() throws {
+        for power in 1...16 {
+            for constant in 0...9 {
+                for operation in ["+", "-"] {
+                    let body: [FormulaNode] = [.power([.variable("x")], [.number(String(power))]), .operatorSymbol(operation), .number(String(constant))]
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+                    let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "\(body): \(result)")
+                }
+            }
+        }
+    }
     func testLinearExplanationsMatchRealKernel() throws {
         for coefficient in -9...9 {
             for constant in 0...9 {
