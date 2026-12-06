@@ -61,6 +61,18 @@ final class QuadraticEquationRequestTests: XCTestCase {
         let shifted: [FormulaNode] = [square, .operatorSymbol("+"), x, .operatorSymbol("-"), .number("1"), .operatorSymbol("="), .number("0")]
         XCTAssertThrowsError(try QuadraticEquationRequest.compile(EditorSnapshot(expression: shifted, cursor: Cursor())))
     }
+    func testIrrationalRootsExtractSquareFactors() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for (n, magnitude) in [(8, "2*sqrt(2)"), (12, "2*sqrt(3)"), (18, "3*sqrt(2)"), (72, "6*sqrt(2)"), (1000, "10*sqrt(10)")] {
+            let nodes: [FormulaNode] = [square, .operatorSymbol("="), .number(String(n))]
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.roots, ["-" + magnitude, magnitude])
+            XCTAssertEqual(try request.verifiedResult(roots: request.roots.reversed()), "x = -\(magnitude), \(magnitude)")
+            XCTAssertEqual(try request.verifiedResult(roots: ["sqrt(\(n))", "-sqrt(\(n))"]), "x = -\(magnitude), \(magnitude)")
+            XCTAssertThrowsError(try request.verifiedResult(roots: ["sqrt(\(n))"]))
+        }
+    }
     func testConstructedIntegerRoots() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
@@ -79,7 +91,7 @@ final class QuadraticEquationRequestTests: XCTestCase {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
         let examples: [[FormulaNode]] = [
-            [square, .operatorSymbol("="), .number("8")],
+            [square, .operatorSymbol("="), .number("1001")],
             [.power([x], [.number("3")]), .operatorSymbol("="), .number("1")],
             [.fraction([.number("1")], [x]), .operatorSymbol("="), square],
             [.paren([square], close: .ghost), .operatorSymbol("="), .number("1")],

@@ -3,6 +3,7 @@ public struct QuadraticEquationRequest: Sendable {
     public let expression: String
     public let roots: [String]
     public let steps: [String]
+    private let alternateRoots: [String]?
 
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -51,6 +52,7 @@ public struct QuadraticEquationRequest: Sendable {
         let (c, b, a) = (coefficients[0], coefficients[1], coefficients[2])
         let discriminant = try calculate(calculate(b, "*", b), "-", calculate(calculate("4", "*", a), "*", c))
         var roots: [String] = []
+        var alternateRoots: [String]?
         if discriminant.hasPrefix("-") {
             roots = []
         } else {
@@ -66,17 +68,23 @@ public struct QuadraticEquationRequest: Sendable {
                     guard try calculate(residual, "+", c) == "0" else { throw ExactCalculation.Failure.undefined }
                 }
             } catch ExactCalculation.Failure.unsupported {
-                // For ax²+c=0, prove x²=n and require square-free integer n.
+                // For ax²+c=0, prove x²=n and extract square factors exactly.
                 guard b == "0" else { throw ExactCalculation.Failure.unsupported }
                 let ratio = try calculate(calculate("0", "-", c), "/", a)
                 guard let n = Int(ratio), (2...1000).contains(n) else { throw ExactCalculation.Failure.unsupported }
-                var factor = 2
-                while factor * factor <= n {
-                    guard !n.isMultiple(of: factor * factor) else { throw ExactCalculation.Failure.unsupported }
+                var radicand = n, outside = 1, factor = 2
+                while factor * factor <= radicand {
+                    while radicand.isMultiple(of: factor * factor) {
+                        radicand /= factor * factor
+                        outside *= factor
+                    }
                     factor += 1
                 }
-                guard try calculate(calculate(a, "*", String(n)), "+", c) == "0" else { throw ExactCalculation.Failure.undefined }
-                roots = ["-sqrt(\(n))", "sqrt(\(n))"]
+                guard radicand > 1, outside * outside * radicand == n,
+                      try calculate(calculate(a, "*", String(n)), "+", c) == "0" else { throw ExactCalculation.Failure.undefined }
+                let magnitude = (outside == 1 ? "" : "\(outside)*") + "sqrt(\(radicand))"
+                roots = ["-" + magnitude, magnitude]
+                if outside != 1 { alternateRoots = ["-sqrt(\(n))", "sqrt(\(n))"] }
             }
         }
         let expression = "((\(a))*x**2+(\(b))*x+(\(c)))"
@@ -89,11 +97,12 @@ public struct QuadraticEquationRequest: Sendable {
             steps.append(roots.count == 1 ? "因为 Δ = 0，得到唯一实根 x = \(result)。" : "因为 Δ > 0，由求根公式得到 x = \(result)。")
             steps.append("将所得根分别代回原方程，两边相等。")
         }
-        return Self(expression: expression, roots: roots, steps: steps)
+        return Self(expression: expression, roots: roots, steps: steps, alternateRoots: alternateRoots)
     }
 
     public func verifiedResult(roots actual: [String]) throws -> String {
-        guard actual.count == roots.count, Set(actual) == Set(roots) else { throw ExactCalculation.Failure.unsupported }
+        guard actual.count == roots.count,
+              Set(actual) == Set(roots) || alternateRoots.map({ Set(actual) == Set($0) }) == true else { throw ExactCalculation.Failure.unsupported }
         return roots.isEmpty ? "无实数解" : "x = " + roots.joined(separator: ", ")
     }
 }

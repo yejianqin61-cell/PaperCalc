@@ -159,6 +159,10 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         for nodes: [FormulaNode] in [
             [square, .operatorSymbol("="), .number("4")],
             [square, .operatorSymbol("="), .number("2")],
+            [square, .operatorSymbol("="), .number("8")],
+            [square, .operatorSymbol("="), .number("12")],
+            [square, .operatorSymbol("="), .number("72")],
+            [square, .operatorSymbol("="), .number("1000")],
             [.number("3"), square, .operatorSymbol("="), .number("6")],
             [square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")],
             [square, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")],
@@ -166,7 +170,7 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         ] {
             let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
             let roots = try SymEnginePolynomialSolver.solveRealPolynomial(request.expression)
-            XCTAssertNoThrow(try request.verifiedResult(roots: roots))
+            XCTAssertNoThrow(try request.verifiedResult(roots: roots), "expected \(request.roots), actual \(roots)")
         }
     }
     func testFourDigitLinearEquationsMatchRealKernel() throws {
