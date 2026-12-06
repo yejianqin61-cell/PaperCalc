@@ -12,6 +12,16 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testCompoundExactRatios() throws {
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/,#1,#3,/,+"), "153272826515128320005/6")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/,#3,#4,/,-"), "102181884343418879999/4")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,#4,/,*"), "3/8")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,#4,/,/"), "2/3")
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,N,A"), "1/2")
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#0,/")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,F"))
+    }
+
     func testLargeRatioDecimal() throws {
         XCTAssertTrue(try CalcEngine.integerRatioDecimal(numerator: "51090942171709440001", denominator: "2", precision: 40).hasPrefix("25545471085854720000.5"))
         let third = try CalcEngine.integerRatioDecimal(numerator: "1", denominator: "3", precision: 40)
@@ -23,7 +33,7 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,#2,/"), "51090942171709440001/2")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#6,/"), "8515157028618240000")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#21,F,#1,+,N,#2,N,/"), "51090942171709440001/2")
-        XCTAssertThrowsError(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,+"))
+        XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#3,+"), "7/2")
     }
 
     func testCompoundIntegerAbsoluteValue() throws {
