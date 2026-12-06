@@ -192,25 +192,33 @@ extension PolynomialGraph {
             return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
         }
         if viewport.yMin <= 0, viewport.yMax >= 0 {
-            for root in stationary where root.x != 0 && root.x.isFinite && abs(root.x) <= 1_000_000 {
-                var candidates: [(String, Double)] = []
+            stationaryLoop: for root in stationary where root.x != 0 && root.x.isFinite && abs(root.x) <= 1_000_000 {
                 var seen: Set<String> = []
-                func addCandidate(_ numerator: Int64, _ denominator: Int64) {
+                func verifyCandidate(_ numerator: Int64, _ denominator: Int64) -> Bool {
                     var a = abs(numerator), b = denominator
                     while b != 0 { (a, b) = (b, a % b) }
                     let divisor = max(a, 1)
                     let n = numerator / divisor, d = denominator / divisor
                     let text = "\(n)/\(d)"
                     let value = Double(n) / Double(d)
-                    if value >= viewport.xMin, value <= viewport.xMax, seen.insert(text).inserted {
-                        candidates.append((text, value))
+                    guard value >= viewport.xMin, value <= viewport.xMax, seen.insert(text).inserted else { return false }
+                    var exactY = "0"
+                    for coefficient in exactCoefficients.prefix(degree + 1).reversed() {
+                        let expression: [FormulaNode] = [operand(exactY), .operatorSymbol("*"), operand(text), .operatorSymbol("+"), operand(coefficient)]
+                        guard let next = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else { return false }
+                        exactY = next
                     }
+                    guard exactY == "0" else { return false }
+                    if !result.contains(where: { $0.kind == .root && $0.x == value }) {
+                        result.append(.init(kind: .root, x: value, y: 0))
+                    }
+                    return true
                 }
                 for power in 0...20 {
                     let denominator = Int64(1) << power
                     let numerator = root.x * Double(denominator)
                     if numerator.rounded(.towardZero) == numerator {
-                        addCandidate(Int64(numerator), denominator)
+                        if verifyCandidate(Int64(numerator), denominator) { continue stationaryLoop }
                         break
                     }
                 }
@@ -218,25 +226,7 @@ extension PolynomialGraph {
                     let scaled = root.x * Double(denominator)
                     let numerator = scaled.rounded()
                     if abs(numerator / Double(denominator) - root.x) <= 1e-10 {
-                        addCandidate(Int64(numerator), Int64(denominator))
-                    }
-                }
-                for (x, displayedX) in candidates {
-                    var exactY = "0"
-                    var verified = true
-                    for coefficient in exactCoefficients.prefix(degree + 1).reversed() {
-                        let expression: [FormulaNode] = [operand(exactY), .operatorSymbol("*"), operand(x), .operatorSymbol("+"), operand(coefficient)]
-                        guard let value = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else {
-                            verified = false
-                            break
-                        }
-                        exactY = value
-                    }
-                    if verified && exactY == "0" {
-                        if !result.contains(where: { $0.kind == .root && $0.x == displayedX }) {
-                            result.append(.init(kind: .root, x: displayedX, y: 0))
-                        }
-                        break
+                        if verifyCandidate(Int64(numerator), Int64(denominator)) { continue stationaryLoop }
                     }
                 }
             }
