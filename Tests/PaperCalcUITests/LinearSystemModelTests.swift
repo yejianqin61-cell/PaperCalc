@@ -2,6 +2,26 @@ import XCTest
 @testable import PaperCalcUI
 
 final class LinearSystemModelTests: XCTestCase {
+    func testFractionResultsToggleAndPrecision() {
+        var model = LinearSystemModel()
+        for (i, row) in [["3", "0", "1"], ["0", "6", "-1"]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertEqual(model.result, "x = 1/3，y = -1/6")
+        XCTAssertTrue(model.canToggleFormat)
+        model.toggleFormat()
+        XCTAssertEqual(model.result, "x ≈ 0.3333333333，y ≈ -0.1666666667")
+        model.setDisplayPrecision(15)
+        XCTAssertEqual(model.result, "x ≈ 0.333333333333333，y ≈ -0.166666666666667")
+        model.toggleFormat()
+        XCTAssertEqual(model.result, "x = 1/3，y = -1/6")
+        model.toggleFormat()
+        model.setValue("2", row: 0, column: 2)
+        XCTAssertNil(model.result)
+        XCTAssertFalse(model.canToggleFormat)
+        XCTAssertFalse(model.isShowingDecimal)
+    }
     func testDecimalCoefficientsThroughModel() {
         var model = LinearSystemModel()
         for (i, row) in [["0.5", "1", "1"], ["1", "-0.5", "0"]].enumerated() {

@@ -5,6 +5,12 @@ public struct LinearSystemModel {
     public private(set) var dimension = 2
     public private(set) var rows = Array(repeating: Array(repeating: "", count: 3), count: 2)
     public private(set) var result: String?
+    public private(set) var displayPrecision = 10
+    public private(set) var isShowingDecimal = false
+    private var solution: [ExactCalculation.Value]?
+    public var canToggleFormat: Bool {
+        solution?.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } == true
+    }
 
     public init() {}
 
@@ -12,21 +18,56 @@ public struct LinearSystemModel {
         guard (2...3).contains(value), value != dimension else { return }
         dimension = value
         rows = Array(repeating: Array(repeating: "", count: value + 1), count: value)
-        result = nil
+        clearResult()
     }
 
     public mutating func setValue(_ value: String, row: Int, column: Int) {
         guard rows.indices.contains(row), rows[row].indices.contains(column) else { return }
         rows[row][column] = value
+        clearResult()
+    }
+
+    private mutating func clearResult() {
         result = nil
+        solution = nil
+        isShowingDecimal = false
+    }
+
+    private func value(_ text: String) throws -> ExactCalculation.Value {
+        let negative = text.hasPrefix("-")
+        let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        let expression: [FormulaNode] = negative ? [.operatorSymbol("-"), node] : [node]
+        return try ExactCalculation.value(for: EditorSnapshot(expression: expression, cursor: Cursor()))
+    }
+
+    private mutating func renderSolution() {
+        guard let solution else { return }
+        let names = ["x", "y", "z"]
+        result = zip(names, solution).map { name, value in
+            isShowingDecimal ? "\(name) ≈ \(value.decimal(significantDigits: displayPrecision))" : "\(name) = \(value.exact)"
+        }.joined(separator: "，")
+    }
+
+    public mutating func toggleFormat() {
+        guard canToggleFormat else { return }
+        isShowingDecimal.toggle()
+        renderSolution()
+    }
+
+    public mutating func setDisplayPrecision(_ precision: Int) {
+        guard ExactCalculation.Value.displayPrecisionRange.contains(precision) else { return }
+        displayPrecision = precision
+        if isShowingDecimal { renderSolution() }
     }
 
     public mutating func solve() {
+        clearResult()
         do {
             switch try LinearSystemSolver.solve(augmentedRows: rows) {
             case let .unique(values):
-                let names = ["x", "y", "z"]
-                result = zip(names, values).map { "\($0) = \($1)" }.joined(separator: "，")
+                solution = try values.map(value)
+                renderSolution()
             case .inconsistent: result = "无解"
             case .infinitelyMany: result = "无穷多解"
             }
