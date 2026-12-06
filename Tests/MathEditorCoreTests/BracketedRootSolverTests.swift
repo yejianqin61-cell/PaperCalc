@@ -3,6 +3,14 @@ import XCTest
 @testable import MathEditorCore
 
 final class BracketedRootSolverTests: XCTestCase {
+    func testAdjacentEndpointsRequireBothTolerances() {
+        let left = 1.0, right = 1.0.nextUp
+        let width = right - left
+        let function: (Double) -> Double = { $0 == left ? -0.1 : 0.2 }
+        XCTAssertEqual(BracketedRootSolver.solve(lower: left, upper: right, intervalTolerance: width, residualTolerance: 0.1, function: function), .root(value: left, residual: 0.1))
+        XCTAssertEqual(BracketedRootSolver.solve(lower: left, upper: right, intervalTolerance: width / 2, residualTolerance: 0.1, function: function), .notConverged)
+        XCTAssertEqual(BracketedRootSolver.solve(lower: left, upper: right, intervalTolerance: width, residualTolerance: 0.05, function: function), .notConverged)
+    }
     func testContinuousRootsAndEndpoint() {
         let result = BracketedRootSolver.solve(lower: 0, upper: 2, intervalTolerance: 1e-10, residualTolerance: 1e-10) { $0 * $0 - 2 }
         guard case let .root(value, residual) = result else { return XCTFail("\(result)") }

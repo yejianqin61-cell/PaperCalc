@@ -25,7 +25,7 @@ public enum BracketedRootSolver {
               (1...1024).contains(maxIterations) else { return .invalidInput }
         var left = lower, right = upper
         var leftValue = function(left)
-        let rightValue = function(right)
+        var rightValue = function(right)
         guard leftValue.isFinite, rightValue.isFinite else { return .nonFiniteValue }
         if leftValue == 0 { return .root(value: left, residual: 0) }
         if rightValue == 0 { return .root(value: right, residual: 0) }
@@ -33,7 +33,12 @@ public enum BracketedRootSolver {
 
         for _ in 0..<maxIterations {
             let midpoint = left / 2 + right / 2
-            guard midpoint > left, midpoint < right else { return .notConverged }
+            guard midpoint > left, midpoint < right else {
+                let useLeft = abs(leftValue) <= abs(rightValue)
+                let residual = abs(useLeft ? leftValue : rightValue)
+                guard right - left <= intervalTolerance, residual <= residualTolerance else { return .notConverged }
+                return .root(value: useLeft ? left : right, residual: residual)
+            }
             let value = function(midpoint)
             guard value.isFinite else { return .nonFiniteValue }
             if value == 0 { return .root(value: midpoint, residual: 0) }
@@ -47,6 +52,7 @@ public enum BracketedRootSolver {
                 leftValue = value
             } else {
                 right = midpoint
+                rightValue = value
             }
         }
         return .notConverged
