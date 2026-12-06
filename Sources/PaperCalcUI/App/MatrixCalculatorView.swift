@@ -19,7 +19,7 @@ struct MatrixCalculatorView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 matrixSection(.a, name: "A")
-                if model.operation != .transpose { matrixSection(.b, name: "B") }
+                if model.operation != .transpose && model.operation != .determinant { matrixSection(.b, name: "B") }
                 Section {
                     Button("计算") { model.calculate() }.accessibilityIdentifier("matrix-calculate")
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("matrix-error") }

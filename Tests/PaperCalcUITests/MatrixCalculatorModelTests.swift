@@ -27,6 +27,9 @@ final class MatrixCalculatorModelTests: XCTestCase {
         model.calculate()
         XCTAssertEqual(model.result, [["1/2", "3"], ["2", "4"]])
         XCTAssertNil(model.error)
+        model.setOperation(.determinant)
+        model.calculate()
+        XCTAssertEqual(model.result, [["-4"]])
     }
 
     func testResizeRetainsVisibleEntriesAndRejectsInvalidSizes() {

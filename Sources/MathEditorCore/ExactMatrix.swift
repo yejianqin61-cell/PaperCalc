@@ -1,7 +1,7 @@
 /// A bounded matrix of exact rational values. Arithmetic failures are propagated;
 /// results are never silently rounded.
 public struct ExactMatrix: Equatable, Sendable {
-    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions }
+    public enum Failure: Error, Equatable { case invalidDimensions, incompatibleDimensions, requiresSquareMatrix }
     public let rows: [[String]]
     public var rowCount: Int { rows.count }
     public var columnCount: Int { rows[0].count }
@@ -54,5 +54,30 @@ public struct ExactMatrix: Equatable, Sendable {
 
     public func transposed() throws -> ExactMatrix {
         try ExactMatrix(rows: (0..<columnCount).map { j in (0..<rowCount).map { i in rows[i][j] } })
+    }
+
+    /// Gaussian elimination over exact rationals, with row swaps tracked in the sign.
+    public func determinant() throws -> String {
+        guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
+        var work = rows
+        var product = "1"
+        var swapped = false
+        for column in 0..<columnCount {
+            try Task<Never, Never>.checkCancellation()
+            guard let pivotRow = (column..<rowCount).first(where: { work[$0][column] != "0" }) else { return "0" }
+            if pivotRow != column { work.swapAt(pivotRow, column); swapped.toggle() }
+            let pivot = work[column][column]
+            product = try Self.calculate(product, "*", pivot)
+            if column + 1 < rowCount {
+                for row in (column + 1)..<rowCount where work[row][column] != "0" {
+                    let factor = try Self.calculate(work[row][column], "/", pivot)
+                    work[row][column] = "0"
+                    for j in (column + 1)..<columnCount {
+                        work[row][j] = try Self.calculate(work[row][j], "-", Self.calculate(factor, "*", work[column][j]))
+                    }
+                }
+            }
+        }
+        return swapped ? try Self.calculate("0", "-", product) : product
     }
 }

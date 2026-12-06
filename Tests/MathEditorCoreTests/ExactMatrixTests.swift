@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testDeterminantsWithPivotingSingularityAndFractions() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["-2/3"]]).determinant(), "-2/3")
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "2"], ["3", "4"]]).determinant(), "-6")
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2", "1/3"], ["3/4", "2/5"]]).determinant(), "-1/20")
+        XCTAssertEqual(try ExactMatrix(rows: [["1", "2", "3"], ["2", "4", "6"], ["1", "0", "1"]]).determinant(), "0")
+        XCTAssertEqual(try ExactMatrix(rows: [["2", "1", "3"], ["0", "-1", "4"], ["5", "2", "0"]]).determinant(), "19")
+        let diagonal = (0..<6).map { i in (0..<6).map { j in i == j ? String(i + 1) : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: diagonal).determinant(), "720")
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).determinant()) { XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix) }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["9223372036854775807", "0"], ["0", "2"]]).determinant())
+    }
+
+    func testTwoByTwoDeterminantsAgainstDirectFormula() throws {
+        for a in -2...2 { for b in -2...2 { for c in -2...2 { for d in -2...2 {
+            let matrix = try ExactMatrix(rows: [[String(a), String(b)], [String(c), String(d)]])
+            XCTAssertEqual(try matrix.determinant(), String(a * d - b * c), "\(a),\(b),\(c),\(d)")
+        } } } }
+    }
     func testRectangularMultiplicationAndExactAddition() throws {
         let a = try ExactMatrix(rows: [["1/2", "2", "-1"], [".25", "0", "3"]])
         let b = try ExactMatrix(rows: [["2", "1"], ["-1", "1/2"], ["3", "0"]])
