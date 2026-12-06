@@ -220,6 +220,7 @@ public final class CalculatorScreenModel {
     private let squareRootFraction: ((String, String) throws -> String)?
     private let factorial: ((Int) throws -> String)?
     private let logarithm: ((String, String, Bool) throws -> String)?
+    private let arbitraryLogarithm: ((String, String, String, String) throws -> String)?
     private var approximateResult: String?
     private var approximateSubmitted = false
     private var largeFactorialResult: String?
@@ -262,11 +263,13 @@ public final class CalculatorScreenModel {
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
-                logarithm: ((String, String, Bool) throws -> String)? = nil) {
+                logarithm: ((String, String, Bool) throws -> String)? = nil,
+                arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
         self.logarithm = logarithm
+        self.arbitraryLogarithm = arbitraryLogarithm
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -415,6 +418,32 @@ public final class CalculatorScreenModel {
                     let result = try squareRoot(argument.exact)
                     rootResult = (exact: "√" + argument.exact, decimal: result)
                 }
+            } catch {
+                evaluation = .failure(error)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .log(base: base?, argument: argument) = snapshot.expression[0],
+           let arbitraryLogarithm {
+            do {
+                let baseValue = try ExactCalculation.value(
+                    for: EditorSnapshot(expression: base, cursor: Cursor())
+                )
+                let argumentValue = try ExactCalculation.value(
+                    for: EditorSnapshot(expression: argument, cursor: Cursor())
+                )
+                guard baseValue.exact != "0", baseValue.exact != "1",
+                      !baseValue.exact.hasPrefix("-"),
+                      argumentValue.exact != "0", !argumentValue.exact.hasPrefix("-") else {
+                    throw ExactCalculation.Failure.undefined
+                }
+                let baseParts = baseValue.exact.split(separator: "/", omittingEmptySubsequences: false)
+                let argumentParts = argumentValue.exact.split(separator: "/", omittingEmptySubsequences: false)
+                approximateResult = try arbitraryLogarithm(
+                    String(argumentParts[0]), argumentParts.count == 2 ? String(argumentParts[1]) : "1",
+                    String(baseParts[0]), baseParts.count == 2 ? String(baseParts[1]) : "1"
+                )
             } catch {
                 evaluation = .failure(error)
             }

@@ -25,6 +25,43 @@ final class PrototypeWiringTests: XCTestCase {
         }
     }
 
+    func testArbitraryBaseLogarithmFractionAndIncompleteCells() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: {
+                numerator, denominator, baseNumerator, baseDenominator in
+                XCTAssertEqual([numerator, denominator, baseNumerator, baseDenominator], ["8", "1", "1", "2"])
+                return "-3.000000000000000000000000000000000000000"
+            })
+            for key in ["logₐ", "1", "▭/▭", "2", "→", "→", "8"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈-3")
+
+            let incomplete = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: { _, _, _, _ in
+                XCTFail("incomplete input must not reach backend")
+                return ""
+            })
+            for key in ["logₐ", "2", "→", "="] { incomplete.sendKey(key) }
+            XCTAssertEqual(incomplete.calculationResult, "请补齐算式")
+        }
+    }
+
+    func testArbitraryLogarithmRejectsInvalidInputs() async {
+        await MainActor.run {
+            let invalidInputs = [
+                ["logₐ", "0", "→", "8", "="],
+                ["logₐ", "−", "2", "→", "8", "="],
+                ["logₐ", "2", "→", "0", "="]
+            ]
+            for keys in invalidInputs {
+                let model = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: { _, _, _, _ in
+                    XCTFail("invalid input must not reach backend")
+                    return ""
+                })
+                for key in keys { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            }
+        }
+    }
+
     func testLogarithmUsesCurrentSnapshotAndPrecision() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
