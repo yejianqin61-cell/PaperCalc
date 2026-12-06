@@ -1,7 +1,9 @@
 import Foundation
 
-/// A bounded equation ln(ax+b)=cx+d, with a nonzero rational a.
+/// A bounded natural or base-10 logarithmic equation with a nonzero rational slope.
 public struct NumericLogEquation: Sendable {
+    public enum Base: String, Sendable { case natural = "ln", common = "log₁₀" }
+    public let base: Base
     public let slope: String
     public let offset: String
     public let targetSlope: String
@@ -16,19 +18,28 @@ public struct NumericLogEquation: Sendable {
         guard indices.count == 1, let index = indices.first else { throw ExactCalculation.Failure.unsupported }
         var left = Array(snapshot.expression[..<index]), right = Array(snapshot.expression.dropFirst(index + 1))
         // Reuse the existing exact linear-expression parser, preserving the original close state.
-        func substitute(_ nodes: inout [FormulaNode]) -> Bool {
-            guard nodes.count == 1 else { return false }
+        func substitute(_ nodes: inout [FormulaNode]) -> Base? {
+            guard nodes.count == 1 else { return nil }
             switch nodes[0] {
             case let .function(name, argument, close) where name == "ln":
                 nodes[0] = .function("sin", argument, close: close)
-                return true
+                return .natural
+            case let .function(name, argument, close) where name == "log":
+                nodes[0] = .function("sin", argument, close: close)
+                return .common
             case let .log(base: nil, argument: argument):
                 nodes[0] = .function("sin", argument, close: .real)
-                return true
-            default: return false
+                return .natural
+            case let .log(base: base?, argument: argument) where base == [.number("10")]:
+                nodes[0] = .function("sin", argument, close: .real)
+                return .common
+            default: return nil
             }
         }
-        guard substitute(&left) || substitute(&right) else { throw ExactCalculation.Failure.unsupported }
+        let base: Base
+        if let found = substitute(&left) { base = found }
+        else if let found = substitute(&right) { base = found }
+        else { throw ExactCalculation.Failure.unsupported }
         let temporary = EditorSnapshot(expression: left + [.operatorSymbol("=")] + right, cursor: Cursor())
         let linear = try NumericTrigonometricEquation.compile(temporary, degrees: false)
         func number(_ value: String) throws -> Double {
@@ -39,7 +50,7 @@ public struct NumericLogEquation: Sendable {
             guard result.isFinite else { throw ExactCalculation.Failure.outOfRange }
             return result
         }
-        return try Self(slope: linear.slope, offset: linear.offset, targetSlope: linear.targetSlope, constant: linear.constant,
+        return try Self(base: base, slope: linear.slope, offset: linear.offset, targetSlope: linear.targetSlope, constant: linear.constant,
                         a: number(linear.slope), b: number(linear.offset), c: number(linear.targetSlope), d: number(linear.constant))
     }
 
@@ -47,7 +58,7 @@ public struct NumericLogEquation: Sendable {
         let argument = a * x + b, rhs = c * x + d
         guard x.isFinite, abs(x) <= 1_000_000, argument.isFinite, argument > 0, argument <= 1_000_000,
               rhs.isFinite, abs(rhs) <= 1_000_000 else { return nil }
-        let value = log(argument) - rhs
+        let value = (base == .natural ? log(argument) : log10(argument)) - rhs
         return value.isFinite ? value : nil
     }
 

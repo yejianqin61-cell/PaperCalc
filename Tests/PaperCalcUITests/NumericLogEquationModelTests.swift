@@ -3,6 +3,24 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericLogEquationModelTests: XCTestCase {
+    func testCommonLogarithmFromEditorKeys() async throws {
+        try await MainActor.run {
+            let editor = CalculatorScreenModel(enableAnimation: false)
+            for key in ["log", "x", ")", "方程＝", "1"] { editor.sendKey(key) }
+            let equation = try NumericLogEquation.compile(editor.snapshot)
+            var model = NumericLogEquationModel(equation: equation, lower: "1", upper: "100")
+            model.solve()
+            XCTAssertEqual(model.result, "x ≈ 10")
+        }
+    }
+    func testCommonLogarithmThroughModel() throws {
+        let snapshot = EditorSnapshot(expression: [.function("log", [.variable("x")], close: .real), .operatorSymbol("="), .number("1")], cursor: Cursor())
+        let equation = try NumericLogEquation.compile(snapshot)
+        var model = NumericLogEquationModel(equation: equation, lower: "1", upper: "100")
+        model.solve()
+        XCTAssertEqual(model.result, "x ≈ 10")
+        XCTAssertEqual(equation.base, .common)
+    }
     func testNonzeroUnderflowIsNotMistakenForDomainBoundary() throws {
         let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: [.variable("x")]), .operatorSymbol("="), .number("1")], cursor: Cursor())
         var model = NumericLogEquationModel(equation: try NumericLogEquation.compile(snapshot), lower: "1e-1000", upper: "4")

@@ -3,6 +3,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericLogEquationTests: XCTestCase {
+    func testCommonLogarithmEquation() throws {
+        let forms: [FormulaNode] = [
+            .function("log", [.variable("x")], close: .real),
+            .log(base: [.number("10")], argument: [.variable("x")])
+        ]
+        for logarithm in forms {
+            let snapshot = EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number("1")], cursor: Cursor())
+            let request = try NumericLogEquation.compile(snapshot)
+            XCTAssertEqual(request.base, .common)
+            guard case let .root(value, residual) = request.solve(lower: 1, upper: 100) else { return XCTFail("missing root") }
+            XCTAssertEqual(value, 10, accuracy: 1e-9)
+            XCTAssertLessThanOrEqual(residual, 1e-10)
+            XCTAssertEqual(request.solve(lower: -1, upper: 100), .nonFiniteValue)
+        }
+    }
     func testExactFractionBoundaryProof() throws {
         let argument: [FormulaNode] = [.number("3"), .variable("x"), .operatorSymbol("-"), .number("1")]
         let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument), .operatorSymbol("="), .number("0")], cursor: Cursor())

@@ -15,7 +15,7 @@ struct NumericLogEquationView: View {
         NavigationStack {
             Form {
                 Section("搜索区间") {
-                    Text("ln((\(model.equation.slope))x + (\(model.equation.offset))) = (\(model.equation.targetSlope))x + (\(model.equation.constant))")
+                    Text("\(model.equation.base.rawValue)((\(model.equation.slope))x + (\(model.equation.offset))) = (\(model.equation.targetSlope))x + (\(model.equation.constant))")
                     TextField("下限", text: Binding(get: { model.lower }, set: { model.setLower($0); lowerDraft = $0 }))
                         .accessibilityIdentifier("numeric-equation-lower")
                     TextField("上限", text: Binding(get: { model.upper }, set: { model.setUpper($0); upperDraft = $0 }))
