@@ -138,6 +138,19 @@ public struct TrigonometricGraph: Equatable, Sendable {
                 previous = (x, y)
             }
         }
+        // A sign-change search has no sample outside the viewport, so verify
+        // exact endpoint matches separately and exclude coincident curves.
+        for (endpoint, inward) in [(viewport.xMin, true), (viewport.xMax, false)] {
+            guard let domain = domains.first(where: { $0.contains(endpoint) }),
+                  difference(endpoint) == 0,
+                  let y = other.value(at: endpoint), y >= viewport.yMin, y <= viewport.yMax else { continue }
+            let step = (domain.upperBound - domain.lowerBound) / Double(samples)
+            let neighbor = inward ? endpoint + step : endpoint - step
+            let neighborDifference = difference(neighbor)
+            guard neighbor != endpoint, domain.contains(neighbor), neighborDifference.isFinite,
+                  neighborDifference != 0 else { continue }
+            result.append(PolynomialGraphIntersection(x: endpoint, y: y))
+        }
         if (hasNonlinearArgument || isTangent), other.exactCoefficients.count == 1,
            ["0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {
             result.append(contentsOf: features(in: viewport).filter { $0.y == level }.map {

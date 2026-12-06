@@ -3,6 +3,20 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testTrigonometricPolynomialCrossingsAtViewportEndpoints() throws {
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor()), degrees: false))
+        let halfX = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.fraction([.variable("x")], [.number("2")])], cursor: Cursor()))
+        for viewport in [GraphViewport(xMin: 0, xMax: 1, yMin: -1, yMax: 1),
+                         GraphViewport(xMin: -1, xMax: 0, yMin: -1, yMax: 1)] {
+            let points = sine.intersections(with: halfX, in: viewport)
+            XCTAssertEqual(points.count, 1)
+            XCTAssertEqual(points.first?.x, 0)
+            XCTAssertEqual(points.first?.y, 0)
+        }
+        let constant = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.number("0")], close: .real)], cursor: Cursor()), degrees: false))
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        XCTAssertTrue(constant.intersections(with: zero, in: .defaultViewport).isEmpty)
+    }
     func testTangentDomainsAndRootsFollowViewportGestures() throws {
         let snapshot = EditorSnapshot(expression: [.function("tan", [.variable("x")], close: .real)], cursor: Cursor())
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
