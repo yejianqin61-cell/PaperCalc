@@ -15,6 +15,20 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "2")
     }
 
+    func testReciprocalAcceptsFractionAndSelection() throws {
+        var fraction = MathEditor()
+        for key in ["3", "fraction", "4", "right", "reciprocal"] { fraction.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(fraction.snapshot), "4/3")
+
+        var selection = MathEditor()
+        for key in ["1", "+", "2"] { selection.input(key) }
+        XCTAssertTrue(selection.select(range: 0..<3, in: []))
+        selection.input("reciprocal")
+        XCTAssertEqual(try ExactCalculation.evaluate(selection.snapshot), "1/3")
+        selection.input("undo")
+        XCTAssertEqual(selection.expression, [.number("1"), .operatorSymbol("+"), .number("2")])
+    }
+
     func testReciprocalWithoutOperandHasEmptyBase() {
         var editor = MathEditor()
         editor.input("reciprocal")

@@ -161,7 +161,16 @@ public struct MathEditor {
         if key == "right" { moveCursorRight(); return }
         if key == "backspace" { deleteBackward(); return }
         if key == "fraction" { insertFraction(selection: selected); return }
-        if key == "pow" || key == "sq" { insertPower(square: key == "sq", selection: selected); return }
+        if key == "pow" || key == "sq" || key == "reciprocal" {
+            let exponent: [FormulaNode]?
+            switch key {
+            case "sq": exponent = [.number("2")]
+            case "reciprocal": exponent = [.operatorSymbol("-"), .number("1")]
+            default: exponent = nil
+            }
+            insertPower(exponent: exponent, selection: selected)
+            return
+        }
         if key == "sqrt" || key == "nthroot" { insertRadical(indexed: key == "nthroot", selection: selected); return }
         if key == "log_a" || key == "ln" { insertLog(hasBase: key == "log_a"); return }
         if key == "integral" { insertStructured(.integral(lower: [], upper: [], body: [], variable: "x"), active: .lower); return }
@@ -270,11 +279,11 @@ public struct MathEditor {
         cursor.position = 0
     }
 
-    private mutating func insertPower(square: Bool, selection: EditorSelection?) {
+    private mutating func insertPower(exponent: [FormulaNode]?, selection: EditorSelection?) {
         if let selected = selectedNodes(selection) {
             let atom = selected.atom
-            insert(.power(selected.nodes, square ? [.number("2")] : []))
-            if square { return }
+            insert(.power(selected.nodes, exponent ?? []))
+            if exponent != nil { return }
             cursor.path.append(CursorPath(atom: atom, slot: .exponent))
             cursor.position = 0
             return
@@ -288,8 +297,8 @@ public struct MathEditor {
             cursor.position = range.lowerBound
         }
         let atom = cursor.position
-        insert(.power(base, square ? [.number("2")] : []))
-        if square { return }
+        insert(.power(base, exponent ?? []))
+        if exponent != nil { return }
         cursor.path.append(CursorPath(atom: atom, slot: .exponent))
         cursor.position = 0
     }
