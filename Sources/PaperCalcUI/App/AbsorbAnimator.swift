@@ -256,6 +256,15 @@ public final class CalculatorScreenModel {
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
+    public var hasDerivativeResult: Bool {
+        guard snapshot.expression.count == 1, case .derivative = snapshot.expression[0],
+              case let .success(value) = calculationScheduler.state else { return false }
+        return calculationResult == value
+    }
+    public var derivativeExplanation: [String]? {
+        guard hasDerivativeResult, let result = calculationResult else { return nil }
+        return DerivativeExplanation.steps(for: snapshot, kernelResult: result)
+    }
 
     private let combinatorial: ((Int, Int, Bool) throws -> String)?
     private let logarithm: ((String, String, Bool) throws -> String)?

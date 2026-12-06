@@ -4,6 +4,25 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testPowerExplanationAndUnsupportedStateFollowResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                expression == "(x^2)" ? "2*x" : "cos(x)"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "x", "x²", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertTrue(model.hasDerivativeResult)
+            XCTAssertEqual(model.derivativeExplanation?.count, 3)
+            model.sendKey("AC")
+            XCTAssertFalse(model.hasDerivativeResult)
+            XCTAssertNil(model.derivativeExplanation)
+            for key in ["d/dx", "sin", "x", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertTrue(model.hasDerivativeResult); XCTAssertNil(model.derivativeExplanation) }
+    }
     func testConstantBaseLogDerivativeUsesEditorInput() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in

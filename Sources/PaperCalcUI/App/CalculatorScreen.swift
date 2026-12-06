@@ -107,6 +107,29 @@ public struct CalculatorScreen: View {
                     .padding(.horizontal, 16)
                 }
 
+                if model.hasDerivativeResult {
+                    if let steps = model.derivativeExplanation {
+                        DisclosureGroup("求导详解") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                                    Text("\(index + 1). \(step)")
+                                        .font(.caption)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
+                            .accessibilityIdentifier("derivative-explanation-steps")
+                        }
+                        .font(.caption)
+                        .padding(.horizontal, 16)
+                        .accessibilityIdentifier("derivative-explanation")
+                    } else {
+                        Text("此题暂不支持详解")
+                            .font(.caption)
+                            .foregroundStyle(SemanticColors.inkSecondary)
+                            .accessibilityIdentifier("derivative-explanation-unavailable")
+                    }
+                }
+
                 if model.isUsingHistoricalVariables {
                     Text("使用历史变量值；编辑公式后使用当前变量")
                         .font(.caption).foregroundStyle(SemanticColors.inkSecondary)

@@ -51,6 +51,7 @@ XCTMain([testCase([
     ("testPositiveBasePowersThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testPositiveBasePowersThroughRealSymEngine),
     ("testConstantBaseLogsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testConstantBaseLogsThroughRealSymEngine),
     ("testNegativeVariableDenominatorsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testNegativeVariableDenominatorsThroughRealSymEngine),
+    ("testEveryPowerExplanationMatchesRealKernel", SymbolicDerivativeIntegrationTests.testEveryPowerExplanationMatchesRealKernel),
 ])])
 RUNNER
 swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" -lMathSolverCore -lMathEditorCore \
