@@ -4,6 +4,28 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testPreviewAndDecimalToggleFollowTheCurrentExpression() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭"] { model.sendKey(key) }
+            XCTAssertNil(model.calculationPreview)
+            model.sendKey("2")
+            XCTAssertEqual(model.calculationPreview, "1/2")
+
+            model.sendKey("=")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.5")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1/2")
+
+            model.sendKey("⌫")
+            XCTAssertNil(model.calculationPreview)
+            XCTAssertNil(model.calculationResult)
+            XCTAssertFalse(model.canToggleCalculationFormat)
+        }
+    }
+
     func testEqualsSubmitsExactFractionAndClearsResultAfterEditing() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
