@@ -66,6 +66,32 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
+    private func cubicExtrema(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
+        func operand(_ value: String) -> FormulaNode {
+            let negative = value.hasPrefix("-")
+            let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+            let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+            return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+        }
+        var derivative: [String] = []
+        for degree in 1...3 {
+            let expression: [FormulaNode] = [operand(exactCoefficients[degree]), .operatorSymbol("*"), .number(String(degree))]
+            guard let value = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else { return [] }
+            derivative.append(value)
+        }
+        guard let graph = try? PolynomialGraph(validatedExact: derivative) else { return [] }
+        let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
+        return graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
+            guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
+            let left = 6 * coefficients[3] * root.x
+            let right = 2 * coefficients[2]
+            let curvature = left + right
+            let scale = abs(left) + abs(right)
+            guard curvature.isFinite, scale.isFinite, abs(curvature) > max(scale, 1) * 1e-12 else { return nil }
+            return .init(kind: curvature > 0 ? .minimum : .maximum, x: root.x, y: y)
+        }
+    }
+
     /// Verified roots and low-degree vertices; high-degree results can be incomplete.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         guard viewport.isValid else { return [] }
@@ -74,8 +100,8 @@ extension PolynomialGraph {
         if degree > 2 {
             var zeros = 0
             while zeros < degree && exactCoefficients[zeros] == "0" { zeros += 1 }
-            guard zeros > 0 else { return [] }
-            var roots: [PolynomialGraphFeature] = []
+            var roots: [PolynomialGraphFeature] = degree == 3 ? cubicExtrema(in: viewport) : []
+            guard zeros > 0 else { return roots }
             if viewport.xMin <= 0 && viewport.xMax >= 0 && viewport.yMin <= 0 && viewport.yMax >= 0 {
                 roots.append(.init(kind: .root, x: 0, y: 0))
             }

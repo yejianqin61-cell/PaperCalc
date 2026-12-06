@@ -13,6 +13,49 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.value(at: .infinity))
         XCTAssertNil(graph.value(at: .greatestFiniteMagnitude))
     }
+    func testCubicExtremaAndStationaryInflection() throws {
+        let x = FormulaNode.variable("x")
+        let cube = FormulaNode.power([x], [.number("3")])
+        let nodes: [FormulaNode] = [cube, .operatorSymbol("-"), .number("3"), x, .operatorSymbol("+"), .number("1")]
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
+        let features = graph.features(in: .defaultViewport)
+        let maximum = try XCTUnwrap(features.first { $0.kind == .maximum })
+        let minimum = try XCTUnwrap(features.first { $0.kind == .minimum })
+        XCTAssertEqual(maximum.x, -1, accuracy: 1e-12)
+        XCTAssertEqual(maximum.y, 3, accuracy: 1e-12)
+        XCTAssertEqual(minimum.x, 1, accuracy: 1e-12)
+        XCTAssertEqual(minimum.y, -1, accuracy: 1e-12)
+        let clipped = GraphViewport(xMin: -2, xMax: 0, yMin: 2, yMax: 4)
+        XCTAssertEqual(graph.features(in: clipped).filter { $0.kind == .maximum }.count, 1)
+        XCTAssertTrue(graph.features(in: clipped).filter { $0.kind == .minimum }.isEmpty)
+        let inflection = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cube], cursor: Cursor()))
+        XCTAssertTrue(inflection.features(in: .defaultViewport).allSatisfy { $0.kind == .root })
+        let monotonic = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cube, .operatorSymbol("+"), x], cursor: Cursor()))
+        XCTAssertTrue(monotonic.features(in: .defaultViewport).allSatisfy { $0.kind == .root })
+    }
+    func testCubicExtremaAgainstConstructedDerivativeRoots() throws {
+        let x = FormulaNode.variable("x")
+        let cube = FormulaNode.power([x], [.number("3")])
+        let square = FormulaNode.power([x], [.number("2")])
+        let viewport = GraphViewport(xMin: -4, xMax: 4, yMin: -500, yMax: 500)
+        func term(_ coefficient: Int, _ node: FormulaNode) -> [FormulaNode] {
+            [.operatorSymbol(coefficient < 0 ? "-" : "+"), .number(String(abs(coefficient))), node]
+        }
+        for r in -3...3 {
+            for s in (r + 1)...4 {
+                let nodes: [FormulaNode] = [.number("2"), cube] + term(-3 * (r + s), square) + term(6 * r * s, x)
+                let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
+                let features = graph.features(in: viewport)
+                let maximum = try XCTUnwrap(features.first { $0.kind == .maximum }, "\(r), \(s)")
+                let minimum = try XCTUnwrap(features.first { $0.kind == .minimum }, "\(r), \(s)")
+                func expected(_ value: Int) -> Double { Double(2 * value * value * value - 3 * (r + s) * value * value + 6 * r * s * value) }
+                XCTAssertEqual(maximum.x, Double(r), accuracy: 1e-10)
+                XCTAssertEqual(maximum.y, expected(r), accuracy: 1e-10)
+                XCTAssertEqual(minimum.x, Double(s), accuracy: 1e-10)
+                XCTAssertEqual(minimum.y, expected(s), accuracy: 1e-10)
+            }
+        }
+    }
     func testHighDegreeRootsWithExactZeroFactors() throws {
         let x = FormulaNode.variable("x")
         func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
