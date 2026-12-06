@@ -2,6 +2,36 @@ import XCTest
 @testable import MathEditorCore
 
 final class CubicEquationRequestTests: XCTestCase {
+    func testConstructedIntegerAndRationalCoefficientReferences() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ root: Int) -> FormulaNode {
+            root == 0 ? x : .paren([x, .operatorSymbol(root > 0 ? "-" : "+"), .number(String(abs(root)))], close: .real)
+        }
+        for a in -3...3 {
+            for b in a...3 {
+                for c in b...3 {
+                    let snapshot = EditorSnapshot(expression: [factor(a), factor(b), factor(c), .operatorSymbol("="), .number("0")], cursor: Cursor())
+                    let request = try CubicEquationRequest.compile(snapshot)
+                    XCTAssertEqual(request.roots, Array(Set([a, b, c])).sorted().map(String.init), "\(a), \(b), \(c)")
+                }
+            }
+        }
+        let half = FormulaNode.fraction([.number("1")], [.number("2")])
+        let scaled = EditorSnapshot(expression: [half, factor(1), factor(2), factor(3), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        XCTAssertEqual(try CubicEquationRequest.compile(scaled).roots, ["1", "2", "3"])
+    }
+
+    func testCancelledCompilationDoesNotBecomeUnsupported() async throws {
+        let x = FormulaNode.variable("x")
+        let snapshot = EditorSnapshot(expression: [.power([x], [.number("3")]), .operatorSymbol("-"), x, .operatorSymbol("-"), .number("1"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try CubicEquationRequest.compile(snapshot)
+        }
+        do { _ = try await task.value; XCTFail("cancelled compilation unexpectedly succeeded") }
+        catch is CancellationError { }
+        catch { XCTFail("expected cancellation, got \(error)") }
+    }
     func testRationalRootsAndBackendVerification() throws {
         let x = FormulaNode.variable("x")
         func factor(_ value: String) -> FormulaNode { .paren([x, .operatorSymbol("-"), .number(value)], close: .real) }

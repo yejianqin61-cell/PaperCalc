@@ -55,8 +55,21 @@ public struct CubicEquationRequest: Sendable {
         }
         guard coefficients.count >= 4, coefficients[3] != "0", coefficients.dropFirst(4).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
         let (c, b, a, leading) = (coefficients[0], coefficients[1], coefficients[2], coefficients[3])
+        let integerCoefficients = [leading, a, b, c].compactMap(Int64.init)
         let candidates = [0] + (1...100).flatMap { [$0, -$0] }
-        for integer in candidates {
+        for (index, integer) in candidates.enumerated() {
+            if index.isMultiple(of: 16) { try Task<Never, Never>.checkCancellation() }
+            if integerCoefficients.count == 4 {
+                var value = integerCoefficients[0]
+                var overflow = false
+                for coefficient in integerCoefficients.dropFirst() {
+                    let product = value.multipliedReportingOverflow(by: Int64(integer))
+                    let sum = product.partialValue.addingReportingOverflow(coefficient)
+                    if product.overflow || sum.overflow { overflow = true; break }
+                    value = sum.partialValue
+                }
+                if !overflow && value != 0 { continue }
+            }
             let root = String(integer)
             do {
                 let q1 = try calculate(a, "+", calculate(leading, "*", root))
@@ -88,7 +101,8 @@ public struct CubicEquationRequest: Sendable {
                 else if integer > 0 && rootOutside { sorted = [negative, positive, root] }
                 else { sorted = [negative, root, positive] }
                 return Self(expression: expression, roots: sorted, steps: explanation(sorted), radicalQuotient: quadratic, integerFactor: root)
-            } catch { continue }
+            } catch is CancellationError { throw CancellationError() }
+            catch { continue }
         }
         throw ExactCalculation.Failure.unsupported
     }
