@@ -28,6 +28,25 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(nested.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
     }
 
+    func testFractionIntegerClassificationInDomainChecks() {
+        func fraction(_ a: String, _ b: String) -> FormulaNode { .fraction([.number(a)], [.number(b)]) }
+        let bad: [[FormulaNode]] = [
+            [.function("tan", [fraction("180", "2")], close: .real)],
+            [.radical(index: [fraction("8", "4")], radicand: [.operatorSymbol("-"), .number("1")])],
+            [fraction("5", "2"), .operatorSymbol("!")],
+            [.number("3"), .operatorSymbol("mod"), fraction("5", "2")]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain, "\(nodes)") }
+        let good: [[FormulaNode]] = [
+            [.function("tan", [fraction("180", "4")], close: .real)],
+            [.radical(index: [fraction("9", "3")], radicand: [.operatorSymbol("-"), .number("1")])],
+            [fraction("6", "2"), .operatorSymbol("!")],
+            [.number("3"), .operatorSymbol("mod"), fraction("4", "2")],
+            [fraction("18446744073709551616", "2"), .operatorSymbol("!")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
     func testMissingStructuredOperandsAndLocations() {
         let examples: [[FormulaNode]] = [
             [.fraction([], [.number("1")])], [.power([.number("2")], [])],
@@ -154,7 +173,7 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .argument)], position: 0))
         XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "90"]).isEmpty)
         XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "≈90"]).isEmpty)
-        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "180/2"]).isEmpty)
+        XCTAssertEqual(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "180/2"]).first?.kind, .invalidDomain)
         let cases: [(String, String)] = [("asin", "2"), ("acos", "-2"), ("acosh", "-1"), ("atanh", "1")]
         for (name, value) in cases {
             let input = EditorSnapshot(expression: [.function(name, [.variable("A")], close: .real)], cursor: Cursor())

@@ -106,9 +106,13 @@ public enum FormulaValidator {
                 let a = numerator.integerDigits, b = denominator.integerDigits
                 let comparison = a.count == b.count ? (a == b ? 0 : a < b ? -1 : 1) : (a.count < b.count ? -1 : 1)
                 let negative = !numerator.isZero && (numerator.negative != denominator.negative)
-                let whole = denominator.integerDigits == "1" || numerator.isZero || comparison == 0
-                let integerKnown = whole || comparison < 0
-                let digits = denominator.integerDigits == "1" ? a : numerator.isZero ? "0" : comparison == 0 ? "1" : "0"
+                let boundedA = a.count <= 20 ? UInt64(a) : nil
+                let boundedB = b.count <= 20 ? UInt64(b) : nil
+                let divisible = boundedA.flatMap { x in boundedB.map { x % $0 == 0 } }
+                let whole = denominator.integerDigits == "1" || numerator.isZero || comparison == 0 || divisible == true
+                let integerKnown = whole || comparison < 0 || divisible != nil
+                let digits = denominator.integerDigits == "1" ? a : numerator.isZero ? "0" : comparison == 0 ? "1" :
+                    (divisible == true ? String(boundedA! / boundedB!) : "0")
                 return Literal(negative: negative, isZero: numerator.isZero, isInteger: whole,
                                integerKnown: integerKnown, isOne: !negative && comparison == 0,
                                lastDigit: Int(digits.utf8.last! - 48), integerDigits: digits, magnitudeToOne: comparison)
