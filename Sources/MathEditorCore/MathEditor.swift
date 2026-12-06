@@ -161,6 +161,10 @@ public struct MathEditor {
         if key == "right" { moveCursorRight(); return }
         if key == "backspace" { deleteBackward(); return }
         if key == "fraction" { insertFraction(selection: selected); return }
+        if key == "nPr" || key == "nCr" {
+            insert(.operatorSymbol(key))
+            return
+        }
         if key == "times10pow" {
             insert(.operatorSymbol("*"))
             insertStructured(.power([.number("10")], []), active: .exponent)

@@ -121,19 +121,29 @@ public enum ExactCalculation {
         }
 
         private mutating func product() throws -> Rational {
-            var value = try operand()
+            var value = try combinatorial()
             while let node = next {
                 switch node {
                 case .symbol("*"), .symbol("/"):
                     position += 1
-                    let factor = try operand()
+                    let factor = try combinatorial()
                     value = try node == .symbol("/") ? value.divided(by: factor) : value.multiplied(by: factor)
                 case .literal, .fraction, .sequence, .call, .hole:
-                    let factor = try operand()
+                    let factor = try combinatorial()
                     value = try value.multiplied(by: factor)
                 default:
                     return value
                 }
+            }
+            return value
+        }
+
+        private mutating func combinatorial() throws -> Rational {
+            var value = try operand()
+            while next == .symbol("nPr") || next == .symbol("nCr") {
+                let combination = next == .symbol("nCr")
+                position += 1
+                value = try value.combinatorial(operand(), combination: combination)
             }
             return value
         }
@@ -249,6 +259,30 @@ public enum ExactCalculation {
                 else { low = candidate + 1 }
             }
             return nil
+        }
+
+        func combinatorial(_ other: Self, combination: Bool) throws -> Self {
+            guard denominator == 1, other.denominator == 1, numerator >= 0,
+                  other.numerator >= 0, other.numerator <= numerator else { throw Failure.undefined }
+            let count = combination ? min(other.numerator, numerator - other.numerator) : other.numerator
+            var result: Int64 = 1
+            if count > 0 {
+                for step in 1...count {
+                    var factor = numerator - count + step
+                    if combination {
+                        var divisor = step
+                        let a = Int64(Self.gcd(UInt64(factor), UInt64(divisor)))
+                        factor /= a
+                        divisor /= a
+                        let b = Int64(Self.gcd(UInt64(result), UInt64(divisor)))
+                        result /= b
+                        divisor /= b
+                        guard divisor == 1 else { throw Failure.outOfRange }
+                    }
+                    result = try Self.checked(result.multipliedReportingOverflow(by: factor))
+                }
+            }
+            return try Self(result, 1)
         }
 
         func factorial() throws -> Self {
