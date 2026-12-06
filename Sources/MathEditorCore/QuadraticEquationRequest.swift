@@ -6,6 +6,14 @@ public struct QuadraticEquationRequest: Sendable {
     private let alternateRoots: [String]?
     private let radicalSquare: String?
 
+    /// Unrounded decimal magnitude with sufficient guard digits for display precision.
+    public var radicalDecimalMagnitude: String? {
+        guard let square = radicalSquare else { return nil }
+        let parts = square.split(separator: "/")
+        guard let numerator = Int(parts[0]), let denominator = parts.count == 2 ? Int(parts[1]) : 1 else { return nil }
+        return BoundedSquareRootDecimal.digits(numerator: numerator, denominator: denominator)
+    }
+
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
         let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")

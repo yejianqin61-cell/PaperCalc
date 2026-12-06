@@ -158,8 +158,16 @@ final class LinearEquationWiringTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = -sqrt(2), sqrt(2)")
-            XCTAssertFalse(model.canToggleCalculationFormat)
+            XCTAssertTrue(model.canToggleCalculationFormat)
             XCTAssertNotNil(model.equationExplanation)
+            model.setDisplayPrecision(10)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -1.414213562, 1.414213562")
+            XCTAssertNotNil(model.equationExplanation)
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "x ≈ -1.41421356237309504880168872421, 1.41421356237309504880168872421")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = -sqrt(2), sqrt(2)")
         }
     }
     func testQuadraticEquationThroughEditor() async throws {
