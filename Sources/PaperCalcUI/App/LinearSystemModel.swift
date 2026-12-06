@@ -8,6 +8,7 @@ public struct LinearSystemModel {
     public private(set) var displayPrecision = 10
     public private(set) var isShowingDecimal = false
     private var solution: [ExactCalculation.Value]?
+    private var drafts: [Int: [[String]]] = [:]
     public var canToggleFormat: Bool {
         solution?.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } == true
     }
@@ -16,8 +17,9 @@ public struct LinearSystemModel {
 
     public mutating func setDimension(_ value: Int) {
         guard (2...3).contains(value), value != dimension else { return }
+        drafts[dimension] = rows
         dimension = value
-        rows = Array(repeating: Array(repeating: "", count: value + 1), count: value)
+        rows = drafts[value] ?? Array(repeating: Array(repeating: "", count: value + 1), count: value)
         clearResult()
     }
 
@@ -25,6 +27,11 @@ public struct LinearSystemModel {
         guard rows.indices.contains(row), rows[row].indices.contains(column) else { return }
         rows[row][column] = value
         clearResult()
+    }
+
+    public func value(row: Int, column: Int) -> String {
+        guard rows.indices.contains(row), rows[row].indices.contains(column) else { return "" }
+        return rows[row][column]
     }
 
     private mutating func clearResult() {

@@ -2,6 +2,28 @@ import XCTest
 @testable import PaperCalcUI
 
 final class LinearSystemModelTests: XCTestCase {
+    func testSwitchingDimensionsPreservesBothDraftsAndClearsResult() {
+        var model = LinearSystemModel()
+        for (i, row) in [["1", "1", "5"], ["1", "-1", "1"]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertEqual(model.result, "x = 3，y = 2")
+        model.setDimension(3)
+        XCTAssertNil(model.result)
+        model.setValue("1/", row: 0, column: 0)
+        model.setValue("-0.5", row: 2, column: 3)
+        model.setDimension(2)
+        XCTAssertEqual(model.rows, [["1", "1", "5"], ["1", "-1", "1"]])
+        XCTAssertEqual(model.value(row: 2, column: 3), "")
+        XCTAssertNil(model.result)
+        model.solve()
+        XCTAssertEqual(model.result, "x = 3，y = 2")
+        model.setDimension(3)
+        XCTAssertEqual(model.rows[0][0], "1/")
+        XCTAssertEqual(model.rows[2][3], "-0.5")
+        XCTAssertNil(model.result)
+    }
     func testFractionResultsToggleAndPrecision() {
         var model = LinearSystemModel()
         for (i, row) in [["3", "0", "1"], ["0", "6", "-1"]].enumerated() {

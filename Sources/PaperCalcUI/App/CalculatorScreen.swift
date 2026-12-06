@@ -8,6 +8,7 @@ public struct CalculatorScreen: View {
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
+    @State private var linearSystemModel = LinearSystemModel()
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var isShowingGraphDemo: Bool
@@ -215,7 +216,7 @@ public struct CalculatorScreen: View {
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
         }
-        .sheet(isPresented: $isShowingLinearSystem) { LinearSystemView() }
+        .sheet(isPresented: $isShowingLinearSystem) { LinearSystemView(model: $linearSystemModel) }
         .onAppear {
             model.onStateChange = {
                 revision &+= 1

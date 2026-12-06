@@ -4,7 +4,7 @@ import MathEditorCore
 
 struct LinearSystemView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var model = LinearSystemModel()
+    @Binding var model: LinearSystemModel
     private let variables = ["x", "y", "z"]
 
     var body: some View {
@@ -23,7 +23,7 @@ struct LinearSystemView: View {
                             Text("方程 \(row + 1)").font(.headline)
                             ForEach(0...model.dimension, id: \.self) { column in
                                 let label = column == model.dimension ? "等号右侧" : "\(variables[column]) 的系数"
-                                TextField(label, text: Binding(get: { model.rows[row][column] }, set: { model.setValue($0, row: row, column: column) }))
+                                TextField(label, text: Binding(get: { model.value(row: row, column: column) }, set: { model.setValue($0, row: row, column: column) }))
                                     .textFieldStyle(.roundedBorder)
                                     .accessibilityLabel("方程 \(row + 1)，\(label)")
                                     .accessibilityIdentifier("linear-system-\(row)-\(column)")
