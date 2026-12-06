@@ -1,7 +1,9 @@
-/// A cubic with a verified bounded integer factor and rational real roots.
+/// A cubic with a verified bounded integer factor and independently checked real roots.
 public struct CubicEquationRequest: Sendable {
     public let expression: String
     public let roots: [String]
+    private let radicalQuotient: QuadraticEquationRequest?
+    private let integerFactor: String?
 
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -56,16 +58,37 @@ public struct CubicEquationRequest: Sendable {
                 let x = FormulaNode.variable("x")
                 let quotient: [FormulaNode] = [operand(leading), .power([x], [.number("2")]), .operatorSymbol("+"), operand(q1), x, .operatorSymbol("+"), operand(q0), .operatorSymbol("="), .number("0")]
                 let quadratic = try QuadraticEquationRequest.compile(EditorSnapshot(expression: quotient, cursor: Cursor()))
-                guard quadratic.roots.allSatisfy(CalculationVariableStore.validExactValue) else { throw ExactCalculation.Failure.unsupported }
-                let allRoots = Array(Set(quadratic.roots + [root])).sorted(by: lessThan)
                 let expression = "((\(leading))*x**3+(\(a))*x**2+(\(b))*x+(\(c)))"
-                return Self(expression: expression, roots: allRoots)
+                if quadratic.roots.allSatisfy(CalculationVariableStore.validExactValue) {
+                    let allRoots = Array(Set(quadratic.roots + [root])).sorted(by: lessThan)
+                    return Self(expression: expression, roots: allRoots, radicalQuotient: nil, integerFactor: nil)
+                }
+                guard quadratic.radicalDecimalMagnitude != nil, quadratic.roots.count == 2, q1 == "0" else { throw ExactCalculation.Failure.unsupported }
+                let ratio = try calculate(calculate("0", "-", q0), "/", leading)
+                let comparison = try calculate(String(integer * integer), "-", ratio)
+                let rootOutside = !comparison.hasPrefix("-")
+                let negative = quadratic.roots[0], positive = quadratic.roots[1]
+                let sorted: [String]
+                if integer < 0 && rootOutside { sorted = [root, negative, positive] }
+                else if integer > 0 && rootOutside { sorted = [negative, positive, root] }
+                else { sorted = [negative, root, positive] }
+                return Self(expression: expression, roots: sorted, radicalQuotient: quadratic, integerFactor: root)
             } catch { continue }
         }
         throw ExactCalculation.Failure.unsupported
     }
 
     public func verifiedResult(roots actual: [String]) throws -> String {
+        if let quadratic = radicalQuotient, let factor = integerFactor {
+            guard actual.count == 3 else { throw ExactCalculation.Failure.unsupported }
+            let matching = actual.indices.filter { index in
+                CalculationVariableStore.validExactValue(actual[index]) && (try? Self.calculate(actual[index], "+", "0")) == factor
+            }
+            guard matching.count == 1, let factorIndex = matching.first else { throw ExactCalculation.Failure.unsupported }
+            let remaining = actual.indices.filter { $0 != factorIndex }.map { actual[$0] }
+            _ = try quadratic.verifiedResult(roots: remaining)
+            return "x = " + roots.joined(separator: ", ")
+        }
         guard actual.count == roots.count, actual.allSatisfy(CalculationVariableStore.validExactValue) else { throw ExactCalculation.Failure.unsupported }
         let normalized = try actual.map { try Self.calculate($0, "+", "0") }
         guard Set(normalized) == Set(roots), Set(normalized).count == actual.count else { throw ExactCalculation.Failure.unsupported }

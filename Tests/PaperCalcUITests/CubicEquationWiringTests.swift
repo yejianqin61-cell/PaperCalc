@@ -4,6 +4,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testRadicalCubicFromEditorKeys() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["sqrt(2)", "0", "-sqrt(2)"] }) }
+        let keys = ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if let result = await MainActor.run(body: { model.calculationResult }) {
+                XCTAssertEqual(result, "x = -sqrt(2), 0, sqrt(2)")
+                return
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTFail("radical cubic equation did not finish")
+    }
     func testCubicFromEditorKeys() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1", "2", "3"] }) }
         let keys = ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="]

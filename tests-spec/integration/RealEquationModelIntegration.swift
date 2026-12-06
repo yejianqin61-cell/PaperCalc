@@ -5,17 +5,16 @@ import PaperCalcUI
 
 @main
 struct RealEquationModelIntegration {
-    static func calculateCubic() async throws {
+    static func calculateCubic(keys: [String], expected: String) async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
                 try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
             })
         }
-        let keys = ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="]
         await MainActor.run { for key in keys { model.sendKey(key) } }
         for _ in 0..<100 {
             if let result = await MainActor.run(body: { model.calculationResult }) {
-                guard result == "x = 1, 2, 3" else { fatalError("unexpected cubic result: \(result)") }
+                guard result == expected else { fatalError("unexpected cubic result: \(result)") }
                 return
             }
             try await Task.sleep(for: .milliseconds(20))
@@ -53,7 +52,8 @@ struct RealEquationModelIntegration {
     }
 
     static func main() async throws {
-        try await calculateCubic()
+        try await calculateCubic(keys: ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="], expected: "x = 1, 2, 3")
+        try await calculateCubic(keys: ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="], expected: "x = -sqrt(2), 0, sqrt(2)")
         try await calculate(["x", "x²", "+", "2", "=", "0", "="], expected: "无实数解", explanation: "没有实数解")
         try await calculate(["x", "x²", "=", "4", "="], expected: "x = -2, 2", explanation: "x = -2, 2")
         try await calculate(["x", "x²", "=", "2", "="], expected: "x = -sqrt(2), sqrt(2)", explanation: "sqrt(2)")
