@@ -173,7 +173,7 @@ public struct GraphDemoModel: Equatable, Sendable {
     }
 
     public mutating func applyMagnification(from base: GraphViewport, magnification: Double) {
-        guard base.isValid, magnification.isFinite else { return }
+        guard base.isValid, magnification.isFinite, magnification > 0 else { return }
         let clampedMag = max(0.05, min(20.0, magnification))
         let xCenter = (base.xMin + base.xMax) * 0.5
         let yCenter = (base.yMin + base.yMax) * 0.5

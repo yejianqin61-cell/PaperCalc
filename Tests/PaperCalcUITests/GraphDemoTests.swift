@@ -10,7 +10,7 @@ final class GraphDemoTests: XCTestCase {
             model.applyDrag(from: original, translationWidth: value, translationHeight: 0, plotWidth: 2, plotHeight: 100)
             XCTAssertEqual(model.viewport, original)
         }
-        for value in [Double.nan, .infinity, -.infinity] {
+        for value in [Double.nan, .infinity, -.infinity, 0, -1] {
             model.applyMagnification(from: original, magnification: value)
             XCTAssertEqual(model.viewport, original)
         }
