@@ -43,6 +43,9 @@ jobs:
       - name: Check libbf combinatorics against independent integers
         run: python -I tests-spec/numeric/verify_libbf_combinatorics.py
 
+      - name: Check libbf compound trigonometry against independent references
+        run: python -I tests-spec/numeric/verify_libbf_compound_trig.py
+
       - name: Check libbf compound logarithms against independent references
         run: python -I tests-spec/numeric/verify_libbf_compound_logs.py
 

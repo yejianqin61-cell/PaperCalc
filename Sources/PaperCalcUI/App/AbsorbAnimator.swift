@@ -267,9 +267,7 @@ public final class CalculatorScreenModel {
     public var reduceMotion: Bool
     public var angleUnit: AngleUnit = .deg {
         didSet {
-            if oldValue != angleUnit, snapshot.expression.count == 1,
-               case let .function(name, _, _) = snapshot.expression[0],
-               ["sin", "cos", "tan", "asin", "acos", "atan"].contains(name) {
+            if oldValue != angleUnit, containsAngleSensitiveFunction(snapshot.expression) {
                 refreshCalculation(for: snapshot)
             }
             onStateChange?()
@@ -747,7 +745,7 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, approximateResult == nil, rootResult == nil,
            let asynchronousApproximateProgram,
-           let program = try? ApproximateProgram.compile(snapshot) {
+           let program = try? ApproximateProgram.compile(snapshot, degrees: angleUnit == .deg) {
             scheduledApproximation = true
             calculationScheduler.start { try await asynchronousApproximateProgram(program) }
         }
@@ -807,6 +805,21 @@ public final class CalculatorScreenModel {
                 + "e" + (exponent >= 0 ? "+" : "") + String(exponent)
         }
         return negative ? "-" + formatted : formatted
+    }
+
+    private func containsAngleSensitiveFunction(_ nodes: [FormulaNode]) -> Bool {
+        nodes.contains { node in
+            switch node {
+            case let .function(name, argument, _):
+                return ["sin", "cos", "tan", "asin", "acos", "atan"].contains(name) || containsAngleSensitiveFunction(argument)
+            case let .fraction(a, b), let .power(a, b): return containsAngleSensitiveFunction(a) || containsAngleSensitiveFunction(b)
+            case let .radical(index, value): return containsAngleSensitiveFunction(index ?? []) || containsAngleSensitiveFunction(value)
+            case let .log(base, argument): return containsAngleSensitiveFunction(base ?? []) || containsAngleSensitiveFunction(argument)
+            case let .integral(a, b, c, _), let .sum(a, b, c): return containsAngleSensitiveFunction(a) || containsAngleSensitiveFunction(b) || containsAngleSensitiveFunction(c)
+            case let .derivative(_, body), let .paren(body, _), let .abs(body, _): return containsAngleSensitiveFunction(body)
+            case .number, .variable, .operatorSymbol: return false
+            }
+        }
     }
 
     private func containsVariable(_ nodes: [FormulaNode]) -> Bool {

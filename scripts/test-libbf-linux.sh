@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testCompoundTrigonometryAndDegreePoles", CalcEngineTests.testCompoundTrigonometryAndDegreePoles),
         ("testCompoundLogarithms", CalcEngineTests.testCompoundLogarithms),
         ("testCompoundPowers", CalcEngineTests.testCompoundPowers),
         ("testCompoundSquareRootProgram", CalcEngineTests.testCompoundSquareRootProgram),

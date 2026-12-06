@@ -817,6 +817,45 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             number[length - 1] = '\0';
             status = parse_decimal(&stack[depth], number, precision);
             if (!status) depth++;
+        } else if (length == 1 && strchr("sctuvw", cursor[0])) {
+            if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            const char op = cursor[0];
+            const int degrees = op == 'u' || op == 'v' || op == 'w';
+            bf_t *input = &stack[depth - 1];
+            int flags = 0, quadrant = -1;
+            if (degrees) {
+                flags = bf_set_ui(&aux, 360);
+                if (!(flags & mask)) flags = bf_rem(&scratch, input, &aux, BF_PREC_INF, BF_RNDN, BF_DIVREM_EUCLIDIAN);
+                if (!(flags & mask)) {
+                    if (bf_is_zero(&scratch)) quadrant = 0;
+                    else {
+                        for (int q = 1; q <= 3; q++) {
+                            flags = bf_set_ui(&aux, (uint64_t)(90 * q));
+                            if (flags & mask) break;
+                            if (bf_cmp_eq(&scratch, &aux)) { quadrant = q; break; }
+                        }
+                    }
+                }
+                if (!(flags & mask) && quadrant < 0) {
+                    flags = bf_const_pi(&aux, precision, BF_RNDN);
+                    if (!(flags & mask)) flags = bf_mul(&temp, &scratch, &aux, precision, BF_RNDN);
+                    if (!(flags & mask)) flags = bf_set_ui(&aux, 180);
+                    if (!(flags & mask)) flags = bf_div(&scratch, &temp, &aux, precision, BF_RNDN);
+                    input = &scratch;
+                }
+            }
+            if (!(flags & mask) && quadrant >= 0) {
+                static const int sine[] = {0, 1, 0, -1};
+                static const int cosine[] = {1, 0, -1, 0};
+                if (op == 'w' && quadrant % 2) flags = BF_ST_INVALID_OP;
+                else flags = bf_set_si(&temp, op == 'u' ? sine[quadrant] : op == 'v' ? cosine[quadrant] : 0);
+            } else if (!(flags & mask)) {
+                if (op == 's' || op == 'u') flags = bf_sin(&temp, input, precision, BF_RNDN);
+                else if (op == 'c' || op == 'v') flags = bf_cos(&temp, input, precision, BF_RNDN);
+                else flags = bf_tan(&temp, input, precision, BF_RNDN);
+            }
+            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("NSALD", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             if (cursor[0] == 'N') bf_neg(&stack[depth - 1]);

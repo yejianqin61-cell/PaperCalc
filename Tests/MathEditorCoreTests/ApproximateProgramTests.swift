@@ -20,6 +20,9 @@ final class ApproximateProgramTests: XCTestCase {
     }
 
     func testCompilesTrigonometryForAngleMode() throws {
+        let nested = EditorSnapshot(expression: [.radical(index: nil, radicand: [.function("sin", [.number("1")], close: .real)])], cursor: Cursor())
+        XCTAssertEqual(try ApproximateProgram.compile(nested, degrees: true), "#1,u,S")
+        XCTAssertEqual(try ApproximateProgram.compile(nested, degrees: false), "#1,s,S")
         let nodes: [FormulaNode] = [.function("sin", [.number("30")], close: .real), .operatorSymbol("+"), .number("1")]
         let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
         XCTAssertEqual(try ApproximateProgram.compile(snapshot, degrees: true), "#30,u,#1,+")
