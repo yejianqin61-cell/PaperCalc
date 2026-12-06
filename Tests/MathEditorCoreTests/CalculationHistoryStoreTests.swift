@@ -17,6 +17,29 @@ final class CalculationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try reopened.search("missing"), [])
         try reopened.append(entry)
         XCTAssertEqual(try reopened.load().count, 1)
+        let conflict = CalculationHistoryEntry(id: entry.id, createdAt: entry.createdAt, snapshot: snapshot, formulaText: "different", result: "1", angleUnit: "RAD", displayPrecision: 20)
+        XCTAssertThrowsError(try reopened.append(conflict)) { XCTAssertEqual($0 as? CalculationHistoryStore.Failure, .duplicateIdentifier) }
+        XCTAssertEqual(try reopened.load(), [entry])
+    }
+
+    func testConcurrentInstancesDoNotLoseEntries() throws {
+        final class FailureBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var errors: [String] = []
+            func add(_ error: Error) { lock.withLock { errors.append(String(describing: error)) } }
+            var count: Int { lock.withLock { errors.count } }
+        }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let failures = FailureBox()
+        DispatchQueue.concurrentPerform(iterations: 40) { index in
+            let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number(String(index))], cursor: Cursor()), formulaText: String(index), result: String(index), angleUnit: "DEG", displayPrecision: 10)
+            do { try CalculationHistoryStore(fileURL: url).append(entry) }
+            catch { failures.add(error) }
+        }
+        XCTAssertEqual(failures.count, 0)
+        XCTAssertEqual(try CalculationHistoryStore(fileURL: url).load().count, 40)
     }
 
     func testCorruptAndUnknownVersionsAreNeverOverwritten() throws {
