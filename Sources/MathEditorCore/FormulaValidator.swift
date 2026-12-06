@@ -349,6 +349,8 @@ public enum FormulaValidator {
                         let ambiguous = following < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("%"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[following])
                         if !ambiguous && zero([nodes[operand]]) { add(.zeroDenominator, path: path, position: operand) }
                     }
+                case let .number(text) where text.isEmpty || text == ".":
+                    add(.missingOperand, path: path, position: index + 1)
                 case .number, .variable, .operatorSymbol, .integral, .sum, .derivative: break
                 }
             }

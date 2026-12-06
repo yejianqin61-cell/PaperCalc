@@ -4,6 +4,21 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testIncompleteDecimalCanBeLocatedAndCompleted() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey(".")
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "请补齐算式")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.position, 1)
+            model.sendKey("5")
+            XCTAssertTrue(model.diagnostics.isEmpty)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "1/2")
+        }
+    }
     func testNewDiagnosticCancelsOldAsyncResult() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in

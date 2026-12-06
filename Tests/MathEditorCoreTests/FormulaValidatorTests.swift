@@ -28,6 +28,17 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(nested.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
     }
 
+    func testIncompleteDecimalCanBeLocatedAndCompleted() {
+        for text in ["", "."] {
+            let result = validate([.number(text)])
+            XCTAssertEqual(result.first?.kind, .missingOperand)
+            XCTAssertEqual(result.first?.cursor, Cursor(path: [], position: 1))
+        }
+        let nested = validate([.fraction([.number("1")], [.number(".")])])
+        XCTAssertEqual(nested.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 1))
+        for text in [".5", "1.", "0.0"] { XCTAssertTrue(validate([.number(text)]).isEmpty) }
+    }
+
     func testFractionIntegerClassificationInDomainChecks() {
         func fraction(_ a: String, _ b: String) -> FormulaNode { .fraction([.number(a)], [.number(b)]) }
         let bad: [[FormulaNode]] = [
