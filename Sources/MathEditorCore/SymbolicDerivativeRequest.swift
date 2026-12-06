@@ -14,15 +14,15 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
     }
 
     private enum Sign {
-        case positive, nonnegative, unknown
+        case positive, negative, nonnegative, unknown
 
         static func adding(_ left: Sign, _ right: Sign) -> Sign {
-            if left == .unknown || right == .unknown { return .unknown }
+            if left == .unknown || right == .unknown || left == .negative || right == .negative { return .unknown }
             return left == .positive || right == .positive ? .positive : .nonnegative
         }
 
         static func multiplying(_ left: Sign, _ right: Sign) -> Sign {
-            if left == .unknown || right == .unknown { return .unknown }
+            if left == .unknown || right == .unknown || left == .negative || right == .negative { return .unknown }
             return left == .positive && right == .positive ? .positive : .nonnegative
         }
     }
@@ -76,7 +76,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         case let .fraction(top, bottom):
             let numerator = try sequence(top, depth: depth + 1, budget: &budget, degrees: degrees)
             let denominator = try sequence(bottom, depth: depth + 1, budget: &budget, degrees: degrees)
-            guard denominator.nonzeroConstant || denominator.sign == .positive else { throw Failure.unsupported }
+            guard denominator.nonzeroConstant || denominator.sign == .positive || denominator.sign == .negative else { throw Failure.unsupported }
             return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false,
                         sign: denominator.sign == .positive ? numerator.sign : .unknown)
         case let .power(base, exponent):
@@ -169,7 +169,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                     let divide = node == .operatorSymbol("/")
                     position += 1
                     let right = try operand()
-                    if divide && !right.nonzeroConstant && right.sign != .positive { throw Failure.unsupported }
+                    if divide && !right.nonzeroConstant && right.sign != .positive && right.sign != .negative { throw Failure.unsupported }
                     result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false,
                                   sign: divide ? (right.sign == .positive ? result.sign : .unknown) : Sign.multiplying(result.sign, right.sign))
                 } else {
@@ -195,7 +195,9 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             guard let node = next else { throw Failure.incomplete }
             position += 1
             let value = try SymbolicDerivativeRequest.atom(node, depth: depth + 1, budget: &budget, degrees: degrees)
-            return negative ? Term(text: "(-\(value.text))", nonzeroConstant: value.nonzeroConstant) : value
+            guard negative else { return value }
+            let sign: Sign = value.sign == .positive ? .negative : (value.sign == .negative ? .positive : .unknown)
+            return Term(text: "(-\(value.text))", nonzeroConstant: value.nonzeroConstant, sign: sign)
         }
     }
 }

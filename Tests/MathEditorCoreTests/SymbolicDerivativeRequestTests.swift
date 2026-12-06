@@ -125,6 +125,19 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         XCTAssertNoThrow(try request([.fraction([x], [.operatorSymbol("-"), .number("2")])]))
     }
 
+    func testNegativeVariableDenominatorsMustBeStrictlyNegative() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive: [FormulaNode] = [square, .operatorSymbol("+"), .number("1")]
+        let negative: [FormulaNode] = [.operatorSymbol("-"), .paren(positive, close: .real)]
+        XCTAssertEqual(try request([.fraction([x], negative)]).expression, "(x/(-(((x^2)+1))))")
+        XCTAssertEqual(try request([x, .operatorSymbol("/"), .operatorSymbol("-"), .function("cosh", [x], close: .real)]).expression, "(x/(-cosh(x)))")
+        XCTAssertThrowsError(try request([.fraction([x], [.operatorSymbol("-"), square])]))
+        XCTAssertThrowsError(try request([.fraction([x], [.operatorSymbol("-"), x])]))
+        XCTAssertThrowsError(try request([.log(base: nil, argument: negative)]))
+        XCTAssertThrowsError(try request([.radical(index: nil, radicand: negative)]))
+    }
+
     func testRootRequiresProvablyPositiveRadicand() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
