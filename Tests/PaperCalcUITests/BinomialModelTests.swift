@@ -2,6 +2,21 @@ import XCTest
 import PaperCalcUI
 
 final class BinomialModelTests: XCTestCase {
+    func testMomentsAndInputInvalidation() {
+        var model = BinomialModel()
+        model.setTrials("4"); model.setSuccesses("2"); model.setProbability("1/2")
+        model.calculate()
+        XCTAssertEqual(model.expectedValue, "2")
+        XCTAssertEqual(model.variance, "1")
+        model.setSuccesses("1")
+        XCTAssertNil(model.expectedValue)
+        XCTAssertNil(model.variance)
+        model.setProbability("2")
+        model.calculate()
+        XCTAssertNil(model.expectedValue)
+        XCTAssertNil(model.variance)
+        XCTAssertNotNil(model.error)
+    }
     func testDecimalPrecisionAndResultInvalidation() {
         var model = BinomialModel()
         model.setTrials("1"); model.setSuccesses("1"); model.setProbability("1/3")

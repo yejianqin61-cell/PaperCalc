@@ -34,6 +34,16 @@ public enum ExactBinomial {
         }
         return value
     }
+    /// Expected number of successes, n*p.
+    public static func expectedValue(trials: Int, probability input: String) throws -> String {
+        let (p, _) = try validate(trials: trials, successes: 0, probability: input)
+        return try calculate(String(trials), "*", p)
+    }
+    /// Variance of the number of successes, n*p*(1-p).
+    public static func variance(trials: Int, probability input: String) throws -> String {
+        let (p, q) = try validate(trials: trials, successes: 0, probability: input)
+        return try calculate(calculate(String(trials), "*", p), "*", q)
+    }
     /// Probability of at most `successes`, using adjacent-term recurrence.
     public static func cumulativeProbability(trials: Int, successes: Int, probability input: String) throws -> String {
         let (p, q) = try validate(trials: trials, successes: successes, probability: input)

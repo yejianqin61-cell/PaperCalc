@@ -8,13 +8,15 @@ public struct BinomialModel {
     public private(set) var successes = ""
     public private(set) var probability = ""
     public private(set) var result: String?
+    public private(set) var expectedValue: String?
+    public private(set) var variance: String?
     public private(set) var error: String?
     public private(set) var displayPrecision = 10
     public private(set) var isShowingDecimal = false
     private var exactValue: ExactCalculation.Value?
     public var canToggleFormat: Bool { exactValue.map { $0.exact != $0.decimal(significantDigits: displayPrecision) } ?? false }
     public init() {}
-    private mutating func invalidate() { result = nil; error = nil; exactValue = nil; isShowingDecimal = false }
+    private mutating func invalidate() { result = nil; expectedValue = nil; variance = nil; error = nil; exactValue = nil; isShowingDecimal = false }
     private mutating func render() {
         guard let exactValue else { return }
         result = isShowingDecimal ? "≈\(exactValue.decimal(significantDigits: displayPrecision))" : exactValue.exact
@@ -49,6 +51,8 @@ public struct BinomialModel {
             let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
             exactValue = try ExactCalculation.value(for: EditorSnapshot(expression: [node], cursor: Cursor()))
             render()
+            expectedValue = try? ExactBinomial.expectedValue(trials: n, probability: probability)
+            variance = try? ExactBinomial.variance(trials: n, probability: probability)
         }
         catch ExactBinomial.Failure.invalidProbability { error = "成功概率必须在 0 至 1 之间" }
         catch LinearSystemSolver.Failure.invalidInput { error = "概率请输入整数、小数或分数，分母不能为零" }

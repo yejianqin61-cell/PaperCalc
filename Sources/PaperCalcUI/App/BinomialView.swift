@@ -28,6 +28,8 @@ struct BinomialView: View {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
                         Text("P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k) \(model.isShowingDecimal ? "" : "= ")\(result)")
                             .textSelection(.enabled).accessibilityIdentifier("binomial-result")
+                        Text("期望 E(X)（精确）= \(model.expectedValue ?? "超出支持范围")").textSelection(.enabled)
+                        Text("方差 Var(X)（精确）= \(model.variance ?? "超出支持范围")").textSelection(.enabled)
                         if model.canToggleFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }.accessibilityIdentifier("binomial-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {

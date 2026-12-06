@@ -3,6 +3,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactBinomialTests: XCTestCase {
+    func testExpectedValueAndVariance() throws {
+        XCTAssertEqual(try ExactBinomial.expectedValue(trials: 10, probability: "1/3"), "10/3")
+        XCTAssertEqual(try ExactBinomial.variance(trials: 10, probability: "1/3"), "20/9")
+        for p in ["0", "1"] {
+            XCTAssertEqual(try ExactBinomial.variance(trials: 30, probability: p), "0")
+        }
+        XCTAssertEqual(try ExactBinomial.expectedValue(trials: 0, probability: "1/2"), "0")
+        XCTAssertThrowsError(try ExactBinomial.variance(trials: 31, probability: "1/2"))
+        XCTAssertThrowsError(try ExactBinomial.expectedValue(trials: 2, probability: "3/2"))
+    }
     func testIndependentRationalReferenceBank() throws {
         struct Reference: Decodable {
             struct Case: Decodable { let n, k: Int; let p, point, lower, upper: String }
