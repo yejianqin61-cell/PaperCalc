@@ -178,6 +178,10 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         for nodes: [FormulaNode] in [
             [square, .operatorSymbol("="), .number("4")],
             [square, .operatorSymbol("="), .number("2")],
+            [.number("2"), square, .operatorSymbol("="), .number("1")],
+            [.number("3"), square, .operatorSymbol("="), .number("2")],
+            [.number("8"), square, .operatorSymbol("="), .number("3")],
+            [.number("5"), square, .operatorSymbol("="), .number("8")],
             [square, .operatorSymbol("="), .number("8")],
             [square, .operatorSymbol("="), .number("12")],
             [square, .operatorSymbol("="), .number("72")],
