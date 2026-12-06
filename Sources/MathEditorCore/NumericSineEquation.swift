@@ -16,6 +16,20 @@ public struct NumericTrigonometricEquation: Sendable {
         slope == "1" && offset == "0" ? "x" : "(\(slope))x + (\(offset))"
     }
 
+    private func signedResidual(at x: Double) -> Double? {
+        guard x.isFinite, abs(x) <= 1_000_000 else { return nil }
+        let argument = numericSlope * x + numericOffset
+        guard argument.isFinite, abs(argument) <= 1_000_000 else { return nil }
+        let angle = degrees ? argument * (.pi / 180) : argument
+        let value = (function == .sine ? sin(angle) : cos(angle)) - target
+        return value.isFinite ? value : nil
+    }
+
+    /// Floating-point residual for a candidate in the supported numerical range.
+    public func residual(at x: Double) -> Double? {
+        signedResidual(at: x).map { abs($0) }
+    }
+
     public static func compile(_ snapshot: EditorSnapshot, degrees: Bool) throws -> Self {
         let equals = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard equals.count == 1, let index = equals.first else { throw ExactCalculation.Failure.unsupported }
@@ -78,9 +92,7 @@ public struct NumericTrigonometricEquation: Sendable {
               first.isFinite, last.isFinite, abs(first) <= 1_000_000, abs(last) <= 1_000_000 else { return .invalidInput }
         return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
                                          residualTolerance: residualTolerance) { x in
-            let argument = self.numericSlope * x + self.numericOffset
-            let angle = self.degrees ? argument * (.pi / 180) : argument
-            return (self.function == .sine ? sin(angle) : cos(angle)) - self.target
+            self.signedResidual(at: x) ?? .nan
         }
     }
 }

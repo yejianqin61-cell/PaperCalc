@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testDisplayedRootRetainsResidualForLargeSlope() throws {
+        let argument: [FormulaNode] = [.number("1000"), .variable("x")]
+        let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real), .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())
+        let equation = try NumericTrigonometricEquation.compile(snapshot, degrees: false)
+        var model = NumericSineEquationModel(equation: equation)
+        model.setLower("0.6288"); model.setUpper("0.6289"); model.solve()
+        guard let text = model.result, text.hasPrefix("x ≈ "), let displayed = Double(text.dropFirst(4)),
+              let residual = equation.residual(at: displayed) else { return XCTFail("\(String(describing: model.result))") }
+        XCTAssertLessThanOrEqual(residual, 1e-10)
+        XCTAssertGreaterThan(text.count, "x ≈ 0.628842129494".count)
+    }
     func testLinearArgumentThroughModel() throws {
         let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1")]
         let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real), .operatorSymbol("="), .number("0")], cursor: Cursor())

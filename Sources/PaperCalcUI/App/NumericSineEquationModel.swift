@@ -21,7 +21,16 @@ public struct NumericSineEquationModel {
         }
         switch equation.solve(lower: a, upper: b) {
         case let .root(value, _):
-            result = "x ≈ " + String(format: "%.12g", locale: Locale(identifier: "en_US_POSIX"), value == 0 ? 0 : value)
+            let locale = Locale(identifier: "en_US_POSIX")
+            for precision in 12...17 {
+                let text = String(format: "%.*g", locale: locale, precision, value == 0 ? 0 : value)
+                guard let displayed = Double(text), displayed >= a, displayed <= b,
+                      abs(displayed - value) <= 1e-10,
+                      let residual = equation.residual(at: displayed), residual <= 1e-10 else { continue }
+                result = "x ≈ " + text
+                return
+            }
+            result = "无法以当前数值精度可靠显示结果"
         case .notBracketed: result = "区间两端未形成夹逼，无法判断是否有解"
         case .nonFiniteValue: result = "计算中出现非有限值"
         case .notConverged: result = "在此区间内未收敛"
