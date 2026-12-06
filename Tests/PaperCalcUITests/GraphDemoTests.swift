@@ -186,6 +186,16 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(thirdsDomains.count, 2)
         for domain in thirdsDomains { XCTAssertFalse(domain.contains(1887.0 / 7)) }
         XCTAssertTrue(thirdsGraph.intersections(with: zero, in: thirdsViewport).isEmpty)
+        let negativeThirds = EditorSnapshot(expression: [.function("tan", [.operatorSymbol("-"), .fraction([.variable("x")], [.number("3")]), .operatorSymbol("+"), .fraction([.number("1")], [.number("7")])], close: .real)], cursor: Cursor())
+        let negativeThirdsGraph = try XCTUnwrap(TrigonometricGraph(snapshot: negativeThirds, degrees: true))
+        let negativePole = GraphViewport(xMin: -280, xMax: -260, yMin: -100, yMax: 100)
+        let negativeDomains = negativeThirdsGraph.plotDomains(in: negativePole)
+        XCTAssertEqual(negativeDomains.count, 2)
+        for domain in negativeDomains { XCTAssertFalse(domain.contains(-1887.0 / 7)) }
+        XCTAssertTrue(negativeThirdsGraph.intersections(with: zero, in: negativePole).isEmpty)
+        let rootViewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1)
+        XCTAssertEqual(try XCTUnwrap(negativeThirdsGraph.features(in: rootViewport).first?.x), 3.0 / 7, accuracy: 1e-10)
+        XCTAssertEqual(try XCTUnwrap(negativeThirdsGraph.intersections(with: zero, in: rootViewport).first?.x), 3.0 / 7, accuracy: 1e-8)
     }
 
     func testTrigonometricPolynomialCrossings() throws {
