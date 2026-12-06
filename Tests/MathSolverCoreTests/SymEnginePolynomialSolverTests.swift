@@ -1,8 +1,32 @@
+import Foundation
 import XCTest
 import MathEditorCore
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testHundredthsIndependentReferencesMatchRealKernel() throws {
+        struct Case: Decodable {
+            let a, b, d, c: Int
+            let expected: String
+        }
+        struct Reference: Decodable {
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let url = root.appendingPathComponent("tests-spec/numeric/hundredths-equation-reference.json")
+        let reference = try JSONDecoder().decode(Reference.self, from: Data(contentsOf: url))
+        XCTAssertEqual(reference.schema, "papercalc.hundredths-equation-reference/1")
+        var count = 0
+        for (index, item) in reference.cases.enumerated() where item.expected != "all" && item.expected != "none" {
+            // The common denominator 100 cancels on both sides of the equation.
+            let polynomial = "((\(item.a)*x)+(\(item.b))-((\(item.d)*x)+(\(item.c))))"
+            let roots = try SymEnginePolynomialSolver.solveRealPolynomial(polynomial)
+            XCTAssertEqual(roots, [item.expected], "case \(index)")
+            count += 1
+        }
+        XCTAssertEqual(count, 374)
+    }
     func testTenthsEquationsMatchRealKernel() throws {
         for a in 1...9 {
             for b in 0...9 {
