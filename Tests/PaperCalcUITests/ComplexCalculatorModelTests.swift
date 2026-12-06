@@ -59,5 +59,8 @@ final class ComplexCalculatorModelTests: XCTestCase {
         model.calculate()
         XCTAssertEqual(model.result, "2 - 3/2i")
         XCTAssertNil(model.error)
+        model.setValue("3000000000", field: .realB); model.setValue("4000000000", field: .imaginaryB)
+        model.calculate()
+        XCTAssertEqual(model.result, "2")
     }
 }

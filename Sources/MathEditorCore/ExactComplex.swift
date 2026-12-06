@@ -76,12 +76,23 @@ public struct ExactComplex: Equatable, Sendable {
             return try ExactComplex(real: Self.calculate(imaginary, "/", other.imaginary),
                                     imaginary: Self.calculate("0", "-", Self.calculate(real, "/", other.imaginary)))
         }
-        let cc = try Self.calculate(other.real, "*", other.real), dd = try Self.calculate(other.imaginary, "*", other.imaginary)
-        let denominator = try Self.calculate(cc, "+", dd)
-        let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)
-        let bc = try Self.calculate(imaginary, "*", other.real), ad = try Self.calculate(real, "*", other.imaginary)
-        return try ExactComplex(real: Self.calculate(Self.calculate(ac, "+", bd), "/", denominator),
-                                imaginary: Self.calculate(Self.calculate(bc, "-", ad), "/", denominator))
+        do {
+            let cc = try Self.calculate(other.real, "*", other.real), dd = try Self.calculate(other.imaginary, "*", other.imaginary)
+            let denominator = try Self.calculate(cc, "+", dd)
+            let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)
+            let bc = try Self.calculate(imaginary, "*", other.real), ad = try Self.calculate(real, "*", other.imaginary)
+            return try ExactComplex(real: Self.calculate(Self.calculate(ac, "+", bd), "/", denominator),
+                                    imaginary: Self.calculate(Self.calculate(bc, "-", ad), "/", denominator))
+        } catch ExactCalculation.Failure.outOfRange {
+            guard let c = Int64(other.real), let d = Int64(other.imaginary) else { throw ExactCalculation.Failure.outOfRange }
+            var x = c.magnitude, y = d.magnitude
+            while y != 0 { (x, y) = (y, x % y) }
+            guard x > 1, x <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+            let factor = String(x)
+            let scaledSelf = try ExactComplex(real: Self.calculate(real, "/", factor), imaginary: Self.calculate(imaginary, "/", factor))
+            let scaledOther = try ExactComplex(real: String(c / Int64(x)), imaginary: String(d / Int64(x)))
+            return try scaledSelf.divided(by: scaledOther)
+        }
     }
     public var formatted: String {
         guard imaginary != "0" else { return real }
