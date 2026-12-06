@@ -446,6 +446,26 @@ public enum ExactCalculation {
         }
 
         func adding(_ other: Self) throws -> Self {
+            // The unreduced sum can exceed Int64 even when its reduced value fits.
+            if denominator == other.denominator,
+               numerator.addingReportingOverflow(other.numerator).overflow {
+                let (magnitude, overflow) = numerator.magnitude.addingReportingOverflow(other.numerator.magnitude)
+                guard !overflow else { throw Failure.outOfRange }
+                let divisor = Self.gcd(magnitude, denominator.magnitude)
+                let reducedMagnitude = magnitude / divisor
+                let reducedNumerator: Int64
+                if numerator < 0 {
+                    if reducedMagnitude == UInt64(Int64.max) + 1 {
+                        reducedNumerator = Int64.min
+                    } else if let magnitude = Int64(exactly: reducedMagnitude) {
+                        reducedNumerator = -magnitude
+                    } else { throw Failure.outOfRange }
+                } else {
+                    guard let magnitude = Int64(exactly: reducedMagnitude) else { throw Failure.outOfRange }
+                    reducedNumerator = magnitude
+                }
+                return try Self(reducedNumerator, denominator / Int64(divisor))
+            }
             let divisor = Int64(Self.gcd(denominator.magnitude, other.denominator.magnitude))
             let lhsScale = other.denominator / divisor
             let rhsScale = denominator / divisor

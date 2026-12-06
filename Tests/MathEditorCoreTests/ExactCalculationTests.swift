@@ -29,6 +29,22 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testSameDenominatorSumReducesBeforeIntermediateOverflow() throws {
+        func fraction(_ negative: Bool, _ denominator: String) -> FormulaNode {
+            let value = FormulaNode.fraction([.number("9223372036854775807")], [.number(denominator)])
+            return .paren((negative ? [.operatorSymbol("-")] : []) + [value], close: .real)
+        }
+        func sum(_ left: FormulaNode, _ right: FormulaNode) throws -> String {
+            try ExactCalculation.evaluate(EditorSnapshot(expression: [left, .operatorSymbol("+"), right], cursor: Cursor()))
+        }
+        XCTAssertEqual(try sum(fraction(false, "2"), fraction(false, "2")), "9223372036854775807")
+        XCTAssertEqual(try sum(fraction(true, "2"), fraction(true, "2")), "-9223372036854775807")
+        XCTAssertEqual(try sum(fraction(false, "2"), fraction(true, "2")), "0")
+        XCTAssertThrowsError(try sum(fraction(false, "3"), fraction(false, "3"))) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
+
     func testDisplaysExactAndRoundedDecimalFromTheSameFraction() throws {
         var editor = MathEditor()
         for key in ["5", "fraction", "6"] {
