@@ -444,6 +444,31 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
     }
 
+    func testRepeatedDecimalPointDoesNotChangeNumberOrUndoHistory() {
+        var editor = MathEditor()
+        ["1", ".", "2"].forEach { editor.input($0) }
+        let before = editor.snapshot
+        editor.input(".")
+        XCTAssertEqual(editor.snapshot, before)
+        editor.undo()
+        XCTAssertEqual(editor.expression, [.number("1.")])
+        editor.redo()
+        XCTAssertEqual(editor.snapshot, before)
+        ["+", "3", ".", "4"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.number("1.2"), .operatorSymbol("+"), .number("3.4")])
+        XCTAssertEqual(try? ExactCalculation.evaluate(editor.snapshot), "23/5")
+    }
+
+    func testRepeatedDecimalPointInFractionCell() {
+        var editor = MathEditor()
+        ["fraction", ".", "5"].forEach { editor.input($0) }
+        let before = editor.snapshot
+        editor.input(".")
+        XCTAssertEqual(editor.snapshot, before)
+        editor.input("2")
+        XCTAssertEqual(editor.expression, [.fraction([.number(".52")], [])])
+    }
+
     func testFunctionCreatesGhostCloseThenExplicitCloseConsumesIt() {
         var editor = MathEditor()
         editor.input("sin")

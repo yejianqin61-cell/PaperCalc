@@ -679,8 +679,8 @@ public struct MathEditor {
         let path = cursor.path
         let list = cell(at: path) ?? []
         guard cursor.position > 0, cursor.position <= list.count,
-              case let .number(previous) = list[cursor.position - 1],
-              text != "." || !previous.contains(".") else { return false }
+              case let .number(previous) = list[cursor.position - 1] else { return false }
+        if text == "." && previous.contains(".") { return true }
         var changed = list
         changed[cursor.position - 1] = .number(previous + text)
         if path.isEmpty { expression = changed } else { replaceCell(at: path, with: changed) }
