@@ -1,0 +1,32 @@
+import Foundation
+import MathEditorCore
+import MathSolverCore
+import PaperCalcUI
+
+@main
+struct RealEquationModelIntegration {
+    static func calculate(_ keys: [String], expected: String, explanation: String) async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
+                try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
+            })
+        }
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if let result = await MainActor.run(body: { model.calculationResult }) {
+                guard result == expected else { fatalError("unexpected equation result: \(result)") }
+                let steps = await MainActor.run { model.equationExplanation }
+                guard steps?.contains(where: { $0.contains(explanation) }) == true else { fatalError("missing verified explanation") }
+                return
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        fatalError("equation did not finish")
+    }
+
+    static func main() async throws {
+        try await calculate(["x", "x²", "+", "2", "=", "0", "="], expected: "无实数解", explanation: "没有实数解")
+        try await calculate(["x", "x²", "=", "4", "="], expected: "x = -2, 2", explanation: "x = -2, 2")
+        print("real SymEngine equation model integration: passed")
+    }
+}

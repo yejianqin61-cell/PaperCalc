@@ -92,3 +92,17 @@ swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" -lMathSolverCore -
   "$repo_root/Tests/MathSolverCoreTests/SymbolicDerivativeIntegrationTests.swift" \
   "$build_dir/main.swift" -o "$build_dir/symengine-tests"
 "$build_dir/symengine-tests"
+
+mapfile -t ui_sources < <(find "$repo_root/Sources/PaperCalcUI" -name '*.swift' -type f | sort)
+swiftc -emit-library -emit-module -module-name PaperCalcUI \
+  -I "$build_dir" -L "$build_dir" -lMathEditorCore \
+  -Xlinker -rpath -Xlinker "$build_dir" \
+  "${ui_sources[@]}" \
+  -emit-module-path "$build_dir/PaperCalcUI.swiftmodule" \
+  -o "$build_dir/libPaperCalcUI.so"
+swiftc -parse-as-library -I "$build_dir" -I "$build_dir/module" -L "$build_dir" \
+  -lPaperCalcUI -lMathEditorCore -lMathSolverCore \
+  -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/tests-spec/integration/RealEquationModelIntegration.swift" \
+  -o "$build_dir/real-equation-model-integration"
+"$build_dir/real-equation-model-integration"
