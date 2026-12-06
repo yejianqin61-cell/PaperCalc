@@ -1,4 +1,4 @@
-/// Exact elimination for two or three linear equations with rational coefficients.
+/// Exact elimination for two or three linear equations with rational or finite-decimal coefficients.
 public enum LinearSystemSolver {
     public enum Result: Equatable, Sendable {
         case unique([String])
@@ -16,12 +16,20 @@ public enum LinearSystemSolver {
     private static func calculate(_ a: String, _ operation: String, _ b: String) throws -> String {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(operation), operand(b)], cursor: Cursor()))
     }
+    private static func validCoefficient(_ text: String) -> Bool {
+        if CalculationVariableStore.validExactValue(text) { return true }
+        guard text.utf8.count <= 128 else { return false }
+        let unsigned = text.hasPrefix("-") ? String(text.dropFirst()) : text
+        let parts = unsigned.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 2 && parts.contains(where: { !$0.isEmpty }) &&
+            parts.allSatisfy { $0.utf8.allSatisfy { (48...57).contains($0) } }
+    }
 
     /// Each row is an augmented row: coefficients followed by the right-hand side.
     /// Arithmetic outside ExactCalculation's bounded rational range throws instead of approximating.
     public static func solve(augmentedRows: [[String]]) throws -> Result {
         let n = augmentedRows.count
-        guard (2...3).contains(n), augmentedRows.allSatisfy({ $0.count == n + 1 && $0.allSatisfy(CalculationVariableStore.validExactValue) }) else {
+        guard (2...3).contains(n), augmentedRows.allSatisfy({ $0.count == n + 1 && $0.allSatisfy(validCoefficient) }) else {
             throw Failure.invalidInput
         }
         var rows = try augmentedRows.map { row in try row.map { try calculate($0, "+", "0") } }

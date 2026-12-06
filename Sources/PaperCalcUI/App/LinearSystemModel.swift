@@ -31,7 +31,7 @@ public struct LinearSystemModel {
             case .infinitelyMany: result = "无穷多解"
             }
         } catch LinearSystemSolver.Failure.invalidInput {
-            result = "请输入整数或分数，分母不能为零"
+            result = "请输入整数、小数或分数，分母不能为零"
         } catch {
             result = "计算超出支持范围"
         }

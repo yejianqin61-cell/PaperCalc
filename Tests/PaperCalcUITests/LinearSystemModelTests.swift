@@ -2,6 +2,17 @@ import XCTest
 @testable import PaperCalcUI
 
 final class LinearSystemModelTests: XCTestCase {
+    func testDecimalCoefficientsThroughModel() {
+        var model = LinearSystemModel()
+        for (i, row) in [["0.5", "1", "1"], ["1", "-0.5", "0"]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertEqual(model.result, "x = 2/5，y = 4/5")
+        model.setValue("0.1.2", row: 0, column: 0)
+        model.solve()
+        XCTAssertEqual(model.result, "请输入整数、小数或分数，分母不能为零")
+    }
     func testSolveAndEditingInvalidatesResult() {
         var model = LinearSystemModel()
         for (i, row) in [["1", "1", "5"], ["1", "-1", "1"]].enumerated() {
@@ -17,7 +28,7 @@ final class LinearSystemModelTests: XCTestCase {
     func testDimensionAndErrors() {
         var model = LinearSystemModel()
         model.solve()
-        XCTAssertEqual(model.result, "请输入整数或分数，分母不能为零")
+        XCTAssertEqual(model.result, "请输入整数、小数或分数，分母不能为零")
         model.setDimension(3)
         XCTAssertNil(model.result)
         XCTAssertEqual(model.rows.count, 3)

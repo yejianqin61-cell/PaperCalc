@@ -29,6 +29,12 @@ final class LinearSystemSolverTests: XCTestCase {
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0", "1", "1", "5"], ["1", "0", "1", "4"], ["1", "1", "0", "3"]]), .unique(["1", "2", "3"]))
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["1/2", "1", "1"], ["1", "-1/3", "0"]]), .unique(["2/7", "6/7"]))
     }
+    func testFiniteDecimalsRemainExact() throws {
+        XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0.5", "1", "1"], ["1", "-0.5", "0"]]), .unique(["2/5", "4/5"]))
+        XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [[".5", "-0.25", "0.75"], ["1.", "0", "1"]]), .unique(["1", "-1"]))
+        XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0.1", "0.2", "0.3"], ["0.2", "0.4", "0.6"]]), .infinitelyMany)
+        XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0.1", "0.2", "0.3"], ["0.2", "0.4", "0.7"]]), .inconsistent)
+    }
     func testSingularSystems() throws {
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["1", "1", "2"], ["2", "2", "5"]]), .inconsistent)
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["1", "1", "2"], ["2", "2", "4"]]), .infinitelyMany)
@@ -36,7 +42,7 @@ final class LinearSystemSolverTests: XCTestCase {
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0", "0", "0"], ["0", "0", "0"]]), .infinitelyMany)
     }
     func testRejectsInvalidAndOutOfRangeInput() {
-        for rows in [[["1", "2"]], [["1", "2", "3"], ["1", "2"]], [["1", "1/0", "2"], ["1", "1", "1"]], [["x", "1", "2"], ["1", "1", "1"]]] {
+        for rows in [[["1", "2"]], [["1", "2", "3"], ["1", "2"]], [["1", "1/0", "2"], ["1", "1", "1"]], [["x", "1", "2"], ["1", "1", "1"]], [[".", "1", "2"], ["1", "1", "1"]], [["1.2.3", "1", "2"], ["1", "1", "1"]]] {
             XCTAssertThrowsError(try LinearSystemSolver.solve(augmentedRows: rows))
         }
         XCTAssertThrowsError(try LinearSystemSolver.solve(augmentedRows: [["999999999999999999999999", "1", "2"], ["1", "1", "1"]]))

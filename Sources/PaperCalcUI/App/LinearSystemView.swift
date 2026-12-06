@@ -15,7 +15,7 @@ struct LinearSystemView: View {
                         Text("三元").tag(3)
                     }
                     .pickerStyle(.segmented)
-                    Text("输入整数或分数，例如 -2 或 1/3。每行表示一个方程。")
+                    Text("输入整数、小数或分数，例如 -2、0.5 或 1/3。每行表示一个方程。")
                         .font(.caption).foregroundStyle(.secondary)
                     ForEach(0..<model.dimension, id: \.self) { row in
                         VStack(alignment: .leading, spacing: 6) {
