@@ -1,9 +1,10 @@
-/// Evaluates the exact integer and fraction operations supported by the first calculation flow.
+/// Evaluates operations with exact results representable as bounded rational numbers.
 public enum ExactCalculation {
     public enum Failure: Error, Equatable {
         case incomplete
         case unsupported
         case divisionByZero
+        case undefined
         case outOfRange
     }
 
@@ -78,10 +79,16 @@ public enum ExactCalculation {
     private static func evaluate(_ expression: MathIR) throws -> Rational {
         switch expression {
         case let .literal(text):
-            guard !text.isEmpty else { throw Failure.incomplete }
-            guard text.utf8.allSatisfy({ (48...57).contains($0) }) else { throw Failure.unsupported }
-            guard let number = Int64(text) else { throw Failure.outOfRange }
-            return try Rational(number, 1)
+            return try Rational(decimalLiteral: text)
+        case let .call("power", arguments) where arguments.count == 2:
+            let base = try evaluate(arguments[0])
+            let exponent = try evaluate(arguments[1])
+            guard exponent.denominator == 1 else { throw Failure.unsupported }
+            return try base.raised(to: exponent.numerator)
+        case let .call("radical", arguments) where arguments.count == 2:
+            let index = try evaluate(arguments[0])
+            guard index.denominator == 1, index.numerator > 0 else { throw Failure.undefined }
+            return try evaluate(arguments[1]).root(index: index.numerator)
         case let .fraction(numerator, denominator):
             return try evaluate(numerator).divided(by: evaluate(denominator))
         case let .sequence(nodes):
@@ -166,6 +173,70 @@ public enum ExactCalculation {
             let sign: Int64 = denominator < 0 ? -1 : 1
             self.numerator = try Self.checked((numerator / Int64(divisor)).multipliedReportingOverflow(by: sign))
             self.denominator = try Self.checked((denominator / Int64(divisor)).multipliedReportingOverflow(by: sign))
+        }
+
+        init(decimalLiteral text: String) throws {
+            guard !text.isEmpty else { throw Failure.incomplete }
+            let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count <= 2,
+                  parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } })
+            else { throw Failure.unsupported }
+
+            let whole = parts[0]
+            let fraction = parts.count == 2 ? parts[1] : ""
+            guard !whole.isEmpty || !fraction.isEmpty else { throw Failure.incomplete }
+            let significantFraction = fraction.reversed().drop(while: { $0 == "0" }).reversed()
+            let digits = (String(whole) + String(significantFraction)).drop(while: { $0 == "0" })
+            guard let number = digits.isEmpty ? 0 : Int64(digits) else { throw Failure.outOfRange }
+            guard significantFraction.count <= 18 else { throw Failure.outOfRange }
+            var scale: Int64 = 1
+            for _ in significantFraction { scale *= 10 }
+            try self.init(number, scale)
+        }
+
+        func raised(to exponent: Int64) throws -> Self {
+            var remaining = exponent.magnitude
+            if remaining == 0 { return try Self(1, 1) }
+            var factor = exponent < 0 ? try Self(denominator, numerator) : self
+            var result = try Self(1, 1)
+            while remaining > 0 {
+                if remaining.isMultiple(of: 2) == false { result = try result.multiplied(by: factor) }
+                remaining /= 2
+                if remaining > 0 { factor = try factor.multiplied(by: factor) }
+            }
+            return result
+        }
+
+        func root(index: Int64) throws -> Self {
+            if index == 1 { return self }
+            if numerator < 0, index.isMultiple(of: 2) { throw Failure.undefined }
+            guard let numeratorRoot = Self.perfectRoot(numerator.magnitude, index: index),
+                  let denominatorRoot = Self.perfectRoot(denominator.magnitude, index: index)
+            else { throw Failure.unsupported }
+            return try Self(numerator < 0 ? -Int64(numeratorRoot) : Int64(numeratorRoot), Int64(denominatorRoot))
+        }
+
+        private static func perfectRoot(_ value: UInt64, index: Int64) -> UInt64? {
+            if value < 2 { return value }
+            guard index <= 63 else { return nil }
+            var low: UInt64 = 2
+            var high = value
+            while low <= high {
+                let candidate = low + (high - low) / 2
+                var product: UInt64 = 1
+                var exceedsValue = false
+                for _ in 0..<index {
+                    if product > value / candidate {
+                        exceedsValue = true
+                        break
+                    }
+                    product *= candidate
+                }
+                if !exceedsValue, product == value { return candidate }
+                if exceedsValue { high = candidate - 1 }
+                else { low = candidate + 1 }
+            }
+            return nil
         }
 
         func adding(_ other: Self) throws -> Self {

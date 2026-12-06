@@ -82,7 +82,7 @@ public extension FormulaNode {
             .fraction(MathIR.cell(numerator), MathIR.cell(denominator))
         case let .function(name, argument, _): .call(name, [MathIR.cell(argument)])
         case let .power(base, exponent): .call("power", [MathIR.cell(base), MathIR.cell(exponent)])
-        case let .radical(index, radicand): .call("radical", [index.map(MathIR.cell) ?? .hole, MathIR.cell(radicand)])
+        case let .radical(index, radicand): .call("radical", [index.map(MathIR.cell) ?? .literal("2"), MathIR.cell(radicand)])
         case let .log(base, argument): .call("log", [base.map(MathIR.cell) ?? .hole, MathIR.cell(argument)])
         case let .integral(lower, upper, body, variable): .call("integral", [MathIR.cell(lower), MathIR.cell(upper), MathIR.cell(body), .symbol(variable)])
         case let .sum(lower, upper, body): .call("sum", [MathIR.cell(lower), MathIR.cell(upper), MathIR.cell(body)])

@@ -371,6 +371,7 @@ public final class CalculatorScreenModel {
             switch error as? ExactCalculation.Failure {
             case .incomplete: calculationResult = "请补齐算式"
             case .divisionByZero: calculationResult = "分母不能为零"
+            case .undefined: calculationResult = "超出实数定义域"
             case .outOfRange: calculationResult = "计算超出范围"
             case .unsupported: return false
             case nil: calculationResult = "无法计算"
