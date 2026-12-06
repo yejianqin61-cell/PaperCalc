@@ -5,13 +5,29 @@ public struct LinearEquationRequest: Sendable {
     public let steps: [String]
 
     fileprivate static func magnitude(_ text: String) -> Int? {
-        guard (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+        guard (1...3).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
         return Int(text)
     }
 
-    /// Convert an all-literal equation with tenths to an equivalent integer equation.
-    fileprivate static func normalizedTenths(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
-        guard snapshot.expression.contains(where: { if case let .number(text) = $0 { return text.contains(".") }; return false }) else { return nil }
+    /// Scale supported decimal literals to an equivalent integer equation.
+    fileprivate static func normalizedDecimals(_ snapshot: EditorSnapshot) -> (snapshot: EditorSnapshot, scale: Int)? {
+        let literals = snapshot.expression.compactMap { node -> String? in
+            if case let .number(text) = node { return text }
+            return nil
+        }
+        guard literals.contains(where: { $0.contains(".") }) else { return nil }
+        var fractionalDigits = 0
+        for text in literals {
+            let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+            guard (1...2).contains(parts.count), parts[0].utf8.count <= 1,
+                  parts[0].utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+            if parts.count == 2 {
+                guard (1...2).contains(parts[1].utf8.count),
+                      parts[1].utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+                fractionalDigits = max(fractionalDigits, parts[1].utf8.count)
+            } else if parts[0].isEmpty { return nil }
+        }
+        let scale = fractionalDigits == 2 ? 100 : 10
         var nodes: [FormulaNode] = []
         for (index, node) in snapshot.expression.enumerated() {
             if node == .variable("x") {
@@ -21,23 +37,17 @@ public struct LinearEquationRequest: Sendable {
                 if case .number = previous { hasCoefficient = true }
                 else if previous == .operatorSymbol("*"), case .number = beforeMultiply { hasCoefficient = true }
                 else { hasCoefficient = false }
-                if !hasCoefficient { nodes.append(.number("10")) }
+                if !hasCoefficient { nodes.append(.number(String(scale))) }
                 nodes.append(node)
                 continue
             }
             guard case let .number(text) = node else { nodes.append(node); continue }
             let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-            guard (1...2).contains(parts.count), parts[0].utf8.count <= 1,
-                  parts[0].utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
             let whole = parts[0].isEmpty ? 0 : Int(parts[0])!
-            var tenths = 0
-            if parts.count == 2 {
-                guard parts[1].utf8.count == 1, let digit = parts[1].utf8.first, (48...57).contains(digit) else { return nil }
-                tenths = Int(digit - 48)
-            } else if parts[0].isEmpty { return nil }
-            nodes.append(.number(String(whole * 10 + tenths)))
+            let fraction = parts.count == 2 ? Int(parts[1])! * (parts[1].utf8.count == 1 ? scale / 10 : scale / 100) : 0
+            nodes.append(.number(String(whole * scale + fraction)))
         }
-        return EditorSnapshot(expression: nodes, cursor: snapshot.cursor)
+        return (EditorSnapshot(expression: nodes, cursor: snapshot.cursor), scale)
     }
 
     /// Swap a scalar left side only when the right side visibly contains x.
@@ -77,10 +87,16 @@ public struct LinearEquationRequest: Sendable {
         return EditorSnapshot(expression: canonical + [.operatorSymbol("=")] + snapshot.expression.dropFirst(equal + 1), cursor: snapshot.cursor)
     }
 
-    fileprivate static func coefficients(_ snapshot: EditorSnapshot) throws -> (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool) {
-        if let normalized = normalizedTenths(snapshot) { return try coefficients(normalized) }
-        if let swapped = scalarFirst(snapshot) { return try coefficients(swapped) }
-        if let canonical = constantFirstLeft(snapshot) { return try coefficients(canonical) }
+    fileprivate static func coefficients(_ snapshot: EditorSnapshot, normalized: Bool = false) throws -> (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool) {
+        if !normalized, let scaled = normalizedDecimals(snapshot) { return try coefficients(scaled.snapshot, normalized: true) }
+        if !normalized {
+            guard snapshot.expression.allSatisfy({ node in
+                if case let .number(text) = node { return text.utf8.count <= 2 }
+                return true
+            }) else { throw ExactCalculation.Failure.unsupported }
+        }
+        if let swapped = scalarFirst(snapshot) { return try coefficients(swapped, normalized: normalized) }
+        if let canonical = constantFirstLeft(snapshot) { return try coefficients(canonical, normalized: normalized) }
         var nodes = snapshot.expression[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
@@ -176,9 +192,9 @@ public struct LinearEquationRequest: Sendable {
         var steps = [firstStep,
                      "因为 \(coefficient) ≠ 0，两边除以 \(coefficient)，得到 x = \(root)。",
                      "将 x = \(root) 代回原方程，两边相等。"]
-        let normalized = normalizedTenths(snapshot)
-        if scalarFirst(normalized ?? snapshot) != nil { steps.insert("交换等式左右两边，解集不变。", at: 0) }
-        if normalized != nil { steps.insert("将等式两边同时乘以 10，得到等价整数方程。", at: 0) }
+        let normalized = normalizedDecimals(snapshot)
+        if scalarFirst(normalized?.snapshot ?? snapshot) != nil { steps.insert("交换等式左右两边，解集不变。", at: 0) }
+        if let normalized { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
         return Self(expression: expression, root: root, steps: steps)
     }
 
@@ -200,7 +216,7 @@ public struct DegenerateLinearEquation: Sendable {
         var steps = ["两边减去 \(a)x，得到 \(b) = \(c)。",
                      equalConstants ? "两边常数相等，等式对所有实数成立。" : "两边常数不相等，等式对任何实数都不成立。",
                      equalConstants ? "因此有无穷多解。" : "因此无解。"]
-        if LinearEquationRequest.normalizedTenths(snapshot) != nil { steps.insert("将等式两边同时乘以 10，得到等价整数方程。", at: 0) }
+        if let normalized = LinearEquationRequest.normalizedDecimals(snapshot) { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
         return Self(result: equalConstants ? "无穷多解" : "无解", steps: steps)
     }
 }

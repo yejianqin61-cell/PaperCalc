@@ -140,6 +140,18 @@ final class LinearEquationWiringTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解"); XCTAssertEqual(model.equationExplanation?.count, 3); XCTAssertFalse(model.canToggleCalculationFormat) }
     }
+    func testHundredthsEquationThroughEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+            XCTAssertEqual(expression, "((25*x)+(100)-(200))")
+            return ["4"]
+        }) }
+        await MainActor.run { for key in ["0", ".", "2", "5", "x", "+", "1", "=", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 4")
+            XCTAssertTrue(model.equationExplanation?.first?.contains("乘以 100") == true)
+        }
+    }
     func testTwoDigitEquationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["-2"] }) }
         await MainActor.run { for key in ["1", "2", "x", "+", "3", "4", "=", "1", "0", "="] { model.sendKey(key) } }

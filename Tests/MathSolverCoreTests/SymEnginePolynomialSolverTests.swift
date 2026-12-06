@@ -150,6 +150,18 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             }
         }
     }
+    func testHundredthsEquationsMatchRealKernel() throws {
+        func decimal(_ value: Int) -> String { "0." + (value < 10 ? "0" : "") + String(value) }
+        for a in 1...9 {
+            for b in [0, 25, 99] {
+                for c in [0, 1, 9, 25, 99] {
+                    let nodes: [FormulaNode] = [.number(decimal(a)), .variable("x"), .operatorSymbol("+"), .number(decimal(b)), .operatorSymbol("="), .number(decimal(c))]
+                    let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+                    XCTAssertEqual(try request.verifiedResult(roots: SymEnginePolynomialSolver.solveRealPolynomial(request.expression)), "x = \(request.root)")
+                }
+            }
+        }
+    }
     func testFactorsIntoTwoRealRoots() throws {
         let roots = try SymEnginePolynomialSolver.solveRealPolynomial("x**2 - 5*x + 6", variable: "x")
         XCTAssertEqual(Set(roots), Set(["2", "3"]))
