@@ -3,6 +3,21 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testTangentDomainsAndRootsFollowViewportGestures() throws {
+        let snapshot = EditorSnapshot(expression: [.function("tan", [.variable("x")], close: .real)], cursor: Cursor())
+        let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        let viewport = GraphViewport(xMin: -100, xMax: 100, yMin: -10, yMax: 10)
+        var model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+        XCTAssertEqual(model.continuousPlotDomains.count, 3)
+        XCTAssertEqual(model.editorFeatures.map(\.x), [0])
+        model.applyDrag(from: viewport, translationWidth: -180, translationHeight: 0, plotWidth: 200, plotHeight: 100)
+        XCTAssertEqual(model.continuousPlotDomains.count, 3)
+        for domain in model.continuousPlotDomains { XCTAssertFalse(domain.contains(90)); XCTAssertFalse(domain.contains(270)) }
+        XCTAssertEqual(model.editorFeatures.map(\.x), [180])
+        model.zoomByFactor(2)
+        XCTAssertEqual(model.continuousPlotDomains.count, 1)
+        XCTAssertEqual(model.editorFeatures.map(\.x), [180])
+    }
     func testTrigonometricCrossingsFollowComparisonAndViewport() throws {
         let expression = EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor())
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: expression, degrees: false))
