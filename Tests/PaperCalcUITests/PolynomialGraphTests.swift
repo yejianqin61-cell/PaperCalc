@@ -3,6 +3,30 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testSmallScaledCubicRetainsAllRationalRootsAndIntersections() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ coefficient: String, _ constant: String) -> FormulaNode {
+            .paren([.number(coefficient), x, .operatorSymbol("-"), .number(constant)], close: .real)
+        }
+        let factors = [factor("2", "1"), factor("3", "1"), factor("4", "1")]
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let view = GraphViewport(xMin: 0, xMax: 1, yMin: -1, yMax: 1)
+        for negative in [false, true] {
+            let fraction = FormulaNode.fraction(factors, [.number("1000000000000000")])
+            let expression: [FormulaNode] = negative ? [.operatorSymbol("-"), fraction] : [fraction]
+            let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: expression, cursor: Cursor()))
+            let roots = graph.features(in: view).filter { $0.kind == .root }.map(\.x).sorted()
+            let intersections = graph.intersections(with: zero, in: view).map(\.x).sorted()
+            for found in [roots, intersections] {
+                XCTAssertEqual(found.count, 3, "negative = \(negative)")
+                if found.count == 3 {
+                    for (actual, expected) in zip(found, [0.25, 1.0 / 3, 0.5]) {
+                        XCTAssertEqual(actual, expected, accuracy: 1e-12)
+                    }
+                }
+            }
+        }
+    }
     func testCubicRootsAreStableWhenPolynomialIsScaledDown() throws {
         let x = FormulaNode.variable("x")
         func factor(_ coefficient: String, _ constant: String) -> FormulaNode {

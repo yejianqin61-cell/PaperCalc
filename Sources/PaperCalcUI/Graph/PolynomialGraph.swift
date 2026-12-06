@@ -105,7 +105,11 @@ extension PolynomialGraph {
                 let b = try calculate(exactCoefficients[2], "+", calculate(a, "*", root))
                 let c = try calculate(exactCoefficients[1], "+", calculate(b, "*", root))
                 guard try calculate(exactCoefficients[0], "+", calculate(c, "*", root)) == "0" else { continue }
-                let reduced = try PolynomialGraph(validatedExact: [c, b, a])
+                // Multiplying a polynomial by a nonzero constant preserves its
+                // roots. Normalize exactly before computing the discriminant
+                // to avoid squaring a shared, very large denominator.
+                let normalized = (try? [c, b, a].map { try calculate($0, "/", a) }) ?? [c, b, a]
+                let reduced = try PolynomialGraph(validatedExact: normalized)
                 var roots = reduced.features(in: viewport).filter { feature in
                     guard feature.kind == .root, let residual = value(at: feature.x) else { return false }
                     var scale = 0.0
