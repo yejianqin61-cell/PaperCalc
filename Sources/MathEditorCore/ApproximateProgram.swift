@@ -54,6 +54,17 @@ public enum ApproximateProgram {
             default: operation = degrees ? "K" : "k"
             }
             return try compile(arguments[0], depth: depth + 1, degrees: degrees) + [operation]
+        case let .call(name, arguments) where arguments.count == 1 && ["sinh", "cosh", "tanh", "asinh", "acosh", "atanh"].contains(name):
+            let operation: String
+            switch name {
+            case "sinh": operation = "H"
+            case "cosh": operation = "C"
+            case "tanh": operation = "T"
+            case "asinh": operation = "h"
+            case "acosh": operation = "f"
+            default: operation = "g"
+            }
+            return try compile(arguments[0], depth: depth + 1, degrees: degrees) + [operation]
         case let .call("abs", arguments) where arguments.count == 1:
             return try compile(arguments[0], depth: depth + 1, degrees: degrees) + ["A"]
         case .hole: throw Failure.incomplete

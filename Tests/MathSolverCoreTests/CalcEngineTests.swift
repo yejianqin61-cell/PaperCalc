@@ -3,6 +3,7 @@ import XCTest
 
 final class CalcEngineTests: XCTestCase {
     func testCompoundHyperbolicAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#100,T,#1,-"), "-2.767793053473475061297362913958169370806e-87")
         XCTAssertEqual(try CalcEngine.approximateProgram("#1,h,#1,+"), "1.881373587019543025232609324979792309028")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,f,#1,+"), "2.316957896924816708625046347307968444027")
         XCTAssertEqual(try CalcEngine.approximateProgram("#.5,g,#1,+"), "1.549306144334054845697622618461262852324")

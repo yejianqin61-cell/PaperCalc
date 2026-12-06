@@ -785,6 +785,72 @@ int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *out
     return status;
 }
 
+static int papercalc_program_hyperbolic(bf_t *result, const bf_t *input, char op,
+                                          limb_t precision) {
+    bf_t x, one, a, b, c, d;
+    bf_init(input->ctx, &x); bf_init(input->ctx, &one); bf_init(input->ctx, &a);
+    bf_init(input->ctx, &b); bf_init(input->ctx, &c); bf_init(input->ctx, &d);
+    const int mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
+    int flags = bf_set(&x, input);
+    if (x.sign) bf_neg(&x);
+    if (!(flags & mask)) flags = bf_set_ui(&one, 1);
+    if (!(flags & mask) && op == 'f' && bf_cmp(&x, &one) < 0) flags = BF_ST_INVALID_OP;
+    if (!(flags & mask) && op == 'f' && input->sign) flags = BF_ST_INVALID_OP;
+    if (!(flags & mask) && op == 'g' && bf_cmp(&x, &one) >= 0) flags = BF_ST_INVALID_OP;
+    if (!(flags & mask) && op != 'f' &&
+        (bf_is_zero(&x) || x.expn < -((slimb_t)precision / 2 + 8))) {
+        flags = op == 'C' ? bf_set_ui(result, 1) : bf_set(result, input);
+        goto done;
+    }
+    if (!(flags & mask) && op == 'T') {
+        flags = bf_set_ui(&a, (uint64_t)precision);
+        if (!(flags & mask) && bf_cmp(&x, &a) > 0) {
+            flags = bf_set_ui(result, 1);
+            if (!(flags & mask) && input->sign) bf_neg(result);
+            goto done;
+        }
+    }
+    if (!(flags & mask) && (op == 'H' || op == 'C' || op == 'T')) {
+        flags = bf_exp(&a, &x, precision, BF_RNDN);
+        bf_neg(&x);
+        if (!(flags & mask)) flags = bf_exp(&b, &x, precision, BF_RNDN);
+        bf_neg(&x);
+        if (!(flags & mask)) flags = bf_add(&c, &a, &b, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_sub(&d, &a, &b, precision, BF_RNDN);
+        if (!(flags & mask)) {
+            if (op == 'T') flags = bf_div(result, &d, &c, precision, BF_RNDN);
+            else {
+                flags = bf_set_ui(&one, 2);
+                if (!(flags & mask)) flags = bf_div(result, op == 'H' ? &d : &c, &one, precision, BF_RNDN);
+            }
+        }
+    } else if (!(flags & mask) && op == 'h') {
+        flags = bf_mul(&a, &x, &x, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_add(&b, &a, &one, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_sqrt(&c, &b, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_add(&d, &x, &c, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_log(result, &d, precision, BF_RNDN);
+    } else if (!(flags & mask) && op == 'f') {
+        flags = bf_sub(&a, &x, &one, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_add(&b, &x, &one, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_mul(&c, &a, &b, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_sqrt(&d, &c, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_add(&a, &x, &d, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_log(result, &a, precision, BF_RNDN);
+    } else if (!(flags & mask) && op == 'g') {
+        flags = bf_add(&a, &one, &x, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_sub(&b, &one, &x, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_div(&c, &a, &b, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_log(&d, &c, precision, BF_RNDN);
+        if (!(flags & mask)) flags = bf_set_ui(&one, 2);
+        if (!(flags & mask)) flags = bf_div(result, &d, &one, precision, BF_RNDN);
+    }
+    if (!(flags & mask) && input->sign && (op == 'H' || op == 'T' || op == 'h' || op == 'g')) bf_neg(result);
+done:
+    bf_delete(&d); bf_delete(&c); bf_delete(&b); bf_delete(&a); bf_delete(&one); bf_delete(&x);
+    return flags;
+}
+
 int papercalc_libbf_program(const char *program, uint32_t precision_digits, char *output, size_t output_capacity) {
     if (!program || !output || !output_capacity || !precision_digits || precision_digits > PAPERCALC_MAX_PRECISION ||
         !*program || strlen(program) > 8192) return PAPERCALC_INVALID_ARGUMENT;
@@ -817,6 +883,11 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             number[length - 1] = '\0';
             status = parse_decimal(&stack[depth], number, precision);
             if (!status) depth++;
+        } else if (length == 1 && strchr("HCThfg", cursor[0])) {
+            if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
+            int flags = papercalc_program_hyperbolic(&temp, &stack[depth - 1], cursor[0], precision);
+            if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+            else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("ijkIJK", cursor[0])) {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             const char op = cursor[0];
