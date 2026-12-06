@@ -2,6 +2,18 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncCombinatorialTests: XCTestCase {
+    func testCompoundLargeIntegerResultIsExact() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { program in
+                try await Task.sleep(for: .milliseconds(30))
+                return program == "#21,F,#1,+" ? "51090942171709440001" : "wrong"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "+", "1", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
+    }
+
     func testCombinationsAndPermutationsSubmitAfterBackgroundCompletion() async throws {
         for (operation, expected) in [("nCr", "combination"), ("nPr", "permutation")] {
             let model = await MainActor.run {

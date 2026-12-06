@@ -1,0 +1,18 @@
+import XCTest
+@testable import MathEditorCore
+
+final class ExactIntegerProgramTests: XCTestCase {
+    func testCompilesIntegerOperations() throws {
+        var editor = MathEditor()
+        for key in ["2", "1", "!", "+", "1"] { editor.input(key) }
+        XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#21,F,#1,+")
+    }
+
+    func testRejectsNonIntegerOperationsAndConstants() {
+        for keys in [["pi", "+", "1"], ["sqrt", "2"], ["1", ".", "5", "+", "2"]] {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            XCTAssertThrowsError(try ExactIntegerProgram.compile(editor.snapshot))
+        }
+    }
+}

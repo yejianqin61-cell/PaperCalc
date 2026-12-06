@@ -2,6 +2,16 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testExactCompoundIntegerProgram() throws {
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram("#10,#100,P,#1,+,#10,#100,P,-"), "1")
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,#1,+"), "51090942171709440001")
+        XCTAssertEqual(try CalcEngine.exactIntegerProgram("#12,#3,/"), "4")
+        XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#5,#2,/")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .nonIntegerResult) }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#1,#0,/")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .divisionByZero) }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#1,N,F")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .undefined) }
+        XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
+    }
+
     func testCompoundPostfixOperationsAndErrors() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#5,F,+"), "121.4142135623730950488016887242096980786")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#50,#100,/,*"), "0.7071067811865475244008443621048490392848")
