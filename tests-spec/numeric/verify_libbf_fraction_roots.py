@@ -58,6 +58,7 @@ def main():
         failures = []
         reference_failures = []
         invalid_failures = []
+        passed = 0
         inputs = cases()
         with localcontext() as context, mpmath.workdps(100):
             context.prec = 100
@@ -76,6 +77,8 @@ def main():
                 actual = Decimal(output.value.decode())
                 if abs(actual - expected) / expected > Decimal("1e-38"):
                     failures.append((numerator, denominator, str(actual)))
+                else:
+                    passed += 1
 
             for numerator, denominator in [("-1", "2"), ("1", "0"), ("bad", "3")]:
                 output = ctypes.create_string_buffer(8192)
@@ -87,7 +90,7 @@ def main():
         for failure in failures[:10]:
             print("bridge failure:", failure)
         print(f"Reference cross-check: {len(inputs) - len(reference_failures)}/{len(inputs)} passed")
-        print(f"Fractional roots: {len(inputs) - len(failures)}/{len(inputs)} passed")
+        print(f"Fractional roots: {passed}/{len(inputs)} passed")
         for failure in invalid_failures:
             print("invalid input accepted:", failure)
         print(f"Invalid inputs: {3 - len(invalid_failures)}/3 rejected")
