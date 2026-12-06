@@ -3,6 +3,38 @@ import XCTest
 import MathEditorCore
 
 final class CalculationSchedulerTests: XCTestCase {
+    func testCancellationReachesRunningWorkerForEachExitPath() async throws {
+        for exit in ["replace", "cancel", "timeout"] {
+            let started = expectation(description: "worker started: \(exit)")
+            let cancelled = expectation(description: "worker cancelled: \(exit)")
+            let scheduler = await MainActor.run {
+                CalculationScheduler(loadingDelay: .seconds(1), timeout: exit == "timeout" ? .milliseconds(300) : .seconds(3))
+            }
+            await MainActor.run {
+                scheduler.start {
+                    started.fulfill()
+                    do { try await Task.sleep(for: .seconds(10)) }
+                    catch is CancellationError { cancelled.fulfill(); throw CancellationError() }
+                    return "unexpected"
+                }
+            }
+            await fulfillment(of: [started], timeout: 2)
+            await MainActor.run {
+                if exit == "replace" { scheduler.start { "replacement" } }
+                if exit == "cancel" { scheduler.cancel() }
+            }
+            await fulfillment(of: [cancelled], timeout: 2)
+            try await Task.sleep(for: .milliseconds(30))
+            await MainActor.run {
+                switch exit {
+                case "replace": XCTAssertEqual(scheduler.state, .success("replacement"))
+                case "cancel": XCTAssertEqual(scheduler.state, .idle)
+                default: XCTAssertEqual(scheduler.state, .timedOut)
+                }
+            }
+        }
+    }
+
     func testRetainsCurrentFailureAndIgnoresStaleFailure() async throws {
         let scheduler = await MainActor.run { CalculationScheduler() }
         await MainActor.run { scheduler.start { throw ExactCalculation.Failure.divisionByZero } }
