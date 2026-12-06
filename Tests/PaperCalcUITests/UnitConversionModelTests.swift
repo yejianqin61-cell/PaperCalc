@@ -2,6 +2,14 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testImperialLengthConversion() {
+        var model = UnitConversionModel()
+        model.setFrom(.mile)
+        model.setTo(.foot)
+        model.setInput("1")
+        model.calculate()
+        XCTAssertEqual(model.result, "5280")
+    }
     func testAreaAndVolumeCategories() {
         var model = UnitConversionModel()
         model.setCategory(.area); model.setInput("1/2"); model.calculate()

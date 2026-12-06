@@ -3,6 +3,7 @@ public enum ExactUnitConversion {
     public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积" }
     public enum Unit: String, CaseIterable, Sendable {
         case metre = "米", centimetre = "厘米", kilometre = "千米"
+        case inch = "英寸", foot = "英尺", yard = "码", mile = "英里"
         case celsius = "摄氏度", fahrenheit = "华氏度", kelvin = "开尔文"
         case kilogram = "千克", gram = "克", milligram = "毫克"
         case second = "秒", minute = "分钟", hour = "小时"
@@ -10,7 +11,7 @@ public enum ExactUnitConversion {
         case cubicMetre = "立方米", litre = "升", millilitre = "毫升"
         public var category: Category {
             switch self {
-            case .metre, .centimetre, .kilometre: return .length
+            case .metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile: return .length
             case .celsius, .fahrenheit, .kelvin: return .temperature
             case .kilogram, .gram, .milligram: return .mass
             case .second, .minute, .hour: return .time
@@ -37,6 +38,10 @@ public enum ExactUnitConversion {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value
         case .centimetre: canonical = try calculate(value, "/", "100")
         case .kilometre: canonical = try calculate(value, "*", "1000")
+        case .inch: canonical = try calculate(value, "*", "127/5000")
+        case .foot: canonical = try calculate(value, "*", "381/1250")
+        case .yard: canonical = try calculate(value, "*", "1143/1250")
+        case .mile: canonical = try calculate(value, "*", "201168/125")
         case .celsius: canonical = try calculate(value, "+", "5463/20")
         case .fahrenheit: canonical = try calculate(calculate(calculate(value, "-", "32"), "*", "5/9"), "+", "5463/20")
         case .gram: canonical = try calculate(value, "/", "1000")
@@ -53,6 +58,10 @@ public enum ExactUnitConversion {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: return canonical
         case .centimetre: return try calculate(canonical, "*", "100")
         case .kilometre: return try calculate(canonical, "/", "1000")
+        case .inch: return try calculate(canonical, "/", "127/5000")
+        case .foot: return try calculate(canonical, "/", "381/1250")
+        case .yard: return try calculate(canonical, "/", "1143/1250")
+        case .mile: return try calculate(canonical, "/", "201168/125")
         case .celsius: return try calculate(canonical, "-", "5463/20")
         case .fahrenheit: return try calculate(calculate(calculate(canonical, "-", "5463/20"), "*", "9/5"), "+", "32")
         case .gram: return try calculate(canonical, "*", "1000")

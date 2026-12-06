@@ -2,6 +2,22 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testImperialLengthReferencesAndRoundTrips() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .inch, to: .centimetre), "127/50")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .foot, to: .inch), "12")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .yard, to: .foot), "3")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .mile, to: .foot), "5280")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .mile, to: .metre), "201168/125")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .foot, to: .inch), "6")
+        let units: [ExactUnitConversion.Unit] = [.metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile]
+        for from in units { for to in units {
+            let converted = try ExactUnitConversion.convert("7/3", from: from, to: to)
+            XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "7/3")
+        } }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .inch, to: .squareMetre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
     func testAreaVolumeAndDimensionalBoundaries() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .squareMetre, to: .squareCentimetre), "10000")
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .squareKilometre, to: .squareMetre), "500000")
