@@ -1,0 +1,54 @@
+import XCTest
+@testable import PaperCalcUI
+
+final class AsyncSquareRootTests: XCTestCase {
+    func testIntegerRootWaitsAndTogglesFormat() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { n, d in
+                try await Task.sleep(for: .milliseconds(30))
+                return n == "2" && d == "1" ? "1.414213562373095048801688724209698078570" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["√", "2", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
+        try await Task.sleep(for: .milliseconds(90))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "√2")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1.414213562")
+            model.setDisplayPrecision(20)
+            XCTAssertEqual(model.calculationResult, "1.4142135623730950488")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "√2")
+        }
+    }
+
+    func testFractionRootAndExactSquares() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { n, d in
+                try await Task.sleep(for: .milliseconds(30))
+                return n == "2" && d == "3" ? "0.8164965809277260327324280249019637973219" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["√", "2", "▭/▭", "3", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "√(2/3)"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "0.8164965809") }
+        let exact = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { _, _ in XCTFail("exact square"); return "" })
+        }
+        await MainActor.run { for key in ["√", "4", "="] { exact.sendKey(key) }; XCTAssertEqual(exact.calculationResult, "2") }
+    }
+
+    func testTimeoutAndCancelledRootDoNotPublish() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "late"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
+        }
+        await MainActor.run { for key in ["√", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); model.sendKey("AC"); model.sendKey("2") }
+        try await Task.sleep(for: .milliseconds(60))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
+    }
+}
