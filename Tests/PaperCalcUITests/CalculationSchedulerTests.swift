@@ -1,7 +1,22 @@
 import XCTest
 @testable import PaperCalcUI
+import MathEditorCore
 
 final class CalculationSchedulerTests: XCTestCase {
+    func testRetainsCurrentFailureAndIgnoresStaleFailure() async throws {
+        let scheduler = await MainActor.run { CalculationScheduler() }
+        await MainActor.run { scheduler.start { throw ExactCalculation.Failure.divisionByZero } }
+        try await Task.sleep(for: .milliseconds(40))
+        await MainActor.run {
+            XCTAssertEqual(scheduler.state, .failure)
+            XCTAssertEqual(scheduler.failure as? ExactCalculation.Failure, .divisionByZero)
+            scheduler.start { try? await Task.sleep(for: .milliseconds(80)); throw ExactCalculation.Failure.undefined }
+            scheduler.start { "new" }
+        }
+        try await Task.sleep(for: .milliseconds(110))
+        await MainActor.run { XCTAssertEqual(scheduler.state, .success("new")); XCTAssertNil(scheduler.failure) }
+    }
+
     func testFailureAndReentrantCancellation() async throws {
         enum ExampleFailure: Error { case expected }
         let scheduler = await MainActor.run { CalculationScheduler() }

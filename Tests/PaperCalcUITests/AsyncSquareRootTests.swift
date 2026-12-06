@@ -1,7 +1,21 @@
 import XCTest
 @testable import PaperCalcUI
+import MathEditorCore
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testCompoundFailureShowsSpecificErrorAndRepeatsOnEquals() async throws {
+        for (failure, expected) in [(ExactCalculation.Failure.divisionByZero, "分母不能为零"), (.undefined, "超出实数定义域")] {
+            let model = await MainActor.run {
+                CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
+                    try await Task.sleep(for: .milliseconds(20)); throw failure
+                })
+            }
+            await MainActor.run { for key in ["√", "2", "→", "+", "1", "="] { model.sendKey(key) } }
+            try await Task.sleep(for: .milliseconds(60))
+            await MainActor.run { XCTAssertEqual(model.calculationResult, expected); model.sendKey("="); XCTAssertEqual(model.calculationResult, expected) }
+        }
+    }
+
     func testCompoundPowerCancellationIgnoresLateResult() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
