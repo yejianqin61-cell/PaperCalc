@@ -15,10 +15,11 @@ public struct CalculatorScreen: View {
     public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
-                factorial: ((Int) throws -> String)? = nil) {
+                factorial: ((Int) throws -> String)? = nil,
+                logarithm: ((String, String, Bool) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
-            factorial: factorial
+            factorial: factorial, logarithm: logarithm
         ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }

@@ -23,6 +23,57 @@ final class PrototypeWiringTests: XCTestCase {
         }
     }
 
+    func testLogarithmFractionAndNegativeResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
+                XCTAssertEqual(numerator, "1")
+                XCTAssertFalse(base10)
+                if denominator == "1" { return "0" }
+                XCTAssertEqual(denominator, "2")
+                return "-0.6931471805599453094172321214581765680755"
+            })
+            for key in ["ln", "1", "▭/▭", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈-0.6931471806")
+            model.sendKey("=")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "≈-0.693147180559945309417232121458")
+        }
+    }
+
+    func testCommonLogarithmAndScientificNotationRounding() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
+                XCTAssertEqual(denominator, "1")
+                XCTAssertTrue(base10)
+                if numerator == "1" { return "0" }
+                XCTAssertEqual(numerator, "10")
+                return "1.234567890123456789e-18"
+            })
+            for key in ["log", "1", "0"] { model.sendKey(key) }
+            let preview = model.calculationPreview ?? ""
+            XCTAssertTrue(preview.hasPrefix("≈"))
+            XCTAssertEqual(
+                Decimal(string: String(preview.dropFirst()), locale: Locale(identifier: "en_US_POSIX")),
+                Decimal(string: "1.234567890e-18", locale: Locale(identifier: "en_US_POSIX"))
+            )
+        }
+    }
+
+    func testLogarithmPropagatesIncompleteAndDivisionErrors() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, _ in
+                XCTAssertNotEqual(numerator, "0")
+                XCTAssertNotEqual(denominator, "0")
+                return "0"
+            })
+            model.sendKey("ln")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "请补齐算式")
+            for key in ["1", "▭/▭", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+        }
+    }
+
     func testLogarithmRejectsNonPositiveArgument() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, logarithm: { _, _, _ in

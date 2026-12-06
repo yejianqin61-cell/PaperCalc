@@ -219,11 +219,15 @@ public final class CalculatorScreenModel {
     private let squareRoot: ((String) throws -> String)?
     private let squareRootFraction: ((String, String) throws -> String)?
     private let factorial: ((Int) throws -> String)?
+    private let logarithm: ((String, String, Bool) throws -> String)?
+    private var approximateResult: String?
+    private var approximateSubmitted = false
     private var largeFactorialResult: String?
     private var rootResult: (exact: String, decimal: String)?
     private var rootSubmitted = false
 
     public var calculationPreview: String? {
+        if let approximateResult { return "≈" + roundedRoot(approximateResult) }
         if let largeFactorialResult { return largeFactorialResult }
         if let rootResult { return rootResult.exact }
         guard case let .success(value) = evaluation else { return nil }
@@ -257,10 +261,12 @@ public final class CalculatorScreenModel {
     public init(enableAnimation: Bool = true, reduceMotion: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
-                factorial: ((Int) throws -> String)? = nil) {
+                factorial: ((Int) throws -> String)? = nil,
+                logarithm: ((String, String, Bool) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
+        self.logarithm = logarithm
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -285,7 +291,9 @@ public final class CalculatorScreenModel {
         guard ExactCalculation.Value.displayPrecisionRange.contains(precision),
               precision != displayPrecision else { return }
         displayPrecision = precision
-        if isShowingDecimal, rootSubmitted, let rootResult {
+        if approximateSubmitted, let approximateResult {
+            calculationResult = "≈" + roundedRoot(approximateResult)
+        } else if isShowingDecimal, rootSubmitted, let rootResult {
             calculationResult = roundedRoot(rootResult.decimal)
         } else if isShowingDecimal, let value = submittedValue {
             isShowingDecimal = canToggleCalculationFormat
@@ -381,6 +389,8 @@ public final class CalculatorScreenModel {
         rootResult = nil
         rootSubmitted = false
         largeFactorialResult = nil
+        approximateResult = nil
+        approximateSubmitted = false
         if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
            snapshot.expression.count == 2,
            case let .number(text) = snapshot.expression[0],
@@ -409,16 +419,52 @@ public final class CalculatorScreenModel {
                 evaluation = .failure(error)
             }
         }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1, let logarithm {
+            let argumentNodes: [FormulaNode]?
+            let base10: Bool
+            switch snapshot.expression[0] {
+            case let .log(base: nil, argument: argument):
+                argumentNodes = argument
+                base10 = false
+            case let .function("log", argument, _):
+                argumentNodes = argument
+                base10 = true
+            default:
+                argumentNodes = nil
+                base10 = false
+            }
+            if let argumentNodes {
+                do {
+                    let argument = try ExactCalculation.value(
+                        for: EditorSnapshot(expression: argumentNodes, cursor: Cursor())
+                    )
+                    guard argument.exact != "0", !argument.exact.hasPrefix("-") else {
+                        throw ExactCalculation.Failure.undefined
+                    }
+                    let parts = argument.exact.split(separator: "/", omittingEmptySubsequences: false)
+                    approximateResult = try logarithm(
+                        String(parts[0]), parts.count == 2 ? String(parts[1]) : "1", base10
+                    )
+                } catch {
+                    evaluation = .failure(error)
+                }
+            }
+        }
         calculationResult = nil
         isShowingDecimal = false
     }
 
     private func roundedRoot(_ value: String) -> String {
         let decimal = NSDecimalNumber(string: value, locale: Locale(identifier: "en_US_POSIX"))
-        let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+        let unsigned = value.hasPrefix("-") ? String(value.dropFirst()) : value
+        let scientific = unsigned.lowercased().split(separator: "e", omittingEmptySubsequences: false)
+        let exponent = scientific.count == 2 ? (Int(scientific[1]) ?? 0) : 0
+        let parts = scientific[0].split(separator: ".", omittingEmptySubsequences: false)
         let integerDigits = parts[0].drop(while: { $0 == "0" }).count
         let leadingZeros = parts.count > 1 ? parts[1].prefix(while: { $0 == "0" }).count : 0
-        let scale = integerDigits > 0 ? displayPrecision - integerDigits : displayPrecision + leadingZeros
+        let magnitude = integerDigits > 0 ? integerDigits + exponent : exponent - leadingZeros
+        let scale = displayPrecision - magnitude
         var input = decimal.decimalValue
         var rounded = Decimal()
         NSDecimalRound(&rounded, &input, scale, .plain)
@@ -447,6 +493,11 @@ public final class CalculatorScreenModel {
 
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
+        if let approximateResult {
+            approximateSubmitted = true
+            calculationResult = "≈" + roundedRoot(approximateResult)
+            return true
+        }
         if let largeFactorialResult {
             calculationResult = largeFactorialResult
             return true
