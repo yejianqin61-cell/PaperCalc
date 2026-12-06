@@ -43,6 +43,26 @@ final class ExactCalculationTests: XCTestCase {
         XCTAssertEqual(try ExactCalculation.value(for: editor.snapshot).decimal, "0.5")
     }
 
+    func testRoundsToSignificantDigitsAcrossMagnitudeBoundaries() throws {
+        let cases: [(numerator: String, denominator: String, digits: Int, expected: String)] = [
+            ("1", "3", 30, "0.333333333333333333333333333333"),
+            ("1", "30000000000", 10, "0.00000000003333333333"),
+            ("99999999999", "1", 10, "100000000000"),
+            ("12345678905", "1", 10, "12345678910"),
+            ("12345678904", "1", 10, "12345678900"),
+            ("-12345678905", "1", 10, "-12345678910"),
+            ("19999999999", "20000000000", 10, "1"),
+        ]
+        for item in cases {
+            let snapshot = EditorSnapshot(
+                expression: (item.numerator.hasPrefix("-") ? [.operatorSymbol("-")] : []) + [.fraction([.number(String(item.numerator.drop(while: { $0 == "-" })))], [.number(item.denominator)])],
+                cursor: Cursor()
+            )
+            let value = try ExactCalculation.value(for: snapshot)
+            XCTAssertEqual(value.decimal(significantDigits: item.digits), item.expected)
+        }
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {
