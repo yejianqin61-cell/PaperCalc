@@ -2,6 +2,32 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericSineEquationTests: XCTestCase {
+    func testAnalyticDegreeRootsAcrossSlopesOffsetsAndPeriods() throws {
+        var count = 0
+        for (name, angle) in [("sin", 30), ("cos", 60)] {
+            for slope in -5...5 where slope != 0 {
+                for offset in -3...3 {
+                    for period in -1...1 {
+                        let argument: [FormulaNode] = (slope < 0 ? [.operatorSymbol("-")] : []) +
+                            [.number(String(abs(slope))), .variable("x"), .operatorSymbol(offset < 0 ? "-" : "+"), .number(String(abs(offset)))]
+                        let half = FormulaNode.fraction([.number("1")], [.number("2")])
+                        let snapshot = EditorSnapshot(expression: [.function(name, argument, close: .real), .operatorSymbol("="), half], cursor: Cursor())
+                        let request = try NumericTrigonometricEquation.compile(snapshot, degrees: true)
+                        let expected = Double(angle + 360 * period - offset) / Double(slope)
+                        let result = request.solve(lower: expected - 0.125, upper: expected + 0.125)
+                        guard case let .root(value, residual) = result else {
+                            XCTFail("\(name), slope=\(slope), offset=\(offset), period=\(period): \(result)")
+                            continue
+                        }
+                        XCTAssertEqual(value, expected, accuracy: 1e-9)
+                        XCTAssertLessThanOrEqual(residual, 1e-10)
+                        count += 1
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(count, 420)
+    }
     func testInteriorBracketWhenEndpointsHaveSameSign() throws {
         let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
         let half = FormulaNode.fraction([.number("1")], [.number("2")])
