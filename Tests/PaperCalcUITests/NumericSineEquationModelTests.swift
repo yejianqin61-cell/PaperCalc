@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testRestoredDraftStartsWithoutOldResult() throws {
+        let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
+        let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())
+        let equation = try NumericTrigonometricEquation.compile(snapshot, degrees: true)
+        var restored = NumericSineEquationModel(equation: equation, lower: " 0 ", upper: "180")
+        XCTAssertEqual(restored.lower, " 0 ")
+        XCTAssertEqual(restored.upper, "180")
+        XCTAssertNil(restored.result)
+        restored.solve()
+        XCTAssertEqual(restored.result, "x ≈ 30")
+    }
     func testFractionEndpointsAndInvalidDenominator() throws {
         let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
         let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())

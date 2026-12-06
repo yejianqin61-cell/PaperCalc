@@ -8,7 +8,11 @@ public struct NumericSineEquationModel {
     public private(set) var upper = ""
     public private(set) var result: String?
 
-    public init(equation: NumericTrigonometricEquation) { self.equation = equation }
+    public init(equation: NumericTrigonometricEquation, lower: String = "", upper: String = "") {
+        self.equation = equation
+        self.lower = lower
+        self.upper = upper
+    }
     public init(equation: NumericSineEquation) { self.equation = equation.trigonometricEquation }
     public mutating func setLower(_ text: String) { lower = text; result = nil }
     public mutating func setUpper(_ text: String) { upper = text; result = nil }

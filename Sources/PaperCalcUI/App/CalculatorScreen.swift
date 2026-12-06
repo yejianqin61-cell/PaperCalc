@@ -9,6 +9,8 @@ public struct CalculatorScreen: View {
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
     @State private var isShowingNumericEquation = false
+    @State private var numericLowerDraft = ""
+    @State private var numericUpperDraft = ""
     @State private var linearSystemModel = LinearSystemModel()
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
@@ -231,7 +233,7 @@ public struct CalculatorScreen: View {
         }
         .sheet(isPresented: $isShowingNumericEquation) {
             if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
-                NumericSineEquationView(equation: equation)
+                NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
             }
         }
         .onAppear {
