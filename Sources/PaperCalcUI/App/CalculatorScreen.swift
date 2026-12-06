@@ -6,6 +6,9 @@ import SwiftMath
 public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
     @State private var revision: Int = 0
+    @State private var isShowingHistory = false
+    @State private var historyQuery = ""
+    @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var isShowingGraphDemo: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -30,6 +33,7 @@ public struct CalculatorScreen: View {
                 asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)? = nil,
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
+                historyStore: CalculationHistoryStore? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -47,6 +51,7 @@ public struct CalculatorScreen: View {
             asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,
             asynchronousRationalPower: asynchronousRationalPower, asynchronousIntegerPower: asynchronousIntegerPower,
             asynchronousLogarithm: asynchronousLogarithm, asynchronousArbitraryLogarithm: asynchronousArbitraryLogarithm,
+            historyStore: historyStore,
             combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))
@@ -99,6 +104,11 @@ public struct CalculatorScreen: View {
                     .padding(.horizontal, 16)
                 }
 
+                if let error = model.historyError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                        .accessibilityIdentifier("history-error")
+                }
+
                 Spacer(minLength: 4)
 
                 KeyboardView(
@@ -118,6 +128,30 @@ public struct CalculatorScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(SemanticColors.screenBg.ignoresSafeArea())
+        }
+        .sheet(isPresented: $isShowingHistory) {
+            NavigationStack {
+                List {
+                    if let error = model.historyError { Text(error).foregroundStyle(.red) }
+                    if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
+                    ForEach(historyEntries) { entry in
+                        Button {
+                            model.restoreHistory(entry)
+                            isShowingHistory = false
+                            revision &+= 1
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(entry.formulaText).lineLimit(2)
+                                Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                        }
+                    }
+                }
+                .navigationTitle("历史")
+                .searchable(text: $historyQuery, prompt: "搜索公式或结果")
+                .onChange(of: historyQuery) { query in historyEntries = model.historySearch(query) }
+                .toolbar { Button("完成") { isShowingHistory = false } }
+            }
         }
         .onAppear {
             model.onStateChange = {
@@ -180,9 +214,18 @@ public struct CalculatorScreen: View {
 
             Spacer()
 
-            Text("↶  ↷  历史")
-                .font(.system(size: 12))
-                .foregroundStyle(SemanticColors.inkSecondary)
+            Button("↶") { model.sendKey("↶") }
+                .accessibilityLabel("撤销")
+            Button("↷") { model.sendKey("↷") }
+                .accessibilityLabel("重做")
+            Button("历史") {
+                historyQuery = ""
+                historyEntries = model.historySearch("")
+                isShowingHistory = true
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(SemanticColors.inkSecondary)
+            .accessibilityIdentifier("history-open")
         }
     }
 

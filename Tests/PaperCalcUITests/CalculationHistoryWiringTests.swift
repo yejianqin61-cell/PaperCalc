@@ -40,6 +40,37 @@ final class CalculationHistoryWiringTests: XCTestCase {
         XCTAssertEqual(try store.load().count, 1)
     }
 
+    func testStaleAsyncResultIsNotSaved() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
+                try? await Task.sleep(for: .milliseconds(40)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)), historyStore: store)
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "=", "AC", "2"] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(try store.load().isEmpty)
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "2") }
+    }
+
+    func testRestoreResetsCursorRestoresModeAndCanUndo() async throws {
+        let snapshot = EditorSnapshot(expression: [.number("7")], cursor: Cursor(path: [CursorPath(atom: 99, slot: .body)], position: 99))
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "7", result: "7", angleUnit: "RAD", displayPrecision: 25)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("1")
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.snapshot.expression, [.number("7")])
+            XCTAssertEqual(model.snapshot.cursor, Cursor(position: 1))
+            XCTAssertEqual(model.angleUnit, .rad)
+            XCTAssertEqual(model.displayPrecision, 25)
+            model.sendKey("undo")
+            XCTAssertEqual(model.snapshot.expression, [.number("1")])
+        }
+    }
+
     func testSaveFailureDoesNotHideCalculation() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

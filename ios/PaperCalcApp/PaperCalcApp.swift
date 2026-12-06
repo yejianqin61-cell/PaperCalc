@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import PaperCalcUI
 import MathSolverCore
 import MathEditorCore
@@ -59,6 +60,10 @@ struct PaperCalcPrototypeApp: App {
                 asynchronousArbitraryLogarithm: {
                     try CalcEngine.logarithm(numerator: $0, denominator: $1,
                                              baseNumerator: $2, baseDenominator: $3)
+                },
+                historyStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
+                    CalculationHistoryStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
+                        .appendingPathComponent("history.json"))
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {

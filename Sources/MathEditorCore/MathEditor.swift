@@ -129,6 +129,18 @@ public struct MathEditor {
         redoHistory.removeAll()
     }
 
+    /// Replaces the formula as one undoable edit and places the cursor at the end.
+    public mutating func replaceExpression(_ nodes: [FormulaNode]) {
+        let before = snapshot
+        expression = nodes
+        cursor = Cursor(position: nodes.count)
+        selection = nil
+        guard snapshot != before else { return }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+    }
+
     public mutating func undo() {
         guard let previous = undoHistory.popLast() else { return }
         redoHistory.append(snapshot)

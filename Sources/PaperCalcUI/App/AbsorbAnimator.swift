@@ -75,7 +75,7 @@ public struct AbsorbTransition: Equatable, Sendable {
         return current
     }
 
-    private static func plainText(for nodes: [FormulaNode]) -> String {
+    static func plainText(for nodes: [FormulaNode]) -> String {
         nodes.map { node in
             switch node {
             case let .number(t), let .variable(t), let .operatorSymbol(t): return t
@@ -236,6 +236,8 @@ public final class CalculatorScreenModel {
     private let asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)?
     private let asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)?
     private var scheduledApproximation = false
+    private let historyStore: CalculationHistoryStore?
+    public private(set) var historyError: String?
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
     public var isCalculationLoading: Bool { calculationScheduler.state == .loading }
@@ -308,6 +310,7 @@ public final class CalculatorScreenModel {
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
+                historyStore: CalculationHistoryStore? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
                 arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
@@ -331,6 +334,7 @@ public final class CalculatorScreenModel {
         self.asynchronousIntegerPower = asynchronousIntegerPower
         self.asynchronousLogarithm = asynchronousLogarithm
         self.asynchronousArbitraryLogarithm = asynchronousArbitraryLogarithm
+        self.historyStore = historyStore
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
@@ -371,6 +375,7 @@ public final class CalculatorScreenModel {
                     self.largeIntegerResult = value
                     if self.pendingCalculationSubmission { self.calculationResult = value }
                 }
+                if self.pendingCalculationSubmission { self.recordHistory() }
                 self.pendingCalculationSubmission = false
             case .timedOut:
                 self.calculationResult = "计算超时"
@@ -895,6 +900,33 @@ public final class CalculatorScreenModel {
         }
     }
 
+    private func recordHistory() {
+        guard let historyStore, let result = calculationResult else { return }
+        let entry = CalculationHistoryEntry(snapshot: snapshot,
+            formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
+            angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision)
+        do { try historyStore.append(entry); historyError = nil }
+        catch { historyError = "历史保存失败" }
+    }
+
+    public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
+        guard let historyStore else { return [] }
+        do { let entries = try historyStore.search(query); historyError = nil; return entries }
+        catch { historyError = "历史读取失败"; return [] }
+    }
+
+    public func restoreHistory(_ entry: CalculationHistoryEntry) {
+        animator.cancel()
+        calculationScheduler.cancel()
+        editor.replaceExpression(entry.snapshot.expression)
+        angleUnit = AngleUnit(rawValue: entry.angleUnit) ?? .deg
+        if ExactCalculation.Value.displayPrecisionRange.contains(entry.displayPrecision) {
+            displayPrecision = entry.displayPrecision
+        }
+        refreshCalculation(for: editor.snapshot)
+        onStateChange?()
+    }
+
     public func cancelCalculation() {
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
@@ -919,16 +951,19 @@ public final class CalculatorScreenModel {
         if let approximateResult {
             approximateSubmitted = true
             calculationResult = "≈" + roundedApproximation(approximateResult)
+            recordHistory()
             return true
         }
         if let largeIntegerResult {
             calculationResult = largeIntegerResult
+            recordHistory()
             return true
         }
         if let rootResult {
             rootSubmitted = true
             isShowingDecimal = false
             calculationResult = rootResult.exact
+            recordHistory()
             return true
         }
         guard let evaluation else { return true }
@@ -937,6 +972,7 @@ public final class CalculatorScreenModel {
             submittedValue = value
             isShowingDecimal = false
             calculationResult = value.exact
+            recordHistory()
         } catch {
             switch error as? ExactCalculation.Failure {
             case .incomplete: calculationResult = "请补齐算式"
