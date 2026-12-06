@@ -24,6 +24,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let format = app.buttons["calculation-format-toggle"]
         format.tap()
         XCTAssertEqual(result.label, "0.8333333333")
+        app.buttons["calculation-precision"].tap()
+        app.buttons["30 位"].tap()
+        XCTAssertEqual(result.label, "0.833333333333333333333333333333")
         format.tap()
         XCTAssertEqual(result.label, "5/6")
 
