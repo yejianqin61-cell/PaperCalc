@@ -17,7 +17,8 @@ public struct StatisticsModel: Sendable {
     public mutating func calculate() {
         clearResult()
         func parse(_ text: String) -> [String] {
-            text.components(separatedBy: CharacterSet(charactersIn: ",，\n"))
+            text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .components(separatedBy: CharacterSet(charactersIn: ",，\n"))
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
         let items = parse(input), other = mode == .paired ? parse(pairedInput) : []

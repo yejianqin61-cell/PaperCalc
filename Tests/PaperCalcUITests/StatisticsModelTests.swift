@@ -2,6 +2,22 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testPastedBoundaryWhitespaceAndMissingEntries() {
+        var model = StatisticsModel()
+        model.setInput(" \r\n1\r\n2\r\n3\n ")
+        model.calculate()
+        XCTAssertEqual(model.result?.mean, "2")
+        model.setMode(.paired)
+        model.setPairedInput("\n3\n5\n7\r\n")
+        model.calculate()
+        XCTAssertEqual(model.pairedResult?.slope, "2")
+        for invalid in ["", " \n ", "1,,2", "1\n\n2", ",1", "1,"] {
+            model.setInput(invalid)
+            model.calculate()
+            XCTAssertNil(model.pairedResult)
+            XCTAssertNotNil(model.error, invalid)
+        }
+    }
     func testPairedInputAndSwitching() {
         var model = StatisticsModel()
         model.setMode(.paired)
