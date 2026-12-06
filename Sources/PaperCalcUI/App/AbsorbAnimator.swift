@@ -275,7 +275,7 @@ public final class CalculatorScreenModel {
         if let quadratic = try? QuadraticEquationRequest.compile(snapshot),
            let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected,
            calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedQuadraticValues != nil || submittedQuadraticRadical != nil)) { return quadratic.steps }
-        if let cubic = try? CubicEquationRequest.compile(snapshot),
+        if let cubic = try? CubicEquationRequest.compile(graphSnapshot),
            let expected = try? cubic.verifiedResult(roots: cubic.roots), value == expected,
            calculationResult == value || (isShowingDecimal && (submittedCubicValues != nil || submittedCubicRadical != nil)) { return cubic.steps }
         guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
@@ -309,7 +309,7 @@ public final class CalculatorScreenModel {
 
     private var submittedCubicValues: [ExactCalculation.Value]? {
         guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
-              let request = try? CubicEquationRequest.compile(snapshot),
+              let request = try? CubicEquationRequest.compile(graphSnapshot),
               let expected = try? request.verifiedResult(roots: request.roots), value == expected else { return nil }
         let values = request.roots.compactMap { root -> ExactCalculation.Value? in
             guard let operand = exactOperand(root) else { return nil }
@@ -320,7 +320,7 @@ public final class CalculatorScreenModel {
 
     private var submittedCubicRadical: (exact: String, decimal: String)? {
         guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
-              let request = try? CubicEquationRequest.compile(snapshot),
+              let request = try? CubicEquationRequest.compile(graphSnapshot),
               let expected = try? request.verifiedResult(roots: request.roots), value == expected,
               let presentation = request.radicalPresentation else { return nil }
         let magnitude = roundedApproximation(presentation.magnitude)
@@ -488,7 +488,11 @@ public final class CalculatorScreenModel {
         if let historyStore {
             do {
                 let latest = try historyStore.load().first
-                self.lastAnswer = latest.map { Self.reusableAnswer(result: $0.result, snapshot: $0.snapshot) }
+                self.lastAnswer = latest.map { entry in
+                    let valid = !FormulaValidator.validate(entry.snapshot).contains { $0.kind == .tooComplex }
+                    let resolved = valid ? self.resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:]) : entry.snapshot
+                    return Self.reusableAnswer(result: entry.result, snapshot: resolved)
+                }
                 self.lastAnswerApproximation = latest?.approximateValue
             } catch { self.historyError = "历史读取失败" }
         }
@@ -1251,7 +1255,7 @@ public final class CalculatorScreenModel {
         let candidate = approximateSubmitted ? approximateResult :
             (rootSubmitted && exactOperand(result) == nil ? rootResult?.decimal : nil)
         let approximation = candidate.flatMap { ApproximateLiteral($0) == nil ? nil : $0 }
-        let answer = Self.reusableAnswer(result: result, snapshot: snapshot)
+        let answer = Self.reusableAnswer(result: result, snapshot: graphSnapshot)
         guard let historyStore else { lastAnswer = answer; lastAnswerApproximation = approximation; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,

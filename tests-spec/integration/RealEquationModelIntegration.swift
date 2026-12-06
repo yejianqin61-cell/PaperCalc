@@ -5,6 +5,32 @@ import PaperCalcUI
 
 @main
 struct RealEquationModelIntegration {
+    static func calculateBoundCubic() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "2")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
+                try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
+            }, variableStore: variables)
+        }
+        let keys = ["(", "x", "-", "A", ")", "(", "x", "x²", "+", "1", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if let result = await MainActor.run(body: { model.calculationResult }) {
+                guard result == "x = 2" else { fatalError("unexpected bound cubic result: \(result)") }
+                await MainActor.run {
+                    guard model.equationExplanation != nil else { fatalError("missing bound cubic explanation") }
+                    for key in ["AC", "ANS", "+", "1", "="] { model.sendKey(key) }
+                    guard model.answerError == nil, model.calculationResult == "3" else { fatalError("bound cubic ANS failed") }
+                }
+                return
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        fatalError("bound cubic equation did not finish")
+    }
     static func calculateCubic(keys: [String], expected: String, decimal: String? = nil, answer: String? = nil) async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
@@ -69,6 +95,7 @@ struct RealEquationModelIntegration {
     }
 
     static func main() async throws {
+        try await calculateBoundCubic()
         try await calculateCubic(keys: ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="], expected: "x = 1, 2, 3")
         try await calculateCubic(keys: ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="], expected: "x = -sqrt(2), 0, sqrt(2)", decimal: "x ≈ -1.414213562, 0, 1.414213562")
         try await calculateCubic(keys: ["(", "x", "+", "1", ")", "(", "2", "x", "-", "1", ")", "(", "3", "x", "-", "1", ")", "=", "0", "="], expected: "x = -1, 1/3, 1/2", decimal: "x ≈ -1, 0.3333333333, 0.5")

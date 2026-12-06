@@ -4,6 +4,91 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testBoundRadicalCubicDecimalAndExplanation() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "2")
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["0", "-sqrt(2)", "sqrt(2)"] }, variableStore: variables) }
+        let keys = ["x", "(", "x", "x²", "-", "A", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -sqrt(2), 0, sqrt(2)")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -1.414213562, 0, 1.414213562")
+            XCTAssertNotNil(model.equationExplanation)
+        }
+    }
+    func testBoundCubicRootExplanationAndHistoricalAnswer() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: directory.appendingPathComponent("history.json"))
+        try variables.set("A", value: "2")
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["2"] }, historyStore: history, variableStore: variables) }
+        let keys = ["(", "x", "-", "A", ")", "(", "x", "x²", "+", "1", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 2")
+            XCTAssertTrue(model.equationExplanation?.contains { $0.contains("精确除法") } == true)
+        }
+        XCTAssertEqual(try history.load().first?.variableBindings?["A"], "2")
+        try variables.set("A", value: "3")
+        let restarted = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables) }
+        await MainActor.run {
+            for key in ["ANS", "+", "1", "="] { restarted.sendKey(key) }
+            XCTAssertEqual(restarted.calculationResult, "3")
+            for key in ["AC", "ANS", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "3")
+        }
+    }
+
+    func testBoundCubicDecimalAndHistoricalBinding() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: directory.appendingPathComponent("history.json"))
+        try variables.set("A", value: "1")
+        let solver: @Sendable (String, String) async throws -> [String] = { _, _ in ["-1", "1/3", "1/2"] }
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: solver, historyStore: history, variableStore: variables) }
+        let keys = ["(", "x", "+", "1", ")", "(", "2", "x", "-", "A", ")", "(", "3", "x", "-", "A", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -1, 1/3, 1/2")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -1, 0.3333333333, 0.5")
+            XCTAssertNotNil(model.equationExplanation)
+        }
+        let entry = try XCTUnwrap(history.load().first)
+        try variables.set("A", value: "2")
+        let restored = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: solver, variableStore: variables) }
+        await MainActor.run { restored.restoreHistory(entry); restored.sendKey("=") }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { restored.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(restored.calculationResult, "x = -1, 1/3, 1/2")
+            XCTAssertTrue(restored.canToggleCalculationFormat)
+            restored.toggleCalculationFormat()
+            XCTAssertEqual(restored.calculationResult, "x ≈ -1, 0.3333333333, 0.5")
+            XCTAssertNotNil(restored.equationExplanation)
+        }
+    }
     func testSingleCubicRootStoredAsVariableAndRestored() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
