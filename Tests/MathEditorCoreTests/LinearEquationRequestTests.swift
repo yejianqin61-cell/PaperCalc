@@ -139,6 +139,29 @@ final class LinearEquationRequestTests: XCTestCase {
         let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
     }
+    func testScaledParenthesesLinearizationAndDomain() throws {
+        let x = FormulaNode.variable("x")
+        func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
+        let cases: [([FormulaNode], String)] = [
+            ([.number("2"), group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("6")], "2"),
+            ([.operatorSymbol("-"), .number("3"), .operatorSymbol("*"), group([x, .operatorSymbol("-"), .number("2")]), .operatorSymbol("="), .number("0")], "2"),
+            ([.number("0.5"), group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("2")], "3")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+            XCTAssertTrue(request.steps[0].contains("展开"))
+        }
+        let same: [FormulaNode] = [.number("2"), group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("2"), x, .operatorSymbol("+"), .number("2")]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: same, cursor: Cursor())).result, "无穷多解")
+        let inconsistent: [FormulaNode] = [.number("2"), group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("2"), x, .operatorSymbol("+"), .number("3")]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: inconsistent, cursor: Cursor())).result, "无解")
+        let nonLinear: [FormulaNode] = [.number("2"), group([.power([x], [.number("2")])]), .operatorSymbol("="), .number("2")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nonLinear, cursor: Cursor())))
+        let tooLarge: [FormulaNode] = [.number("10000"), group([x]), .operatorSymbol("="), .number("2")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
+    }
     func testClosedParenthesesAroundWholeSides() throws {
         func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }
         let x = FormulaNode.variable("x")
@@ -160,7 +183,7 @@ final class LinearEquationRequestTests: XCTestCase {
         let unclosed: [FormulaNode] = [.paren([.number("2"), x], close: .ghost), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: unclosed, cursor: Cursor())))
         let multiplied: [FormulaNode] = [.number("2"), group([x, .operatorSymbol("+"), .number("1")]), .operatorSymbol("="), .number("4")]
-        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: multiplied, cursor: Cursor())))
+        XCTAssertEqual(try LinearEquationRequest.compile(EditorSnapshot(expression: multiplied, cursor: Cursor())).root, "1")
     }
     func testFourDigitDecimalIntegerPartsAndMixedConstants() throws {
         let cases: [([FormulaNode], String)] = [

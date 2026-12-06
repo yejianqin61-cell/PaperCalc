@@ -194,8 +194,26 @@ public struct LinearEquationRequest: Sendable {
         return (a, b, d, c, hasConstant)
     }
 
+    private static func generalized(_ snapshot: EditorSnapshot) throws -> Self {
+        let equation = try GeneralLinearEquation(snapshot)
+        guard equation.coefficient != "0" else { throw ExactCalculation.Failure.unsupported }
+        let root = try equation.calculate(equation.constant, "/", equation.coefficient)
+        let left = try equation.calculate(try equation.calculate(equation.a, "*", root), "+", equation.b)
+        let right = try equation.calculate(try equation.calculate(equation.d, "*", root), "+", equation.c)
+        guard left == right else { throw ExactCalculation.Failure.undefined }
+        let expression = "((\(equation.a))*x+(\(equation.b)))-((\(equation.d))*x+(\(equation.c)))"
+        return Self(expression: expression, root: root, steps: [
+            "展开并合并同类项，得到 (\(equation.coefficient))x = \(equation.constant)。",
+            "两边除以非零系数，得到 x = \(root)。",
+            "将 x = \(root) 代回原方程，两边相等。"
+        ])
+    }
+
     public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
-        let (a, b, d, c, hasConstant) = try coefficients(snapshot)
+        let values: (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool)
+        do { values = try coefficients(snapshot) }
+        catch ExactCalculation.Failure.unsupported { return try generalized(snapshot) }
+        let (a, b, d, c, hasConstant) = values
         let coefficient = a - d
         guard coefficient != 0 else { throw ExactCalculation.Failure.unsupported }
         let numerator = c - b
@@ -233,7 +251,15 @@ public struct DegenerateLinearEquation: Sendable {
     public let steps: [String]
 
     public static func classify(_ snapshot: EditorSnapshot) throws -> Self {
-        let (a, b, d, c, _) = try LinearEquationRequest.coefficients(snapshot)
+        let values: (a: Int, b: Int, d: Int, c: Int, hasConstant: Bool)
+        do { values = try LinearEquationRequest.coefficients(snapshot) }
+        catch ExactCalculation.Failure.unsupported {
+            let equation = try GeneralLinearEquation(snapshot)
+            guard equation.coefficient == "0" else { throw ExactCalculation.Failure.unsupported }
+            let result = equation.constant == "0" ? "无穷多解" : "无解"
+            return Self(result: result, steps: ["展开并合并同类项，得到 0x = \(equation.constant)。", "因此\(result)。"])
+        }
+        let (a, b, d, c, _) = values
         guard a == d else { throw ExactCalculation.Failure.unsupported }
         let equalConstants = b == c
         var steps = ["两边减去 \(a)x，得到 \(b) = \(c)。",
@@ -246,5 +272,61 @@ public struct DegenerateLinearEquation: Sendable {
         }
         if let normalized { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
         return Self(result: equalConstants ? "无穷多解" : "无解", steps: steps)
+    }
+}
+
+/// A bounded exact linearization of both sides, used for compound expressions.
+private struct GeneralLinearEquation {
+    let a: String, b: String, d: String, c: String, coefficient: String, constant: String
+
+    static func operand(_ text: String) -> FormulaNode {
+        let negative = text.hasPrefix("-")
+        let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+        let value: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), value] : [value], close: .real)
+    }
+    static func calculate(_ left: String, _ op: String, _ right: String) throws -> String {
+        try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(op), operand(right)], cursor: Cursor()))
+    }
+    func calculate(_ left: String, _ op: String, _ right: String) throws -> String {
+        try Self.calculate(left, op, right)
+    }
+    init(_ snapshot: EditorSnapshot) throws {
+        let equals = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
+        guard equals.count == 1, let equal = equals.first else { throw ExactCalculation.Failure.unsupported }
+        func containsScaledGroup(_ nodes: [FormulaNode]) -> Bool {
+            for index in nodes.indices {
+                guard case .paren(_, .real) = nodes[index], index > 0 else { continue }
+                if case .number = nodes[index - 1] { return true }
+                if index > 1, nodes[index - 1] == .operatorSymbol("*"), case .number = nodes[index - 2] { return true }
+            }
+            return false
+        }
+        guard containsScaledGroup(snapshot.expression) else { throw ExactCalculation.Failure.unsupported }
+        func closed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
+            guard depth < 32 else { return false }
+            return nodes.allSatisfy { node in
+                switch node {
+                case let .number(text):
+                    let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+                    guard (1...2).contains(parts.count), parts[0].utf8.count <= 4,
+                          parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
+                          !parts[0].isEmpty || parts.count == 2 else { return false }
+                    return parts.count == 1 || (1...2).contains(parts[1].utf8.count)
+                case let .paren(content, close): return close == .real && closed(content, depth: depth + 1)
+                case let .fraction(top, bottom), let .power(top, bottom): return closed(top, depth: depth + 1) && closed(bottom, depth: depth + 1)
+                default: return true
+                }
+            }
+        }
+        guard closed(snapshot.expression) else { throw ExactCalculation.Failure.unsupported }
+        let left = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: Array(snapshot.expression[..<equal]), cursor: Cursor()))
+        let right = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: Array(snapshot.expression.dropFirst(equal + 1)), cursor: Cursor()))
+        guard max(left.count, right.count) > 1,
+              left.dropFirst(2).allSatisfy({ $0 == "0" }), right.dropFirst(2).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
+        a = left.count > 1 ? left[1] : "0"; b = left[0]
+        d = right.count > 1 ? right[1] : "0"; c = right[0]
+        coefficient = try Self.calculate(a, "-", d)
+        constant = try Self.calculate(c, "-", b)
     }
 }
