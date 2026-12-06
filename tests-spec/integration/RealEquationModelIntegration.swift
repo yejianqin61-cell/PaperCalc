@@ -5,7 +5,7 @@ import PaperCalcUI
 
 @main
 struct RealEquationModelIntegration {
-    static func calculate(_ keys: [String], expected: String, explanation: String) async throws {
+    static func calculate(_ keys: [String], expected: String, explanation: String, decimal: String? = nil) async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
                 try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
@@ -17,6 +17,17 @@ struct RealEquationModelIntegration {
                 guard result == expected else { fatalError("unexpected equation result: \(result)") }
                 let steps = await MainActor.run { model.equationExplanation }
                 guard steps?.contains(where: { $0.contains(explanation) }) == true else { fatalError("missing verified explanation") }
+                if let decimal {
+                    await MainActor.run {
+                        model.setDisplayPrecision(30)
+                        guard model.canToggleCalculationFormat else { fatalError("radical decimal unavailable") }
+                        model.toggleCalculationFormat()
+                        guard model.calculationResult == decimal else { fatalError("unexpected radical decimal: \(String(describing: model.calculationResult))") }
+                        guard model.equationExplanation != nil else { fatalError("missing decimal explanation") }
+                        model.toggleCalculationFormat()
+                        guard model.calculationResult == expected else { fatalError("exact radical not restored") }
+                    }
+                }
                 return
             }
             try await Task.sleep(for: .milliseconds(20))
@@ -28,7 +39,7 @@ struct RealEquationModelIntegration {
         try await calculate(["x", "x²", "+", "2", "=", "0", "="], expected: "无实数解", explanation: "没有实数解")
         try await calculate(["x", "x²", "=", "4", "="], expected: "x = -2, 2", explanation: "x = -2, 2")
         try await calculate(["x", "x²", "=", "2", "="], expected: "x = -sqrt(2), sqrt(2)", explanation: "sqrt(2)")
-        try await calculate(["2", "x", "x²", "=", "1", "="], expected: "x = -1/2*sqrt(2), 1/2*sqrt(2)", explanation: "sqrt(2)")
+        try await calculate(["2", "x", "x²", "=", "1", "="], expected: "x = -1/2*sqrt(2), 1/2*sqrt(2)", explanation: "sqrt(2)", decimal: "x ≈ -0.707106781186547524400844362105, 0.707106781186547524400844362105")
         try await calculate(["x", "x²", "=", "8", "="], expected: "x = -2*sqrt(2), 2*sqrt(2)", explanation: "2*sqrt(2)")
         print("real SymEngine equation model integration: passed")
     }
