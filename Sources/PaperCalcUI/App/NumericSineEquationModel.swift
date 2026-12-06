@@ -13,9 +13,19 @@ public struct NumericSineEquationModel {
     public mutating func setLower(_ text: String) { lower = text; result = nil }
     public mutating func setUpper(_ text: String) { upper = text; result = nil }
 
+    private func endpoint(_ text: String) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let value = Double(trimmed) { return value }
+        guard let exact = try? LinearSystemSolver.normalizedCoefficient(trimmed) else { return nil }
+        let parts = exact.split(separator: "/")
+        guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1,
+              denominator != 0 else { return nil }
+        let value = numerator / denominator
+        return value.isFinite ? value : nil
+    }
+
     public mutating func solve() {
-        guard let a = Double(lower.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let b = Double(upper.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+        guard let a = endpoint(lower), let b = endpoint(upper) else {
             result = "请输入有效的区间端点"
             return
         }

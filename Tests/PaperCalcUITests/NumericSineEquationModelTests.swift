@@ -3,6 +3,18 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testFractionEndpointsAndInvalidDenominator() throws {
+        let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
+        let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: false))
+        model.setLower(" +1/3 "); model.setUpper("2/3"); model.solve()
+        guard let result = model.result, result.hasPrefix("x ≈ "), let root = Double(result.dropFirst(4)) else { return XCTFail("missing root") }
+        XCTAssertEqual(root, Double.pi / 6, accuracy: 1e-10)
+        model.setUpper("1/0"); model.solve()
+        XCTAssertEqual(model.result, "请输入有效的区间端点")
+        model.setUpper("1e0"); model.solve()
+        XCTAssertTrue(model.result?.hasPrefix("x ≈ ") == true)
+    }
     func testProvenNoRealRootsIsDistinctFromUnbracketed() throws {
         let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
         let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .number("2")], cursor: Cursor())
