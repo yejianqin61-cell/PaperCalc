@@ -243,7 +243,12 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
         .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
-        .sheet(isPresented: $isShowingUnitConversion) { UnitConversionView(model: $unitConversionModel) }
+        .sheet(isPresented: $isShowingUnitConversion) {
+            UnitConversionView(model: $unitConversionModel) { precision in
+                model.setDisplayPrecision(precision)
+                revision &+= 1
+            }
+        }
         .sheet(isPresented: $isShowingNumericEquation) {
             if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
                 NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
@@ -299,7 +304,7 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("vector-open")
                 Button("统计") { isShowingStatistics = true }
                     .accessibilityIdentifier("statistics-open")
-                Button("单位换算") { isShowingUnitConversion = true }
+                Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
                     .accessibilityIdentifier("unit-open")
             } label: {
                 Text("工具").font(.system(size: 12))

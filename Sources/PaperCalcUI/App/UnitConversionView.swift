@@ -5,6 +5,7 @@ import MathEditorCore
 struct UnitConversionView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var model: UnitConversionModel
+    let onPrecisionChange: (Int) -> Void
     var body: some View {
         NavigationStack {
             Form {
@@ -25,7 +26,21 @@ struct UnitConversionView: View {
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("unit-error") }
                 }
                 if let result = model.result {
-                    Section("精确结果") { Text("\(result) \(model.to.rawValue)").textSelection(.enabled).accessibilityIdentifier("unit-result") }
+                    Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
+                        Text("\(result) \(model.to.rawValue)").textSelection(.enabled).accessibilityIdentifier("unit-result")
+                        if model.canToggleFormat {
+                            Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }
+                                .accessibilityIdentifier("unit-format-toggle")
+                            Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
+                                model.setDisplayPrecision($0)
+                                onPrecisionChange($0)
+                            })) {
+                                ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { precision in
+                                    Text("\(precision) 位").tag(precision)
+                                }
+                            }
+                        }
+                    }
                 }
             }.navigationTitle("单位换算").toolbar { Button("完成") { dismiss() } }
         }
