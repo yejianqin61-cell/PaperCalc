@@ -80,6 +80,9 @@ public enum ExactCalculation {
         switch expression {
         case let .literal(text):
             return try Rational(decimalLiteral: text)
+        case let .call("abs", arguments) where arguments.count == 1:
+            let value = try evaluate(arguments[0])
+            return try value.numerator < 0 ? value.negated() : value
         case let .call("power", arguments) where arguments.count == 2:
             let base = try evaluate(arguments[0])
             let exponent = try evaluate(arguments[1])
