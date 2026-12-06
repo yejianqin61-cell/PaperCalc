@@ -3,6 +3,36 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testQuarticDistinctDoubleRootsAgainstConstructedReference() throws {
+        let x = FormulaNode.variable("x")
+        func square(_ root: Int) -> FormulaNode {
+            let base: FormulaNode = root == 0 ? x : .paren([x, .operatorSymbol(root > 0 ? "-" : "+"), .number(String(abs(root)))], close: .real)
+            return .power([base], [.number("2")])
+        }
+        let viewport = GraphViewport(xMin: -3, xMax: 3, yMin: -1, yMax: 100)
+        for a in -2...1 {
+            for b in (a + 1)...2 {
+                let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [square(a), square(b)], cursor: Cursor()))
+                let features = graph.features(in: viewport)
+                let roots = features.filter { $0.kind == .root }.map(\.x).sorted()
+                let minima = features.filter { $0.kind == .minimum }.sorted { $0.x < $1.x }
+                let maxima = features.filter { $0.kind == .maximum }
+                XCTAssertEqual(roots, [Double(a), Double(b)], "a=\(a), b=\(b)")
+                XCTAssertEqual(minima.count, 2, "a=\(a), b=\(b)")
+                if minima.count == 2 {
+                    XCTAssertEqual(minima[0].x, Double(a), accuracy: 1e-10)
+                    XCTAssertEqual(minima[1].x, Double(b), accuracy: 1e-10)
+                    XCTAssertEqual(minima[0].y, 0, accuracy: 1e-10)
+                    XCTAssertEqual(minima[1].y, 0, accuracy: 1e-10)
+                }
+                XCTAssertEqual(maxima.count, 1, "a=\(a), b=\(b)")
+                if let maximum = maxima.first {
+                    XCTAssertEqual(maximum.x, Double(a + b) / 2, accuracy: 1e-10)
+                    XCTAssertEqual(maximum.y, pow(Double(b - a), 4) / 16, accuracy: 1e-10)
+                }
+            }
+        }
+    }
     func testCubicRootsAgainstConstructedIntegerReference() throws {
         let x = FormulaNode.variable("x")
         func factor(_ root: Int) -> FormulaNode {
