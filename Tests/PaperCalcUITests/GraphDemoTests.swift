@@ -153,7 +153,22 @@ final class GraphDemoTests: XCTestCase {
         for domain in doubleRadians.plotDomains(in: doubledPole) { XCTAssertFalse(domain.contains(.pi / 4)) }
         XCTAssertTrue(doubleRadians.intersections(with: zero, in: doubledPole).isEmpty)
         let shifted = EditorSnapshot(expression: [.function("tan", [.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)], cursor: Cursor())
-        XCTAssertNil(TrigonometricGraph(snapshot: shifted, degrees: true))
+        let shiftedGraph = try XCTUnwrap(TrigonometricGraph(snapshot: shifted, degrees: true))
+        XCTAssertEqual(shiftedGraph.value(at: 44), 1, accuracy: 1e-12)
+        let shiftedDomains = shiftedGraph.plotDomains(in: viewport)
+        for domain in shiftedDomains { XCTAssertFalse(domain.contains(-91)); XCTAssertFalse(domain.contains(89)) }
+        XCTAssertEqual(shiftedGraph.features(in: viewport).map(\.x), [-1])
+        let shiftedRadians = try XCTUnwrap(TrigonometricGraph(snapshot: shifted, degrees: false))
+        let shiftedPole = GraphViewport(xMin: 0.5, xMax: 0.7, yMin: -100, yMax: 100)
+        XCTAssertEqual(shiftedRadians.plotDomains(in: shiftedPole).count, 2)
+        for domain in shiftedRadians.plotDomains(in: shiftedPole) { XCTAssertFalse(domain.contains(.pi / 2 - 1)) }
+        XCTAssertTrue(shiftedRadians.intersections(with: zero, in: shiftedPole).isEmpty)
+        let reverse = EditorSnapshot(expression: [.function("tan", [.operatorSymbol("-"), .number("2"), .variable("x"), .operatorSymbol("+"), .number("30")], close: .real)], cursor: Cursor())
+        let reverseGraph = try XCTUnwrap(TrigonometricGraph(snapshot: reverse, degrees: true))
+        let reverseDomains = reverseGraph.plotDomains(in: viewport)
+        XCTAssertEqual(reverseDomains.count, 3)
+        for domain in reverseDomains { XCTAssertFalse(domain.contains(-30)); XCTAssertFalse(domain.contains(60)) }
+        XCTAssertEqual(reverseGraph.features(in: viewport).map(\.x), [-75, 15])
         let tooLarge = EditorSnapshot(expression: [.function("tan", [.number("1001"), .variable("x")], close: .real)], cursor: Cursor())
         XCTAssertNil(TrigonometricGraph(snapshot: tooLarge, degrees: true))
     }
