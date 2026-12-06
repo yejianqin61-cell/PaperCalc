@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testIntegerRatioOperationsAgainstPythonReferences", CalcEngineTests.testIntegerRatioOperationsAgainstPythonReferences),
         ("testIntegerValuedRatiosInIntegerOperations", CalcEngineTests.testIntegerValuedRatiosInIntegerOperations),
         ("testFractionPowersAgainstPythonReferences", CalcEngineTests.testFractionPowersAgainstPythonReferences),
         ("testExactRatioIntegerPowers", CalcEngineTests.testExactRatioIntegerPowers),

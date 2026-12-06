@@ -13,6 +13,16 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testIntegerRatioOperationsAgainstPythonReferences() throws {
+        struct Example: Decodable { let program: String; let expected: String }
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/integer-ratio-ops.json")
+        let examples = try JSONDecoder().decode([Example].self, from: Data(contentsOf: fixture))
+        XCTAssertEqual(examples.count, 264)
+        for example in examples {
+            XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram(example.program), example.expected, example.program)
+        }
+    }
+
     func testIntegerValuedRatiosInIntegerOperations() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#6,#3,/,F,+"), "5/2")
         XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram("#1,#2,/,#10,#2,/,#4,#2,/,K,+"), "21/2")

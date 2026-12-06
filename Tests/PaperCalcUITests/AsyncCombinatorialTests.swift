@@ -14,6 +14,18 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
     }
 
+    func testIntegerRatioFactorialInLargeExpression() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousExactIntegerProgram: { program in
+                    program == "#05,#10,/,#6,#3,/,F,+,#21,F,+" ? "102181884343418880005/2" : "wrong"
+                }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["0", ".", "5", "+", "(", "6", "/", "3", ")", "n!", "+", "2", "1", "n!", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "102181884343418880005/2") }
+    }
+
     func testLargeRatioSquaredUsesExactProgram() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false,

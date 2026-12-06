@@ -88,6 +88,9 @@ jobs:
       - name: Verify independent fraction power references
         run: python -I tests-spec/numeric/verify_fraction_power_fixtures.py
 
+      - name: Verify integer ratio operation references
+        run: python -I tests-spec/numeric/verify_integer_ratio_ops_fixtures.py
+
       - name: Check libbf rational powers against independent references
         run: python -I tests-spec/numeric/verify_libbf_rational_powers.py
 

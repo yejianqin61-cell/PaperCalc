@@ -42,13 +42,30 @@ public enum CalcEngine {
             let one = ["#1"]
             var stack: [RatioProgram] = []
             var divisors: [[String]] = []
+            func checkedInteger(_ value: RatioProgram, nonInteger: CalculationError) throws -> [String] {
+                for divisor in divisors {
+                    let text = try exactIntegerProgram(divisor.joined(separator: ","))
+                    guard text != "0", text != "-0" else { throw CalculationError.divisionByZero }
+                }
+                if value.denominator == one { return value.numerator }
+                let result = value.numerator + value.denominator + ["/"]
+                guard result.count <= 512, result.joined(separator: ",").utf8.count <= 8192 else {
+                    throw CalculationError.outOfRange
+                }
+                do { _ = try exactIntegerProgram(result.joined(separator: ",")) }
+                catch CalculationError.nonIntegerResult { throw nonInteger }
+                return result
+            }
             for token in tokens {
                 if token.hasPrefix("#"), token.count > 1 {
                     stack.append(([token], one))
                 } else if ["N", "A", "F"].contains(token), let value = stack.popLast() {
-                    if token == "F" && value.denominator != one { throw CalculationError.nonIntegerResult }
-                    let denominator = token == "A" && value.denominator != one ? value.denominator + ["A"] : value.denominator
-                    stack.append((value.numerator + [token], denominator))
+                    if token == "F" {
+                        stack.append((try checkedInteger(value, nonInteger: .undefined) + [token], one))
+                    } else {
+                        let denominator = token == "A" && value.denominator != one ? value.denominator + ["A"] : value.denominator
+                        stack.append((value.numerator + [token], denominator))
+                    }
                 } else if ["+", "-", "*", "/", "P", "K", "Q", "M"].contains(token),
                           let right = stack.popLast(), let left = stack.popLast() {
                     let result: RatioProgram
@@ -64,13 +81,13 @@ public enum CalcEngine {
                         case "/":
                             divisors.append(right.numerator)
                             result = (left.numerator + right.denominator + ["*"], left.denominator + right.numerator + ["*"])
+                        case "K", "Q", "M":
+                            let a = try checkedInteger(left, nonInteger: .undefined)
+                            let b = try checkedInteger(right, nonInteger: .undefined)
+                            result = (a + b + [token], one)
                         case "P":
-                            for divisor in divisors {
-                                let value = try exactIntegerProgram(divisor.joined(separator: ","))
-                                guard value != "0", value != "-0" else { throw CalculationError.divisionByZero }
-                            }
-                            guard right.denominator == one else { throw CalculationError.nonIntegerResult }
-                            let exponentText = try exactIntegerProgram(right.numerator.joined(separator: ","))
+                            let integerExponent = try checkedInteger(right, nonInteger: .nonIntegerResult)
+                            let exponentText = try exactIntegerProgram(integerExponent.joined(separator: ","))
                             guard let exponent = Int(exponentText), (-1000...1000).contains(exponent) else {
                                 throw CalculationError.outOfRange
                             }
@@ -89,7 +106,12 @@ public enum CalcEngine {
                           result.denominator.joined(separator: ",").utf8.count <= 8192 else { throw CalculationError.outOfRange }
                     stack.append(result)
                 } else { throw CalculationError.nonIntegerResult }
-                guard stack.count <= 128 else { throw CalculationError.outOfRange }
+                guard stack.count <= 128, let top = stack.last,
+                      top.numerator.count <= 512, top.denominator.count <= 512,
+                      top.numerator.joined(separator: ",").utf8.count <= 8192,
+                      top.denominator.joined(separator: ",").utf8.count <= 8192 else {
+                    throw CalculationError.outOfRange
+                }
             }
             guard stack.count == 1, let result = stack.first else { throw CalculationError.nonIntegerResult }
             for divisor in divisors {
