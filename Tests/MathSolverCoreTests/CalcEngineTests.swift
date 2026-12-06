@@ -7,6 +7,15 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testNaturalAndCommonLogarithms() throws {
+        XCTAssertEqual(try CalcEngine.logarithm(numerator: "2", denominator: "1", base10: false),
+                       "0.6931471805599453094172321214581765680755")
+        XCTAssertEqual(try CalcEngine.logarithm(numerator: "10", denominator: "1", base10: true),
+                       "1.000000000000000000000000000000000000000")
+        XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "0", denominator: "1", base10: false))
+        XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "1", denominator: "0", base10: false))
+    }
+
     func testLargeFactorialReturnsExactInteger() throws {
         XCTAssertEqual(try CalcEngine.factorial(0), "1")
         XCTAssertEqual(try CalcEngine.factorial(21), "51090942171709440000")

@@ -4,6 +4,36 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testLogarithmUsesCurrentSnapshotAndPrecision() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
+                XCTAssertEqual(numerator, "2")
+                XCTAssertEqual(denominator, "1")
+                XCTAssertFalse(base10)
+                return "0.6931471805599453094172321214581765680755"
+            })
+            for key in ["ln", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈0.6931471806")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "≈0.6931471806")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "≈0.693147180559945309417232121458")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
+    func testLogarithmRejectsNonPositiveArgument() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { _, _, _ in
+                XCTFail("domain errors must not reach the backend")
+                return ""
+            })
+            for key in ["ln", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testLargeFactorialUsesBackendAndClearsWhenEdited() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, factorial: { number in
