@@ -870,6 +870,12 @@ public final class CalculatorScreenModel {
             }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, NumericTrigonometricIntegral.supports(snapshot) {
+            let degrees = angleUnit == .deg
+            scheduledApproximation = true
+            calculationScheduler.start { try NumericTrigonometricIntegral.evaluate(snapshot, degrees: degrees) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, snapshot.expression.count == 1,
            case .integral = snapshot.expression[0] {
             scheduledExactCalculus = true
