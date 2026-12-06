@@ -7,6 +7,18 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testInverseHyperbolicFunctionsAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.hyperbolic(.asinh, numerator: "1", denominator: "1"),
+                       "0.8813735870195430252326093249797923090282")
+        XCTAssertEqual(try CalcEngine.hyperbolic(.acosh, numerator: "2", denominator: "1"),
+                       "1.316957896924816708625046347307968444027")
+        XCTAssertEqual(try CalcEngine.hyperbolic(.atanh, numerator: "1", denominator: "2"),
+                       "0.5493061443340548456976226184612628523237")
+        XCTAssertThrowsError(try CalcEngine.hyperbolic(.acosh, numerator: "0", denominator: "1"))
+        XCTAssertThrowsError(try CalcEngine.hyperbolic(.atanh, numerator: "1", denominator: "1"))
+        XCTAssertThrowsError(try CalcEngine.hyperbolic(.atanh, numerator: "-1", denominator: "1"))
+    }
+
     func testHyperbolicFunctions() throws {
         XCTAssertEqual(try CalcEngine.hyperbolic(.sinh, numerator: "1", denominator: "1"),
                        "1.175201193643801456882381850595600815156")
