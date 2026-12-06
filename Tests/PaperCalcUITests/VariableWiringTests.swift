@@ -32,6 +32,42 @@ final class VariableWiringTests: XCTestCase {
         }
     }
 
+    func testBoundSymbolEvaluatesAndRemainsEditable() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "=", "STO→", "A", "AC", "A", "+", "3"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "5")
+            XCTAssertEqual(model.snapshot.expression.first, .variable("A"))
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "5")
+            for key in ["STO→", "A"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "8")
+            for key in ["Clr", "A"] { model.sendKey(key) }
+            XCTAssertNil(model.calculationPreview)
+            XCTAssertEqual(model.snapshot.expression.first, .variable("A"))
+        }
+    }
+
+    func testBoundFractionInNestedFormulaAndRestart() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try store.set("B", value: "-2/3")
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: store)
+            for key in ["(", "B", "+", "1", ")", "*", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1")
+        }
+    }
+
+    func testUnboundSymbolStillEntersRelation() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["A", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.snapshot.expression, [.variable("A"), .operatorSymbol("=")])
+        }
+    }
+
     func testRecallInsideParenthesesCanBeUndone() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
