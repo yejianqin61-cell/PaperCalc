@@ -19,6 +19,29 @@ private final class NativeCancellationGate: @unchecked Sendable {
 }
 
 final class CalcEngineTests: XCTestCase {
+    func testCancellationDuringSynchronousNativeCallDiscardsResult() throws {
+        let gate = NativeCancellationGate()
+        let task = Task.detached {
+            do {
+                let status = try CalcEngine.withNativeCancellation {
+                    gate.started.signal()
+                    gate.proceed.wait()
+                    return 42
+                }
+                gate.setResult(status)
+            } catch is CancellationError {
+                gate.setResult(-9)
+            } catch { }
+            gate.finished.signal()
+        }
+        defer { gate.proceed.signal() }
+        XCTAssertEqual(gate.started.wait(timeout: .now() + 3), .success)
+        task.cancel()
+        gate.proceed.signal()
+        XCTAssertEqual(gate.finished.wait(timeout: .now() + 3), .success)
+        XCTAssertEqual(gate.status, -9)
+        XCTAssertEqual(try CalcEngine.withNativeCancellation { 42 }, 42)
+    }
     func testCancelledTaskDoesNotStartStandaloneNativeCalculations() {
         let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
         let result = NativeCancellationGate()
