@@ -4,6 +4,24 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testSquareRootOfFractionUsesExactOperands() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(
+                enableAnimation: false,
+                squareRootFraction: { numerator, denominator in
+                    XCTAssertEqual(numerator, "2")
+                    XCTAssertEqual(denominator, "3")
+                    return "0.8164965809277260327324280249019637973220"
+                }
+            )
+            for key in ["√", "2", "▭/▭", "3"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "√(2/3)")
+            model.sendKey("=")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.8164965809")
+        }
+    }
+
     func testSquareRootOfIntegerExpressionAndBackendFailure() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, squareRoot: { value in

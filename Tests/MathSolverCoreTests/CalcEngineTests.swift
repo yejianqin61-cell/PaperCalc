@@ -7,6 +7,12 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testSquareRootOfFraction() throws {
+        let value = try CalcEngine.squareRoot(numerator: "2", denominator: "3")
+        XCTAssertEqual(value, "0.8164965809277260327324280249019637973220")
+        XCTAssertThrowsError(try CalcEngine.squareRoot(numerator: "2", denominator: "0"))
+    }
+
     func testSquareRootMatchesFortyDigitReference() throws {
         XCTAssertEqual(try CalcEngine.squareRoot("2"), "1.414213562373095048801688724209698078570")
         XCTAssertEqual(try CalcEngine.squareRoot("4"), "2.000000000000000000000000000000000000000")
