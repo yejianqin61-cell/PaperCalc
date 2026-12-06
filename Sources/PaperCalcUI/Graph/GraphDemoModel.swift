@@ -81,6 +81,7 @@ public struct GraphDemoModel: Equatable, Sendable {
     public var viewport: GraphViewport
     public var editorPolynomial: PolynomialGraph?
     public var showingEditorPolynomial: Bool
+    public var showingQuadraticComparison = false
 
     public init(
         selectedFunction: DemoFunction = .quadratic,
@@ -92,6 +93,11 @@ public struct GraphDemoModel: Equatable, Sendable {
         self.viewport = viewport
         self.editorPolynomial = editorPolynomial
         self.showingEditorPolynomial = showingEditorPolynomial && editorPolynomial != nil
+    }
+
+    public var comparisonIntersections: [PolynomialGraphIntersection] {
+        guard showingEditorPolynomial, showingQuadraticComparison, let editorPolynomial else { return [] }
+        return editorPolynomial.intersectionsWithQuadraticDemo(in: viewport)
     }
 
     public var editorYIntercept: Double? {

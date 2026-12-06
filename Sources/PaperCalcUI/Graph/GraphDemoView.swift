@@ -141,6 +141,18 @@ private struct GraphDemoContentView: View {
                 .foregroundStyle(SemanticColors.ink)
                 .accessibilityIdentifier("graph-function-subtitle")
 
+            if model.showingEditorPolynomial {
+                Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
+                    model.showingQuadraticComparison.toggle()
+                }
+                .accessibilityIdentifier("graph-compare-quadratic")
+                if model.showingQuadraticComparison {
+                    Text("交点标记限差式为一次或二次；重合、超出范围或无法确认时不标记。")
+                        .font(.caption2)
+                        .foregroundStyle(SemanticColors.inkSecondary)
+                }
+            }
+
             Text(model.viewport.formattedSummary)
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(SemanticColors.inkSecondary)
@@ -174,6 +186,22 @@ private struct GraphDemoContentView: View {
                 RuleMark(y: .value("y0", 0.0))
                     .foregroundStyle(SemanticColors.inkSecondary.opacity(0.55))
                     .lineStyle(StrokeStyle(lineWidth: 1.0))
+            }
+
+            if model.showingEditorPolynomial && model.showingQuadraticComparison {
+                LinePlot(x: "x", y: "comparison", domain: vp.xDomain) { x in
+                    DemoFunction.quadratic.value(at: x)
+                }
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
+            }
+            ForEach(Array(model.comparisonIntersections.enumerated()), id: \.offset) { _, point in
+                PointMark(x: .value("x", point.x), y: .value("y", point.y))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .annotation(position: .bottom) {
+                        Text("交点 ≈ (\(point.x, specifier: "%.3g"), \(point.y, specifier: "%.3g"))")
+                            .font(.caption2)
+                    }
             }
 
             if let intercept = model.editorYIntercept {

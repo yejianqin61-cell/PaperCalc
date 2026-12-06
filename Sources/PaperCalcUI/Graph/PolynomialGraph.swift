@@ -104,3 +104,42 @@ extension PolynomialGraph {
         return result
     }
 }
+
+public struct PolynomialGraphIntersection: Equatable, Sendable {
+    public let x: Double
+    public let y: Double
+}
+
+extension PolynomialGraph {
+    /// Intersections with y = x² − 1, restricted to differences of degree at most two.
+    public func intersectionsWithQuadraticDemo(in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
+        guard viewport.isValid, exactCoefficients.dropFirst(3).allSatisfy({ $0 == "0" }) else { return [] }
+        func operand(_ value: String) -> FormulaNode {
+            let negative = value.hasPrefix("-")
+            let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+            let valueNode: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+            return .paren(negative ? [.operatorSymbol("-"), valueNode] : [valueNode], close: .real)
+        }
+        var terms: [FormulaNode] = []
+        for degree in 0..<min(exactCoefficients.count, 3) {
+            if !terms.isEmpty { terms.append(.operatorSymbol("+")) }
+            terms.append(operand(exactCoefficients[degree]))
+            if degree > 0 {
+                terms.append(.operatorSymbol("*"))
+                terms.append(.power([.variable("x")], [.number(String(degree))]))
+            }
+        }
+        let demo: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
+        let difference = EditorSnapshot(expression: [.paren(terms, close: .real), .operatorSymbol("-"), .paren(demo, close: .real)], cursor: Cursor())
+        guard let graph = try? PolynomialGraph(snapshot: difference) else { return [] }
+        // Root visibility depends on x only; intersection y is checked against the original viewport below.
+        let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
+        return graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
+            guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
+            let demoY = DemoFunction.quadratic.value(at: root.x)
+            let scale = max(abs(y), abs(demoY), 1)
+            guard demoY.isFinite, scale.isFinite, abs(y - demoY) <= scale * 1e-12 else { return nil }
+            return PolynomialGraphIntersection(x: root.x, y: y)
+        }
+    }
+}
