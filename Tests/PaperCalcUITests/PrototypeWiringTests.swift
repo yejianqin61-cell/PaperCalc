@@ -3,6 +3,17 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testScientificNotationKeyboardAndResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", ".", "2", "×10ⁿ", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1200")
+            let negative = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "×10ⁿ", "−", "2", "="] { negative.sendKey(key) }
+            XCTAssertEqual(negative.calculationResult, "3/100")
+        }
+    }
+
 
     func testExponentialKeysAndExactIntegerPower() async {
         await MainActor.run {

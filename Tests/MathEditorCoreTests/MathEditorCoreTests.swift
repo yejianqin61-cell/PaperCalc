@@ -2,6 +2,27 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testScientificNotationIsOneUndoableStructuredInput() throws {
+        var editor = MathEditor()
+        for key in ["1", ".", "2", "times10pow", "3"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [.number("1.2"), .operatorSymbol("*"), .power([.number("10")], [.number("3")])])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1200")
+        editor.input("undo")
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("1.2")])
+        editor.input("redo")
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 2, slot: .exponent)], position: 0))
+    }
+
+    func testScientificNotationWorksInFractionAndWithNegativeExponent() throws {
+        var editor = MathEditor()
+        for key in ["3", "times10pow", "-", "2"] { editor.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "3/100")
+        var nested = MathEditor()
+        for key in ["fraction", "1", "right", "2", "times10pow", "2"] { nested.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(nested.snapshot), "1/200")
+    }
+
     func testFactorialOperandCanBeAbsorbedIntoFraction() throws {
         var editor = MathEditor()
         for key in ["5", "!", "fraction", "2"] { editor.input(key) }
