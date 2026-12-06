@@ -91,10 +91,18 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(edgeDomains.first?.lowerBound), edge.xMin)
         let model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: degrees)
         XCTAssertEqual(model.continuousPlotDomains, domains)
+        let wide = GraphViewport(xMin: -200, xMax: 200, yMin: -1, yMax: 1)
+        let roots = degrees.features(in: wide)
+        XCTAssertEqual(roots.map(\.kind), [.root, .root, .root])
+        XCTAssertEqual(roots.map(\.x), [-180, 0, 180])
+        XCTAssertTrue(degrees.features(in: GraphViewport(xMin: -200, xMax: 200, yMin: 0.1, yMax: 1)).isEmpty)
         let radians = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: false))
         let radianDomains = radians.plotDomains(in: GraphViewport(xMin: -4, xMax: 4, yMin: -10, yMax: 10))
         XCTAssertEqual(radianDomains.count, 3)
         for domain in radianDomains { XCTAssertFalse(domain.contains(-.pi / 2)); XCTAssertFalse(domain.contains(.pi / 2)) }
+        let radianRoots = radians.features(in: GraphViewport(xMin: -4, xMax: 4, yMin: -1, yMax: 1))
+        XCTAssertEqual(radianRoots.count, 3)
+        for (actual, expected) in zip(radianRoots.map(\.x), [-Double.pi, 0, Double.pi]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
         XCTAssertTrue(degrees.plotDomains(in: GraphViewport(xMin: -10000, xMax: 10000, yMin: -10, yMax: 10)).isEmpty)
         let compound = EditorSnapshot(expression: [.function("tan", [.number("2"), .variable("x")], close: .real)], cursor: Cursor())
         XCTAssertNil(TrigonometricGraph(snapshot: compound, degrees: true))

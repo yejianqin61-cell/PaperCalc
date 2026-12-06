@@ -121,7 +121,20 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
-        guard !isTangent, viewport.isValid else { return [] }
+        guard viewport.isValid else { return [] }
+        if isTangent {
+            guard viewport.yMin <= 0, viewport.yMax >= 0, !plotDomains(in: viewport).isEmpty else { return [] }
+            let period = degrees ? 180.0 : Double.pi
+            let low = ceil(viewport.xMin / period)
+            let high = floor(viewport.xMax / period)
+            guard low.isFinite, high.isFinite, low >= -1_000_000, high <= 1_000_000,
+                  high >= low, high - low <= 64 else { return [] }
+            return (Int(low)...Int(high)).compactMap { index in
+                let x = Double(index) * period
+                guard x >= viewport.xMin, x <= viewport.xMax, abs(value(at: x)) <= 1e-9 else { return nil }
+                return PolynomialGraphFeature(kind: .root, x: x, y: 0)
+            }
+        }
         if hasNonlinearArgument {
             let target = name == "sin" ? 0.0 : 1.0
             let searchViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax,
