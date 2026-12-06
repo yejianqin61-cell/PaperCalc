@@ -7,7 +7,7 @@ public enum ExactIntegerProgram {
                 guard token.count > 1, token.dropFirst().utf8.allSatisfy({ (48...57).contains($0) }) else {
                     throw ExactCalculation.Failure.unsupported
                 }
-            } else if !["+", "-", "*", "/", "N", "P", "F", "K", "Q", "M"].contains(String(token)) {
+            } else if !["+", "-", "*", "/", "N", "P", "F", "K", "Q", "M", "A"].contains(String(token)) {
                 throw ExactCalculation.Failure.unsupported
             }
         }

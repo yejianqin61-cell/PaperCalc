@@ -1124,6 +1124,9 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
         } else if (length == 1 && *cursor == 'N') {
             if (!depth) status = PAPERCALC_INVALID_ARGUMENT;
             else bf_neg(&stack[depth - 1]);
+        } else if (length == 1 && *cursor == 'A') {
+            if (!depth) status = PAPERCALC_INVALID_ARGUMENT;
+            else if (stack[depth - 1].sign) bf_neg(&stack[depth - 1]);
         } else if (length == 1 && *cursor == 'F') {
             if (!depth) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             bf_t *value = &stack[depth - 1];

@@ -14,6 +14,18 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
     }
 
+    func testCompoundAbsoluteValueUsesExactBackgroundProgram() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { program in
+                try await Task.sleep(for: .milliseconds(30))
+                return program == "#21,F,N,A,#1,+" ? "51090942171709440001" : "wrong"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["abs", "-", "2", "1", "n!", "abs", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
+    }
+
     func testCompoundModuloUsesExactBackgroundProgram() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { program in
