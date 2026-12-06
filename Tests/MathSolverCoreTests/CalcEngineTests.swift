@@ -13,6 +13,16 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#2,#1000,P,#1000,P")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testDecimalMixturesAgainstPythonReferences() throws {
+        struct Example: Decodable { let program: String; let expected: String }
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/decimal-mixtures.json")
+        let examples = try JSONDecoder().decode([Example].self, from: Data(contentsOf: fixture))
+        XCTAssertEqual(examples.count, 200)
+        for example in examples {
+            XCTAssertEqual(try CalcEngine.exactIntegerOrRatioProgram(example.program), example.expected, example.program)
+        }
+    }
+
     func testCompoundExactRatiosAgainstPythonReferences() throws {
         struct Example: Decodable { let program: String; let expected: String }
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/compound-fractions.json")

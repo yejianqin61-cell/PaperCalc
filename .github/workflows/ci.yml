@@ -82,6 +82,9 @@ jobs:
       - name: Verify independent compound fraction references
         run: python -I tests-spec/numeric/verify_compound_fraction_fixtures.py
 
+      - name: Verify independent decimal mixture references
+        run: python -I tests-spec/numeric/verify_decimal_mixture_fixtures.py
+
       - name: Check libbf rational powers against independent references
         run: python -I tests-spec/numeric/verify_libbf_rational_powers.py
 

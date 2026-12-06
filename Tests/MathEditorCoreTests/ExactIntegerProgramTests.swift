@@ -35,6 +35,20 @@ final class ExactIntegerProgramTests: XCTestCase {
         XCTAssertEqual(try ExactIntegerProgram.compile(whole.snapshot), "#2,#1,+")
     }
 
+    func testDecimalExpansionRespectsComplexityAndLongFractionLimits() throws {
+        let digits = String(repeating: "0", count: 125) + "1"
+        let snapshot = EditorSnapshot(expression: [.number("0." + digits)], cursor: Cursor())
+        XCTAssertEqual(try ExactIntegerProgram.compile(snapshot), "#0" + digits + ",#1" + String(repeating: "0", count: 126) + ",/")
+        var nodes: [FormulaNode] = []
+        for index in 0..<170 {
+            if index > 0 { nodes.append(.operatorSymbol("+")) }
+            nodes.append(.number("0.5"))
+        }
+        XCTAssertThrowsError(try ExactIntegerProgram.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
+
     func testRejectsNonIntegerOperationsAndConstants() {
         for keys in [["pi", "+", "1"], ["sqrt", "2"]] {
             var editor = MathEditor()
