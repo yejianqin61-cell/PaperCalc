@@ -15,6 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify native source integrity guard
+        run: bash scripts/test-require-clean-source.sh
+
       - name: Set up Python for reference cases
         uses: actions/setup-python@v5
         with:
