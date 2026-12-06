@@ -3,6 +3,27 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testInverseHyperbolicSineLongPressAndResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        let sine = app.buttons["key-sin"]
+        XCTAssertTrue(sine.waitForExistence(timeout: 5))
+        sine.press(forDuration: 1.0)
+        let inverse = app.buttons["variant-sinh⁻¹"]
+        XCTAssertTrue(inverse.waitForExistence(timeout: 5))
+        inverse.tap()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 5))
+        app.buttons["key-1"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈0.881373587")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈0.881373587")
+    }
+
+    @MainActor
     func testHyperbolicSineLongPressAndResult() {
         let app = XCUIApplication()
         app.launch()

@@ -62,6 +62,40 @@ def main():
                         error /= abs(reference)
                     if error > Decimal("1e-38"):
                         failures.append((operation, numerator, denominator, str(actual), str(reference)))
+            inverse_inputs = list(inputs)
+            inverse_inputs += [
+                (scale + offset, scale)
+                for scale in (1000000, 1000000000000000000)
+                for offset in (-1, 0, 1)
+            ]
+            inverse_inputs += [
+                (-scale + offset, scale)
+                for scale in (1000000, 1000000000000000000)
+                for offset in (-1, 0, 1)
+            ]
+            inverse_inputs += [(9223372036854775807, 1), (-9223372036854775808, 1)]
+            for operation, function in enumerate((mpmath.asinh, mpmath.acosh, mpmath.atanh), start=3):
+                for numerator, denominator in inverse_inputs:
+                    total += 1
+                    output = ctypes.create_string_buffer(8192)
+                    status = hyperbolic(operation, str(numerator).encode(), str(denominator).encode(),
+                                        40, output, len(output))
+                    invalid = ((operation == 4 and numerator < denominator)
+                               or (operation == 5 and abs(numerator) >= denominator))
+                    if invalid:
+                        if status == 0:
+                            failures.append((operation, numerator, denominator, "domain error accepted"))
+                        continue
+                    if status:
+                        failures.append((operation, numerator, denominator, f"status {status}"))
+                        continue
+                    reference = Decimal(str(function(mpmath.mpf(numerator) / denominator)))
+                    actual = Decimal(output.value.decode())
+                    error = abs(actual - reference)
+                    if reference:
+                        error /= abs(reference)
+                    if error > Decimal("1e-38"):
+                        failures.append((operation, numerator, denominator, str(actual), str(reference)))
             for number in ("1000000", "-1000000", "9223372036854775807", "-9223372036854775808"):
                 total += 1
                 output = ctypes.create_string_buffer(8192)
