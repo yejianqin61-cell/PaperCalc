@@ -143,7 +143,11 @@ public enum ExactCalculation {
             }
             guard let node = next else { throw Failure.incomplete }
             position += 1
-            let value = try ExactCalculation.evaluate(node)
+            var value = try ExactCalculation.evaluate(node)
+            while next == .symbol("%") {
+                position += 1
+                value = try value.divided(by: Rational(100, 1))
+            }
             return try negative ? value.negated() : value
         }
 
