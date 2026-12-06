@@ -54,8 +54,10 @@ final class NumericSineEquationModelTests: XCTestCase {
         model.solve(); XCTAssertEqual(model.result, "请输入有效的区间端点")
         model.setLower("0"); model.setUpper("90"); model.solve()
         XCTAssertEqual(model.result, "x ≈ 30")
+        model.setUpper("180"); model.solve()
+        XCTAssertEqual(model.result, "x ≈ 30")
         model.setUpper("10"); XCTAssertNil(model.result)
-        model.solve(); XCTAssertEqual(model.result, "区间两端未形成夹逼，无法判断是否有解")
+        model.solve(); XCTAssertEqual(model.result, "未找到夹逼区间，无法判断是否有解")
         model.setLower("20"); model.solve()
         XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点和表达式值的绝对值不超过 1000000")
     }

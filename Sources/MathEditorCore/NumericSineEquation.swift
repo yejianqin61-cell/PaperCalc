@@ -110,10 +110,27 @@ public struct NumericTrigonometricEquation: Sendable {
         // Large terms can cancel after conversion to Double and fabricate an exact zero.
         // Fail closed if a conservative rounding estimate consumes too much tolerance.
         guard roundingRisk(atMagnitude: max(abs(lower), abs(upper))) <= residualTolerance / 4 else { return .notConverged }
-        return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
-                                         residualTolerance: residualTolerance) { x in
-            self.signedResidual(at: x) ?? .nan
+        func bisect(_ a: Double, _ b: Double) -> BracketedRootSolver.Result {
+            BracketedRootSolver.solve(lower: a, upper: b, intervalTolerance: intervalTolerance,
+                                      residualTolerance: residualTolerance) { x in
+                self.signedResidual(at: x) ?? .nan
+            }
         }
+        let direct = bisect(lower, upper)
+        guard direct == .notBracketed else { return direct }
+        // Fixed sampling can discover an interior sign change but cannot prove completeness.
+        guard var previousValue = signedResidual(at: lower) else { return .nonFiniteValue }
+        var previous = lower
+        for index in 1...128 {
+            let point = index == 128 ? upper : lower + (upper - lower) * (Double(index) / 128)
+            guard point > previous else { continue }
+            guard let value = signedResidual(at: point) else { return .nonFiniteValue }
+            if value == 0 { return .root(value: point, residual: 0) }
+            if value.sign != previousValue.sign { return bisect(previous, point) }
+            previous = point
+            previousValue = value
+        }
+        return .notBracketed
     }
 }
 

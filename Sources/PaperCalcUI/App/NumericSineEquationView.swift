@@ -21,7 +21,7 @@ struct NumericSineEquationView: View {
                         .accessibilityIdentifier("numeric-equation-upper")
                     Button("搜索一个根") { model.solve() }
                         .accessibilityIdentifier("numeric-equation-solve")
-                    Text("仅搜索指定区间内的一个根。未形成夹逼不代表无解，可能存在未发现的根。")
+                    Text("在指定区间内有限采样并搜索一个根。未找到夹逼不代表无解，可能存在未发现的根。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if let result = model.result {

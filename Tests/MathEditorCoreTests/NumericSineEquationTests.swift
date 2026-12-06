@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericSineEquationTests: XCTestCase {
+    func testInteriorBracketWhenEndpointsHaveSameSign() throws {
+        let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
+        let half = FormulaNode.fraction([.number("1")], [.number("2")])
+        let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), half], cursor: Cursor())
+        let request = try NumericTrigonometricEquation.compile(snapshot, degrees: true)
+        guard case let .root(value, residual) = request.solve(lower: 0, upper: 180) else { return XCTFail("missing interior root") }
+        XCTAssertEqual(value, 30, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(residual, 1e-10)
+    }
     func testLargeCancellationDoesNotCreateFalseRoot() throws {
         let argument: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("1")]
         let rhs: [FormulaNode] = [.number("9007199254740993"), .variable("x"), .operatorSymbol("-"), .number("9007199254740992")]
