@@ -18,8 +18,13 @@ struct PaperCalcPrototypeApp: App {
                                              baseNumerator: $2, baseDenominator: $3)
                 },
                 trigonometric: {
-                    try CalcEngine.trigonometric($0 == "sin" ? .sin : .cos,
-                                                  numerator: $1, denominator: $2, degrees: $3)
+                    let function: CalcEngine.TrigonometricFunction
+                    switch $0 {
+                    case "sin": function = .sin
+                    case "cos": function = .cos
+                    default: function = .tan
+                    }
+                    return try CalcEngine.trigonometric(function, numerator: $1, denominator: $2, degrees: $3)
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {

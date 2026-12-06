@@ -248,7 +248,7 @@ public final class CalculatorScreenModel {
         didSet {
             if oldValue != angleUnit, snapshot.expression.count == 1,
                case let .function(name, _, _) = snapshot.expression[0],
-               name == "sin" || name == "cos" {
+               name == "sin" || name == "cos" || name == "tan" {
                 refreshCalculation(for: snapshot)
             }
             onStateChange?()
@@ -493,13 +493,17 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .function(name, argument, _) = snapshot.expression[0],
-           name == "sin" || name == "cos",
+           name == "sin" || name == "cos" || name == "tan",
            let trigonometric {
             do {
                 let value = try ExactCalculation.value(
                     for: EditorSnapshot(expression: argument, cursor: Cursor())
                 )
                 let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
+                if name == "tan", angleUnit == .deg, parts.count == 1,
+                   let angle = Int64(parts[0]), angle % 180 == 90 || angle % 180 == -90 {
+                    throw ExactCalculation.Failure.undefined
+                }
                 approximateResult = try trigonometric(
                     name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1", angleUnit == .deg
                 )

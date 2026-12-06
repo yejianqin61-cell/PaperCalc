@@ -4,6 +4,27 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testTangentRejectsPositiveNegativeAndFractionalPoleInputs() async {
+        await MainActor.run {
+            let cases = [
+                ["tan", "2", "7", "0", "="],
+                ["tan", "−", "9", "0", "="],
+                ["tan", "1", "8", "0", "▭/▭", "2", "="]
+            ]
+            for keys in cases {
+                let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, numerator, denominator, degrees in
+                    if degrees, denominator == "1", let angle = Int64(numerator) {
+                        XCTAssertNotEqual(angle % 180, 90)
+                        XCTAssertNotEqual(angle % 180, -90)
+                    }
+                    return "0"
+                })
+                for key in keys { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            }
+        }
+    }
+
     func testTangentPoleAndModeSwitch() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in
