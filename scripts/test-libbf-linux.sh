@@ -116,4 +116,5 @@ swiftc -parse-as-library -I "$build_dir" -I "$build_dir/module" -L "$build_dir" 
   -Xlinker -rpath -Xlinker "$build_dir" \
   "$repo_root/tests-spec/integration/RealEngineModelIntegration.swift" \
   -o "$build_dir/real-engine-model-integration"
-"$build_dir/real-engine-model-integration"
+"$build_dir/real-engine-model-integration" write "$build_dir/history.json"
+"$build_dir/real-engine-model-integration" read "$build_dir/history.json"
