@@ -47,20 +47,30 @@ public struct ExactVector: Equatable, Sendable {
                       let denominator = parts.count == 2 ? Int64(parts[1]) : 1, denominator > 0 else { return nil }
                 return (numerator, denominator)
             }
-            guard components.count == values.count,
-                  let denominator = components.first(where: { $0.numerator != 0 })?.denominator,
-                  components.allSatisfy({ $0.numerator == 0 || $0.denominator == denominator }) else {
-                throw ExactCalculation.Failure.outOfRange
-            }
+            guard components.count == values.count else { throw ExactCalculation.Failure.outOfRange }
             func gcd(_ a: UInt64, _ b: UInt64) -> UInt64 {
                 var x = a, y = b
                 while y != 0 { (x, y) = (y, x % y) }
                 return x
             }
-            let factor = components.reduce(UInt64(0)) { gcd($0, $1.numerator.magnitude) }
+            var commonDenominator: UInt64 = 1
+            for component in components where component.numerator != 0 {
+                let denominator = UInt64(component.denominator)
+                let (next, overflow) = (commonDenominator / gcd(commonDenominator, denominator)).multipliedReportingOverflow(by: denominator)
+                guard !overflow, next <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+                commonDenominator = next
+            }
+            let denominator = Int64(commonDenominator)
+            let numerators: [Int64] = try components.map { component in
+                let multiplier = denominator / component.denominator
+                let (value, overflow) = component.numerator.multipliedReportingOverflow(by: multiplier)
+                guard !overflow else { throw ExactCalculation.Failure.outOfRange }
+                return value
+            }
+            let factor = numerators.reduce(UInt64(0)) { gcd($0, $1.magnitude) }
             guard (factor > 1 || denominator > 1), factor <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
             try Task<Never, Never>.checkCancellation()
-            let reduced = try ExactVector(components.map { String($0.numerator / Int64(factor)) })
+            let reduced = try ExactVector(numerators.map { String($0 / Int64(factor)) })
             let root = try ExactComplex.principalSquareRootText(ofReal: reduced.dot(reduced))
             let parts = root.split(separator: "*", omittingEmptySubsequences: false)
             let coefficient: String

@@ -26,6 +26,10 @@ final class ExactVectorTests: XCTestCase {
         XCTAssertEqual(try ExactVector(["3000000000/7", "4000000000/7"]).magnitude(), "5000000000/7")
         XCTAssertEqual(try ExactVector(["0", "-3000000000/7", "3000000000/7"]).magnitude(), "3000000000/7*sqrt(2)")
         XCTAssertEqual(try ExactVector(["1/4000000000", "1/4000000000"]).magnitude(), "1/4000000000*sqrt(2)")
+        XCTAssertEqual(try ExactVector(["1000000000/7", "4000000000/21"]).magnitude(), "5000000000/21")
+        XCTAssertEqual(try ExactVector(["1000000000/7", "-2000000000/21"]).magnitude(), "1000000000/21*sqrt(13)")
+        XCTAssertThrowsError(try ExactVector(["1/4000000007", "1/4000000009"]).magnitude())
+        XCTAssertThrowsError(try ExactVector(["9223372036854775807/2", "1/3"]).magnitude())
         XCTAssertEqual(try ExactVector(["9223372036854775807", "9223372036854775807"]).magnitude(), "9223372036854775807*sqrt(2)")
         XCTAssertThrowsError(try ExactVector(["1001", "1"]).magnitude()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
     }
