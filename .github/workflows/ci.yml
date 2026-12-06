@@ -107,7 +107,7 @@ jobs:
         run: python -I tests-spec/input-order/validate_input_order_cases.py
 
       - name: Build and test with Swift on Linux
-        run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test && bash scripts/test-libbf-linux.sh'
+        run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build --force-resolved-versions && swift test --force-resolved-versions && bash scripts/test-libbf-linux.sh'
 
   macos:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request'
@@ -132,7 +132,7 @@ jobs:
           swift test --package-path /tmp/SwiftMath-fork --filter MTDisplayGeometryTests
 
       - name: Run Swift package tests on macOS
-        run: swift test
+        run: swift test --force-resolved-versions
 
       - name: Boot iPhone Simulator
         id: sim
