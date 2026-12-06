@@ -8,6 +8,17 @@ final class ApproximateProgramTests: XCTestCase {
         XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,#.5,P,#3,#4,*,+")
     }
 
+    func testCompilesCompoundLogarithms() throws {
+        let expressions: [([FormulaNode], String)] = [
+            ([.log(base: nil, argument: [.radical(index: nil, radicand: [.number("2")])]), .operatorSymbol("+"), .number("1")], "#2,S,L,#1,+"),
+            ([.function("log", [.number("10")], close: .real), .operatorSymbol("+"), .number("1")], "#10,D,#1,+"),
+            ([.log(base: [.number("2")], argument: [.number("8")]), .operatorSymbol("+"), .number("1")], "#2,#8,B,#1,+")
+        ]
+        for (nodes, expected) in expressions {
+            XCTAssertEqual(try ApproximateProgram.compile(EditorSnapshot(expression: nodes, cursor: Cursor())), expected)
+        }
+    }
+
     func testCompilesPrecedenceAndStructuredRoots() throws {
         var editor = MathEditor()
         for key in ["sqrt", "2", "right", "+", "3", "*", "4"] { editor.input(key) }

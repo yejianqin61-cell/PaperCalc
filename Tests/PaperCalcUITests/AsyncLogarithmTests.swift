@@ -2,6 +2,18 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncLogarithmTests: XCTestCase {
+    func testCompoundLogarithmPreview() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                try await Task.sleep(for: .milliseconds(30))
+                return program == "#2,L,#1,+" ? "1.693147180559945309417232121458176568076" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["ln", "2", "→", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.693147181") }
+    }
+
     func testNaturalAndCommonLogarithmsWaitForResult() async throws {
         for (key, expected) in [("ln", "≈0.6931471806"), ("log", "≈0.3010299957")] {
             let model = await MainActor.run {

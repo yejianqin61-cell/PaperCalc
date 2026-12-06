@@ -2,6 +2,15 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundLogarithms() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,L,#1,+"), "1.693147180559945309417232121458176568076")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#10,D,#1,+"), "2.000000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,#8,B,#1,+"), "4.000000000000000000000000000000000000000")
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#1,#8,B"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#0,L"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#2,N,D"))
+    }
+
     func testCompoundPowers() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,#2,S,P,#1,+"), "3.665144142690225188650297249873139848274")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,#.5,P,#1,+"), "2.414213562373095048801688724209698078570")
