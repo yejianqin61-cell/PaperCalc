@@ -30,6 +30,28 @@ public enum ExactUnitConversion {
     private static func calculate(_ a: String, _ op: String, _ b: String) throws -> String {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(op), operand(b)], cursor: Cursor()))
     }
+    private static func scale(_ unit: Unit) -> String? {
+        switch unit {
+        case .metre, .kilogram, .second, .squareMetre, .cubicMetre: return "1"
+        case .centimetre: return "1/100"
+        case .kilometre: return "1000"
+        case .inch: return "127/5000"
+        case .foot: return "381/1250"
+        case .yard: return "1143/1250"
+        case .mile: return "201168/125"
+        case .gram: return "1/1000"
+        case .milligram: return "1/1000000"
+        case .pound: return "45359237/100000000"
+        case .ounce: return "45359237/1600000000"
+        case .minute: return "60"
+        case .hour: return "3600"
+        case .squareCentimetre: return "1/10000"
+        case .squareKilometre: return "1000000"
+        case .litre: return "1/1000"
+        case .millilitre: return "1/1000000"
+        case .celsius, .fahrenheit, .kelvin: return nil
+        }
+    }
     // Compare a normalized negative rational with the absolute-zero threshold
     // using full-width products, so validation cannot overflow Int64.
     private static func belowAbsoluteZero(_ value: String, unit: Unit) -> Bool {
@@ -48,6 +70,10 @@ public enum ExactUnitConversion {
         let value = try LinearSystemSolver.normalizedCoefficient(input)
         if from.category == .temperature && belowAbsoluteZero(value, unit: from) { throw Failure.belowAbsoluteZero }
         if from == to { return value }
+        if let source = scale(from), let destination = scale(to) {
+            do { return try calculate(value, "*", calculate(source, "/", destination)) }
+            catch ExactCalculation.Failure.outOfRange { /* Try the canonical route below. */ }
+        }
         let canonical: String
         switch from {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value

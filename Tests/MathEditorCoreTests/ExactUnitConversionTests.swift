@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testDirectScaleAvoidsCanonicalOverflow() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("-10000000000000000", from: .mile, to: .kilometre), "-16093440000000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("16093440000000000", from: .kilometre, to: .mile), "10000000000000000")
+        for from in ExactUnitConversion.Unit.allCases where from.category != .temperature {
+            for to in ExactUnitConversion.Unit.allCases where to.category == from.category {
+                let converted = try ExactUnitConversion.convert("1", from: from, to: to)
+                XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "1", "\(from) → \(to)")
+            }
+        }
+    }
     func testImperialMassReferences() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .pound, to: .gram), "45359237/100000")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .pound, to: .ounce), "16")
