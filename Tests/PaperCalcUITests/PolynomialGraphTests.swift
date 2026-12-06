@@ -17,6 +17,10 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertEqual(roots.count, 2)
         if roots.count == 2 { XCTAssertEqual(roots[0], -2.0 / 3.0, accuracy: 1e-12); XCTAssertEqual(roots[1], 1.0 / 3.0, accuracy: 1e-12) }
         XCTAssertEqual(graph.intersections(with: zero, in: viewport).count, 2)
+        let narrow = GraphViewport(xMin: 0.3, xMax: 0.4, yMin: -1e-18, yMax: 1e-18)
+        let narrowFeatures = graph.features(in: narrow)
+        XCTAssertEqual(narrowFeatures.filter { $0.kind == .minimum && $0.x == 1.0 / 3.0 && $0.y == 0 }.count, 1)
+        XCTAssertEqual(narrowFeatures.filter { $0.kind == .root && $0.x == 1.0 / 3.0 && $0.y == 0 }.count, 1)
         let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [first, second, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
         XCTAssertTrue(positive.features(in: viewport).filter { $0.kind == .root }.isEmpty)
     }

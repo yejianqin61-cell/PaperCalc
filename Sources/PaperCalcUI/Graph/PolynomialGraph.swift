@@ -212,6 +212,32 @@ extension PolynomialGraph {
                     if !result.contains(where: { $0.kind == .root && $0.x == value }) {
                         result.append(.init(kind: .root, x: value, y: 0))
                     }
+                    // Correct a floating-point vertex only when the exact first and
+                    // second derivatives independently prove a non-flat extremum.
+                    func evaluate(_ coefficients: [String]) -> String? {
+                        var total = "0"
+                        for coefficient in coefficients.reversed() {
+                            let expression: [FormulaNode] = [operand(total), .operatorSymbol("*"), operand(text), .operatorSymbol("+"), operand(coefficient)]
+                            guard let next = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else { return nil }
+                            total = next
+                        }
+                        return total
+                    }
+                    if evaluate(derivative) == "0" {
+                        var second: [String] = []
+                        for index in 1..<derivative.count {
+                            let expression: [FormulaNode] = [operand(derivative[index]), .operatorSymbol("*"), .number(String(index))]
+                            guard let coefficient = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())) else { return true }
+                            second.append(coefficient)
+                        }
+                        if let curvature = evaluate(second), curvature != "0" {
+                            let kind: PolynomialGraphFeature.Kind = curvature.hasPrefix("-") ? .maximum : .minimum
+                            result.removeAll { ($0.kind == .minimum || $0.kind == .maximum) && $0.x == root.x }
+                            if !result.contains(where: { $0.kind == kind && $0.x == value }) {
+                                result.append(.init(kind: kind, x: value, y: 0))
+                            }
+                        }
+                    }
                     return true
                 }
                 for power in 0...20 {
