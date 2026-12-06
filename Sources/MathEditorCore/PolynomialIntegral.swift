@@ -130,6 +130,12 @@ public enum PolynomialIntegral {
         // bounds coincide; those powers can overflow even though the result is zero.
         if a == b { return "0" }
         if coefficients == ["0"] { return "0" }
+        // An odd polynomial integrates to zero on symmetric bounds, without
+        // evaluating potentially enormous endpoint powers.
+        let isOdd = coefficients.enumerated().allSatisfy { index, coefficient in
+            !index.isMultiple(of: 2) || coefficient == "0"
+        }
+        if isOdd, (try? calculate("0", "-", a)) == b { return "0" }
         var result = "0", aPower = "1", bPower = "1"
         for (degree, coefficient) in coefficients.enumerated() {
             try Task<Never, Never>.checkCancellation()

@@ -33,6 +33,18 @@ final class PolynomialIntegralTests: XCTestCase {
         XCTAssertThrowsError(try integral(minimum, maximum, [.number("1")]))
     }
 
+    func testOddPolynomialOnLargeSymmetricBounds() throws {
+        let maximum: [FormulaNode] = [.number("9223372036854775807")]
+        let minimum: [FormulaNode] = [.operatorSymbol("-"), .number("9223372036854775807")]
+        let x = FormulaNode.variable("x")
+        let cubic = FormulaNode.power([x], [.number("3")])
+        let odd: [FormulaNode] = [cubic, .operatorSymbol("-"), .number("2"), x]
+        XCTAssertEqual(try integral(minimum, maximum, odd), "0")
+        XCTAssertEqual(try integral(maximum, minimum, odd), "0")
+        XCTAssertEqual(try integral([.operatorSymbol("-"), .number("2")], [.number("2")], [x, .operatorSymbol("+"), .number("1")]), "4")
+        XCTAssertThrowsError(try integral(minimum, maximum, [x, .operatorSymbol("+"), .fraction([.number("1")], [.number("0")])]))
+    }
+
     func testPolynomialIntegrals() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
