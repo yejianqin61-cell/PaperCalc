@@ -7,6 +7,7 @@ final class StatisticsModelTests: XCTestCase {
         model.setInput("1，2\n3")
         model.calculate()
         XCTAssertEqual(model.result?.mean, "2")
+        XCTAssertEqual(model.result?.median, "2")
         XCTAssertEqual(model.result?.populationVariance, "2/3")
         XCTAssertEqual(model.result?.sampleVariance, "1")
         model.setInput("1,,3")

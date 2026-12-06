@@ -40,6 +40,9 @@ struct StatisticsView: View {
                     Section("精确结果") {
                         Text("数量：\(result.count)")
                         Text("均值：\(result.mean)")
+                        Text("最小值：\(result.minimum)")
+                        Text("中位数：\(result.median)")
+                        Text("最大值：\(result.maximum)")
                         Text("总体方差：\(result.populationVariance)")
                         Text("样本方差：\(result.sampleVariance ?? "至少需要两个数据")")
                     }.accessibilityIdentifier("statistics-result")
