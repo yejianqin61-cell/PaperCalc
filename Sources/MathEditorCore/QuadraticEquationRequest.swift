@@ -14,6 +14,19 @@ public struct QuadraticEquationRequest: Sendable {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(lhs), .operatorSymbol(operation), operand(rhs)], cursor: Cursor()))
     }
 
+    /// Compare exact rational roots using full-width products, without overflow or rounding.
+    private static func lessThan(_ lhs: String, _ rhs: String) -> Bool {
+        func components(_ value: String) -> (Int64, Int64) {
+            let parts = value.split(separator: "/")
+            return (Int64(parts[0])!, parts.count == 2 ? Int64(parts[1])! : 1)
+        }
+        let (leftNumerator, leftDenominator) = components(lhs)
+        let (rightNumerator, rightDenominator) = components(rhs)
+        let left = leftNumerator.multipliedFullWidth(by: rightDenominator)
+        let right = rightNumerator.multipliedFullWidth(by: leftDenominator)
+        return left.high != right.high ? left.high < right.high : left.low < right.low
+    }
+
     public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
         let equals = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard equals.count == 1, let equal = equals.first else { throw ExactCalculation.Failure.unsupported }
@@ -46,7 +59,7 @@ public struct QuadraticEquationRequest: Sendable {
             let negativeB = try calculate("0", "-", b)
             let first = try calculate(calculate(negativeB, "-", squareRoot), "/", denominator)
             let second = try calculate(calculate(negativeB, "+", squareRoot), "/", denominator)
-            roots = Array(Set([first, second])).sorted()
+            roots = Array(Set([first, second])).sorted(by: lessThan)
             for root in roots {
                 let residual = try calculate(calculate(calculate(a, "*", root), "+", b), "*", root)
                 guard try calculate(residual, "+", c) == "0" else { throw ExactCalculation.Failure.undefined }

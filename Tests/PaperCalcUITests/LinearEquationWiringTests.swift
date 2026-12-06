@@ -77,6 +77,23 @@ final class LinearEquationWiringTests: XCTestCase {
             XCTAssertTrue(model.equationExplanation?.first?.contains("展开") == true)
         }
     }
+    func testQuadraticNumericRootOrderPersistsInDecimalView() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+                expression == "((9)*x**2+(-36)*x+(20))" ? ["10/3", "2/3"] : []
+            })
+        }
+        let x = FormulaNode.variable("x")
+        let snapshot = EditorSnapshot(expression: [.number("9"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("36"), x, .operatorSymbol("+"), .number("20"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "9x²-36x+20=0", result: "", angleUnit: "DEG", displayPrecision: 10)
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 2/3, 10/3")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ 0.6666666667, 3.333333333")
+        }
+    }
     func testQuadraticTwoRootsToggleDecimalAndKeepHistory() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

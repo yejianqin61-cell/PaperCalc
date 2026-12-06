@@ -18,6 +18,20 @@ final class QuadraticEquationRequestTests: XCTestCase {
             XCTAssertThrowsError(try request.verifiedResult(roots: ["999"]))
         }
     }
+    func testRootsAreOrderedNumerically() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let cases: [([FormulaNode], [String])] = [
+            ([square, .operatorSymbol("-"), .number("12"), x, .operatorSymbol("+"), .number("20"), .operatorSymbol("="), .number("0")], ["2", "10"]),
+            ([square, .operatorSymbol("+"), .number("12"), x, .operatorSymbol("+"), .number("20"), .operatorSymbol("="), .number("0")], ["-10", "-2"]),
+            ([.number("6"), square, .operatorSymbol("-"), .number("5"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], ["1/3", "1/2"])
+        ]
+        for (nodes, expected) in cases {
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.roots, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: expected.reversed()), "x = " + expected.joined(separator: ", "))
+        }
+    }
     func testExplanationUsesExactDiscriminantForEachRootClass() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
@@ -41,7 +55,8 @@ final class QuadraticEquationRequestTests: XCTestCase {
                 let constant = first * second
                 let nodes: [FormulaNode] = [square, .operatorSymbol(linear < 0 ? "-" : "+"), .number(String(abs(linear))), x, .operatorSymbol(constant < 0 ? "-" : "+"), .number(String(abs(constant))), .operatorSymbol("="), .number("0")]
                 let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
-                XCTAssertEqual(request.roots, Array(Set([String(first), String(second)])).sorted(), "roots \(first), \(second)")
+                let expected = Array(Set([first, second])).sorted().map(String.init)
+                XCTAssertEqual(request.roots, expected, "roots \(first), \(second)")
             }
         }
     }
