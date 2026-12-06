@@ -1,0 +1,74 @@
+/// A cubic with a verified bounded integer factor and rational real roots.
+public struct CubicEquationRequest: Sendable {
+    public let expression: String
+    public let roots: [String]
+
+    private static func operand(_ text: String) -> FormulaNode {
+        let negative = text.hasPrefix("-")
+        let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+    }
+
+    private static func calculate(_ left: String, _ operation: String, _ right: String) throws -> String {
+        try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(operation), operand(right)], cursor: Cursor()))
+    }
+
+    private static func lessThan(_ left: String, _ right: String) -> Bool {
+        func components(_ value: String) -> (Int64, Int64) {
+            let parts = value.split(separator: "/")
+            return (Int64(parts[0])!, parts.count == 2 ? Int64(parts[1])! : 1)
+        }
+        let (a, b) = components(left), (c, d) = components(right)
+        let l = a.multipliedFullWidth(by: d), r = c.multipliedFullWidth(by: b)
+        return l.high != r.high ? l.high < r.high : l.low < r.low
+    }
+
+    public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
+        let indices = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
+        guard indices.count == 1, let equal = indices.first else { throw ExactCalculation.Failure.unsupported }
+        func closed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
+            guard depth < 32 else { return false }
+            return nodes.allSatisfy { node in
+                switch node {
+                case let .paren(content, close): return close == .real && closed(content, depth: depth + 1)
+                case let .fraction(top, bottom), let .power(top, bottom): return closed(top, depth: depth + 1) && closed(bottom, depth: depth + 1)
+                default: return true
+                }
+            }
+        }
+        guard closed(snapshot.expression) else { throw ExactCalculation.Failure.unsupported }
+        let left = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: Array(snapshot.expression[..<equal]), cursor: Cursor()))
+        let right = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: Array(snapshot.expression.dropFirst(equal + 1)), cursor: Cursor()))
+        var coefficients: [String] = []
+        for degree in 0..<max(left.count, right.count) {
+            coefficients.append(try calculate(degree < left.count ? left[degree] : "0", "-", degree < right.count ? right[degree] : "0"))
+        }
+        guard coefficients.count >= 4, coefficients[3] != "0", coefficients.dropFirst(4).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
+        let (c, b, a, leading) = (coefficients[0], coefficients[1], coefficients[2], coefficients[3])
+        let candidates = [0] + (1...100).flatMap { [$0, -$0] }
+        for integer in candidates {
+            let root = String(integer)
+            do {
+                let q1 = try calculate(a, "+", calculate(leading, "*", root))
+                let q0 = try calculate(b, "+", calculate(q1, "*", root))
+                guard try calculate(c, "+", calculate(q0, "*", root)) == "0" else { continue }
+                let x = FormulaNode.variable("x")
+                let quotient: [FormulaNode] = [operand(leading), .power([x], [.number("2")]), .operatorSymbol("+"), operand(q1), x, .operatorSymbol("+"), operand(q0), .operatorSymbol("="), .number("0")]
+                let quadratic = try QuadraticEquationRequest.compile(EditorSnapshot(expression: quotient, cursor: Cursor()))
+                guard quadratic.roots.allSatisfy(CalculationVariableStore.validExactValue) else { throw ExactCalculation.Failure.unsupported }
+                let allRoots = Array(Set(quadratic.roots + [root])).sorted(by: lessThan)
+                let expression = "((\(leading))*x**3+(\(a))*x**2+(\(b))*x+(\(c)))"
+                return Self(expression: expression, roots: allRoots)
+            } catch { continue }
+        }
+        throw ExactCalculation.Failure.unsupported
+    }
+
+    public func verifiedResult(roots actual: [String]) throws -> String {
+        guard actual.count == roots.count, actual.allSatisfy(CalculationVariableStore.validExactValue) else { throw ExactCalculation.Failure.unsupported }
+        let normalized = try actual.map { try Self.calculate($0, "+", "0") }
+        guard Set(normalized) == Set(roots), Set(normalized).count == actual.count else { throw ExactCalculation.Failure.unsupported }
+        return "x = " + roots.joined(separator: ", ")
+    }
+}
