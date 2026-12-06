@@ -106,6 +106,28 @@ final class ExactCalculationTests: XCTestCase {
         XCTAssertThrowsError(try calculate(["%"]))
     }
 
+    func testPercentageReferenceBankThroughEditor() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/numeric_cases.json"))
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cases = try XCTUnwrap(payload["cases"] as? [[String: Any]])
+            .filter { $0["category"] as? String == "percent" }
+        XCTAssertEqual(cases.count, 20)
+        for item in cases {
+            let expression = try XCTUnwrap(item["expression"] as? String)
+            let expected = try XCTUnwrap(item["expected"] as? String)
+            var editor = MathEditor()
+            for key in expression.map(String.init) { editor.input(key) }
+            let result = try ExactCalculation.value(for: editor.snapshot)
+            XCTAssertEqual(
+                Decimal(string: result.decimal(significantDigits: 30)),
+                Decimal(string: expected),
+                expression
+            )
+        }
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {
