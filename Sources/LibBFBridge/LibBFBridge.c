@@ -999,7 +999,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
                 if (flags & mask) status = papercalc_program_error(flags);
                 else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
             }
-        } else if (length == 1 && strchr("+-*/PB", cursor[0])) {
+        } else if (length == 1 && strchr("+-*/PBR", cursor[0])) {
             if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             bf_t *lhs = &stack[depth - 2], *rhs = &stack[depth - 1];
             if (cursor[0] == '/' && bf_is_zero(rhs)) { status = PAPERCALC_DIVISION_BY_ZERO; break; }
@@ -1013,6 +1013,25 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             case '-': flags = bf_sub(&temp, lhs, rhs, precision, BF_RNDN); break;
             case '*': flags = bf_mul(&temp, lhs, rhs, precision, BF_RNDN); break;
             case 'P': flags = bf_pow(&temp, lhs, rhs, precision, BF_RNDN); break;
+            case 'R': {
+                int64_t degree = 0;
+                flags = bf_get_int64(&degree, lhs, 0);
+                if (!(flags & mask) && degree <= 0) flags = BF_ST_INVALID_OP;
+                if (!(flags & mask)) flags = bf_set_si(&aux, degree);
+                if (!(flags & mask) && !bf_cmp_eq(lhs, &aux)) flags = BF_ST_INVALID_OP;
+                if (!(flags & mask) && rhs->sign && !bf_is_zero(rhs) && degree % 2 == 0) flags = BF_ST_INVALID_OP;
+                if (!(flags & mask) && degree == 1) flags = bf_set(&temp, rhs);
+                else if (!(flags & mask) && bf_is_zero(rhs)) flags = bf_set_ui(&temp, 0);
+                else if (!(flags & mask)) {
+                    flags = bf_set_ui(&aux, 1);
+                    if (!(flags & mask)) flags = bf_div(&scratch, &aux, lhs, precision, BF_RNDN);
+                    if (!(flags & mask)) flags = bf_set(&aux, rhs);
+                    if (rhs->sign) bf_neg(&aux);
+                    if (!(flags & mask)) flags = bf_pow(&temp, &aux, &scratch, precision, BF_RNDN);
+                    if (!(flags & mask) && rhs->sign) bf_neg(&temp);
+                }
+                break;
+            }
             case 'B':
                 if (bf_is_zero(lhs) || lhs->sign || bf_is_zero(rhs) || rhs->sign) {
                     flags = BF_ST_INVALID_OP;

@@ -34,6 +34,16 @@ public enum ApproximateProgram {
             return try compile(numerator, depth: depth + 1, degrees: degrees) + compile(denominator, depth: depth + 1, degrees: degrees) + ["/"]
         case let .call("radical", arguments) where arguments.count == 2 && arguments[0] == .literal("2"):
             return try compile(arguments[1], depth: depth + 1, degrees: degrees) + ["S"]
+        case let .call("radical", arguments) where arguments.count == 2:
+            if let exact = try? ExactCalculation.value(forIR: node) {
+                let parts = exact.exact.split(separator: "/")
+                let text = String(parts[0])
+                var result = ["#" + (text.hasPrefix("-") ? String(text.dropFirst()) : text)]
+                if text.hasPrefix("-") { result.append("N") }
+                if parts.count == 2 { result += ["#" + String(parts[1]), "/"] }
+                return result
+            }
+            return try compile(arguments[0], depth: depth + 1, degrees: degrees) + compile(arguments[1], depth: depth + 1, degrees: degrees) + ["R"]
         case let .call("power", arguments) where arguments.count == 2:
             return try compile(arguments[0], depth: depth + 1, degrees: degrees) + compile(arguments[1], depth: depth + 1, degrees: degrees) + ["P"]
         case let .call("log", arguments) where arguments.count == 1:

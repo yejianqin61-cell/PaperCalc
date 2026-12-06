@@ -191,6 +191,11 @@ public enum ExactCalculation {
         }
     }
 
+    static func value(forIR expression: MathIR) throws -> Value {
+        let value = try evaluate(expression)
+        return Value(numerator: value.numerator, denominator: value.denominator)
+    }
+
     private static func evaluate(_ expression: MathIR) throws -> Rational {
         switch expression {
         case let .literal(text):
