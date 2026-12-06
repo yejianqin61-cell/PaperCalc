@@ -30,11 +30,26 @@ public enum ExactUnitConversion {
     private static func calculate(_ a: String, _ op: String, _ b: String) throws -> String {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(op), operand(b)], cursor: Cursor()))
     }
+    // Compare a normalized negative rational with the absolute-zero threshold
+    // using full-width products, so validation cannot overflow Int64.
+    private static func belowAbsoluteZero(_ value: String, unit: Unit) -> Bool {
+        guard value.hasPrefix("-") else { return false }
+        if unit == .kelvin { return true }
+        let parts = value.dropFirst().split(separator: "/")
+        guard let numerator = UInt64(parts[0]),
+              let denominator = parts.count == 1 ? UInt64(1) : UInt64(parts[1]) else { return false }
+        let threshold: (UInt64, UInt64) = unit == .celsius ? (5463, 20) : (45967, 100)
+        let left = numerator.multipliedFullWidth(by: threshold.1)
+        let right = threshold.0.multipliedFullWidth(by: denominator)
+        return left.high > right.high || (left.high == right.high && left.low > right.low)
+    }
     public static func convert(_ input: String, from: Unit, to: Unit) throws -> String {
         guard from.category == to.category else { throw Failure.incompatibleUnits }
         let value = try LinearSystemSolver.normalizedCoefficient(input)
-        // Temperature still needs the absolute-zero check below.
-        if from == to && from.category != .temperature { return value }
+        if from == to {
+            if from.category == .temperature && belowAbsoluteZero(value, unit: from) { throw Failure.belowAbsoluteZero }
+            return value
+        }
         let canonical: String
         switch from {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value

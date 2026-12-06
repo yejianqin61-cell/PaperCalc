@@ -14,6 +14,14 @@ final class ExactUnitConversionTests: XCTestCase {
                 XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
             }
         }
+        for unit: ExactUnitConversion.Unit in [.kelvin, .celsius, .fahrenheit] {
+            XCTAssertEqual(try ExactUnitConversion.convert(large, from: unit, to: unit), large)
+        }
+        XCTAssertEqual(try ExactUnitConversion.convert("-273.15", from: .celsius, to: .celsius), "-5463/20")
+        XCTAssertEqual(try ExactUnitConversion.convert("-459.67", from: .fahrenheit, to: .fahrenheit), "-45967/100")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-9223372036854775807", from: .fahrenheit, to: .fahrenheit)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+        }
     }
     func testImperialLengthReferencesAndRoundTrips() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .inch, to: .centimetre), "127/50")
