@@ -3,6 +3,22 @@ import XCTest
 import MathEditorCore
 
 final class CalculationSchedulerTests: XCTestCase {
+    func testSuccessObserverRunsWithoutSelfCancellation() async throws {
+        let completed = expectation(description: "success observer")
+        let scheduler = await MainActor.run { CalculationScheduler() }
+        await MainActor.run {
+            scheduler.onStateChange = { state in
+                guard state == .success("done") else { return }
+                XCTAssertFalse(withUnsafeCurrentTask { $0?.isCancelled ?? false })
+                let snapshot = EditorSnapshot(expression: [.variable("x")], cursor: Cursor())
+                do { _ = try PolynomialIntegral.coefficients(for: snapshot) }
+                catch { XCTFail("success observer could not verify result: \(error)") }
+                completed.fulfill()
+            }
+            scheduler.start { "done" }
+        }
+        await fulfillment(of: [completed], timeout: 2)
+    }
     func testCancellationReachesRunningWorkerForEachExitPath() async throws {
         for exit in ["replace", "cancel", "timeout"] {
             let started = expectation(description: "worker started: \(exit)")

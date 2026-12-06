@@ -1238,6 +1238,11 @@ public final class CalculatorScreenModel {
            let root = equation.roots.first, result == "x = \(root)" {
             return root
         }
+        if let equation = try? CubicEquationRequest.compile(snapshot), equation.roots.count == 1,
+           let root = equation.roots.first, CalculationVariableStore.validExactValue(root),
+           let expected = try? equation.verifiedResult(roots: equation.roots), result == expected {
+            return root
+        }
         return result
     }
 

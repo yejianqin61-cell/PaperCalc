@@ -5,7 +5,7 @@ import PaperCalcUI
 
 @main
 struct RealEquationModelIntegration {
-    static func calculateCubic(keys: [String], expected: String, decimal: String? = nil) async throws {
+    static func calculateCubic(keys: [String], expected: String, decimal: String? = nil, answer: String? = nil) async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, variable in
                 try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
@@ -24,6 +24,12 @@ struct RealEquationModelIntegration {
                         guard model.calculationResult == decimal, model.equationExplanation != nil else { fatalError("unexpected cubic decimal") }
                         model.toggleCalculationFormat()
                         guard model.calculationResult == expected else { fatalError("cubic exact result not restored") }
+                    }
+                }
+                if let answer {
+                    await MainActor.run {
+                        for key in ["AC", "ANS", "+", "1", "="] { model.sendKey(key) }
+                        guard model.answerError == nil, model.calculationResult == answer else { fatalError("cubic ANS reuse failed") }
                     }
                 }
                 return
@@ -66,6 +72,7 @@ struct RealEquationModelIntegration {
         try await calculateCubic(keys: ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="], expected: "x = 1, 2, 3")
         try await calculateCubic(keys: ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="], expected: "x = -sqrt(2), 0, sqrt(2)", decimal: "x ≈ -1.414213562, 0, 1.414213562")
         try await calculateCubic(keys: ["(", "x", "+", "1", ")", "(", "2", "x", "-", "1", ")", "(", "3", "x", "-", "1", ")", "=", "0", "="], expected: "x = -1, 1/3, 1/2", decimal: "x ≈ -1, 0.3333333333, 0.5")
+        try await calculateCubic(keys: ["(", "x", "-", "2", ")", "(", "x", "x²", "+", "1", ")", "=", "0", "="], expected: "x = 2", answer: "3")
         try await calculate(["x", "x²", "+", "2", "=", "0", "="], expected: "无实数解", explanation: "没有实数解")
         try await calculate(["x", "x²", "=", "4", "="], expected: "x = -2, 2", explanation: "x = -2, 2")
         try await calculate(["x", "x²", "=", "2", "="], expected: "x = -sqrt(2), sqrt(2)", explanation: "sqrt(2)")

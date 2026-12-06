@@ -4,6 +4,49 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testSingleRealRootCanBeReusedAfterRestart() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let history = CalculationHistoryStore(fileURL: directory.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["2"] }, historyStore: history) }
+        let keys = ["(", "x", "-", "2", ")", "(", "x", "-", "2", ")", "(", "x", "-", "2", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let result = await MainActor.run { model.calculationResult }
+        XCTAssertEqual(result, "x = 2")
+        XCTAssertEqual(try history.load().first?.result, "x = 2")
+        let restarted = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
+        await MainActor.run {
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertNil(model.answerError)
+            for key in ["+", "1", "="] { model.sendKey(key) }
+            XCTAssertNil(model.answerError)
+            XCTAssertEqual(model.calculationResult, "3")
+            for key in ["ANS", "+", "1", "="] { restarted.sendKey(key) }
+            XCTAssertNil(restarted.answerError)
+            XCTAssertEqual(restarted.calculationResult, "3")
+        }
+    }
+
+    func testMultipleCubicRootsCannotBecomeOneAnswer() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1", "2", "3"] }) }
+        let keys = ["(", "x", "-", "1", ")", "(", "x", "-", "2", ")", "(", "x", "-", "3", ")", "=", "0", "="]
+        await MainActor.run { for key in keys { model.sendKey(key) } }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = 1, 2, 3")
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.answerError, "此结果暂不支持 ANS")
+        }
+    }
     func testScaledRadicalCubicKeepsIntegerRootOrder() async throws {
         let x = FormulaNode.variable("x")
         let factor = FormulaNode.paren([x, .operatorSymbol("-"), .number("2")], close: .real)

@@ -65,6 +65,9 @@ public final class CalculationScheduler {
 
     private func finish(_ request: UInt64, result: State, error: (any Error)? = nil) {
         guard generation == request else { return }
+        // This worker has finished its operation; do not cancel the task that is
+        // delivering the result before synchronous observers process it.
+        worker = nil
         invalidate()
         failure = error
         state = result
