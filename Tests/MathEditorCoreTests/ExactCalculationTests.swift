@@ -97,6 +97,15 @@ final class ExactCalculationTests: XCTestCase {
         }
     }
 
+    func testPercentageExamplesFromNumericReferenceBank() throws {
+        XCTAssertEqual(try calculate(["2", "0", "0", "*", "1", "5", "%"]), "30")
+        XCTAssertEqual(try calculate(["8", "0", "/", "5", "0", "%"]), "160")
+        XCTAssertEqual(try calculate(["5", "%", "+", "5", "%"]), "1/10")
+        XCTAssertEqual(try calculate(["1", "2", ".", "5", "%"]), "1/8")
+        XCTAssertEqual(try calculate(["(", "5", "0", "+", "1", "0", ")", "%", "*", "2", "0"]), "12")
+        XCTAssertThrowsError(try calculate(["%"]))
+    }
+
     private func calculate(_ keys: [String]) throws -> String {
         var editor = MathEditor()
         for key in keys {

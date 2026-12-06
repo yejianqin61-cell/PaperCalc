@@ -4,6 +4,16 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testPercentageKeyPreviewsAndSubmits() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "0", "0", "×", "1", "5", "%"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "30")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "30")
+        }
+    }
+
     func testSquareRootOfFractionUsesExactOperands() async {
         await MainActor.run {
             let model = CalculatorScreenModel(
