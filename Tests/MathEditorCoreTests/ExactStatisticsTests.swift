@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testConstantXWithOverflowingYDeviation() throws {
+        let maximum = "9223372036854775807"
+        let result = try ExactStatistics.summarizePairs(x: ["2", "2", "2"], y: ["-" + maximum, maximum, maximum])
+        XCTAssertEqual(result.meanX, "2")
+        XCTAssertEqual(result.meanY, maximum + "/3")
+        XCTAssertEqual(result.populationCovariance, "0")
+        XCTAssertEqual(result.sampleCovariance, "0")
+        XCTAssertNil(result.slope)
+        XCTAssertNil(result.intercept)
+        XCTAssertNil(result.determination)
+        XCTAssertNil(result.correlation)
+        XCTAssertFalse(result.determinationOutOfRange)
+        XCTAssertFalse(result.correlationOutOfRange)
+    }
     func testConstantYWithOverflowingXVariance() throws {
         let result = try ExactStatistics.summarizePairs(x: ["-4000000000", "0", "4000000000"], y: ["7", "7", "7"])
         XCTAssertEqual(result.meanX, "0")

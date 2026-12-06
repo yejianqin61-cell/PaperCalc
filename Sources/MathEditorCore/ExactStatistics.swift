@@ -128,12 +128,18 @@ public enum ExactStatistics {
         let ys = try y.map(LinearSystemSolver.normalizedCoefficient)
         let meanX = try mean(xs)
         let meanY = try mean(ys)
-        if ys.dropFirst().allSatisfy({ $0 == ys[0] }) {
+        if xs.dropFirst().allSatisfy({ $0 == xs[0] }) {
             try Task<Never, Never>.checkCancellation()
-            let xVaries = xs.dropFirst().contains { $0 != xs[0] }
             return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
                                 populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
-                                slope: xVaries ? "0" : nil, intercept: xVaries ? meanY : nil,
+                                slope: nil, intercept: nil, determination: nil, determinationOutOfRange: false,
+                                correlation: nil, correlationOutOfRange: false)
+        }
+        if ys.dropFirst().allSatisfy({ $0 == ys[0] }) {
+            try Task<Never, Never>.checkCancellation()
+            return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
+                                populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
+                                slope: "0", intercept: meanY,
                                 determination: nil, determinationOutOfRange: false,
                                 correlation: nil, correlationOutOfRange: false)
         }
