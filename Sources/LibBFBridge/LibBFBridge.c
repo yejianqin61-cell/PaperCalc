@@ -136,3 +136,53 @@ int papercalc_libbf_sqrt(const char *value, uint32_t precision_digits,
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_sqrt_fraction(const char *numerator, const char *denominator,
+                                  uint32_t precision_digits, char *output,
+                                  size_t output_capacity) {
+    if (numerator == NULL || denominator == NULL || output == NULL ||
+        output_capacity == 0 || precision_digits == 0 ||
+        precision_digits > PAPERCALC_MAX_PRECISION) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t top, bottom, quotient, result;
+    bf_init(&context, &top);
+    bf_init(&context, &bottom);
+    bf_init(&context, &quotient);
+    bf_init(&context, &result);
+
+    int status = parse_decimal(&top, numerator, precision + 64);
+    if (status == 0) status = parse_decimal(&bottom, denominator, precision + 64);
+    if (status == 0) {
+        int flags = bf_div(&quotient, &top, &bottom, precision + 64, BF_RNDN);
+        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (status == 0) {
+        int flags = bf_sqrt(&result, &quotient, precision, BF_RNDN);
+        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (status == 0) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits,
+                                  BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result);
+    bf_delete(&quotient);
+    bf_delete(&bottom);
+    bf_delete(&top);
+    bf_context_end(&context);
+    return status;
+}

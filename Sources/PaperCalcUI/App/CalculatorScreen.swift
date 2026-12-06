@@ -13,8 +13,11 @@ public struct CalculatorScreen: View {
     @State private var cachedBeforeRect: CGRect = .zero
 
     public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false,
-                squareRoot: ((String) throws -> String)? = nil) {
-        self._model = State(initialValue: CalculatorScreenModel(enableAnimation: enableAnimation, squareRoot: squareRoot))
+                squareRoot: ((String) throws -> String)? = nil,
+                squareRootFraction: ((String, String) throws -> String)? = nil) {
+        self._model = State(initialValue: CalculatorScreenModel(
+            enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction
+        ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }
 

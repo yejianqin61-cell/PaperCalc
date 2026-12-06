@@ -8,7 +8,10 @@ struct PaperCalcPrototypeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            CalculatorScreen(squareRoot: { try CalcEngine.squareRoot($0) })
+            CalculatorScreen(
+                squareRoot: { try CalcEngine.squareRoot($0) },
+                squareRootFraction: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) }
+            )
                 .safeAreaInset(edge: .top, spacing: 0) {
                     LibBFCalculationDemoView()
                 }

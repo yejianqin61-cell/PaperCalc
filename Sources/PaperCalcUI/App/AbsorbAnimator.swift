@@ -217,6 +217,7 @@ public final class CalculatorScreenModel {
     private var evaluation: Result<ExactCalculation.Value, Error>?
     private var submittedValue: ExactCalculation.Value?
     private let squareRoot: ((String) throws -> String)?
+    private let squareRootFraction: ((String, String) throws -> String)?
     private var rootResult: (exact: String, decimal: String)?
     private var rootSubmitted = false
 
@@ -251,8 +252,10 @@ public final class CalculatorScreenModel {
     }
 
     public init(enableAnimation: Bool = true, reduceMotion: Bool = false,
-                squareRoot: ((String) throws -> String)? = nil) {
+                squareRoot: ((String) throws -> String)? = nil,
+                squareRootFraction: ((String, String) throws -> String)? = nil) {
         self.squareRoot = squareRoot
+        self.squareRootFraction = squareRootFraction
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -375,12 +378,16 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .radical(index: nil, radicand: radicand) = snapshot.expression[0],
-           let squareRoot,
-           let argument = try? ExactCalculation.value(for: EditorSnapshot(expression: radicand, cursor: Cursor())),
-           !argument.exact.contains("/") {
+           let argument = try? ExactCalculation.value(for: EditorSnapshot(expression: radicand, cursor: Cursor())) {
+            let parts = argument.exact.split(separator: "/", omittingEmptySubsequences: false)
             do {
-                let result = try squareRoot(argument.exact)
-                rootResult = (exact: "√" + argument.exact, decimal: result)
+                if parts.count == 2, let squareRootFraction {
+                    let result = try squareRootFraction(String(parts[0]), String(parts[1]))
+                    rootResult = (exact: "√(" + argument.exact + ")", decimal: result)
+                } else if parts.count == 1, let squareRoot {
+                    let result = try squareRoot(argument.exact)
+                    rootResult = (exact: "√" + argument.exact, decimal: result)
+                }
             } catch {
                 evaluation = .failure(error)
             }
