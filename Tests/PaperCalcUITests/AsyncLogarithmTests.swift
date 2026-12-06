@@ -33,6 +33,20 @@ final class AsyncLogarithmTests: XCTestCase {
         await MainActor.run { for key in ["logₐ", "1", "→", "8", "="] { invalid.sendKey(key) }; XCTAssertEqual(invalid.calculationResult, "超出实数定义域") }
     }
 
+    func testExplicitCancelAndPrecision() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousLogarithm: { _, _, _ in
+                try? await Task.sleep(for: .milliseconds(60)); return "0.6931471805599453094172321214581765680755"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["ln", "2", "="] { model.sendKey(key) }; model.cancelCalculation() }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertNil(model.calculationResult); XCTAssertNil(model.calculationPreview) }
+        await MainActor.run { for key in ["AC", "ln", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(90))
+        await MainActor.run { model.setDisplayPrecision(20); XCTAssertEqual(model.calculationResult, "≈0.69314718055994530942") }
+    }
+
     func testTimeoutAndCancellationDiscardLateResults() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousLogarithm: { _, _, _ in

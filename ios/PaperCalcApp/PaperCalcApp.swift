@@ -38,8 +38,8 @@ struct PaperCalcPrototypeApp: App {
                     return try CalcEngine.hyperbolic(function, numerator: $1, denominator: $2)
                 },
                 asynchronousExponential: { try CalcEngine.exponential(base10: $0, numerator: $1, denominator: $2) },
-                logarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
-                arbitraryLogarithm: {
+                asynchronousLogarithm: { try CalcEngine.logarithm(numerator: $0, denominator: $1, base10: $2) },
+                asynchronousArbitraryLogarithm: {
                     try CalcEngine.logarithm(numerator: $0, denominator: $1,
                                              baseNumerator: $2, baseDenominator: $3)
                 }

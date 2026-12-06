@@ -224,6 +224,8 @@ public final class CalculatorScreenModel {
     private let asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)?
     private let asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)?
     private let asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)?
+    private let asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)?
+    private let asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)?
     private var scheduledApproximation = false
     private let calculationScheduler: CalculationScheduler
     private var pendingCalculationSubmission = false
@@ -289,6 +291,8 @@ public final class CalculatorScreenModel {
                 asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)? = nil,
                 asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
                 asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
+                asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
+                asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
@@ -304,6 +308,8 @@ public final class CalculatorScreenModel {
         self.asynchronousTrigonometric = asynchronousTrigonometric
         self.asynchronousHyperbolic = asynchronousHyperbolic
         self.asynchronousExponential = asynchronousExponential
+        self.asynchronousLogarithm = asynchronousLogarithm
+        self.asynchronousArbitraryLogarithm = asynchronousArbitraryLogarithm
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
         self.combinatorial = combinatorial
         self.logarithm = logarithm
@@ -538,7 +544,7 @@ public final class CalculatorScreenModel {
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,
            case let .log(base: base?, argument: argument) = snapshot.expression[0],
-           let arbitraryLogarithm {
+           (arbitraryLogarithm != nil || asynchronousArbitraryLogarithm != nil) {
             do {
                 let baseValue = try ExactCalculation.value(
                     for: EditorSnapshot(expression: base, cursor: Cursor())
@@ -553,16 +559,20 @@ public final class CalculatorScreenModel {
                 }
                 let baseParts = baseValue.exact.split(separator: "/", omittingEmptySubsequences: false)
                 let argumentParts = argumentValue.exact.split(separator: "/", omittingEmptySubsequences: false)
-                approximateResult = try arbitraryLogarithm(
-                    String(argumentParts[0]), argumentParts.count == 2 ? String(argumentParts[1]) : "1",
-                    String(baseParts[0]), baseParts.count == 2 ? String(baseParts[1]) : "1"
-                )
+                let n = String(argumentParts[0]), d = argumentParts.count == 2 ? String(argumentParts[1]) : "1"
+                let bn = String(baseParts[0]), bd = baseParts.count == 2 ? String(baseParts[1]) : "1"
+                if let asynchronousArbitraryLogarithm {
+                    scheduledApproximation = true
+                    calculationScheduler.start { try await asynchronousArbitraryLogarithm(n, d, bn, bd) }
+                } else if let arbitraryLogarithm {
+                    approximateResult = try arbitraryLogarithm(n, d, bn, bd)
+                }
             } catch {
                 evaluation = .failure(error)
             }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
-           snapshot.expression.count == 1, let logarithm {
+           snapshot.expression.count == 1, (logarithm != nil || asynchronousLogarithm != nil) {
             let argumentNodes: [FormulaNode]?
             let base10: Bool
             switch snapshot.expression[0] {
@@ -585,9 +595,13 @@ public final class CalculatorScreenModel {
                         throw ExactCalculation.Failure.undefined
                     }
                     let parts = argument.exact.split(separator: "/", omittingEmptySubsequences: false)
-                    approximateResult = try logarithm(
-                        String(parts[0]), parts.count == 2 ? String(parts[1]) : "1", base10
-                    )
+                    let numerator = String(parts[0]), denominator = parts.count == 2 ? String(parts[1]) : "1"
+                    if let asynchronousLogarithm {
+                        scheduledApproximation = true
+                        calculationScheduler.start { try await asynchronousLogarithm(numerator, denominator, base10) }
+                    } else if let logarithm {
+                        approximateResult = try logarithm(numerator, denominator, base10)
+                    }
                 } catch {
                     evaluation = .failure(error)
                 }
