@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testScaledPowerExplanationAndBounds() throws {
+        let x = FormulaNode.variable("x"), square = FormulaNode.power([.variable("x")], [.number("2")])
+        let body: [FormulaNode] = [.operatorSymbol("-"), .number("2"), square, .operatorSymbol("+"), .number("3")]
+        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+        XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "-4*x")).count, 4)
+        XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "4*x"))
+        for invalid: [FormulaNode] in [[.number("2"), square, .operatorSymbol("+"), x], [.number("10"), square], [.number("2"), .power([x], [.number("17")])]] {
+            let input = EditorSnapshot(expression: [.derivative(variable: "x", body: invalid)], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "-4*x"))
+        }
+    }
     func testPowerPlusConstantExplanationRequiresMatchingResult() throws {
         let x = FormulaNode.variable("x")
         let body: [FormulaNode] = [.power([x], [.number("3")]), .operatorSymbol("-"), .number("2")]

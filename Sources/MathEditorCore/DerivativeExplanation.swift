@@ -1,5 +1,45 @@
 /// Verified, deliberately narrow explanations for basic derivatives.
 public enum DerivativeExplanation {
+    private static func scaledPowerSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        var nodes = body[...]
+        var sign = 1
+        if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        guard let first = nodes.first, case let .number(coefficientText) = first,
+              coefficientText.utf8.count == 1, let magnitude = Int(coefficientText), (0...9).contains(magnitude) else { return nil }
+        nodes = nodes.dropFirst()
+        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        guard let powerNode = nodes.first, case let .power(base, exponent) = powerNode,
+              base == [.variable("x")], exponent.count == 1, case let .number(powerText) = exponent[0],
+              !powerText.isEmpty, powerText.utf8.count <= 2, powerText.utf8.allSatisfy({ (48...57).contains($0) }),
+              let power = Int(powerText), (1...16).contains(power) else { return nil }
+        nodes = nodes.dropFirst()
+        var constant: Int?
+        if !nodes.isEmpty {
+            guard nodes.count == 2, let operation = nodes.first,
+                  operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
+                  case let .number(text) = nodes.last, text.utf8.count == 1,
+                  let parsed = Int(text), (0...9).contains(parsed) else { return nil }
+            constant = parsed
+        }
+        let coefficient = sign * magnitude
+        let derivativeCoefficient = coefficient * power
+        let expected: String
+        if derivativeCoefficient == 0 { expected = "0" }
+        else if power == 1 { expected = String(derivativeCoefficient) }
+        else if power == 2 { expected = "\(derivativeCoefficient)*x" }
+        else { expected = "\(derivativeCoefficient)*x**\(power - 1)" }
+        guard kernelResult == expected else { return nil }
+        let final: String
+        if derivativeCoefficient == 0 || power == 1 { final = String(derivativeCoefficient) }
+        else if power == 2 { final = "\(derivativeCoefficient)x" }
+        else { final = "\(derivativeCoefficient)x^(\(power - 1))" }
+        var steps = ["应用常数倍法则：(a·f(x))′ = a·f′(x)。",
+                     "应用幂法则：(x^\(power))′ = \(power)·x^(\(power)−1)。"]
+        if let constant { steps.append("常数 \(constant) 的导数为 0。") }
+        steps.append("代入并化简，整个表达式的导数为 \(final)。")
+        return steps
+    }
+
     private static func powerPlusConstantSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
         guard body.count == 3, case let .power(base, exponent) = body[0],
               base == [.variable("x")], exponent.count == 1,
@@ -44,7 +84,7 @@ public enum DerivativeExplanation {
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
               !body.isEmpty, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
         if body.count > 1 {
-            return powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult)
+            return scaledPowerSteps(body, kernelResult: kernelResult) ?? powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult)
         }
         let logArgument: [FormulaNode]?
         switch body[0] {

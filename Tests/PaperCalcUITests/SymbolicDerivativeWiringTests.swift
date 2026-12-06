@@ -4,6 +4,14 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testScaledPowerExplanationThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "((2*(x^2))+3)" ? "4*x" : "unexpected" })
+        }
+        await MainActor.run { for key in ["d/dx", "2", "x", "x²", "+", "3", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "4*x"); XCTAssertEqual(model.derivativeExplanation?.count, 4) }
+    }
     func testPowerPlusConstantExplanationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "((x^2)+3)" ? "2*x" : "unexpected" })
