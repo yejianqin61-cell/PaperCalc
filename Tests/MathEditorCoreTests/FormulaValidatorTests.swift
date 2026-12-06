@@ -6,6 +6,28 @@ final class FormulaValidatorTests: XCTestCase {
         FormulaValidator.validate(EditorSnapshot(expression: nodes, cursor: Cursor()))
     }
 
+    func testMissingOperandsInOperatorSequences() {
+        let bad: [([FormulaNode], Int)] = [
+            ([.operatorSymbol("*"), .number("2")], 0),
+            ([.number("1"), .operatorSymbol("+"), .operatorSymbol("/"), .number("2")], 2),
+            ([.operatorSymbol("!"), .number("1")], 0),
+            ([.number("1"), .operatorSymbol("mod"), .operatorSymbol("-")], 3)
+        ]
+        for (nodes, position) in bad {
+            XCTAssertEqual(validate(nodes).first?.kind, .missingOperand)
+            XCTAssertEqual(validate(nodes).first?.cursor, Cursor(path: [], position: position))
+        }
+        let good: [[FormulaNode]] = [
+            [.operatorSymbol("-"), .operatorSymbol("-"), .number("2")],
+            [.number("1"), .operatorSymbol("*"), .operatorSymbol("-"), .number("2")],
+            [.number("3"), .operatorSymbol("!"), .operatorSymbol("%")],
+            [.number("2"), .paren([.number("3")], close: .real)]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+        let nested = validate([.fraction([.number("1")], [.operatorSymbol("*"), .number("2")])])
+        XCTAssertEqual(nested.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
+    }
+
     func testMissingStructuredOperandsAndLocations() {
         let examples: [[FormulaNode]] = [
             [.fraction([], [.number("1")])], [.power([.number("2")], [])],

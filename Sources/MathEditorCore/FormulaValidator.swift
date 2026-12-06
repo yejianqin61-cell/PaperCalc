@@ -192,7 +192,28 @@ public enum FormulaValidator {
                 if required { add(.missingOperand, path: path, position: 0) }
                 return
             }
-            if case let .operatorSymbol(op) = nodes[nodes.count - 1], ["+", "-", "*", "/", "mod", "nPr", "nCr"].contains(op) {
+            // Unknown operators remain the parser's responsibility; do not guess their arity.
+            var expectsOperand: Bool? = true
+            var syntaxReported = false
+            for (index, node) in nodes.enumerated() {
+                guard case let .operatorSymbol(op) = node else { expectsOperand = false; continue }
+                switch op {
+                case "+", "-": expectsOperand = true
+                case "*", "/", "mod", "nPr", "nCr":
+                    if expectsOperand == true && !syntaxReported {
+                        add(.missingOperand, path: path, position: index)
+                        syntaxReported = true
+                    }
+                    expectsOperand = true
+                case "!", "%":
+                    if expectsOperand == true && !syntaxReported {
+                        add(.missingOperand, path: path, position: index)
+                        syntaxReported = true
+                    }
+                default: expectsOperand = nil
+                }
+            }
+            if expectsOperand == true && !syntaxReported {
                 add(.missingOperand, path: path, position: nodes.count)
             }
             func rightLiteral(after operation: Int) -> (value: Literal, position: Int)? {
