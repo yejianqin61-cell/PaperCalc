@@ -267,9 +267,9 @@ public final class CalculatorScreenModel {
         return DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: angleUnit == .deg)
     }
     public var equationExplanation: [String]? {
-        guard case let .success(value) = calculationScheduler.state, calculationResult == value,
-              let request = try? LinearEquationRequest.compile(snapshot),
-              value == "x = \(request.root)" else { return nil }
+        guard case let .success(value) = calculationScheduler.state, calculationResult == value else { return nil }
+        if let degenerate = try? DegenerateLinearEquation.classify(snapshot), value == degenerate.result { return degenerate.steps }
+        guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)" else { return nil }
         return request.steps
     }
 
@@ -886,6 +886,11 @@ public final class CalculatorScreenModel {
                 }
                 return exact
             }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle,
+           let degenerate = try? DegenerateLinearEquation.classify(snapshot) {
+            calculationScheduler.start { degenerate.result }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, let asynchronousEquationSolver,

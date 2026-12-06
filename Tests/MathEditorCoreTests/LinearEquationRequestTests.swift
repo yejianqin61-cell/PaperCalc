@@ -2,6 +2,30 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testZeroCoefficientClassifiesAllBoundedConstants() throws {
+        for b in 0...9 {
+            for c in -9...9 {
+                for operation in ["+", "-"] {
+                    for explicit in [false, true] {
+                        for negativeZero in [false, true] {
+                            let prefix: [FormulaNode] = negativeZero ? [.operatorSymbol("-"), .number("0")] : [.number("0")]
+                            let multiply: [FormulaNode] = explicit ? [.operatorSymbol("*")] : []
+                            let right: [FormulaNode] = c < 0 ? [.operatorSymbol("-"), .number(String(-c))] : [.number(String(c))]
+                            let nodes = prefix + multiply + [.variable("x"), .operatorSymbol(operation), .number(String(b)), .operatorSymbol("=")] + right
+                            let result = try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor()))
+                            let left = operation == "-" ? -b : b
+                            XCTAssertEqual(result.result, left == c ? "无穷多解" : "无解")
+                            XCTAssertEqual(result.steps.count, 3)
+                        }
+                    }
+                }
+            }
+        }
+        let zero = EditorSnapshot(expression: [.number("0"), .variable("x"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        XCTAssertEqual(try DegenerateLinearEquation.classify(zero).result, "无穷多解")
+        let nonzero = EditorSnapshot(expression: [.number("1"), .variable("x"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        XCTAssertThrowsError(try DegenerateLinearEquation.classify(nonzero))
+    }
     func testImplicitCoefficientAndNoConstant() throws {
         for (nodes, expected) in [
             ([FormulaNode.variable("x"), .operatorSymbol("="), .number("3")], "3"),

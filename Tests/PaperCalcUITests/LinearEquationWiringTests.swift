@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testZeroCoefficientShowsCorrectClassificationAndSteps() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in XCTFail("zero coefficient must not reach polynomial solver"); return [] }) }
+        await MainActor.run { for key in ["0", "x", "+", "2", "=", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "无穷多解")
+            XCTAssertEqual(model.equationExplanation?.count, 3)
+            model.sendKey("AC")
+            for key in ["0", "x", "+", "2", "=", "3", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无解"); XCTAssertEqual(model.equationExplanation?.count, 3) }
+    }
     func testImplicitCoefficientThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["3"] })

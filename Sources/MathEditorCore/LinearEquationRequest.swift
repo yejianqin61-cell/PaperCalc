@@ -58,3 +58,24 @@ public struct LinearEquationRequest: Sendable {
         return "x = \(root)"
     }
 }
+
+/// Classifies the supported zero-coefficient forms without dividing by zero.
+public struct DegenerateLinearEquation: Sendable {
+    public let result: String
+    public let steps: [String]
+
+    public static func classify(_ snapshot: EditorSnapshot) throws -> Self {
+        var replacement = snapshot
+        let coefficientIndex = replacement.expression.first == .operatorSymbol("-") ? 1 : 0
+        guard replacement.expression.indices.contains(coefficientIndex),
+              replacement.expression[coefficientIndex] == .number("0") else { throw ExactCalculation.Failure.unsupported }
+        replacement.expression[coefficientIndex] = .number("1")
+        let nonzero = try LinearEquationRequest.compile(replacement)
+        // The synthetic equation has coefficient ±1; its zero root means c − b = 0.
+        let equalConstants = nonzero.root == "0"
+        return Self(result: equalConstants ? "无穷多解" : "无解",
+                    steps: ["因为 0·x = 0，方程不再含有未知数。",
+                            equalConstants ? "两边常数相等，等式对所有实数成立。" : "两边常数不相等，等式对任何实数都不成立。",
+                            equalConstants ? "因此有无穷多解。" : "因此无解。"])
+    }
+}
