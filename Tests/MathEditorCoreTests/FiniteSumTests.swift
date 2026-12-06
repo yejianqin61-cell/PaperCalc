@@ -15,6 +15,18 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertEqual(try sum(lower, [.number("0")], [.variable("k")]), "0")
     }
 
+    func testExactRadicalTermsAndEmptyInterval() throws {
+        let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("1")]
+        let square: FormulaNode = .power([.variable("k")], [.number("2")])
+        XCTAssertEqual(try sum(lower, [.number("3")], [.radical(index: nil, radicand: [square])]), "6")
+        let cube: FormulaNode = .power([.variable("k")], [.number("3")])
+        XCTAssertEqual(try sum(lower, [.number("3")], [.radical(index: [.number("3")], radicand: [cube])]), "6")
+        XCTAssertThrowsError(try sum(lower, [.number("2")], [.radical(index: nil, radicand: [.variable("k")])]))
+        let empty: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("2")]
+        XCTAssertEqual(try sum(empty, [.number("1")], [.radical(index: nil, radicand: [.operatorSymbol("-"), .variable("k")])]), "0")
+        XCTAssertThrowsError(try sum(empty, [.number("1")], [.radical(index: nil, radicand: [])]))
+    }
+
     func testEmptyIntervalsDoNotOverflowWhileMeasuringLength() throws {
         let largest: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("9223372036854775807")]
         let smallest: [FormulaNode] = [.operatorSymbol("-"), .number("9223372036854775807")]

@@ -39,6 +39,8 @@ public enum FiniteSum {
                     return node
                 case let .fraction(a, b): return .fraction(try substitute(a, value), try substitute(b, value))
                 case let .power(a, b): return .power(try substitute(a, value), try substitute(b, value))
+                case let .radical(index, radicand):
+                    return .radical(index: try index.map { try substitute($0, value) }, radicand: try substitute(radicand, value))
                 case let .paren(a, close): return .paren(try substitute(a, value), close: close)
                 case let .abs(a, close): return .abs(try substitute(a, value), close: close)
                 default: throw ExactCalculation.Failure.unsupported
