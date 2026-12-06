@@ -18,6 +18,8 @@ final class PrecisionSettingsTests: XCTestCase {
             reopened.restoreHistory(entry)
             XCTAssertEqual(reopened.displayPrecision, 15)
             XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).displayPrecision, 30)
+            reopened.setDisplayPrecision(15)
+            XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).displayPrecision, 15)
             reopened.setDisplayPrecision(16)
             XCTAssertEqual(CalculatorScreenModel(enableAnimation: false, precisionDefaults: defaults).displayPrecision, 16)
             reopened.setDisplayPrecision(31)

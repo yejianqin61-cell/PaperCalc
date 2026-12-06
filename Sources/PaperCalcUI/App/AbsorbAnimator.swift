@@ -485,10 +485,10 @@ public final class CalculatorScreenModel {
     }
 
     public func setDisplayPrecision(_ precision: Int) {
-        guard ExactCalculation.Value.displayPrecisionRange.contains(precision),
-              precision != displayPrecision else { return }
-        displayPrecision = precision
+        guard ExactCalculation.Value.displayPrecisionRange.contains(precision) else { return }
         precisionDefaults?.set(precision, forKey: Self.precisionDefaultsKey)
+        guard precision != displayPrecision else { return }
+        displayPrecision = precision
         if approximateSubmitted, let approximateResult {
             calculationResult = "≈" + roundedApproximation(approximateResult)
         } else if isShowingDecimal, let value = submittedEquationValue {
