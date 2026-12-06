@@ -151,6 +151,10 @@ public enum ExactStatistics {
                     do { determination = try calculate(calculate(sxy, "/", sxx), "*", calculate(sxy, "/", syy)) }
                     catch ExactCalculation.Failure.outOfRange { determinationOutOfRange = true }
                 }
+            } else if sxy == "0" {
+                // Overflow of the nonnegative sum proves y varies. Zero covariance
+                // therefore determines both R² and correlation without that sum.
+                determination = "0"
             } else { determinationOutOfRange = true }
         }
         var correlation: String?

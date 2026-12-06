@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testZeroCorrelationWhenYVarianceOverflows() throws {
+        let result = try ExactStatistics.summarizePairs(x: ["-1", "0", "1"], y: ["6000000000", "0", "6000000000"])
+        XCTAssertEqual(result.populationCovariance, "0")
+        XCTAssertEqual(result.slope, "0")
+        XCTAssertEqual(result.intercept, "4000000000")
+        XCTAssertEqual(result.determination, "0")
+        XCTAssertEqual(result.correlation, "0")
+        XCTAssertFalse(result.determinationOutOfRange)
+        XCTAssertFalse(result.correlationOutOfRange)
+    }
     func testPairedCovarianceAndRegression() throws {
         let positive = try ExactStatistics.summarizePairs(x: ["1", "2", "3"], y: ["3", "5", "7"])
         XCTAssertEqual(positive.meanX, "2")
