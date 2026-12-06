@@ -28,6 +28,8 @@ final class NumericLogEquationTests: XCTestCase {
         XCTAssertEqual(value, 0, accuracy: 1e-10)
         let ghost = FormulaNode.function("ln", [.variable("x")], close: .ghost)
         XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [ghost, .operatorSymbol("="), .number("1")], cursor: Cursor())))
+        let based = FormulaNode.log(base: [.number("2")], argument: [.variable("x")])
+        XCTAssertThrowsError(try NumericLogEquation.compile(EditorSnapshot(expression: [based, .operatorSymbol("="), .number("1")], cursor: Cursor())))
     }
     func testInteriorRootWhenEndpointSignsMatch() throws {
         let logarithm = FormulaNode.function("ln", [.variable("x")], close: .real)

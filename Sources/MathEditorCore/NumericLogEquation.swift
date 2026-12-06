@@ -17,9 +17,16 @@ public struct NumericLogEquation: Sendable {
         var left = Array(snapshot.expression[..<index]), right = Array(snapshot.expression.dropFirst(index + 1))
         // Reuse the existing exact linear-expression parser, preserving the original close state.
         func substitute(_ nodes: inout [FormulaNode]) -> Bool {
-            guard nodes.count == 1, case let .function(name, argument, close) = nodes[0], name == "ln" else { return false }
-            nodes[0] = .function("sin", argument, close: close)
-            return true
+            guard nodes.count == 1 else { return false }
+            switch nodes[0] {
+            case let .function(name, argument, close) where name == "ln":
+                nodes[0] = .function("sin", argument, close: close)
+                return true
+            case let .log(base: nil, argument: argument):
+                nodes[0] = .function("sin", argument, close: .real)
+                return true
+            default: return false
+            }
         }
         guard substitute(&left) || substitute(&right) else { throw ExactCalculation.Failure.unsupported }
         let temporary = EditorSnapshot(expression: left + [.operatorSymbol("=")] + right, cursor: Cursor())
@@ -42,6 +49,16 @@ public struct NumericLogEquation: Sendable {
               rhs.isFinite, abs(rhs) <= 1_000_000 else { return nil }
         let value = log(argument) - rhs
         return value.isFinite ? value : nil
+    }
+
+    /// Check a displayed candidate with the same conservative affine error estimate.
+    public func residual(at x: Double, tolerance: Double = 1e-10) -> Double? {
+        guard x.isFinite, tolerance.isFinite, tolerance > 0 else { return nil }
+        let argument = a * x + b
+        let argumentRisk = 8 * Double.ulpOfOne * (abs(a) * abs(x) + abs(b) + 1)
+        let rhsRisk = 8 * Double.ulpOfOne * (abs(c) * abs(x) + abs(d) + 1)
+        guard argument > argumentRisk, argumentRisk / argument + rhsRisk <= tolerance / 4 else { return nil }
+        return signedResidual(at: x).map { abs($0) }
     }
 
     /// A bounded search; a missing bracket does not prove there is no solution.
