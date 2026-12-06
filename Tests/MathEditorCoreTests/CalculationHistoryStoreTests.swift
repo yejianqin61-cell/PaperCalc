@@ -22,6 +22,21 @@ final class CalculationHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try reopened.load(), [entry])
     }
 
+    func testLegacyEntriesAndInvalidVariableSnapshots() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let snapshot = EditorSnapshot(expression: [.variable("A")], cursor: Cursor())
+        let legacy = CalculationHistoryEntry(snapshot: snapshot, formulaText: "A", result: "2", angleUnit: "DEG", displayPrecision: 10)
+        try store.append(legacy)
+        XCTAssertNil(try store.load().first?.variableBindings)
+        let invalid = CalculationHistoryEntry(snapshot: snapshot, formulaText: "A", result: "2", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "1/0"])
+        let before = try Data(contentsOf: url)
+        XCTAssertThrowsError(try store.append(invalid))
+        XCTAssertEqual(try Data(contentsOf: url), before)
+    }
+
     func testConcurrentInstancesDoNotLoseEntries() throws {
         final class FailureBox: @unchecked Sendable {
             private let lock = NSLock()

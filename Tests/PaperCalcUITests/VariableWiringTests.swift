@@ -88,7 +88,7 @@ final class VariableWiringTests: XCTestCase {
         XCTAssertEqual(entry.snapshot.expression.first, .variable("A"))
     }
 
-    func testHistoryRestoreUsesCurrentVariableValue() async throws {
+    func testHistoryRestoreUsesSavedVariablesUntilEdited() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
@@ -104,9 +104,17 @@ final class VariableWiringTests: XCTestCase {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables)
             model.restoreHistory(entry)
-            XCTAssertEqual(model.calculationPreview, "8")
+            XCTAssertEqual(model.calculationPreview, "5")
+            XCTAssertTrue(model.isUsingHistoricalVariables)
             XCTAssertEqual(model.snapshot.expression.first, .variable("A"))
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "5")
+            for key in ["+", "1"] { model.sendKey(key) }
+            XCTAssertFalse(model.isUsingHistoricalVariables)
+            XCTAssertEqual(model.calculationPreview, "9")
         }
+        XCTAssertEqual(try variables.load()["A"], "5")
+        XCTAssertEqual(try history.load().first?.variableBindings?["A"], "2")
     }
 
     func testClearingVariableCancelsStaleAsyncResult() async throws {
