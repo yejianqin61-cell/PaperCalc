@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testZeroPercentDivisorIsBlockedAndLocated() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "/", "0", "%", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.position, 2)
+        }
+    }
     func testNegativeBaseBoundFractionExponentIsLocated() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

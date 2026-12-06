@@ -359,8 +359,10 @@ public enum FormulaValidator {
                     var operand = index + 1
                     if operand < nodes.count && (nodes[operand] == .operatorSymbol("-") || nodes[operand] == .operatorSymbol("+")) { operand += 1 }
                     if operand < nodes.count {
-                        let following = operand + 1
-                        let ambiguous = following < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("%"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[following])
+                        var following = operand + 1
+                        // Percent preserves zero, but a later factorial or combination may not.
+                        while following < nodes.count && nodes[following] == .operatorSymbol("%") { following += 1 }
+                        let ambiguous = following < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[following])
                         if !ambiguous && zero([nodes[operand]]) { add(.zeroDenominator, path: path, position: operand) }
                     }
                 case let .number(text) where text.isEmpty || text == ".":

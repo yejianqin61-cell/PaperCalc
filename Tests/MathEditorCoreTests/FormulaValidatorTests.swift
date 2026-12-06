@@ -145,6 +145,23 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(validate(negativeZero).first?.kind, .zeroDenominator)
     }
 
+    func testPercentOfZeroAsDivisorAndChangingPostfixes() {
+        let bad: [[FormulaNode]] = [
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("%")],
+            [.number("1"), .operatorSymbol("/"), .operatorSymbol("-"), .number("0"), .operatorSymbol("%"), .operatorSymbol("%")],
+            [.number("1"), .operatorSymbol("/"), .number("0.00"), .operatorSymbol("%"), .operatorSymbol("+"), .number("1")]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .zeroDenominator, "\(nodes)") }
+        let good: [[FormulaNode]] = [
+            [.number("1"), .operatorSymbol("/"), .number("1"), .operatorSymbol("%")],
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("%"), .operatorSymbol("!")],
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("%"), .operatorSymbol("nCr"), .number("0")],
+            [.number("1"), .operatorSymbol("/"), .number("0"), .operatorSymbol("!"), .operatorSymbol("%")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+        XCTAssertEqual(validate(bad[1]).first?.cursor, Cursor(position: 3))
+    }
+
     func testRootDomainAndConservativeCases() {
         let bad: [[FormulaNode]] = [
             [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2")])],
