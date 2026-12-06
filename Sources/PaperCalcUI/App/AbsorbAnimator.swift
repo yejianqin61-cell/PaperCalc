@@ -216,13 +216,18 @@ public final class CalculatorScreenModel {
     public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
     private var evaluation: Result<ExactCalculation.Value, Error>?
     private var submittedValue: ExactCalculation.Value?
+    private let squareRoot: ((String) throws -> String)?
+    private var rootResult: (exact: String, decimal: String)?
+    private var rootSubmitted = false
 
     public var calculationPreview: String? {
+        if let rootResult { return rootResult.exact }
         guard case let .success(value) = evaluation else { return nil }
         return value.exact
     }
 
     public var canToggleCalculationFormat: Bool {
+        if rootSubmitted { return rootResult != nil }
         guard let value = submittedValue else { return false }
         return value.exact != value.decimal(significantDigits: displayPrecision)
     }
@@ -245,7 +250,9 @@ public final class CalculatorScreenModel {
         angleUnit.visibleText
     }
 
-    public init(enableAnimation: Bool = true, reduceMotion: Bool = false) {
+    public init(enableAnimation: Bool = true, reduceMotion: Bool = false,
+                squareRoot: ((String) throws -> String)? = nil) {
+        self.squareRoot = squareRoot
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -254,6 +261,12 @@ public final class CalculatorScreenModel {
     }
 
     public func toggleCalculationFormat() {
+        if rootSubmitted, let rootResult {
+            isShowingDecimal.toggle()
+            calculationResult = isShowingDecimal ? roundedRoot(rootResult.decimal) : rootResult.exact
+            onStateChange?()
+            return
+        }
         guard let value = submittedValue, canToggleCalculationFormat else { return }
         isShowingDecimal.toggle()
         calculationResult = isShowingDecimal ? value.decimal(significantDigits: displayPrecision) : value.exact
@@ -264,7 +277,9 @@ public final class CalculatorScreenModel {
         guard ExactCalculation.Value.displayPrecisionRange.contains(precision),
               precision != displayPrecision else { return }
         displayPrecision = precision
-        if isShowingDecimal, let value = submittedValue {
+        if isShowingDecimal, rootSubmitted, let rootResult {
+            calculationResult = roundedRoot(rootResult.decimal)
+        } else if isShowingDecimal, let value = submittedValue {
             isShowingDecimal = canToggleCalculationFormat
             calculationResult = value.decimal(significantDigits: precision)
         }
@@ -355,8 +370,30 @@ public final class CalculatorScreenModel {
     private func refreshCalculation(for snapshot: EditorSnapshot) {
         evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
         submittedValue = nil
+        rootResult = nil
+        rootSubmitted = false
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .radical(index: nil, radicand: radicand) = snapshot.expression[0],
+           radicand.count == 1,
+           case let .number(number) = radicand[0],
+           let squareRoot, let result = try? squareRoot(number) {
+            rootResult = (exact: "√" + number, decimal: result)
+        }
         calculationResult = nil
         isShowingDecimal = false
+    }
+
+    private func roundedRoot(_ value: String) -> String {
+        let decimal = NSDecimalNumber(string: value, locale: Locale(identifier: "en_US_POSIX"))
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+        let integerDigits = parts[0].drop(while: { $0 == "0" }).count
+        let leadingZeros = parts.count > 1 ? parts[1].prefix(while: { $0 == "0" }).count : 0
+        let scale = integerDigits > 0 ? displayPrecision - integerDigits : displayPrecision + leadingZeros
+        var input = decimal.decimalValue
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &input, scale, .plain)
+        return NSDecimalNumber(decimal: rounded).stringValue
     }
 
     private func containsVariable(_ nodes: [FormulaNode]) -> Bool {
@@ -381,6 +418,12 @@ public final class CalculatorScreenModel {
 
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
+        if let rootResult {
+            rootSubmitted = true
+            isShowingDecimal = false
+            calculationResult = rootResult.exact
+            return true
+        }
         guard let evaluation else { return true }
         do {
             let value = try evaluation.get()

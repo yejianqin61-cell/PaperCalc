@@ -12,8 +12,9 @@ public struct CalculatorScreen: View {
     @State private var labelHolder = MathLabelHolder()
     @State private var cachedBeforeRect: CGRect = .zero
 
-    public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false) {
-        self._model = State(initialValue: CalculatorScreenModel(enableAnimation: enableAnimation))
+    public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false,
+                squareRoot: ((String) throws -> String)? = nil) {
+        self._model = State(initialValue: CalculatorScreenModel(enableAnimation: enableAnimation, squareRoot: squareRoot))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }
 

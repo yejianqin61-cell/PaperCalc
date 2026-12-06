@@ -1,5 +1,6 @@
 import SwiftUI
 import PaperCalcUI
+import MathSolverCore
 
 @main
 struct PaperCalcPrototypeApp: App {
@@ -7,7 +8,7 @@ struct PaperCalcPrototypeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            CalculatorScreen()
+            CalculatorScreen(squareRoot: { try CalcEngine.squareRoot($0) })
                 .safeAreaInset(edge: .top, spacing: 0) {
                     LibBFCalculationDemoView()
                 }
