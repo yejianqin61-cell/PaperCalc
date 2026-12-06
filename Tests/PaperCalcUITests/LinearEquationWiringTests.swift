@@ -77,6 +77,33 @@ final class LinearEquationWiringTests: XCTestCase {
             XCTAssertTrue(model.equationExplanation?.first?.contains("展开") == true)
         }
     }
+    func testQuadraticTwoRootsToggleDecimalAndKeepHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+                expression == "((9)*x**2+(0)*x+(-1))" ? ["1/3", "-1/3"] : []
+            }, historyStore: history)
+        }
+        let x = FormulaNode.variable("x")
+        let snapshot = EditorSnapshot(expression: [.number("9"), .power([x], [.number("2")]), .operatorSymbol("="), .number("1")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "9x²=1", result: "", angleUnit: "DEG", displayPrecision: 10)
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -1/3, 1/3")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -0.3333333333, 0.3333333333")
+            XCTAssertNotNil(model.equationExplanation)
+            model.setDisplayPrecision(15)
+            XCTAssertEqual(model.calculationResult, "x ≈ -0.333333333333333, 0.333333333333333")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = -1/3, 1/3")
+        }
+        XCTAssertEqual(try history.load().first?.result, "x = -1/3, 1/3")
+    }
     func testQuadraticDoubleRootTogglesDecimalAndKeepsExplanation() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
