@@ -4,9 +4,23 @@ import LibBFBridge
 public enum CalcEngine {
     public enum CalculationError: Error, Equatable {
         case invalidPrecision
+        case invalidFactorial
         case invalidDecimal
         case arithmeticFailure(Int32)
         case outputBufferTooSmall
+    }
+
+    public static func factorial(_ value: Int) throws -> String {
+        guard (0...1000).contains(value) else { throw CalculationError.invalidFactorial }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            papercalc_libbf_factorial(UInt32(value), buffer.baseAddress!, buffer.count)
+        }
+        guard status == 0 else {
+            if status == -4 { throw CalculationError.outputBufferTooSmall }
+            throw CalculationError.arithmeticFailure(status)
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     }
 
     public static func squareRoot(numerator: String, denominator: String, precision: Int = 40) throws -> String {

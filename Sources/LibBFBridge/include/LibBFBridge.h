@@ -15,4 +15,6 @@ int papercalc_libbf_sqrt_fraction(const char *numerator, const char *denominator
                                   uint32_t precision_digits, char *output,
                                   size_t output_capacity);
 
+int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capacity);
+
 #endif

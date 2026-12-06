@@ -186,3 +186,34 @@ int papercalc_libbf_sqrt_fraction(const char *numerator, const char *denominator
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capacity) {
+    if (output == NULL || output_capacity == 0 || value > 1000) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t result;
+    bf_init(&context, &result);
+    int status = bf_set_ui(&result, 1);
+    for (uint32_t factor = 2; factor <= value && status == 0; factor++) {
+        status = bf_mul_ui(&result, &result, factor, BF_PREC_INF, BF_RNDN);
+    }
+    if (status != 0) {
+        status = PAPERCALC_ARITHMETIC_ERROR;
+    } else {
+        char *formatted = bf_ftoa(NULL, &result, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result);
+    bf_context_end(&context);
+    return status;
+}
