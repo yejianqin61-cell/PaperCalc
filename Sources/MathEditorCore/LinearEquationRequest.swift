@@ -302,7 +302,11 @@ private struct GeneralLinearEquation {
             }
             return false
         }
-        guard containsScaledGroup(snapshot.expression) else { throw ExactCalculation.Failure.unsupported }
+        let hasDivision = snapshot.expression.contains { node in
+            if case .fraction = node { return true }
+            return node == .operatorSymbol("/")
+        }
+        guard containsScaledGroup(snapshot.expression) || hasDivision else { throw ExactCalculation.Failure.unsupported }
         func closed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
             guard depth < 32 else { return false }
             return nodes.allSatisfy { node in

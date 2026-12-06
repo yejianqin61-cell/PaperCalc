@@ -139,6 +139,29 @@ final class LinearEquationRequestTests: XCTestCase {
         let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
     }
+    func testLinearEquationWithConstantDenominator() throws {
+        let x = FormulaNode.variable("x")
+        let cases: [([FormulaNode], String)] = [
+            ([x, .operatorSymbol("/"), .number("2"), .operatorSymbol("="), .number("3")], "6"),
+            ([.fraction([x, .operatorSymbol("+"), .number("1")], [.number("2")]), .operatorSymbol("="), .number("3")], "5"),
+            ([.fraction([.number("1")], [.number("2")]), x, .operatorSymbol("="), .number("3")], "6"),
+            ([.number("3"), .operatorSymbol("="), .fraction([x], [.number("2")])], "6")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+        for (constant, expected) in [("1", "无穷多解"), ("2", "无解")] {
+            let fraction = FormulaNode.fraction([x, .operatorSymbol("+"), .number("1")], [.number("2")])
+            let nodes: [FormulaNode] = [fraction, .operatorSymbol("="), .fraction([x, .operatorSymbol("+"), .number(constant)], [.number("2")])]
+            XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor())).result, expected)
+        }
+        let variableDenominator: [FormulaNode] = [.fraction([.number("1")], [x]), .operatorSymbol("="), .number("2")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: variableDenominator, cursor: Cursor())))
+        let zeroDenominator: [FormulaNode] = [.fraction([x], [.number("0")]), .operatorSymbol("="), .number("2")]
+        XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: zeroDenominator, cursor: Cursor())))
+    }
     func testScaledGroupsWrappedAroundEquationSides() throws {
         let x = FormulaNode.variable("x")
         func group(_ nodes: [FormulaNode]) -> FormulaNode { .paren(nodes, close: .real) }

@@ -126,6 +126,7 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
             ([.paren([.number("2"), .paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)], close: .real), .operatorSymbol("="), .number("6")], "2"),
             ([.number("2"), .paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real), .operatorSymbol("="), .number("6")], "2"),
             ([.number("0.5"), .paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real), .operatorSymbol("="), .number("2")], "3"),
+            ([.fraction([.variable("x"), .operatorSymbol("+"), .number("1")], [.number("2")]), .operatorSymbol("="), .number("3")], "5"),
             ([.number("0.5"), .variable("x"), .operatorSymbol("="), .number("100")], "200"),
             ([.number("9999.99"), .variable("x"), .operatorSymbol("="), .number("1")], "100/999999"),
             ([.number("1200"), .variable("x"), .operatorSymbol("+"), .number("3400"), .operatorSymbol("="), .number("1000")], "-2"),
