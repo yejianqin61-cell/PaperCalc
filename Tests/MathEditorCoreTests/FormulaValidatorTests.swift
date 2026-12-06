@@ -178,6 +178,31 @@ final class FormulaValidatorTests: XCTestCase {
         for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
     }
 
+    func testStructuredDenominatorRecognizesZeroPercent() {
+        let zeros: [[FormulaNode]] = [
+            [.number("0"), .operatorSymbol("%")],
+            [.operatorSymbol("-"), .number("0"), .operatorSymbol("%"), .operatorSymbol("%")],
+            [.paren([.number("0"), .operatorSymbol("%")], close: .real)]
+        ]
+        for denominator in zeros {
+            let result = validate([.fraction([.number("1")], denominator)])
+            XCTAssertEqual(result.first?.kind, .zeroDenominator)
+            XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
+        }
+        let nonzeroOrUnknown: [[FormulaNode]] = [
+            [.number("1"), .operatorSymbol("%")],
+            [.number("0"), .operatorSymbol("%"), .operatorSymbol("!")],
+            [.number("0"), .operatorSymbol("%"), .operatorSymbol("nCr"), .number("0")],
+            [.number("0"), .operatorSymbol("%"), .operatorSymbol("+"), .number("1")]
+        ]
+        for denominator in nonzeroOrUnknown {
+            XCTAssertTrue(validate([.fraction([.number("1")], denominator)]).isEmpty, "\(denominator)")
+        }
+        let negativeExponent: [FormulaNode] = [.operatorSymbol("-"), .number("1")]
+        XCTAssertEqual(validate([.power(zeros[0], negativeExponent)]).first?.kind, .zeroDenominator)
+        XCTAssertTrue(validate([.power(nonzeroOrUnknown[1], negativeExponent)]).isEmpty)
+    }
+
     func testZeroDivisorAfterRepeatedUnarySigns() {
         for operation in ["/", "mod"] {
             let expected: FormulaDiagnostic.Kind = operation == "/" ? .zeroDenominator : .zeroDivisor

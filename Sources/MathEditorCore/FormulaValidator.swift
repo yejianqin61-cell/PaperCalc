@@ -144,7 +144,17 @@ public enum FormulaValidator {
                            isOne: isInteger && stripped == "1", lastDigit: lastDigit,
                            integerDigits: stripped.isEmpty ? "0" : String(stripped), magnitudeToOne: magnitudeToOne)
         }
-        func zero(_ nodes: [FormulaNode]) -> Bool { literal(nodes)?.isZero == true }
+        func zero(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
+            guard depth < 8 else { return false }
+            if literal(nodes)?.isZero == true { return true }
+            if nodes.count == 1, case let .paren(content, _) = nodes[0] { return zero(content, depth: depth + 1) }
+            var end = nodes.count
+            while end > 0 && nodes[end - 1] == .operatorSymbol("%") { end -= 1 }
+            if end < nodes.count { return zero(Array(nodes[..<end]), depth: depth + 1) }
+            var start = 0
+            while start < nodes.count && (nodes[start] == .operatorSymbol("-") || nodes[start] == .operatorSymbol("+")) { start += 1 }
+            return start > 0 && zero(Array(nodes[start...]), depth: depth + 1)
+        }
         // Keep this bounded: validation runs on every edit and may inspect untrusted snapshots.
         func piNodes(_ nodes: [FormulaNode], depth: Int, budget: inout Int) -> [FormulaNode]? {
             guard depth < 32 else { return nil }
