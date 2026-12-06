@@ -26,6 +26,18 @@ final class DerivativeExplanationTests: XCTestCase {
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "3*x**2"))
         }
     }
+    func testTwoDigitLinearExplanations() throws {
+        let examples: [([FormulaNode], String)] = [
+            ([.number("12"), .variable("x"), .operatorSymbol("+"), .number("34")], "12"),
+            ([.number("99"), .operatorSymbol("-"), .number("23"), .variable("x")], "-23"),
+            ([.operatorSymbol("-"), .number("99"), .variable("x")], "-99")
+        ]
+        for (body, result) in examples {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
+        }
+    }
     func testConstantFirstLinearExplanation() throws {
         let examples: [([FormulaNode], String)] = [
             ([.number("3"), .operatorSymbol("-"), .number("2"), .variable("x")], "-2"),
@@ -68,7 +80,7 @@ final class DerivativeExplanationTests: XCTestCase {
         XCTAssertEqual(steps.count, 3)
         XCTAssertTrue(steps[1].contains("−") || steps[1].contains("-2"))
         XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "2"))
-        for rejected: [FormulaNode] in [[.number("2"), .variable("x"), .operatorSymbol("+"), .variable("x")], [.number("2"), .variable("x"), .operatorSymbol("/"), .number("3")], [.number("10"), .variable("x"), .operatorSymbol("+"), .number("3")]] {
+        for rejected: [FormulaNode] in [[.number("2"), .variable("x"), .operatorSymbol("+"), .variable("x")], [.number("2"), .variable("x"), .operatorSymbol("/"), .number("3")], [.number("100"), .variable("x"), .operatorSymbol("+"), .number("3")]] {
             let input = EditorSnapshot(expression: [.derivative(variable: "x", body: rejected)], cursor: Cursor())
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "2"))
         }

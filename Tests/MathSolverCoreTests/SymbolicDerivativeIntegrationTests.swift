@@ -34,6 +34,22 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             }
         }
     }
+    func testTwoDigitLinearExplanationsMatchRealKernel() throws {
+        for coefficient in [-99, -23, -10, 10, 23, 99] {
+            for constant in [0, 10, 34, 99] {
+                for constantFirst in [false, true] {
+                    let sign: [FormulaNode] = coefficient < 0 ? [.operatorSymbol("-")] : []
+                    let body: [FormulaNode] = constantFirst
+                        ? [.number(String(constant)), .operatorSymbol(coefficient < 0 ? "-" : "+"), .number(String(abs(coefficient))), .variable("x")]
+                        : sign + [.number(String(abs(coefficient))), .variable("x"), .operatorSymbol("+"), .number(String(constant))]
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+                    let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                    XCTAssertEqual(result, String(coefficient))
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+                }
+            }
+        }
+    }
     func testConstantFirstLinearExplanationsMatchRealKernel() throws {
         for constant in -3...3 {
             for coefficient in -9...9 {

@@ -63,7 +63,7 @@ public enum DerivativeExplanation {
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
         var magnitude = 1
         if let first = nodes.first, case let .number(text) = first {
-            guard text.utf8.count == 1, let value = Int(text), (0...9).contains(value) else { return nil }
+            guard (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text) else { return nil }
             magnitude = value
             nodes = nodes.dropFirst()
             if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
@@ -78,8 +78,8 @@ public enum DerivativeExplanation {
         }
         guard nodes.count == 2, let operation = nodes.first,
               operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
-              case let .number(constantText) = nodes.last, constantText.utf8.count == 1,
-              let constant = Int(constantText), (0...9).contains(constant) else { return nil }
+              case let .number(constantText) = nodes.last, (1...2).contains(constantText.utf8.count), constantText.utf8.allSatisfy({ (48...57).contains($0) }),
+              let constant = Int(constantText) else { return nil }
         let symbol = operation == .operatorSymbol("+") ? "+" : "−"
         return ["应用加减法求导法则：各项分别求导。",
                 "常数倍法则给出 (\(coefficient)x)′ = \(coefficient)；常数 \(constant) 的导数为 0。",
@@ -91,13 +91,13 @@ public enum DerivativeExplanation {
         var constantSign = 1
         if nodes.first == .operatorSymbol("-") { constantSign = -1; nodes = nodes.dropFirst() }
         guard let first = nodes.first, case let .number(text) = first,
-              text.utf8.count == 1, let constant = Int(text), (0...9).contains(constant) else { return nil }
+              (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }), let constant = Int(text) else { return nil }
         nodes = nodes.dropFirst()
         guard let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") else { return nil }
         nodes = nodes.dropFirst()
         var magnitude = 1
         if let first = nodes.first, case let .number(text) = first {
-            guard text.utf8.count == 1, let value = Int(text), (0...9).contains(value) else { return nil }
+            guard (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text) else { return nil }
             magnitude = value
             nodes = nodes.dropFirst()
             if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
