@@ -211,6 +211,7 @@ public final class CalculatorScreenModel {
     public static let trackpadPointsPerStep: Double = 18.0
 
     public private(set) var editor = MathEditor()
+    public private(set) var calculationResult: String?
     public let animator = AbsorbAnimator()
     public var enableAnimation: Bool
     public var reduceMotion: Bool
@@ -284,9 +285,15 @@ public final class CalculatorScreenModel {
 
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
+        if mapped == "=" {
+            submitCalculation()
+            onStateChange?()
+            return
+        }
         if mapped == "ac" {
             animator.cancel()
             editor.input(mapped)
+            calculationResult = nil
             onStateChange?()
             return
         }
@@ -298,6 +305,9 @@ public final class CalculatorScreenModel {
         let before = editor.snapshot
         editor.input(mapped)
         let after = editor.snapshot
+        if before.expression != after.expression {
+            calculationResult = nil
+        }
         onStateChange?()
 
         if allowStartingAnimation,
@@ -310,4 +320,22 @@ public final class CalculatorScreenModel {
             }
         }
     }
+
+    private func submitCalculation() {
+        guard !snapshot.expression.isEmpty else {
+            calculationResult = nil
+            return
+        }
+        do {
+            calculationResult = try ExactCalculation.evaluate(snapshot)
+        } catch {
+            switch error as? ExactCalculation.Failure {
+            case .incomplete: calculationResult = "请补齐算式"
+            case .divisionByZero: calculationResult = "分母不能为零"
+            case .outOfRange: calculationResult = "计算超出范围"
+            case .unsupported, nil: calculationResult = "暂不支持此算式"
+            }
+        }
+    }
+
 }

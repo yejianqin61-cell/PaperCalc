@@ -33,6 +33,15 @@ public struct CalculatorScreen: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
 
+                if let result = model.calculationResult {
+                    Text(result)
+                        .font(.title3)
+                        .foregroundStyle(SemanticColors.ink)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, 16)
+                        .accessibilityIdentifier("calculation-result")
+                }
+
                 Spacer(minLength: 4)
 
                 KeyboardView(
