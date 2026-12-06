@@ -555,8 +555,11 @@ public struct MathEditor {
             return complete(radicand) && (index == nil || complete(index!))
         case let .log(base, argument):
             return complete(argument) && (base == nil || complete(base!))
-        case let .integral(lower, upper, body, _), let .sum(lower, upper, body):
+        case let .integral(lower, upper, body, _):
             return complete(lower) && complete(upper) && complete(body)
+        case let .sum(lower, upper, body):
+            guard lower.count >= 3, case .variable = lower[0], lower[1] == .operatorSymbol("=") else { return false }
+            return complete(Array(lower.dropFirst(2))) && complete(upper) && complete(body)
         case let .derivative(_, body):
             return complete(body)
         }

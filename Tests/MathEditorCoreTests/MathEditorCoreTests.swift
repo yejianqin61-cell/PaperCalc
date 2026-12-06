@@ -2,6 +2,37 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testFractionAbsorbsOnlyCompleteStructuredOperands() {
+        let cases: [(FormulaNode, Bool)] = [
+            (.radical(index: nil, radicand: [.number("4")]), true),
+            (.radical(index: [.number("3")], radicand: [.number("8")]), true),
+            (.radical(index: [], radicand: [.number("8")]), false),
+            (.radical(index: nil, radicand: []), false),
+            (.log(base: nil, argument: [.number("2")]), true),
+            (.log(base: [.number("2")], argument: [.number("8")]), true),
+            (.log(base: [], argument: [.number("8")]), false),
+            (.log(base: nil, argument: []), false),
+            (.derivative(variable: "x", body: [.variable("x")]), true),
+            (.derivative(variable: "x", body: []), false),
+            (.integral(lower: [.number("0")], upper: [.number("1")], body: [.variable("x")], variable: "x"), true),
+            (.integral(lower: [], upper: [.number("1")], body: [.variable("x")], variable: "x"), false),
+            (.sum(lower: [.variable("k"), .operatorSymbol("="), .number("1")], upper: [.number("5")], body: [.variable("k")]), true),
+            (.sum(lower: [.variable("k"), .operatorSymbol("=")], upper: [.number("5")], body: [.variable("k")]), false)
+        ]
+        for (node, complete) in cases {
+            var editor = MathEditor()
+            editor.replaceExpression([node])
+            editor.input("fraction")
+            if complete {
+                XCTAssertEqual(editor.expression, [.fraction([node], [])], "\(node)")
+                XCTAssertEqual(editor.cursor.path.last?.slot, .denominator)
+            } else {
+                XCTAssertEqual(editor.expression, [node, .fraction([], [])], "\(node)")
+                XCTAssertEqual(editor.cursor.path.last?.slot, .numerator)
+            }
+        }
+    }
+
     func testPiMultipleCoefficientsAcrossFractions() throws {
         func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
         for numerator in 1...30 {
