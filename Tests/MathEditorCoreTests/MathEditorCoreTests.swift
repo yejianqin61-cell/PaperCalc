@@ -2,6 +2,25 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testCombinatorialOperationsAndBounds() throws {
+        func evaluate(_ keys: [String]) throws -> String {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            return try ExactCalculation.evaluate(editor.snapshot)
+        }
+        XCTAssertEqual(try evaluate(["5", "nCr", "2"]), "10")
+        XCTAssertEqual(try evaluate(["5", "nPr", "2"]), "20")
+        XCTAssertEqual(try evaluate(["6", "6", "nCr", "3", "3"]), "7219428434016265740")
+        XCTAssertEqual(try evaluate(["1", "0", "0", "0", "nCr", "2"]), "499500")
+        XCTAssertEqual(try evaluate(["0", "nCr", "0"]), "1")
+        XCTAssertEqual(try evaluate(["2", "+", "5", "nCr", "2", "*", "3"]), "32")
+        for keys in [["2", "nCr", "3"], ["-", "1", "nPr", "0"], ["2", ".", "5", "nCr", "1"]] {
+            XCTAssertThrowsError(try evaluate(keys)) { XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined) }
+        }
+        XCTAssertThrowsError(try evaluate(["6", "7", "nCr", "3", "3"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange) }
+        XCTAssertThrowsError(try evaluate(["5", "nCr"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .incomplete) }
+    }
+
     func testScientificNotationIsOneUndoableStructuredInput() throws {
         var editor = MathEditor()
         for key in ["1", ".", "2", "times10pow", "3"] { editor.input(key) }

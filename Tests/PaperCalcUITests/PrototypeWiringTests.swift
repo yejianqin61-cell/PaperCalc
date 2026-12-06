@@ -3,6 +3,16 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testCombinatorialKeyboardOperations() async {
+        await MainActor.run {
+            for (keys, result) in [(["5", "nCr", "2", "="], "10"), (["5", "nPr", "2", "="], "20")] {
+                let model = CalculatorScreenModel(enableAnimation: false)
+                for key in keys { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, result)
+            }
+        }
+    }
+
     func testScientificNotationKeyboardAndResult() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
