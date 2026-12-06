@@ -281,7 +281,7 @@ final class MathEditorCoreTests: XCTestCase {
         let kind = try XCTUnwrap(object["kind"] as? String)
         switch kind {
         case "number": return .number(try XCTUnwrap(object["text"] as? String))
-        case "variable": return .variable(try XCTUnwrap(object["name"] as? String))
+        case "variable", "constant": return .variable(try XCTUnwrap(object["name"] as? String))
         case "operator": return .operatorSymbol(try XCTUnwrap(object["text"] as? String))
         case "fraction":
             let numerator = try XCTUnwrap(object["numerator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
@@ -296,6 +296,27 @@ final class MathEditorCoreTests: XCTestCase {
             let index = indexObject?["items"] as? [[String: Any]]
             let radicand = try XCTUnwrap(object["radicand"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .radical(index: try index?.map(parseNode), radicand: try radicand.map(parseNode))
+        case "log":
+            let base = try (object["base"] as? [String: Any]).map(parseCell)
+            return .log(base: base, argument: try parseCell(object["argument"]))
+        case "integral":
+            return .integral(
+                lower: try parseCell(object["lower"]),
+                upper: try parseCell(object["upper"]),
+                body: try parseCell(object["body"]),
+                variable: try XCTUnwrap(object["variable"] as? String)
+            )
+        case "sum":
+            return .sum(
+                lower: try parseCell(object["lower"]),
+                upper: try parseCell(object["upper"]),
+                body: try parseCell(object["body"])
+            )
+        case "derivative":
+            return .derivative(
+                variable: try XCTUnwrap(object["variable"] as? String),
+                body: try parseCell(object["body"])
+            )
         case "abs":
             let content = try XCTUnwrap(object["content"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .abs(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
@@ -307,6 +328,11 @@ final class MathEditorCoreTests: XCTestCase {
             return .paren(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
         default: throw NSError(domain: "InputOrderCase", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unsupported fixture node: \(kind)"])
         }
+    }
+
+    private func parseCell(_ data: Any?) throws -> [FormulaNode] {
+        let cell = try XCTUnwrap(data as? [String: Any])
+        return try XCTUnwrap(cell["items"] as? [[String: Any]]).map(parseNode)
     }
 }
 

@@ -167,7 +167,10 @@ public struct MathEditor {
         if key == "integral" { insertStructured(.integral(lower: [], upper: [], body: [], variable: "x"), active: .lower); return }
         if key == "sum" { insertStructured(.sum(lower: [], upper: [], body: []), active: .lower); return }
         if key == "derivative" { insertStructured(.derivative(variable: "x", body: []), active: .body); return }
-        if key == "abs" { insertAbs(); return }
+        if key == "abs" {
+            if !replaceGhostClose(absoluteOnly: true) { insertAbs() }
+            return
+        }
         if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == "(" { insertParen(selection: selected); return }
         if key == ")" { _ = replaceGhostClose(); return }
@@ -444,15 +447,15 @@ public struct MathEditor {
         }
     }
 
-    private mutating func replaceGhostClose() -> Bool {
+    private mutating func replaceGhostClose(absoluteOnly: Bool = false) -> Bool {
         for depth in cursor.path.indices.reversed() {
             let ownerPath = Array(cursor.path.prefix(depth))
             let owner = cursor.path[depth]
             guard var siblings = cell(at: ownerPath), siblings.indices.contains(owner.atom) else { continue }
             switch siblings[owner.atom] {
-            case let .function(name, argument, .ghost):
+            case let .function(name, argument, .ghost) where !absoluteOnly:
                 siblings[owner.atom] = .function(name, argument, close: .real)
-            case let .paren(content, .ghost):
+            case let .paren(content, .ghost) where !absoluteOnly:
                 siblings[owner.atom] = .paren(content, close: .real)
             case let .abs(content, .ghost):
                 siblings[owner.atom] = .abs(content, close: .real)

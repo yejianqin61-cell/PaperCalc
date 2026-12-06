@@ -105,7 +105,7 @@ final class InputOrderReplayManifestTests: XCTestCase {
         switch kind {
         case "number":
             return .number(object["text"] as? String ?? "")
-        case "variable":
+        case "variable", "constant":
             return .variable(object["name"] as? String ?? "")
         case "operator":
             return .operatorSymbol(object["text"] as? String ?? "")

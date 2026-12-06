@@ -29,7 +29,8 @@ SUPPORTED_KEYS = set("0123456789.")
 SUPPORTED_KEYS |= set("x y a b c k n".split())
 SUPPORTED_KEYS |= set("+ - * / =".split())
 SUPPORTED_KEYS |= {"fraction", "sin", "cos", "tan", "log", "ln", "(", ")"}
-SUPPORTED_KEYS |= {"left", "right", "backspace", "pow", "sqrt"}
+SUPPORTED_KEYS |= {"left", "right", "backspace", "pow", "sqrt", "sq", "nthroot"}
+SUPPORTED_KEYS |= {"log_a", "e", "integral", "sum", "derivative", "abs", "undo", "redo"}
 SELECTION_EDITING = True
 EDITOR_SETTINGS = True
 

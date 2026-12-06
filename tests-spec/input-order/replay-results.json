@@ -3,7 +3,7 @@
   "missing" : [
 
   ],
-  "passed" : 55,
+  "passed" : 81,
   "results" : [
     {
       "cursor_match" : true,
@@ -50,6 +50,12 @@
     {
       "cursor_match" : true,
       "id" : "IO-008",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-009",
       "status" : "pass",
       "tree_match" : true
     },
@@ -103,7 +109,109 @@
     },
     {
       "cursor_match" : true,
+      "id" : "IO-018",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-019",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-020",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
       "id" : "IO-021",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-022",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-023",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-024",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-025",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-026",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-027",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-028",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-029",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-030",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-031",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-032",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-033",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-034",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-035",
       "status" : "pass",
       "tree_match" : true
     },
@@ -175,6 +283,12 @@
     },
     {
       "cursor_match" : true,
+      "id" : "IO-047",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
       "id" : "IO-048",
       "status" : "pass",
       "tree_match" : true
@@ -218,6 +332,18 @@
     {
       "cursor_match" : true,
       "id" : "IO-055",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-056",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-057",
       "status" : "pass",
       "tree_match" : true
     },
@@ -334,10 +460,40 @@
       "id" : "IO-076",
       "status" : "pass",
       "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-077",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-078",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-079",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-080",
+      "status" : "pass",
+      "tree_match" : true
+    },
+    {
+      "cursor_match" : true,
+      "id" : "IO-081",
+      "status" : "pass",
+      "tree_match" : true
     }
   ],
   "runner" : "MathEditorCoreTests.InputOrderReplayManifestTests",
   "schema" : "papercalc.input-order-replay\/0",
   "source" : "tests-spec\/input-order\/cases.json + executable-subset.json",
-  "total" : 55
+  "total" : 81
 }
