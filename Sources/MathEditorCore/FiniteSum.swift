@@ -1,0 +1,52 @@
+/// A bounded exact finite sum with an integer index and rational terms.
+public enum FiniteSum {
+    public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
+        guard snapshot.expression.count == 1,
+              case let .sum(lower, upper, body) = snapshot.expression[0],
+              lower.count >= 3, case let .variable(index) = lower[0],
+              ["k", "n", "i", "x"].contains(index), lower[1] == .operatorSymbol("=") else {
+            throw ExactCalculation.Failure.unsupported
+        }
+        func integer(_ nodes: [FormulaNode]) throws -> Int64 {
+            let text = try ExactCalculation.evaluate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            guard let value = Int64(text) else { throw ExactCalculation.Failure.undefined }
+            return value
+        }
+        guard !body.isEmpty else { throw ExactCalculation.Failure.incomplete }
+        let start = try integer(Array(lower.dropFirst(2)))
+        let end = try integer(upper)
+        let (distance, overflow) = end.subtractingReportingOverflow(start)
+        guard !overflow, distance < 10_000 else { throw ExactCalculation.Failure.outOfRange }
+        func substitute(_ nodes: [FormulaNode], _ value: Int64) throws -> [FormulaNode] {
+            try nodes.map { node in
+                switch node {
+                case let .variable(name) where name == index:
+                    let literal: [FormulaNode] = value < 0 ? [.operatorSymbol("-"), .number(String(value.magnitude))] : [.number(String(value))]
+                    return .paren(literal, close: .real)
+                case .number, .operatorSymbol: return node
+                case let .fraction(a, b): return .fraction(try substitute(a, value), try substitute(b, value))
+                case let .power(a, b): return .power(try substitute(a, value), try substitute(b, value))
+                case let .paren(a, close): return .paren(try substitute(a, value), close: close)
+                case let .abs(a, close): return .abs(try substitute(a, value), close: close)
+                default: throw ExactCalculation.Failure.unsupported
+                }
+            }
+        }
+        // Validate the structure even for an empty interval.
+        _ = try substitute(body, start)
+        if start > end { return "0" }
+        var total = "0"
+        for value in start...end {
+            try Task<Never, Never>.checkCancellation()
+            let term = try ExactCalculation.evaluate(EditorSnapshot(expression: substitute(body, value), cursor: Cursor()))
+            func operand(_ text: String) -> FormulaNode {
+                let negative = text.hasPrefix("-")
+                let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+                let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+                return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+            }
+            total = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(total), .operatorSymbol("+"), operand(term)], cursor: Cursor()))
+        }
+        return total
+    }
+}
