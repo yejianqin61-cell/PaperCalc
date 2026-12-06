@@ -300,6 +300,18 @@ final class GraphDemoTests: XCTestCase {
         let zeroGraph = try XCTUnwrap(TrigonometricGraph(snapshot: zero, degrees: false))
         XCTAssertEqual(zeroGraph.value(at: 2), 0)
         XCTAssertTrue(zeroGraph.features(in: .defaultViewport).isEmpty)
+        let tangentSnapshot = EditorSnapshot(expression: [.function("tan", [.number("45")], close: .real)], cursor: Cursor())
+        let tangent = try XCTUnwrap(TrigonometricGraph(snapshot: tangentSnapshot, degrees: true))
+        XCTAssertEqual(tangent.value(at: 3), 1, accuracy: 1e-12)
+        XCTAssertEqual(tangent.plotDomains(in: .defaultViewport), [GraphViewport.defaultViewport.xDomain])
+        XCTAssertTrue(tangent.features(in: .defaultViewport).isEmpty)
+        let poleSnapshot = EditorSnapshot(expression: [.function("tan", [.number("90")], close: .real)], cursor: Cursor())
+        let pole = try XCTUnwrap(TrigonometricGraph(snapshot: poleSnapshot, degrees: true))
+        XCTAssertTrue(pole.isUndefinedConstantTangent)
+        XCTAssertTrue(pole.plotDomains(in: .defaultViewport).isEmpty)
+        let radians = try XCTUnwrap(TrigonometricGraph(snapshot: poleSnapshot, degrees: false))
+        XCTAssertFalse(radians.isUndefinedConstantTangent)
+        XCTAssertTrue(radians.value(at: 0).isFinite)
     }
 
     func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {

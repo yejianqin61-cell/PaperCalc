@@ -86,7 +86,7 @@ private struct GraphDemoContentView: View {
                 Text("函数图像")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SemanticColors.ink)
-                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持多项式、sin、cos 和有界有理线性参数的 tan")
+                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持多项式、sin、cos 和有界有理常数或线性参数的 tan")
                     .font(.system(size: 12))
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
@@ -160,7 +160,7 @@ private struct GraphDemoContentView: View {
                 .accessibilityIdentifier("graph-function-subtitle")
 
             if model.showingEditorPolynomial && model.editorTrigonometric != nil {
-                Text(model.editorTrigonometric?.isTangent == true ? "角度模式：\(angleLabel)；极点过密或范围过大时不绘制，根可能不全。" : model.editorTrigonometric?.hasNonlinearArgument == true ? "角度模式：\(angleLabel)；非线性参数仅标记部分可验证特征。" : "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
+                Text(model.editorTrigonometric?.isUndefinedConstantTangent == true ? "角度模式：\(angleLabel)；正切参数未定义或过近极点，无法绘制。" : model.editorTrigonometric?.isTangent == true ? "角度模式：\(angleLabel)；极点过密或范围过大时不绘制，根可能不全。" : model.editorTrigonometric?.hasNonlinearArgument == true ? "角度模式：\(angleLabel)；非线性参数仅标记部分可验证特征。" : "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
                     .font(.caption2)
                     .foregroundStyle(SemanticColors.inkSecondary)
             }

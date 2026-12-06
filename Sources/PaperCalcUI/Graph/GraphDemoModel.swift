@@ -32,10 +32,12 @@ public struct TrigonometricGraph: Equatable, Sendable {
         guard let polynomial = try? PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor())),
               closed(argument) else { return nil }
         if name == "tan" {
-            guard polynomial.exactCoefficients.count == 2,
-                  let offset = Self.boundedTangentCoefficient(polynomial.exactCoefficients[0]), abs(offset) <= 1_000_000,
-                  let scale = Self.boundedTangentCoefficient(polynomial.exactCoefficients[1]),
-                  abs(scale) >= 0.001, abs(scale) <= 1000 else { return nil }
+            guard (1...2).contains(polynomial.exactCoefficients.count),
+                  let offset = Self.boundedTangentCoefficient(polynomial.exactCoefficients[0]), abs(offset) <= 1_000_000 else { return nil }
+            if polynomial.exactCoefficients.count == 2 {
+                guard let scale = Self.boundedTangentCoefficient(polynomial.exactCoefficients[1]),
+                      abs(scale) >= 0.001, abs(scale) <= 1000 else { return nil }
+            }
         }
         self.name = name
         self.degrees = degrees
@@ -54,6 +56,9 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     public var hasNonlinearArgument: Bool { argument.exactCoefficients.count > 2 }
     public var isTangent: Bool { name == "tan" }
+    public var isUndefinedConstantTangent: Bool {
+        isTangent && argument.exactCoefficients.count == 1 && !value(at: 0).isFinite
+    }
     private var tangentScale: Double { Self.boundedTangentCoefficient(argument.exactCoefficients[1]) ?? 0 }
     private var tangentOffset: Double { Self.boundedTangentCoefficient(argument.exactCoefficients[0]) ?? 0 }
 
@@ -61,6 +66,9 @@ public struct TrigonometricGraph: Equatable, Sendable {
     public func plotDomains(in viewport: GraphViewport) -> [ClosedRange<Double>] {
         guard viewport.isValid else { return [] }
         guard isTangent else { return [viewport.xMin...viewport.xMax] }
+        if argument.exactCoefficients.count == 1 {
+            return value(at: 0).isFinite ? [viewport.xMin...viewport.xMax] : []
+        }
         guard let first = argument.value(at: viewport.xMin), let last = argument.value(at: viewport.xMax) else { return [] }
         let scale = tangentScale
         let halfPeriod = degrees ? 90.0 : Double.pi / 2
@@ -150,6 +158,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         guard viewport.isValid else { return [] }
         if isTangent {
+            guard argument.exactCoefficients.count == 2 else { return [] }
             guard viewport.yMin <= 0, viewport.yMax >= 0, !plotDomains(in: viewport).isEmpty else { return [] }
             guard let first = argument.value(at: viewport.xMin), let last = argument.value(at: viewport.xMax) else { return [] }
             let period = degrees ? 180.0 : Double.pi
