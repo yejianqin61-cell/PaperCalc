@@ -16,7 +16,7 @@ public struct FormulaDiagnostic: Equatable, Sendable {
 }
 
 public enum FormulaValidator {
-    public static func validate(_ snapshot: EditorSnapshot) -> [FormulaDiagnostic] {
+    public static func validate(_ snapshot: EditorSnapshot, degrees: Bool = true, bindings: [String: String] = [:]) -> [FormulaDiagnostic] {
         var diagnostics: [FormulaDiagnostic] = []
         func add(_ kind: FormulaDiagnostic.Kind, path: [CursorPath], position: Int) {
             guard diagnostics.count < 32 else { return }
@@ -40,10 +40,18 @@ public enum FormulaValidator {
             let isOne: Bool
             let lastDigit: Int
             let integerDigits: String
+            let magnitudeToOne: Int
         }
         func literal(_ nodes: [FormulaNode], depth: Int = 0) -> Literal? {
             guard depth < 8 else { return nil }
             if nodes.count == 1, case let .paren(content, _) = nodes[0] { return literal(content, depth: depth + 1) }
+            if nodes.count == 1, case let .variable(name) = nodes[0], CalculationVariableStore.validName(name),
+               let bound = bindings[name], CalculationVariableStore.validExactValue(bound), !bound.contains("/") {
+                let negative = bound.hasPrefix("-")
+                let digits = negative ? String(bound.dropFirst()) : bound
+                let resolved: [FormulaNode] = negative ? [.operatorSymbol("-"), .number(digits)] : [.number(digits)]
+                return literal(resolved, depth: depth + 1)
+            }
             var negative = false
             let number: FormulaNode
             if nodes.count == 1 { number = nodes[0] }
@@ -62,9 +70,13 @@ public enum FormulaValidator {
             let isInteger = fraction.utf8.allSatisfy { $0 == 48 }
             let stripped = whole.drop(while: { $0 == "0" })
             let lastDigit = whole.utf8.last.map { Int($0 - 48) } ?? 0
+            let magnitudeToOne: Int
+            if stripped.isEmpty { magnitudeToOne = -1 }
+            else if stripped == "1" { magnitudeToOne = isInteger ? 0 : 1 }
+            else { magnitudeToOne = 1 }
             return Literal(negative: negative && !isZero, isZero: isZero, isInteger: isInteger,
                            isOne: !negative && isInteger && stripped == "1", lastDigit: lastDigit,
-                           integerDigits: stripped.isEmpty ? "0" : String(stripped))
+                           integerDigits: stripped.isEmpty ? "0" : String(stripped), magnitudeToOne: magnitudeToOne)
         }
         func walk(_ nodes: [FormulaNode], path: [CursorPath], required: Bool, depth: Int) {
             guard depth < 64, diagnostics.count < 32 else { return }
@@ -146,8 +158,16 @@ public enum FormulaValidator {
                     }
                     child(argument, .argument)
                 case let .function(name, argument, _):
-                    if ["ln", "log"].contains(name), let value = literal(argument), value.negative || value.isZero {
-                        add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
+                    if let value = literal(argument) {
+                        let invalidLog = ["ln", "log"].contains(name) && (value.negative || value.isZero)
+                        let invalidInverseTrig = ["asin", "acos"].contains(name) && value.magnitudeToOne > 0
+                        let invalidAcosh = name == "acosh" && (value.negative || value.magnitudeToOne < 0)
+                        let invalidAtanh = name == "atanh" && value.magnitudeToOne >= 0
+                        let degreeRemainder = value.integerDigits.utf8.reduce(0) { ($0 * 10 + Int($1 - 48)) % 180 }
+                        let tangentPole = name == "tan" && degrees && value.isInteger && degreeRemainder == 90
+                        if invalidLog || invalidInverseTrig || invalidAcosh || invalidAtanh || tangentPole {
+                            add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
+                        }
                     }
                     child(argument, .argument)
                 case let .paren(content, _), let .abs(content, _): child(content, .content)

@@ -553,7 +553,8 @@ public final class CalculatorScreenModel {
 
     private func refreshCalculation(for original: EditorSnapshot) {
         let snapshot = resolvedSnapshot(original)
-        diagnostics = FormulaValidator.validate(original)
+        diagnostics = FormulaValidator.validate(original, degrees: angleUnit == .deg,
+                                                bindings: restoredVariableBindings ?? variableValues)
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false

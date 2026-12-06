@@ -133,6 +133,15 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false, bindings: ["A": "90"]).isEmpty)
         XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "≈90"]).isEmpty)
         XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: true, bindings: ["A": "180/2"]).isEmpty)
+        let cases: [(String, String)] = [("asin", "2"), ("acos", "-2"), ("acosh", "-1"), ("atanh", "1")]
+        for (name, value) in cases {
+            let input = EditorSnapshot(expression: [.function(name, [.variable("A")], close: .real)], cursor: Cursor())
+            XCTAssertEqual(FormulaValidator.validate(input, bindings: ["A": value]).first?.kind, .invalidDomain)
+        }
+        let symbolic = EditorSnapshot(expression: [.function("asin", [.variable("x")], close: .real)], cursor: Cursor())
+        XCTAssertTrue(FormulaValidator.validate(symbolic, bindings: ["x": "2"]).isEmpty)
+        let negative = EditorSnapshot(expression: [.function("tan", [.operatorSymbol("-"), .number("90")], close: .real)], cursor: Cursor())
+        XCTAssertEqual(FormulaValidator.validate(negative).first?.kind, .invalidDomain)
     }
 
     func testModuloLiteralDomainsAndSafeCases() {
