@@ -17,10 +17,12 @@ public struct CalculatorScreen: View {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
-                arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil) {
+                arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
+                trigonometric: ((String, String, String, Bool) throws -> String)? = nil) {
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
-            factorial: factorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm
+            factorial: factorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
+            trigonometric: trigonometric
         ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }

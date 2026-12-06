@@ -221,6 +221,7 @@ public final class CalculatorScreenModel {
     private let factorial: ((Int) throws -> String)?
     private let logarithm: ((String, String, Bool) throws -> String)?
     private let arbitraryLogarithm: ((String, String, String, String) throws -> String)?
+    private let trigonometric: ((String, String, String, Bool) throws -> String)?
     private var approximateResult: String?
     private var approximateSubmitted = false
     private var largeFactorialResult: String?
@@ -244,7 +245,14 @@ public final class CalculatorScreenModel {
     public var enableAnimation: Bool
     public var reduceMotion: Bool
     public var angleUnit: AngleUnit = .deg {
-        didSet { onStateChange?() }
+        didSet {
+            if oldValue != angleUnit, snapshot.expression.count == 1,
+               case let .function(name, _, _) = snapshot.expression[0],
+               name == "sin" || name == "cos" {
+                refreshCalculation(for: snapshot)
+            }
+            onStateChange?()
+        }
     }
     public internal(set) var isTrackpadActive: Bool = false
     internal var trackpadAnchorCoords: (x: Double, y: Double)?
@@ -264,12 +272,14 @@ public final class CalculatorScreenModel {
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
-                arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil) {
+                arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
+                trigonometric: ((String, String, String, Bool) throws -> String)? = nil) {
         self.squareRoot = squareRoot
         self.squareRootFraction = squareRootFraction
         self.factorial = factorial
         self.logarithm = logarithm
         self.arbitraryLogarithm = arbitraryLogarithm
+        self.trigonometric = trigonometric
         self.enableAnimation = enableAnimation
         self.reduceMotion = reduceMotion
         self.animator.onStageChange = { [weak self] in
@@ -478,6 +488,23 @@ public final class CalculatorScreenModel {
                 } catch {
                     evaluation = .failure(error)
                 }
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .function(name, argument, _) = snapshot.expression[0],
+           name == "sin" || name == "cos",
+           let trigonometric {
+            do {
+                let value = try ExactCalculation.value(
+                    for: EditorSnapshot(expression: argument, cursor: Cursor())
+                )
+                let parts = value.exact.split(separator: "/", omittingEmptySubsequences: false)
+                approximateResult = try trigonometric(
+                    name, String(parts[0]), parts.count == 2 ? String(parts[1]) : "1", angleUnit == .deg
+                )
+            } catch {
+                evaluation = .failure(error)
             }
         }
         calculationResult = nil

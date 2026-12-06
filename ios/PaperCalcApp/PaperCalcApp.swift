@@ -16,6 +16,10 @@ struct PaperCalcPrototypeApp: App {
                 arbitraryLogarithm: {
                     try CalcEngine.logarithm(numerator: $0, denominator: $1,
                                              baseNumerator: $2, baseDenominator: $3)
+                },
+                trigonometric: {
+                    try CalcEngine.trigonometric($0 == "sin" ? .sin : .cos,
+                                                  numerator: $1, denominator: $2, degrees: $3)
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {

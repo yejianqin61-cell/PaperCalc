@@ -4,6 +4,26 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testCosineModeChangesAndUnrelatedResultsStaySubmitted() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, number, denominator, degrees in
+                XCTAssertEqual(name, "cos")
+                XCTAssertEqual(denominator, "1")
+                if number == "9" { return "0.9876883405951377" }
+                XCTAssertEqual(number, "90")
+                return degrees ? "0" : "-0.4480736161291701"
+            })
+            for key in ["cos", "9", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈0")
+            model.angleUnit = .rad
+            XCTAssertNil(model.calculationResult)
+            XCTAssertEqual(model.calculationPreview, "≈-0.4480736161")
+            for key in ["AC", "2", "="] { model.sendKey(key) }
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.calculationResult, "2")
+        }
+    }
+
     func testTrigonometricModeRefreshesPreviewAndClearsOldSubmission() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in
