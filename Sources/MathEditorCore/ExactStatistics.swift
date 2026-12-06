@@ -106,14 +106,16 @@ public enum ExactStatistics {
         guard (1...100).contains(x.count) else { throw Failure.invalidCount }
         let xs = try x.map(LinearSystemSolver.normalizedCoefficient)
         let ys = try y.map(LinearSystemSolver.normalizedCoefficient)
+        let constantX = xs.dropFirst().allSatisfy { $0 == xs[0] }
+        let constantY = ys.dropFirst().allSatisfy { $0 == ys[0] }
         var sumX = "0", sumY = "0"
         for (a, b) in zip(xs, ys) {
             try Task<Never, Never>.checkCancellation()
-            sumX = try calculate(sumX, "+", a)
-            sumY = try calculate(sumY, "+", b)
+            if !constantX { sumX = try calculate(sumX, "+", a) }
+            if !constantY { sumY = try calculate(sumY, "+", b) }
         }
-        let meanX = try calculate(sumX, "/", String(xs.count))
-        let meanY = try calculate(sumY, "/", String(xs.count))
+        let meanX = try constantX ? xs[0] : calculate(sumX, "/", String(xs.count))
+        let meanY = try constantY ? ys[0] : calculate(sumY, "/", String(xs.count))
         var sxx = "0", sxy = "0", syy: String? = "0"
         for (a, b) in zip(xs, ys) {
             try Task<Never, Never>.checkCancellation()
