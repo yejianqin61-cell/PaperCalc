@@ -118,6 +118,21 @@ final class PolynomialGraphTests: XCTestCase {
             XCTAssertEqual(maximum.y, Double(a * a * a * a), accuracy: 1e-10)
         }
     }
+    func testQuadraticVertexOnViewportBoundaryUsesExactY() throws {
+        let x = FormulaNode.variable("x")
+        let fifth = FormulaNode.fraction([.number("1")], [.number("5")])
+        let shifted = FormulaNode.paren([x, .operatorSymbol("-"), fifth], close: .real)
+        let square = FormulaNode.power([shifted], [.number("2")])
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [square], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -1, xMax: 1, yMin: 0, yMax: 1)
+        let minimum = try XCTUnwrap(graph.features(in: viewport).first { $0.kind == .minimum })
+        XCTAssertEqual(minimum.x, 1.0 / 5.0, accuracy: 1e-12)
+        XCTAssertEqual(minimum.y, 0)
+        let negative = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), square], cursor: Cursor()))
+        let negativeViewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 0)
+        let maximum = try XCTUnwrap(negative.features(in: negativeViewport).first { $0.kind == .maximum })
+        XCTAssertEqual(maximum.y, 0)
+    }
     func testCubicExtremaAndStationaryInflection() throws {
         let x = FormulaNode.variable("x")
         let cube = FormulaNode.power([x], [.number("3")])

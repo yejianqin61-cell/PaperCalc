@@ -194,9 +194,6 @@ extension PolynomialGraph {
         }
         let a = coefficients[2]
         let vertexX = -b / (2 * a)
-        if let vertexY = value(at: vertexX), visible(vertexX, vertexY) {
-            result.append(.init(kind: a > 0 ? .minimum : .maximum, x: vertexX, y: vertexY))
-        }
         // Determine the discriminant using the exact rational evaluator; overflow means no root markers.
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
@@ -205,6 +202,18 @@ extension PolynomialGraph {
             return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
         }
         let aa = operand(exactCoefficients[2]), bb = operand(exactCoefficients[1]), cc = operand(exactCoefficients[0])
+        // At the vertex, y = c - b²/(4a). Exact evaluation avoids cancellation
+        // moving a visible vertex across a viewport boundary.
+        let vertexExpression: [FormulaNode] = [cc, .operatorSymbol("-"), .fraction([bb, .operatorSymbol("*"), bb], [.number("4"), .operatorSymbol("*"), aa])]
+        let exactVertexY = (try? ExactCalculation.evaluate(EditorSnapshot(expression: vertexExpression, cursor: Cursor()))).flatMap { value -> Double? in
+            let parts = value.split(separator: "/")
+            guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1.0 else { return nil }
+            let result = numerator / denominator
+            return result.isFinite ? result : nil
+        }
+        if let vertexY = exactVertexY ?? value(at: vertexX), visible(vertexX, vertexY) {
+            result.append(.init(kind: a > 0 ? .minimum : .maximum, x: vertexX, y: vertexY))
+        }
         let expression: [FormulaNode] = [bb, .operatorSymbol("*"), bb, .operatorSymbol("-"), .number("4"), .operatorSymbol("*"), aa, .operatorSymbol("*"), cc]
         guard let exactD = try? ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor())), !exactD.hasPrefix("-") else { return result }
         if exactD == "0" { addRoot(vertexX); return result }
