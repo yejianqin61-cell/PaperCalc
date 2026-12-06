@@ -84,13 +84,29 @@ public struct ExactComplex: Equatable, Sendable {
             return try ExactComplex(real: Self.calculate(Self.calculate(ac, "+", bd), "/", denominator),
                                     imaginary: Self.calculate(Self.calculate(bc, "-", ad), "/", denominator))
         } catch ExactCalculation.Failure.outOfRange {
-            guard let c = Int64(other.real), let d = Int64(other.imaginary) else { throw ExactCalculation.Failure.outOfRange }
-            var x = c.magnitude, y = d.magnitude
-            while y != 0 { (x, y) = (y, x % y) }
-            guard x > 1, x <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
-            let factor = String(x)
+            func component(_ value: String) -> (Int64, UInt64)? {
+                let parts = value.split(separator: "/")
+                guard (1...2).contains(parts.count), let numerator = Int64(parts[0]),
+                      let denominator = parts.count == 2 ? UInt64(parts[1]) : 1, denominator > 0 else { return nil }
+                return (numerator, denominator)
+            }
+            func gcd(_ a: UInt64, _ b: UInt64) -> UInt64 {
+                var x = a, y = b
+                while y != 0 { (x, y) = (y, x % y) }
+                return x
+            }
+            guard let (c, cDenominator) = component(other.real),
+                  let (d, dDenominator) = component(other.imaginary) else { throw ExactCalculation.Failure.outOfRange }
+            let (denominator, denominatorOverflow) = (cDenominator / gcd(cDenominator, dDenominator)).multipliedReportingOverflow(by: dDenominator)
+            guard !denominatorOverflow, denominator <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+            let (scaledC, cOverflow) = c.multipliedReportingOverflow(by: Int64(denominator / cDenominator))
+            let (scaledD, dOverflow) = d.multipliedReportingOverflow(by: Int64(denominator / dDenominator))
+            guard !cOverflow, !dOverflow else { throw ExactCalculation.Failure.outOfRange }
+            let common = gcd(scaledC.magnitude, scaledD.magnitude)
+            guard (common > 1 || denominator > 1), common <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+            let factor = denominator == 1 ? String(common) : "\(common)/\(denominator)"
             let scaledSelf = try ExactComplex(real: Self.calculate(real, "/", factor), imaginary: Self.calculate(imaginary, "/", factor))
-            let scaledOther = try ExactComplex(real: String(c / Int64(x)), imaginary: String(d / Int64(x)))
+            let scaledOther = try ExactComplex(real: String(scaledC / Int64(common)), imaginary: String(scaledD / Int64(common)))
             return try scaledSelf.divided(by: scaledOther)
         }
     }

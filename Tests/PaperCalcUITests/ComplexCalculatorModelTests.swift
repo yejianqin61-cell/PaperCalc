@@ -62,5 +62,9 @@ final class ComplexCalculatorModelTests: XCTestCase {
         model.setValue("3000000000", field: .realB); model.setValue("4000000000", field: .imaginaryB)
         model.calculate()
         XCTAssertEqual(model.result, "2")
+        model.setValue("2000000000/7", field: .realA); model.setValue("8000000000/21", field: .imaginaryA)
+        model.setValue("1000000000/7", field: .realB); model.setValue("4000000000/21", field: .imaginaryB)
+        model.calculate()
+        XCTAssertEqual(model.result, "2")
     }
 }
