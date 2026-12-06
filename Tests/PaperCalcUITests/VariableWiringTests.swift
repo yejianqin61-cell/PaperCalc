@@ -4,6 +4,23 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class VariableWiringTests: XCTestCase {
+    func testTrigonometricGraphUsesHistoricalBindingsAndAngleMode() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try store.set("A", value: "3")
+        let source = EditorSnapshot(expression: [.function("sin", [.variable("A"), .variable("x")], close: .real)], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: source, formulaText: "sin(Ax)", result: "", angleUnit: "RAD", displayPrecision: 10, variableBindings: ["A": "2"])
+        try await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: store)
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.angleUnit, .rad)
+            XCTAssertEqual(model.snapshot.expression, source.expression)
+            let graph = try XCTUnwrap(TrigonometricGraph(snapshot: model.graphSnapshot, degrees: model.angleUnit == .deg))
+            XCTAssertEqual(graph.value(at: .pi / 4), 1, accuracy: 1e-12)
+            XCTAssertEqual(model.snapshot.expression, source.expression)
+        }
+    }
     func testGraphHistoryComparisonKeepsSavedBindings() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
