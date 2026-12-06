@@ -63,6 +63,23 @@ public struct LinearEquationRequest: Sendable {
         } else {
             guard hasRightNumber else { throw ExactCalculation.Failure.unsupported }
             c = rightSign * rightMagnitude
+            if !nodes.isEmpty {
+                guard let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") else { throw ExactCalculation.Failure.unsupported }
+                let coefficientSign = operation == .operatorSymbol("-") ? -1 : 1
+                nodes = nodes.dropFirst()
+                var magnitude = 1
+                var hasCoefficient = false
+                if let first = nodes.first, case let .number(text) = first {
+                    guard let value = Self.magnitude(text) else { throw ExactCalculation.Failure.unsupported }
+                    magnitude = value
+                    hasCoefficient = true
+                    nodes = nodes.dropFirst()
+                }
+                if nodes.first == .operatorSymbol("*"), hasCoefficient { nodes = nodes.dropFirst() }
+                guard nodes.first == .variable("x") else { throw ExactCalculation.Failure.unsupported }
+                nodes = nodes.dropFirst()
+                d = coefficientSign * magnitude
+            }
         }
         guard nodes.isEmpty else { throw ExactCalculation.Failure.unsupported }
         return (a, b, d, c, hasConstant)

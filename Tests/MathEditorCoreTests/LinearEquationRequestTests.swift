@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class LinearEquationRequestTests: XCTestCase {
+    func testRightConstantBeforeVariableTerm() throws {
+        let nodes: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("3"), .operatorSymbol("-"), .variable("x")]
+        let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        XCTAssertEqual(request.root, "2/3")
+        XCTAssertEqual(try request.verifiedResult(roots: ["2/3"]), "x = 2/3")
+        let degenerate: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("1"), .operatorSymbol("+"), .variable("x")]
+        XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: degenerate, cursor: Cursor())).result, "无穷多解")
+        for suffix: [FormulaNode] in [[.operatorSymbol("+"), .number("2")], [.operatorSymbol("-"), .operatorSymbol("*"), .variable("x")], [.operatorSymbol("+"), .variable("y")]] {
+            let invalid: [FormulaNode] = [.variable("x"), .operatorSymbol("="), .number("3")] + suffix
+            let snapshot = EditorSnapshot(expression: invalid, cursor: Cursor())
+            XCTAssertThrowsError(try LinearEquationRequest.compile(snapshot))
+            XCTAssertThrowsError(try DegenerateLinearEquation.classify(snapshot))
+        }
+    }
     func testVariablesOnBothSidesAndDegenerateCases() throws {
         let nodes: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .variable("x"), .operatorSymbol("+"), .number("3")]
         let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
