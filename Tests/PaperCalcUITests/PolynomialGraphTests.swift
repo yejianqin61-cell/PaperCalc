@@ -3,6 +3,22 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testShiftedHighDegreeFlatExtrema() throws {
+        let x = FormulaNode.variable("x")
+        func power(_ sign: String, _ offset: String, _ exponent: String) -> FormulaNode {
+            .power([.paren([x, .operatorSymbol(sign), .number(offset)], close: .real)], [.number(exponent)])
+        }
+        let minimum = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power("-", "1", "6"), .operatorSymbol("+"), .number("2")], cursor: Cursor()))
+        XCTAssertTrue(minimum.features(in: .defaultViewport).contains { $0.kind == .minimum && $0.x == 1 && $0.y == 2 })
+        let maximum = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), power("+", "1", "6"), .operatorSymbol("+"), .number("3")], cursor: Cursor()))
+        XCTAssertTrue(maximum.features(in: .defaultViewport).contains { $0.kind == .maximum && $0.x == -1 && $0.y == 3 })
+        let nonflat = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power("-", "1", "6"), .operatorSymbol("+"), power("-", "1", "2")], cursor: Cursor()))
+        XCTAssertFalse(nonflat.features(in: .defaultViewport).contains { $0.kind == .minimum || $0.kind == .maximum })
+        let outside = GraphViewport(xMin: -2, xMax: 0, yMin: -5, yMax: 5)
+        XCTAssertFalse(minimum.features(in: outside).contains { $0.kind == .minimum })
+        let odd = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power("-", "1", "5")], cursor: Cursor()))
+        XCTAssertFalse(odd.features(in: .defaultViewport).contains { $0.kind == .minimum || $0.kind == .maximum })
+    }
     func testCompilesEditorPolynomialAndEvaluatesPoints() throws {
         let nodes: [FormulaNode] = [.fraction([.number("1")], [.number("2")]), .power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
         let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))

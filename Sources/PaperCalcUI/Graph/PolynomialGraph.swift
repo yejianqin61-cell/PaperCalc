@@ -66,6 +66,45 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 }
 
 extension PolynomialGraph {
+    /// Verify a maximally flat even-degree extremum using exact derivatives.
+    private func shiftedFlatExtremum(degree: Int, in viewport: GraphViewport) -> PolynomialGraphFeature? {
+        guard degree > 4, degree.isMultiple(of: 2) else { return nil }
+        func operand(_ value: String) -> FormulaNode {
+            let negative = value.hasPrefix("-")
+            let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+            let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+            return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+        }
+        func calculate(_ left: String, _ op: String, _ right: String) throws -> String {
+            try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(op), operand(right)], cursor: Cursor()))
+        }
+        func double(_ value: String) -> Double? {
+            let parts = value.split(separator: "/")
+            guard let n = Double(parts[0]), let d = parts.count == 2 ? Double(parts[1]) : 1, d != 0 else { return nil }
+            let result = n / d
+            return result.isFinite ? result : nil
+        }
+        do {
+            let candidate = try calculate(calculate("0", "-", exactCoefficients[degree - 1]), "/", calculate(String(degree), "*", exactCoefficients[degree]))
+            guard candidate != "0", let x = double(candidate), x >= viewport.xMin, x <= viewport.xMax else { return nil }
+            var order = Array(exactCoefficients.prefix(degree + 1))
+            for _ in 1..<degree {
+                var next: [String] = []
+                for index in 1..<order.count { next.append(try calculate(order[index], "*", String(index))) }
+                order = next
+                var value = "0"
+                for coefficient in order.reversed() { value = try calculate(calculate(value, "*", candidate), "+", coefficient) }
+                guard value == "0" else { return nil }
+            }
+            var exactY = "0"
+            for coefficient in exactCoefficients.prefix(degree + 1).reversed() {
+                exactY = try calculate(calculate(exactY, "*", candidate), "+", coefficient)
+            }
+            guard let y = double(exactY), y >= viewport.yMin, y <= viewport.yMax else { return nil }
+            return .init(kind: exactCoefficients[degree].hasPrefix("-") ? .maximum : .minimum, x: x, y: y)
+        } catch { return nil }
+    }
+
     private func polynomialExtrema(degree: Int, in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
@@ -150,6 +189,7 @@ extension PolynomialGraph {
             var zeros = 0
             while zeros < degree && exactCoefficients[zeros] == "0" { zeros += 1 }
             var roots: [PolynomialGraphFeature] = degree <= 4 ? polynomialExtrema(degree: degree, in: viewport) : []
+            if let flat = shiftedFlatExtremum(degree: degree, in: viewport) { roots.append(flat) }
             if degree > 4, viewport.xMin <= 0, viewport.xMax >= 0,
                let order = (1...degree).first(where: { exactCoefficients[$0] != "0" }),
                order >= 2, order.isMultiple(of: 2), let y = value(at: 0),
