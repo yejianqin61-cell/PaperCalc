@@ -85,6 +85,7 @@ public final class CalculationHistoryStore: @unchecked Sendable {
         let header = try decoder.decode(Header.self, from: data)
         guard (1...Self.maximumVersion).contains(header.version) else { throw Failure.unsupportedVersion(header.version) }
         let entries = try decoder.decode(Archive.self, from: data).entries
+        guard Set(entries.map(\.id)).count == entries.count else { throw Failure.duplicateIdentifier }
         guard entries.allSatisfy({ entry in
             Self.validBindings(entry.variableBindings) && (header.version != 1 ||
                 (entry.variableBindings?.values.allSatisfy { CalculationVariableStore.validExactValue($0) } ?? true))

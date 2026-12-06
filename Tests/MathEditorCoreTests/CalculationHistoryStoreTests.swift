@@ -3,6 +3,27 @@ import XCTest
 @testable import MathEditorCore
 
 final class CalculationHistoryStoreTests: XCTestCase {
+    func testDuplicateIdentifiersInArchiveFailWithoutOverwriting() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let snapshot = EditorSnapshot(expression: [.number("1")], cursor: Cursor())
+        let first = CalculationHistoryEntry(snapshot: snapshot, formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        let second = CalculationHistoryEntry(snapshot: snapshot, formulaText: "2", result: "2", angleUnit: "DEG", displayPrecision: 10)
+        try store.append(first)
+        try store.append(second)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        var entries = try XCTUnwrap(json["entries"] as? [[String: Any]])
+        entries[1]["id"] = entries[0]["id"]
+        json["entries"] = entries
+        let malformed = try JSONSerialization.data(withJSONObject: json)
+        try malformed.write(to: url)
+        for operation in [{ _ = try store.load() }, { _ = try store.search("1") }, { try store.append(first) }, { try store.append(second) }] {
+            XCTAssertThrowsError(try operation()) { XCTAssertEqual($0 as? CalculationHistoryStore.Failure, .duplicateIdentifier) }
+            XCTAssertEqual(try Data(contentsOf: url), malformed)
+        }
+    }
     func testRoundTripAndSearchAcrossInstances() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
