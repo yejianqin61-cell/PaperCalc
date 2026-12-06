@@ -9,8 +9,11 @@ from pathlib import Path
 
 def main() -> None:
     cases = []
-    for n in range(13):
-        for p in [Fraction(1, 4), Fraction(1, 3), Fraction(1, 2), Fraction(2, 3), Fraction(3, 4)]:
+    for n in range(31):
+        probabilities = [Fraction(1, 2)]
+        if n <= 12:
+            probabilities = [Fraction(1, 4), Fraction(1, 3), Fraction(1, 2), Fraction(2, 3), Fraction(3, 4)]
+        for p in probabilities:
             points = [comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(n + 1)]
             assert sum(points) == 1 and all(0 <= value <= 1 for value in points)
             for k, point in enumerate(points):

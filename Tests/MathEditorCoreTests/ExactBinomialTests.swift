@@ -13,7 +13,7 @@ final class ExactBinomialTests: XCTestCase {
         let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/binomial-reference.json"))
         let reference = try JSONDecoder().decode(Reference.self, from: data)
         XCTAssertEqual(reference.schema, "papercalc.binomial-reference/1")
-        XCTAssertEqual(reference.cases.count, 455)
+        XCTAssertEqual(reference.cases.count, 860)
         for item in reference.cases {
             let label = "n=\(item.n), k=\(item.k), p=\(item.p)"
             XCTAssertEqual(try ExactBinomial.probability(trials: item.n, successes: item.k, probability: item.p), item.point, label)
