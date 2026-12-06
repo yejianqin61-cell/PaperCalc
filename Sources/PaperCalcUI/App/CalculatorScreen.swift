@@ -155,7 +155,7 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("equation-explanation")
                 }
 
-                if (try? NumericSineEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil {
+                if (try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil {
                     Button("区间数值求解") { isShowingNumericEquation = true }
                         .font(.caption)
                         .accessibilityIdentifier("numeric-equation-open")
@@ -230,7 +230,7 @@ public struct CalculatorScreen: View {
             }
         }
         .sheet(isPresented: $isShowingNumericEquation) {
-            if let equation = try? NumericSineEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
+            if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
                 NumericSineEquationView(equation: equation)
             }
         }

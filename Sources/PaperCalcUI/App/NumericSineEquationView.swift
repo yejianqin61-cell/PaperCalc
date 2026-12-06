@@ -6,7 +6,7 @@ struct NumericSineEquationView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: NumericSineEquationModel
 
-    init(equation: NumericSineEquation) {
+    init(equation: NumericTrigonometricEquation) {
         _model = State(initialValue: NumericSineEquationModel(equation: equation))
     }
 
@@ -14,7 +14,7 @@ struct NumericSineEquationView: View {
         NavigationStack {
             Form {
                 Section("搜索区间") {
-                    Text("sin(x) = \(model.equation.constant)（\(model.equation.degrees ? "角度" : "弧度")）")
+                    Text("\(model.equation.function.rawValue)(x) = \(model.equation.constant)（\(model.equation.degrees ? "角度" : "弧度")）")
                     TextField("下限", text: Binding(get: { model.lower }, set: { model.setLower($0) }))
                         .accessibilityIdentifier("numeric-equation-lower")
                     TextField("上限", text: Binding(get: { model.upper }, set: { model.setUpper($0) }))

@@ -3,10 +3,21 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericSineEquationModelTests: XCTestCase {
+    func testCosineThroughModel() throws {
+        let cosine = FormulaNode.function("cos", [.variable("x")], close: .real)
+        let half = FormulaNode.fraction([.number("1")], [.number("2")])
+        let snapshot = EditorSnapshot(expression: [cosine, .operatorSymbol("="), half], cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: true))
+        model.setLower("0"); model.setUpper("90"); model.solve()
+        XCTAssertEqual(model.result, "x ≈ 60")
+        XCTAssertEqual(model.equation.function.rawValue, "cos")
+    }
     func testIntervalSearchAndEditing() throws {
         let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
         let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())
-        var model = NumericSineEquationModel(equation: try NumericSineEquation.compile(snapshot, degrees: true))
+        let original = NumericSineEquationModel(equation: try NumericSineEquation.compile(snapshot, degrees: true))
+        XCTAssertEqual(original.equation.function, .sine)
+        var model = NumericSineEquationModel(equation: try NumericTrigonometricEquation.compile(snapshot, degrees: true))
         model.solve(); XCTAssertEqual(model.result, "请输入有效的区间端点")
         model.setLower("0"); model.setUpper("90"); model.solve()
         XCTAssertEqual(model.result, "x ≈ 30")

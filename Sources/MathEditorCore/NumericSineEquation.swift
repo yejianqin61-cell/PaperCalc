@@ -1,7 +1,9 @@
 import Foundation
 
-/// A deliberately limited continuous equation: sin(x) = a rational constant.
-public struct NumericSineEquation: Sendable {
+/// A deliberately limited continuous equation: sin(x) or cos(x) equals a rational constant.
+public struct NumericTrigonometricEquation: Sendable {
+    public enum Function: String, Sendable { case sine = "sin", cosine = "cos" }
+    public let function: Function
     public let constant: String
     public let degrees: Bool
     private let target: Double
@@ -10,9 +12,10 @@ public struct NumericSineEquation: Sendable {
         let equals = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard equals.count == 1, let index = equals.first else { throw ExactCalculation.Failure.unsupported }
         let left = Array(snapshot.expression[..<index]), right = Array(snapshot.expression.dropFirst(index + 1))
-        func isSine(_ nodes: [FormulaNode]) -> Bool {
-            guard nodes.count == 1, case let .function(name, argument, close) = nodes[0] else { return false }
-            return name == "sin" && close == .real && argument == [.variable("x")]
+        func trigonometricFunction(_ nodes: [FormulaNode]) -> Function? {
+            guard nodes.count == 1, case let .function(name, argument, close) = nodes[0],
+                  close == .real, argument == [.variable("x")] else { return nil }
+            return Function(rawValue: name)
         }
         func closed(_ nodes: [FormulaNode], depth: Int = 0) -> Bool {
             guard depth < 32 else { return false }
@@ -27,8 +30,9 @@ public struct NumericSineEquation: Sendable {
             }
         }
         let constantNodes: [FormulaNode]
-        if isSine(left) { constantNodes = right }
-        else if isSine(right) { constantNodes = left }
+        let function: Function
+        if let found = trigonometricFunction(left) { function = found; constantNodes = right }
+        else if let found = trigonometricFunction(right) { function = found; constantNodes = left }
         else { throw ExactCalculation.Failure.unsupported }
         guard closed(constantNodes) else { throw ExactCalculation.Failure.unsupported }
         let constant = try ExactCalculation.evaluate(EditorSnapshot(expression: constantNodes, cursor: Cursor()))
@@ -36,7 +40,7 @@ public struct NumericSineEquation: Sendable {
         guard let numerator = Double(parts[0]), let denominator = parts.count == 2 ? Double(parts[1]) : 1 else { throw ExactCalculation.Failure.outOfRange }
         let target = numerator / denominator
         guard target.isFinite else { throw ExactCalculation.Failure.outOfRange }
-        return Self(constant: constant, degrees: degrees, target: target)
+        return Self(function: function, constant: constant, degrees: degrees, target: target)
     }
 
     /// Searches only the specified interval; callers must not interpret failure as no real solutions.
@@ -45,7 +49,25 @@ public struct NumericSineEquation: Sendable {
         guard lower.isFinite, upper.isFinite, abs(lower) <= 1_000_000, abs(upper) <= 1_000_000 else { return .invalidInput }
         return BracketedRootSolver.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance,
                                          residualTolerance: residualTolerance) { x in
-            sin(self.degrees ? x * (.pi / 180) : x) - self.target
+            let angle = self.degrees ? x * (.pi / 180) : x
+            return (self.function == .sine ? sin(angle) : cos(angle)) - self.target
         }
+    }
+}
+
+/// Compatibility wrapper for callers that require a sine equation specifically.
+public struct NumericSineEquation: Sendable {
+    private let equation: NumericTrigonometricEquation
+    public var trigonometricEquation: NumericTrigonometricEquation { equation }
+    public var constant: String { equation.constant }
+    public var degrees: Bool { equation.degrees }
+    public static func compile(_ snapshot: EditorSnapshot, degrees: Bool) throws -> Self {
+        let equation = try NumericTrigonometricEquation.compile(snapshot, degrees: degrees)
+        guard equation.function == .sine else { throw ExactCalculation.Failure.unsupported }
+        return Self(equation: equation)
+    }
+    public func solve(lower: Double, upper: Double, intervalTolerance: Double = 1e-10,
+                      residualTolerance: Double = 1e-10) -> BracketedRootSolver.Result {
+        equation.solve(lower: lower, upper: upper, intervalTolerance: intervalTolerance, residualTolerance: residualTolerance)
     }
 }

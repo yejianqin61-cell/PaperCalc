@@ -3,12 +3,13 @@ import MathEditorCore
 
 /// Input and result state for a single bounded sine-equation search.
 public struct NumericSineEquationModel {
-    public let equation: NumericSineEquation
+    public let equation: NumericTrigonometricEquation
     public private(set) var lower = ""
     public private(set) var upper = ""
     public private(set) var result: String?
 
-    public init(equation: NumericSineEquation) { self.equation = equation }
+    public init(equation: NumericTrigonometricEquation) { self.equation = equation }
+    public init(equation: NumericSineEquation) { self.equation = equation.trigonometricEquation }
     public mutating func setLower(_ text: String) { lower = text; result = nil }
     public mutating func setUpper(_ text: String) { upper = text; result = nil }
 
