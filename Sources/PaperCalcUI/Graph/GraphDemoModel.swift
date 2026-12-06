@@ -7,6 +7,14 @@ public struct TrigonometricGraph: Equatable, Sendable {
     private let degrees: Bool
     private let argument: PolynomialGraph
 
+    private static func boundedTangentCoefficient(_ text: String) -> Double? {
+        let parts = text.split(separator: "/", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count), let numerator = Int64(parts[0]),
+              let denominator = parts.count == 2 ? Int64(parts[1]) : 1,
+              (1...1000).contains(denominator) else { return nil }
+        return Double(numerator) / Double(denominator)
+    }
+
     public init?(snapshot: EditorSnapshot, degrees: Bool) {
         guard snapshot.expression.count == 1,
               case let .function(name, argument, close) = snapshot.expression[0],
@@ -25,8 +33,9 @@ public struct TrigonometricGraph: Equatable, Sendable {
               closed(argument) else { return nil }
         if name == "tan" {
             guard polynomial.exactCoefficients.count == 2,
-                  let offset = Int(polynomial.exactCoefficients[0]), (-1_000_000...1_000_000).contains(offset),
-                  let scale = Int(polynomial.exactCoefficients[1]), (-1000...1000).contains(scale), scale != 0 else { return nil }
+                  let offset = Self.boundedTangentCoefficient(polynomial.exactCoefficients[0]), abs(offset) <= 1_000_000,
+                  let scale = Self.boundedTangentCoefficient(polynomial.exactCoefficients[1]),
+                  abs(scale) >= 0.001, abs(scale) <= 1000 else { return nil }
         }
         self.name = name
         self.degrees = degrees
@@ -45,8 +54,8 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     public var hasNonlinearArgument: Bool { argument.exactCoefficients.count > 2 }
     public var isTangent: Bool { name == "tan" }
-    private var tangentScale: Double { Double(argument.exactCoefficients[1]) ?? 0 }
-    private var tangentOffset: Double { Double(argument.exactCoefficients[0]) ?? 0 }
+    private var tangentScale: Double { Self.boundedTangentCoefficient(argument.exactCoefficients[1]) ?? 0 }
+    private var tangentOffset: Double { Self.boundedTangentCoefficient(argument.exactCoefficients[0]) ?? 0 }
 
     /// Splits tan(x) around every visible pole; unsafe or dense ranges are omitted.
     public func plotDomains(in viewport: GraphViewport) -> [ClosedRange<Double>] {
@@ -68,7 +77,8 @@ public struct TrigonometricGraph: Equatable, Sendable {
         }.sorted { $0.0 < $1.0 }
         for (pole, phase) in poles {
             let gap = max(viewport.xSpan * 1e-10, pole.ulp * 64, phase.ulp * 64 / abs(scale),
-                          tangentOffset.ulp * 64 / abs(scale), Double.leastNonzeroMagnitude)
+                          tangentOffset.ulp * 64 / abs(scale), abs(pole) * scale.ulp * 64 / abs(scale),
+                          Double.leastNonzeroMagnitude)
             guard pole + gap >= viewport.xMin, pole - gap <= viewport.xMax else { continue }
             let end = min(viewport.xMax, pole - gap)
             if start < end { domains.append(start...end) }

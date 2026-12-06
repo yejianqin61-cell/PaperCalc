@@ -171,6 +171,21 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(reverseGraph.features(in: viewport).map(\.x), [-75, 15])
         let tooLarge = EditorSnapshot(expression: [.function("tan", [.number("1001"), .variable("x")], close: .real)], cursor: Cursor())
         XCTAssertNil(TrigonometricGraph(snapshot: tooLarge, degrees: true))
+        let fractional = EditorSnapshot(expression: [.function("tan", [.fraction([.variable("x")], [.number("2")]), .operatorSymbol("+"), .fraction([.number("1")], [.number("2")])], close: .real)], cursor: Cursor())
+        let fractionalGraph = try XCTUnwrap(TrigonometricGraph(snapshot: fractional, degrees: true))
+        XCTAssertEqual(fractionalGraph.value(at: 89), 1, accuracy: 1e-12)
+        let fractionalViewport = GraphViewport(xMin: -200, xMax: 200, yMin: -10, yMax: 10)
+        let fractionalDomains = fractionalGraph.plotDomains(in: fractionalViewport)
+        XCTAssertEqual(fractionalDomains.count, 3)
+        for domain in fractionalDomains { XCTAssertFalse(domain.contains(-181)); XCTAssertFalse(domain.contains(179)) }
+        XCTAssertEqual(fractionalGraph.features(in: fractionalViewport).map(\.x), [-1])
+        let thirds = EditorSnapshot(expression: [.function("tan", [.fraction([.variable("x")], [.number("3")]), .operatorSymbol("+"), .fraction([.number("1")], [.number("7")])], close: .real)], cursor: Cursor())
+        let thirdsGraph = try XCTUnwrap(TrigonometricGraph(snapshot: thirds, degrees: true))
+        let thirdsViewport = GraphViewport(xMin: 260, xMax: 280, yMin: -100, yMax: 100)
+        let thirdsDomains = thirdsGraph.plotDomains(in: thirdsViewport)
+        XCTAssertEqual(thirdsDomains.count, 2)
+        for domain in thirdsDomains { XCTAssertFalse(domain.contains(1887.0 / 7)) }
+        XCTAssertTrue(thirdsGraph.intersections(with: zero, in: thirdsViewport).isEmpty)
     }
 
     func testTrigonometricPolynomialCrossings() throws {
