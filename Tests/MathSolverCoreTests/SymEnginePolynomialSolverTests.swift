@@ -5,6 +5,32 @@ import SymEngineBridge
 @testable import MathSolverCore
 
 final class SymEnginePolynomialSolverTests: XCTestCase {
+    func testBridgeRejectsInvalidInputsAndClearsOutput() {
+        func check(_ expression: String?, _ variable: String?, file: StaticString = #filePath, line: UInt = #line) {
+            var output = [CChar](repeating: 42, count: 16)
+            let status = output.withUnsafeMutableBufferPointer { buffer in
+                func invoke(_ expressionPointer: UnsafePointer<CChar>?, _ variablePointer: UnsafePointer<CChar>?) -> Int32 {
+                    papercalc_solve_real_polynomial(expressionPointer, variablePointer, buffer.baseAddress, buffer.count)
+                }
+                if let expression, let variable {
+                    return expression.withCString { e in variable.withCString { v in invoke(e, v) } }
+                }
+                if let expression { return expression.withCString { invoke($0, nil) } }
+                if let variable { return variable.withCString { invoke(nil, $0) } }
+                return invoke(nil, nil)
+            }
+            XCTAssertEqual(status, -2, file: file, line: line)
+            XCTAssertEqual(output[0], 0, file: file, line: line)
+        }
+        check(nil, "x")
+        check("x", nil)
+        check("", "x")
+        check("x", "")
+        check("x", "x+y")
+        check("x", "1x")
+        check("x", String(repeating: "a", count: 129))
+        check(String(repeating: "1", count: 8193), "x")
+    }
     func testVerifiedIntegerRootCubicFallback() throws {
         XCTAssertEqual(Set(try SymEnginePolynomialSolver.solveRealPolynomial("(x-1)*(x-2)*(x-3)")), Set(["1", "2", "3"]))
         XCTAssertEqual(Set(try SymEnginePolynomialSolver.solveRealPolynomial("(x-1)**2*(x+2)")), Set(["1", "-2"]))

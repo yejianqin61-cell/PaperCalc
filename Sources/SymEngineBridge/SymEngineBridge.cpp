@@ -139,11 +139,12 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
                                                 const char *variable,
                                                 char *roots,
                                                 size_t roots_capacity) {
-    if (expression == nullptr || variable == nullptr || roots == nullptr ||
-        roots_capacity == 0) {
+    if (roots == nullptr || roots_capacity == 0) {
         return output_too_small;
     }
     roots[0] = '\0';
+    if (expression == nullptr || expression[0] == '\0' || std::strlen(expression) > 8192 ||
+        !valid_variable(variable)) return invalid_argument;
 
     std::lock_guard<std::mutex> lock(symengine_mutex);
     BasicStack polynomial;
@@ -158,6 +159,7 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
     }
 
     std::unique_ptr<CSetBasic, SetDeleter> solutions(setbasic_new());
+    if (!solutions) return SYMENGINE_RUNTIME_ERROR;
     auto solve_status = basic_solve_poly(solutions.get(), polynomial.value,
                                          symbol.value);
     bool used_fallback = false;
