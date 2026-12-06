@@ -15,6 +15,15 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertEqual(try sum(lower, [.number("0")], [.variable("k")]), "0")
     }
 
+    func testEmptyIntervalsDoNotOverflowWhileMeasuringLength() throws {
+        let largest: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("9223372036854775807")]
+        let smallest: [FormulaNode] = [.operatorSymbol("-"), .number("9223372036854775807")]
+        XCTAssertEqual(try sum(largest, smallest, [.variable("k")]), "0")
+        XCTAssertThrowsError(try sum(largest, smallest, [.variable("y")]))
+        let ascending: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .operatorSymbol("-"), .number("9223372036854775807")]
+        XCTAssertThrowsError(try sum(ascending, [.number("9223372036854775807")], [.variable("k")]))
+    }
+
     func testRejectsInvalidBoundsTermsAndExcessiveRange() {
         let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try sum(lower, [.number("1.5")], [.variable("k")]))

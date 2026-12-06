@@ -16,8 +16,6 @@ public enum FiniteSum {
         guard !body.isEmpty else { throw ExactCalculation.Failure.incomplete }
         let start = try integer(Array(lower.dropFirst(2)))
         let end = try integer(upper)
-        let (distance, overflow) = end.subtractingReportingOverflow(start)
-        guard !overflow, distance < 10_000 else { throw ExactCalculation.Failure.outOfRange }
         func substitute(_ nodes: [FormulaNode], _ value: Int64) throws -> [FormulaNode] {
             try nodes.map { node in
                 switch node {
@@ -36,6 +34,8 @@ public enum FiniteSum {
         // Validate the structure even for an empty interval.
         _ = try substitute(body, start)
         if start > end { return "0" }
+        let (distance, overflow) = end.subtractingReportingOverflow(start)
+        guard !overflow, distance < 10_000 else { throw ExactCalculation.Failure.outOfRange }
         var total = "0"
         for value in start...end {
             try Task<Never, Never>.checkCancellation()
