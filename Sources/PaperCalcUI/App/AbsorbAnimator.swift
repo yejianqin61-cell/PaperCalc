@@ -861,7 +861,7 @@ public final class CalculatorScreenModel {
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, let asynchronousDifferentiation,
-           let request = try? SymbolicDerivativeRequest.compile(snapshot) {
+           let request = try? SymbolicDerivativeRequest.compile(snapshot, degrees: angleUnit == .deg) {
             calculationScheduler.start { try await asynchronousDifferentiation(request.expression, request.variable) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,

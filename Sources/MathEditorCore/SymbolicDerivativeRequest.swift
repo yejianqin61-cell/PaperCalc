@@ -1,14 +1,14 @@
-/// A conservative request for the first derivative of a single-variable polynomial.
+/// A conservative request for the first derivative of a supported single-variable expression.
 public struct SymbolicDerivativeRequest: Equatable, Sendable {
     public enum Failure: Error, Equatable { case incomplete, unsupported, tooComplex }
     public let expression: String
     public let variable: String
 
-    public static func compile(_ snapshot: EditorSnapshot) throws -> Self {
+    public static func compile(_ snapshot: EditorSnapshot, degrees: Bool = true) throws -> Self {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x" else { throw Failure.unsupported }
         var budget = 512
-        let term = try sequence(body, depth: 0, budget: &budget)
+        let term = try sequence(body, depth: 0, budget: &budget, degrees: degrees)
         guard term.text.utf8.count <= 8192 else { throw Failure.tooComplex }
         return Self(expression: term.text, variable: variable)
     }
@@ -19,12 +19,12 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         let nonzeroConstant: Bool
     }
 
-    private static func sequence(_ nodes: [FormulaNode], depth: Int, budget: inout Int) throws -> Term {
+    private static func sequence(_ nodes: [FormulaNode], depth: Int, budget: inout Int, degrees: Bool) throws -> Term {
         guard depth < 32 else { throw Failure.tooComplex }
         guard !nodes.isEmpty else { throw Failure.incomplete }
         guard nodes.count <= budget else { throw Failure.tooComplex }
         budget -= nodes.count
-        var parser = Parser(nodes: nodes, depth: depth, budget: budget)
+        var parser = Parser(nodes: nodes, depth: depth, budget: budget, degrees: degrees)
         let result = try parser.sum()
         guard parser.position == nodes.count else { throw Failure.unsupported }
         budget = parser.budget
@@ -32,7 +32,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         return result
     }
 
-    private static func atom(_ node: FormulaNode, depth: Int, budget: inout Int) throws -> Term {
+    private static func atom(_ node: FormulaNode, depth: Int, budget: inout Int, degrees: Bool) throws -> Term {
         guard depth < 32 else { throw Failure.tooComplex }
         switch node {
         case let .number(text):
@@ -48,11 +48,11 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             return Term(text: text, nonzeroConstant: numerator != "0")
         case let .variable(name) where name == "x": return Term(text: "x", nonzeroConstant: false)
         case let .paren(content, _):
-            let value = try sequence(content, depth: depth + 1, budget: &budget)
+            let value = try sequence(content, depth: depth + 1, budget: &budget, degrees: degrees)
             return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant)
         case let .fraction(top, bottom):
-            let numerator = try sequence(top, depth: depth + 1, budget: &budget)
-            let denominator = try sequence(bottom, depth: depth + 1, budget: &budget)
+            let numerator = try sequence(top, depth: depth + 1, budget: &budget, degrees: degrees)
+            let denominator = try sequence(bottom, depth: depth + 1, budget: &budget, degrees: degrees)
             guard denominator.nonzeroConstant else { throw Failure.unsupported }
             return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false)
         case let .power(base, exponent):
@@ -61,8 +61,12 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                   let value = Int(text), (0...16).contains(value) else { throw Failure.unsupported }
             guard budget > 0 else { throw Failure.tooComplex }
             budget -= 1
-            let base = try sequence(base, depth: depth + 1, budget: &budget)
+            let base = try sequence(base, depth: depth + 1, budget: &budget, degrees: degrees)
             return Term(text: "(\(base.text)^\(value))", nonzeroConstant: false)
+        case let .function(name, argument, _) where name == "sin" || name == "cos":
+            let value = try sequence(argument, depth: depth + 1, budget: &budget, degrees: degrees)
+            let radians = degrees ? "((\(value.text)*pi)/180)" : value.text
+            return Term(text: "\(name)(\(radians))", nonzeroConstant: false)
         default: throw Failure.unsupported
         }
     }
@@ -71,6 +75,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         let nodes: [FormulaNode]
         let depth: Int
         var budget: Int
+        let degrees: Bool
         var position = 0
         var next: FormulaNode? { nodes.indices.contains(position) ? nodes[position] : nil }
 
@@ -97,7 +102,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                     result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false)
                 } else {
                     switch node {
-                    case .number, .variable, .paren, .fraction, .power:
+                    case .number, .variable, .paren, .fraction, .power, .function:
                         let right = try operand()
                         result = Term(text: "(\(result.text)*\(right.text))", nonzeroConstant: false)
                     default: return result
@@ -116,7 +121,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             }
             guard let node = next else { throw Failure.incomplete }
             position += 1
-            let value = try SymbolicDerivativeRequest.atom(node, depth: depth + 1, budget: &budget)
+            let value = try SymbolicDerivativeRequest.atom(node, depth: depth + 1, budget: &budget, degrees: degrees)
             return negative ? Term(text: "(-\(value.text))", nonzeroConstant: value.nonzeroConstant) : value
         }
     }

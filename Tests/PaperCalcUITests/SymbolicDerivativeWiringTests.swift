@@ -4,6 +4,45 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testAngleSwitchRejectsLateDegreeDerivative() async throws {
+        let started = expectation(description: "degree derivative started")
+        let returned = expectation(description: "degree derivative returned")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                if expression == "sin(((x*pi)/180))" {
+                    started.fulfill()
+                    try? await Task.sleep(for: .milliseconds(200))
+                    returned.fulfill()
+                    return "old-degree"
+                }
+                return expression == "sin(x)" ? "cos(x)" : "unexpected"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "sin", "x", "="] { model.sendKey(key) } }
+        await fulfillment(of: [started], timeout: 2)
+        await MainActor.run { model.toggleAngleUnit(); model.sendKey("=") }
+        await fulfillment(of: [returned], timeout: 2)
+        try await Task.sleep(for: .milliseconds(30))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "cos(x)") }
+    }
+    func testTrigonometricDerivativeRecalculatesWhenAngleModeChanges() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                if expression == "sin(((x*pi)/180))" { return "(1/180)*pi*cos((1/180)*x*pi)" }
+                if expression == "sin(x)" { return "cos(x)" }
+                return "unexpected"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "sin", "x", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "(1/180)*pi*cos((1/180)*x*pi)")
+            model.toggleAngleUnit()
+            model.sendKey("=")
+        }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "cos(x)") }
+    }
     func testEditorDerivativeSchedulesAndCommitsResult() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -29,7 +68,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
             model.sendKey("=")
             XCTAssertEqual(model.calculationResult, "请补齐算式")
-            model.sendKey("sin")
+            model.sendKey("tan")
             model.sendKey("x")
             model.sendKey("=")
             XCTAssertEqual(model.calculationResult, "暂不支持此算式")

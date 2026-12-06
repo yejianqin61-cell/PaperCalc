@@ -3,6 +3,18 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testTrigonometricAnglesThroughRealSymEngine() throws {
+        for (name, radians, degrees) in [
+            ("sin", "cos(x)", "(1/180)*pi*cos((1/180)*x*pi)"),
+            ("cos", "-sin(x)", "(-1/180)*pi*sin((1/180)*x*pi)")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())
+            let radRequest = try SymbolicDerivativeRequest.compile(snapshot, degrees: false)
+            let degRequest = try SymbolicDerivativeRequest.compile(snapshot, degrees: true)
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(radRequest.expression), radians)
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(degRequest.expression), degrees)
+        }
+    }
     func testPolynomialSemanticsThroughRealSymEngine() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

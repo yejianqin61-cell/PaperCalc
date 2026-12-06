@@ -16,9 +16,19 @@ final class SymbolicDerivativeRequestTests: XCTestCase {
         XCTAssertEqual(try request([.operatorSymbol("-"), .variable("x"), .operatorSymbol("*"), .number("3")]).expression, "((-x)*3)")
     }
 
+    func testSineCosineRespectAngleModeAndNesting() throws {
+        let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
+        let cosine = FormulaNode.function("cos", [sine], close: .real)
+        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.number("2"), cosine])], cursor: Cursor())
+        XCTAssertEqual(try SymbolicDerivativeRequest.compile(snapshot, degrees: false).expression, "(2*cos(sin(x)))")
+        XCTAssertEqual(try SymbolicDerivativeRequest.compile(snapshot, degrees: true).expression, "(2*cos(((sin(((x*pi)/180))*pi)/180)))")
+        let empty = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [], close: .ghost)])], cursor: Cursor())
+        XCTAssertThrowsError(try SymbolicDerivativeRequest.compile(empty))
+    }
+
     func testUnsupportedAndIncompleteInput() {
         let rejected: [[FormulaNode]] = [
-            [.variable("y")], [.function("sin", [.variable("x")], close: .real)],
+            [.variable("y")], [.function("tan", [.variable("x")], close: .real)],
             [.variable("x"), .operatorSymbol("/"), .variable("x")],
             [.fraction([.variable("x")], [.number("0")])],
             [.power([.variable("x")], [.number("17")])],
