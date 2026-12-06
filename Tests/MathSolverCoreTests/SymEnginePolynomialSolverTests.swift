@@ -158,6 +158,8 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
         let square = FormulaNode.power([x], [.number("2")])
         for nodes: [FormulaNode] in [
             [square, .operatorSymbol("="), .number("4")],
+            [square, .operatorSymbol("="), .number("2")],
+            [.number("3"), square, .operatorSymbol("="), .number("6")],
             [square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")],
             [square, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")],
             [.number("4"), square, .operatorSymbol("="), .number("1")]

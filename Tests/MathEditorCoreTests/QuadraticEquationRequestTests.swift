@@ -46,6 +46,21 @@ final class QuadraticEquationRequestTests: XCTestCase {
             XCTAssertTrue(request.steps.contains { $0.contains(conclusion) })
         }
     }
+    func testSquareFreeIrrationalRootsAreVerified() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for n in [2, 3, 5, 6, 7, 10, 30, 997] {
+            let nodes: [FormulaNode] = [square, .operatorSymbol("="), .number(String(n))]
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.roots, ["-sqrt(\(n))", "sqrt(\(n))"])
+            XCTAssertEqual(try request.verifiedResult(roots: request.roots.reversed()), "x = -sqrt(\(n)), sqrt(\(n))")
+            XCTAssertThrowsError(try request.verifiedResult(roots: ["sqrt(\(n))"]))
+        }
+        let scaled: [FormulaNode] = [.number("3"), square, .operatorSymbol("="), .number("6")]
+        XCTAssertEqual(try QuadraticEquationRequest.compile(EditorSnapshot(expression: scaled, cursor: Cursor())).roots, ["-sqrt(2)", "sqrt(2)"])
+        let shifted: [FormulaNode] = [square, .operatorSymbol("+"), x, .operatorSymbol("-"), .number("1"), .operatorSymbol("="), .number("0")]
+        XCTAssertThrowsError(try QuadraticEquationRequest.compile(EditorSnapshot(expression: shifted, cursor: Cursor())))
+    }
     func testConstructedIntegerRoots() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
@@ -64,7 +79,7 @@ final class QuadraticEquationRequestTests: XCTestCase {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
         let examples: [[FormulaNode]] = [
-            [square, .operatorSymbol("="), .number("2")],
+            [square, .operatorSymbol("="), .number("8")],
             [.power([x], [.number("3")]), .operatorSymbol("="), .number("1")],
             [.fraction([.number("1")], [x]), .operatorSymbol("="), square],
             [.paren([square], close: .ghost), .operatorSymbol("="), .number("1")],

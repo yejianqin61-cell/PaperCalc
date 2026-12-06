@@ -1,4 +1,4 @@
-/// A bounded quadratic equation with exactly verifiable rational real roots.
+/// A bounded quadratic equation with exactly verifiable rational or selected radical roots.
 public struct QuadraticEquationRequest: Sendable {
     public let expression: String
     public let roots: [String]
@@ -50,19 +50,33 @@ public struct QuadraticEquationRequest: Sendable {
         guard coefficients.count >= 3, coefficients[2] != "0", coefficients.dropFirst(3).allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.unsupported }
         let (c, b, a) = (coefficients[0], coefficients[1], coefficients[2])
         let discriminant = try calculate(calculate(b, "*", b), "-", calculate(calculate("4", "*", a), "*", c))
-        let roots: [String]
+        var roots: [String] = []
         if discriminant.hasPrefix("-") {
             roots = []
         } else {
-            let squareRoot = try ExactCalculation.evaluate(EditorSnapshot(expression: [.radical(index: nil, radicand: [operand(discriminant)])], cursor: Cursor()))
-            let denominator = try calculate("2", "*", a)
-            let negativeB = try calculate("0", "-", b)
-            let first = try calculate(calculate(negativeB, "-", squareRoot), "/", denominator)
-            let second = try calculate(calculate(negativeB, "+", squareRoot), "/", denominator)
-            roots = Array(Set([first, second])).sorted(by: lessThan)
-            for root in roots {
-                let residual = try calculate(calculate(calculate(a, "*", root), "+", b), "*", root)
-                guard try calculate(residual, "+", c) == "0" else { throw ExactCalculation.Failure.undefined }
+            do {
+                let squareRoot = try ExactCalculation.evaluate(EditorSnapshot(expression: [.radical(index: nil, radicand: [operand(discriminant)])], cursor: Cursor()))
+                let denominator = try calculate("2", "*", a)
+                let negativeB = try calculate("0", "-", b)
+                let first = try calculate(calculate(negativeB, "-", squareRoot), "/", denominator)
+                let second = try calculate(calculate(negativeB, "+", squareRoot), "/", denominator)
+                roots = Array(Set([first, second])).sorted(by: lessThan)
+                for root in roots {
+                    let residual = try calculate(calculate(calculate(a, "*", root), "+", b), "*", root)
+                    guard try calculate(residual, "+", c) == "0" else { throw ExactCalculation.Failure.undefined }
+                }
+            } catch ExactCalculation.Failure.unsupported {
+                // For ax²+c=0, prove x²=n and require square-free integer n.
+                guard b == "0" else { throw ExactCalculation.Failure.unsupported }
+                let ratio = try calculate(calculate("0", "-", c), "/", a)
+                guard let n = Int(ratio), (2...1000).contains(n) else { throw ExactCalculation.Failure.unsupported }
+                var factor = 2
+                while factor * factor <= n {
+                    guard !n.isMultiple(of: factor * factor) else { throw ExactCalculation.Failure.unsupported }
+                    factor += 1
+                }
+                guard try calculate(calculate(a, "*", String(n)), "+", c) == "0" else { throw ExactCalculation.Failure.undefined }
+                roots = ["-sqrt(\(n))", "sqrt(\(n))"]
             }
         }
         let expression = "((\(a))*x**2+(\(b))*x+(\(c)))"

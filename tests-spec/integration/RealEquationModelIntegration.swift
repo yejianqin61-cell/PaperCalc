@@ -27,6 +27,7 @@ struct RealEquationModelIntegration {
     static func main() async throws {
         try await calculate(["x", "x²", "+", "2", "=", "0", "="], expected: "无实数解", explanation: "没有实数解")
         try await calculate(["x", "x²", "=", "4", "="], expected: "x = -2, 2", explanation: "x = -2, 2")
+        try await calculate(["x", "x²", "=", "2", "="], expected: "x = -sqrt(2), sqrt(2)", explanation: "sqrt(2)")
         print("real SymEngine equation model integration: passed")
     }
 }

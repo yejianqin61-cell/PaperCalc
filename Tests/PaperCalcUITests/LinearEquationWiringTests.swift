@@ -148,6 +148,20 @@ final class LinearEquationWiringTests: XCTestCase {
         }
         XCTAssertEqual(try history.load().first?.result, "x = 1/3")
     }
+    func testSquareFreeQuadraticRootsThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+                expression == "((1)*x**2+(0)*x+(-2))" ? ["sqrt(2)", "-sqrt(2)"] : []
+            })
+        }
+        await MainActor.run { for key in ["x", "x²", "=", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -sqrt(2), sqrt(2)")
+            XCTAssertFalse(model.canToggleCalculationFormat)
+            XCTAssertNotNil(model.equationExplanation)
+        }
+    }
     func testQuadraticEquationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
