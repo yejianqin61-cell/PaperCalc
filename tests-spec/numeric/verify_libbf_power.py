@@ -18,6 +18,8 @@ NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
 POWER = re.compile(rf"^({NUMBER})\^({NUMBER})$")
 ROOT_EXPRESSION = re.compile(rf"^sqrt\(({NUMBER})\)$")
 LOG_EXPRESSION = re.compile(rf"^(ln|log10)\(({NUMBER})\)$")
+ARBITRARY_LOG = re.compile(rf"^log\(({NUMBER}),({NUMBER})\)$")
+POWER_LOG = re.compile(r"^log\((\d+)\^(\d+),(\d+)\)$")
 
 
 def main():
@@ -35,6 +37,14 @@ def main():
         match = LOG_EXPRESSION.fullmatch(case["expression"])
         if match:
             selected.append((case, "log", match.groups()))
+            continue
+        match = ARBITRARY_LOG.fullmatch(case["expression"])
+        if match:
+            selected.append((case, "log_base", match.groups()))
+            continue
+        match = POWER_LOG.fullmatch(case["expression"])
+        if match:
+            selected.append((case, "log_base", (str(int(match[1]) ** int(match[2])), match[3])))
     if not selected:
         raise SystemExit("No directly supported power cases were found")
 
@@ -64,6 +74,10 @@ def main():
         logarithm.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint32,
                               ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
         logarithm.restype = ctypes.c_int
+        logarithm_base = ctypes.CDLL(str(library)).papercalc_libbf_logarithm_base
+        logarithm_base.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p,
+                                   ctypes.c_uint32, ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
+        logarithm_base.restype = ctypes.c_int
         failures = []
         with localcontext() as context:
             context.prec = 100
@@ -73,9 +87,12 @@ def main():
                     status = power(operands[0].encode(), operands[1].encode(), 40, output, len(output))
                 elif operation == "sqrt":
                     status = square_root(operands[0].encode(), 40, output, len(output))
-                else:
+                elif operation == "log":
                     status = logarithm(operands[1].encode(), b"1", operands[0] == "log10",
                                        40, output, len(output))
+                else:
+                    status = logarithm_base(operands[0].encode(), b"1", operands[1].encode(), b"1",
+                                            40, output, len(output))
                 if status:
                     failures.append(f"{case['id']}: status {status}")
                     continue
