@@ -30,11 +30,26 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertEqual(maximum.x, 0, accuracy: 1e-12)
         XCTAssertEqual(maximum.y, 0, accuracy: 1e-12)
         let flat = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4)], cursor: Cursor()))
-        XCTAssertTrue(flat.features(in: .defaultViewport).allSatisfy { $0.kind == .root })
+        XCTAssertTrue(flat.features(in: .defaultViewport).contains { $0.kind == .minimum && $0.x == 0 && $0.y == 0 })
+        XCTAssertTrue(flat.features(in: .defaultViewport).contains { $0.kind == .root && $0.x == 0 })
         let repeated = try PolynomialGraph(snapshot: EditorSnapshot(expression: [power(4), .operatorSymbol("-"), .number("2"), power(3), .operatorSymbol("+"), power(2)], cursor: Cursor()))
         let repeatedFeatures = repeated.features(in: .defaultViewport)
         XCTAssertTrue(repeatedFeatures.contains { $0.kind == .root && $0.x == 1 })
         XCTAssertTrue(repeatedFeatures.contains { $0.kind == .minimum && $0.x == 1 })
+    }
+    func testFlatOriginExtremaUseExactDerivativeOrder() throws {
+        let x = FormulaNode.variable("x")
+        let fourth = FormulaNode.power([x], [.number("4")])
+        let negative = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), fourth, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        let maximum = try XCTUnwrap(negative.features(in: .defaultViewport).first { $0.kind == .maximum })
+        XCTAssertEqual(maximum.x, 0)
+        XCTAssertEqual(maximum.y, 1)
+        let outside = GraphViewport(xMin: 1, xMax: 2, yMin: -2, yMax: 2)
+        XCTAssertFalse(negative.features(in: outside).contains { $0.kind == .maximum })
+        let cube = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.power([x], [.number("3")])], cursor: Cursor()))
+        XCTAssertFalse(cube.features(in: .defaultViewport).contains { $0.kind == .minimum || $0.kind == .maximum })
+        let tiny = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), .number("0.000000000000000001"), fourth], cursor: Cursor()))
+        XCTAssertTrue(tiny.features(in: .defaultViewport).contains { $0.kind == .maximum && $0.x == 0 })
     }
     func testQuarticExtremaAgainstConstructedReference() throws {
         let x = FormulaNode.variable("x")

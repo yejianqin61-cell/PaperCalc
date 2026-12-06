@@ -83,6 +83,10 @@ extension PolynomialGraph {
         let rootViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax, yMin: -1, yMax: 1)
         return graph.features(in: rootViewport).filter { $0.kind == .root }.compactMap { root in
             guard let y = value(at: root.x), y >= viewport.yMin, y <= viewport.yMax else { return nil }
+            if root.x == 0, derivative[0] == "0",
+               let order = derivative.firstIndex(where: { $0 != "0" }), order >= 3, !order.isMultiple(of: 2) {
+                return .init(kind: derivative[order].hasPrefix("-") ? .maximum : .minimum, x: 0, y: y)
+            }
             var curvature = 0.0
             var scale = 0.0
             for index in stride(from: degree, through: 2, by: -1) {
