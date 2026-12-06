@@ -43,6 +43,9 @@ jobs:
       - name: Check libbf combinatorics against independent integers
         run: python -I tests-spec/numeric/verify_libbf_combinatorics.py
 
+      - name: Check libbf compound powers against independent references
+        run: python -I tests-spec/numeric/verify_libbf_compound_powers.py
+
       - name: Check libbf compound roots against independent references
         run: python -I tests-spec/numeric/verify_libbf_compound_roots.py
 

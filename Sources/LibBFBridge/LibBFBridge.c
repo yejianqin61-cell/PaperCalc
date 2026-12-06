@@ -826,7 +826,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
                 if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
                 else if (bf_set(&stack[depth - 1], &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
             }
-        } else if (length == 1 && strchr("+-*/", cursor[0])) {
+        } else if (length == 1 && strchr("+-*/P", cursor[0])) {
             if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
             bf_t *lhs = &stack[depth - 2], *rhs = &stack[depth - 1];
             int flags;
@@ -834,6 +834,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             case '+': flags = bf_add(&temp, lhs, rhs, precision, BF_RNDN); break;
             case '-': flags = bf_sub(&temp, lhs, rhs, precision, BF_RNDN); break;
             case '*': flags = bf_mul(&temp, lhs, rhs, precision, BF_RNDN); break;
+            case 'P': flags = bf_pow(&temp, lhs, rhs, precision, BF_RNDN); break;
             default: flags = bf_div(&temp, lhs, rhs, precision, BF_RNDN); break;
             }
             if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;

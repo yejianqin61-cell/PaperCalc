@@ -3,6 +3,7 @@ import XCTest
 
 final class CalcEngineTests: XCTestCase {
     func testCompoundPowers() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,#2,S,P,#1,+"), "3.665144142690225188650297249873139848274")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,#.5,P,#1,+"), "2.414213562373095048801688724209698078570")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,N,#3,P,#1,+"), "-7.000000000000000000000000000000000000000")
         XCTAssertThrowsError(try CalcEngine.approximateProgram("#2,N,#.5,P"))

@@ -30,6 +30,8 @@ public enum ApproximateProgram {
             return try compile(numerator, depth: depth + 1) + compile(denominator, depth: depth + 1) + ["/"]
         case let .call("radical", arguments) where arguments.count == 2 && arguments[0] == .literal("2"):
             return try compile(arguments[1], depth: depth + 1) + ["S"]
+        case let .call("power", arguments) where arguments.count == 2:
+            return try compile(arguments[0], depth: depth + 1) + compile(arguments[1], depth: depth + 1) + ["P"]
         case let .call("abs", arguments) where arguments.count == 1:
             return try compile(arguments[0], depth: depth + 1) + ["A"]
         case .hole: throw Failure.incomplete

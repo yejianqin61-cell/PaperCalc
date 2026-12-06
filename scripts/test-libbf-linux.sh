@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testCompoundPowers", CalcEngineTests.testCompoundPowers),
         ("testCompoundSquareRootProgram", CalcEngineTests.testCompoundSquareRootProgram),
         ("testLargeIntegerPowers", CalcEngineTests.testLargeIntegerPowers),
         ("testRationalPowerReferencesAndDomains", CalcEngineTests.testRationalPowerReferencesAndDomains),
