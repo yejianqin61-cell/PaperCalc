@@ -3,6 +3,21 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testOffsetTrigonometricFeaturesUpdateWithGestures() throws {
+        let argument: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("30")]
+        let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real)], cursor: Cursor())
+        let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        let viewport = GraphViewport(xMin: -120, xMax: 100, yMin: -2, yMax: 2)
+        var model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+        XCTAssertEqual(model.editorFeatures.map(\.kind), [.root, .minimum, .root, .maximum, .root])
+        for (actual, expected) in zip(model.editorFeatures.map(\.x), [-105.0, -60, -15, 30, 75]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
+        model.applyDrag(from: viewport, translationWidth: -100, translationHeight: 0, plotWidth: 220, plotHeight: 100)
+        XCTAssertEqual(model.editorFeatures.map(\.kind), [.root, .maximum, .root, .minimum, .root])
+        for (actual, expected) in zip(model.editorFeatures.map(\.x), [-15.0, 30, 75, 120, 165]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
+        model.zoomByFactor(2)
+        XCTAssertEqual(model.editorFeatures.map(\.kind), [.root, .minimum])
+        for (actual, expected) in zip(model.editorFeatures.map(\.x), [75.0, 120]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
+    }
     func testEditorTrigonometricGraphsRespectAngleMode() throws {
         func snapshot(_ name: String, _ argument: [FormulaNode] = [.variable("x")], _ close: CloseState = .real) -> EditorSnapshot {
             EditorSnapshot(expression: [.function(name, argument, close: close)], cursor: Cursor())
