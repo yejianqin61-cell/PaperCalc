@@ -4,6 +4,19 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testEqualsStillEntersTheSummationIndexRelation() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["Σ", "k", "=", "1"] {
+                model.sendKey(key)
+            }
+            XCTAssertEqual(model.snapshot.expression, [
+                .sum(lower: [.variable("k"), .operatorSymbol("="), .number("1")], upper: [], body: [])
+            ])
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
     func testP302BackspaceKeyReachesEditorAndUnwrapsEmptyDenominator() async {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
