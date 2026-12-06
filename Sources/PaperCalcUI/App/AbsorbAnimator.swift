@@ -338,11 +338,15 @@ public final class CalculatorScreenModel {
 
     /// Latest saved polynomial, evaluated with the bindings recorded for that entry.
     public func latestGraphComparison() -> (polynomial: PolynomialGraph, formula: String)? {
-        guard let historyStore, let entry = try? historyStore.load().first,
-              !FormulaValidator.validate(entry.snapshot).contains(where: { $0.kind == .tooComplex }) else { return nil }
-        let resolved = resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:])
-        guard let polynomial = try? PolynomialGraph(snapshot: resolved) else { return nil }
-        return (polynomial, entry.formulaText)
+        guard let historyStore, let entries = try? historyStore.load() else { return nil }
+        for entry in entries {
+            guard !FormulaValidator.validate(entry.snapshot).contains(where: { $0.kind == .tooComplex }) else { continue }
+            let resolved = resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:])
+            if let polynomial = try? PolynomialGraph(snapshot: resolved) {
+                return (polynomial, entry.formulaText)
+            }
+        }
+        return nil
     }
 
     public var visibleAngleUnitText: String {

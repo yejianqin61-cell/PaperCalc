@@ -20,6 +20,25 @@ final class VariableWiringTests: XCTestCase {
             XCTAssertTrue(model.snapshot.expression.isEmpty)
         }
     }
+    func testGraphHistorySkipsUnsupportedEntriesAndUsesNewestSupportedBindings() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "9")
+        let source = EditorSnapshot(expression: [.variable("A"), .variable("x")], cursor: Cursor())
+        try history.append(CalculationHistoryEntry(snapshot: source, formulaText: "older", result: "", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "2"]))
+        try history.append(CalculationHistoryEntry(snapshot: source, formulaText: "newer", result: "", angleUnit: "DEG", displayPrecision: 10, variableBindings: ["A": "3"]))
+        let unsupported = EditorSnapshot(expression: [.fraction([.number("1")], [.variable("x")])], cursor: Cursor())
+        try history.append(CalculationHistoryEntry(snapshot: unsupported, formulaText: "1/x", result: "", angleUnit: "DEG", displayPrecision: 10))
+        try await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: history, variableStore: variables)
+            let comparison = try XCTUnwrap(model.latestGraphComparison())
+            XCTAssertEqual(comparison.formula, "newer")
+            XCTAssertEqual(comparison.polynomial.value(at: 2), 6)
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+        }
+    }
     func testGraphHistoryWithoutBindingsDoesNotUseCurrentVariable() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
