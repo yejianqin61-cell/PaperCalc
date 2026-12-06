@@ -34,6 +34,37 @@ public struct TrigonometricGraph: Equatable, Sendable {
         let angle = degrees ? input * (.pi / 180) : input
         return name == "sin" ? sin(angle) : cos(angle)
     }
+
+    /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
+    public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
+        guard viewport.isValid, let first = argument.value(at: viewport.xMin),
+              let last = argument.value(at: viewport.xMax) else { return [] }
+        func coefficient(_ text: String) -> Double? {
+            let parts = text.split(separator: "/")
+            guard let numerator = Double(parts[0]) else { return nil }
+            guard parts.count == 2 else { return numerator }
+            guard let denominator = Double(parts[1]), denominator != 0 else { return nil }
+            return numerator / denominator
+        }
+        guard let offset = coefficient(argument.exactCoefficients[0]),
+              let slope = coefficient(argument.exactCoefficients[1]), slope.isFinite, slope != 0 else { return [] }
+        let quarter = degrees ? 90.0 : Double.pi / 2
+        let low = floor(min(first, last) / quarter) - 1
+        let high = ceil(max(first, last) / quarter) + 1
+        guard low.isFinite, high.isFinite, low >= -1_000_000, high <= 1_000_000,
+              high >= low, high - low <= 128 else { return [] }
+        var result: [PolynomialGraphFeature] = []
+        for k in Int(low)...Int(high) {
+            let x = (Double(k) * quarter - offset) / slope
+            let phase = (k % 4 + 4) % 4
+            let y: Double = name == "sin" ? [0, 1, 0, -1][phase] : [1, 0, -1, 0][phase]
+            guard x.isFinite, x >= viewport.xMin, x <= viewport.xMax,
+                  y >= viewport.yMin, y <= viewport.yMax,
+                  abs(value(at: x) - y) <= 1e-10 else { continue }
+            result.append(PolynomialGraphFeature(kind: y == 0 ? .root : y > 0 ? .maximum : .minimum, x: x, y: y))
+        }
+        return result.sorted { $0.x < $1.x }
+    }
 }
 
 public enum DemoFunction: String, CaseIterable, Equatable, Sendable, Identifiable {
@@ -151,8 +182,9 @@ public struct GraphDemoModel: Equatable, Sendable {
     }
 
     public var editorFeatures: [PolynomialGraphFeature] {
-        guard showingEditorPolynomial, let editorPolynomial else { return [] }
-        return editorPolynomial.features(in: viewport)
+        guard showingEditorPolynomial else { return [] }
+        if let editorPolynomial { return editorPolynomial.features(in: viewport) }
+        return editorTrigonometric?.features(in: viewport) ?? []
     }
 
     public func evaluate(at x: Double) -> Double {

@@ -160,7 +160,7 @@ private struct GraphDemoContentView: View {
                 .accessibilityIdentifier("graph-function-subtitle")
 
             if model.showingEditorPolynomial && model.editorTrigonometric != nil {
-                Text("角度模式：\(angleLabel)；暂不标记根和极值。")
+                Text("角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
                     .font(.caption2)
                     .foregroundStyle(SemanticColors.inkSecondary)
             }

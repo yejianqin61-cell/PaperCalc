@@ -23,9 +23,27 @@ final class GraphDemoTests: XCTestCase {
         var model = GraphDemoModel(showingEditorPolynomial: true, editorTrigonometric: sine)
         XCTAssertEqual(model.evaluate(at: 90), 1, accuracy: 1e-12)
         XCTAssertEqual(model.continuousPlotDomains, [model.viewport.xDomain])
-        XCTAssertTrue(model.editorFeatures.isEmpty)
+        XCTAssertEqual(model.editorFeatures.count, 1)
+        XCTAssertEqual(model.editorFeatures.first?.kind, .root)
         model.showingEditorPolynomial = false
         XCTAssertEqual(model.evaluate(at: 0), -1, accuracy: 1e-12)
+    }
+
+    func testTrigonometricFeaturesRespectViewportAndMode() throws {
+        let snapshot = EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor())
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        let viewport = GraphViewport(xMin: -200, xMax: 200, yMin: -2, yMax: 2)
+        let features = sine.features(in: viewport)
+        XCTAssertEqual(features.map(\.kind), [.root, .minimum, .root, .maximum, .root])
+        for (actual, expected) in zip(features.map(\.x), [-180.0, -90, 0, 90, 180]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
+        let clipped = GraphViewport(xMin: -200, xMax: 200, yMin: 0.5, yMax: 2)
+        XCTAssertEqual(sine.features(in: clipped).map(\.kind), [.maximum])
+        XCTAssertTrue(sine.features(in: GraphViewport(xMin: -100000, xMax: 100000, yMin: -2, yMax: 2)).isEmpty)
+        let cosineSnapshot = EditorSnapshot(expression: [.function("cos", [.operatorSymbol("-"), .variable("x")], close: .real)], cursor: Cursor())
+        let cosine = try XCTUnwrap(TrigonometricGraph(snapshot: cosineSnapshot, degrees: false))
+        let radians = cosine.features(in: GraphViewport(xMin: -2, xMax: 2, yMin: -2, yMax: 2))
+        XCTAssertEqual(radians.map(\.kind), [.root, .maximum, .root])
+        for (actual, expected) in zip(radians.map(\.x), [-Double.pi / 2, 0, Double.pi / 2]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
     }
 
     func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {
