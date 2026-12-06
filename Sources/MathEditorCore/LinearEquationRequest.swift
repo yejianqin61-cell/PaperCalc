@@ -51,7 +51,7 @@ public struct LinearEquationRequest: Sendable {
     }
 
     /// Swap a scalar left side only when the right side visibly contains x.
-    private static func scalarFirst(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
+    fileprivate static func scalarFirst(_ snapshot: EditorSnapshot) -> EditorSnapshot? {
         let positions = snapshot.expression.indices.filter { snapshot.expression[$0] == .operatorSymbol("=") }
         guard positions.count == 1, let equal = positions.first else { return nil }
         var left = snapshot.expression[..<equal]
@@ -216,7 +216,11 @@ public struct DegenerateLinearEquation: Sendable {
         var steps = ["两边减去 \(a)x，得到 \(b) = \(c)。",
                      equalConstants ? "两边常数相等，等式对所有实数成立。" : "两边常数不相等，等式对任何实数都不成立。",
                      equalConstants ? "因此有无穷多解。" : "因此无解。"]
-        if let normalized = LinearEquationRequest.normalizedDecimals(snapshot) { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
+        let normalized = LinearEquationRequest.normalizedDecimals(snapshot)
+        if LinearEquationRequest.scalarFirst(normalized?.snapshot ?? snapshot) != nil {
+            steps.insert("交换等式左右两边，解集不变。", at: 0)
+        }
+        if let normalized { steps.insert("将等式两边同时乘以 \(normalized.scale)，得到等价整数方程。", at: 0) }
         return Self(result: equalConstants ? "无穷多解" : "无解", steps: steps)
     }
 }

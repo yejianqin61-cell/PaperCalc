@@ -22,6 +22,17 @@ final class LinearEquationRequestTests: XCTestCase {
             XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor())))
         }
     }
+    func testScalarLeftDegenerateExplanationShowsTransformations() throws {
+        for (left, right, expected) in [("3", "3", "无穷多解"), ("3", "4", "无解"), ("0.25", "0.25", "无穷多解"), ("0.25", "0.50", "无解")] {
+            let nodes: [FormulaNode] = [.number(left), .operatorSymbol("="), .number("0"), .variable("x"), .operatorSymbol("+"), .number(right)]
+            let result = try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(result.result, expected)
+            let swapIndex = left.contains(".") ? 1 : 0
+            XCTAssertTrue(result.steps[swapIndex].contains("交换"))
+            if swapIndex == 1 { XCTAssertTrue(result.steps[0].contains("乘以 100")) }
+            XCTAssertTrue(result.steps[swapIndex + 1].contains("两边减去 0x"))
+        }
+    }
     func testScalarOnLeftCanBeSwappedSafely() throws {
         let nodes: [FormulaNode] = [.number("3"), .operatorSymbol("="), .number("1"), .operatorSymbol("+"), .number("2"), .variable("x")]
         let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
