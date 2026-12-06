@@ -227,6 +227,7 @@ public final class CalculatorScreenModel {
     private let asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)?
     private let asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)?
     private let asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)?
+    private let asynchronousRationalPower: (@Sendable (String, String, String, String) async throws -> String)?
     private let asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)?
     private let asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)?
     private var scheduledApproximation = false
@@ -296,6 +297,7 @@ public final class CalculatorScreenModel {
                 asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)? = nil,
                 asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
                 asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
+                asynchronousRationalPower: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
@@ -315,6 +317,7 @@ public final class CalculatorScreenModel {
         self.asynchronousTrigonometric = asynchronousTrigonometric
         self.asynchronousHyperbolic = asynchronousHyperbolic
         self.asynchronousExponential = asynchronousExponential
+        self.asynchronousRationalPower = asynchronousRationalPower
         self.asynchronousLogarithm = asynchronousLogarithm
         self.asynchronousArbitraryLogarithm = asynchronousArbitraryLogarithm
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
@@ -535,6 +538,28 @@ public final class CalculatorScreenModel {
                 } else if let exponential {
                     approximateResult = try exponential(base10, numerator, denominator)
                 }
+            } catch {
+                evaluation = .failure(error)
+            }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           snapshot.expression.count == 1,
+           case let .power(base, exponent) = snapshot.expression[0],
+           base != [.variable("e")],
+           !(base == [.number("10")] && (exponential != nil || asynchronousExponential != nil)),
+           let asynchronousRationalPower {
+            do {
+                let baseValue = try ExactCalculation.value(for: EditorSnapshot(expression: base, cursor: Cursor()))
+                let expValue = try ExactCalculation.value(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+                let bp = baseValue.exact.split(separator: "/"), ep = expValue.exact.split(separator: "/")
+                let bn = String(bp[0]), bd = bp.count == 2 ? String(bp[1]) : "1"
+                let en = String(ep[0]), ed = ep.count == 2 ? String(ep[1]) : "1"
+                if let baseNumber = Int64(bn), let expNumber = Int64(en), let expDenominator = Int64(ed) {
+                    if baseNumber < 0 && expDenominator % 2 == 0 { throw ExactCalculation.Failure.undefined }
+                    if baseNumber == 0 && expNumber < 0 { throw ExactCalculation.Failure.divisionByZero }
+                }
+                scheduledApproximation = true
+                calculationScheduler.start { try await asynchronousRationalPower(bn, bd, en, ed) }
             } catch {
                 evaluation = .failure(error)
             }

@@ -14,6 +14,23 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.414213562") }
     }
 
+    func testNegativeBaseRationalExponentAndZeroNegativeExponent() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { bn, bd, en, ed in
+                try await Task.sleep(for: .milliseconds(20))
+                return [bn, bd, en, ed] == ["-2", "1", "1", "3"] ? "-1.259921049894873164767210607278228350570" : "0"
+            })
+        }
+        await MainActor.run { for key in ["(", "(−)", "2", ")", "xⁿ", "1", "▭/▭", "3", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈-1.25992105") }
+        await MainActor.run {
+            let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { _, _, _, _ in XCTFail("zero to a negative power"); return "" })
+            for key in ["0", "xⁿ", "(−)", ".", "5", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "分母不能为零")
+        }
+    }
+
     func testFractionalPowerDomainAndIntegerBypass() async {
         await MainActor.run {
             let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { _, _, _, _ in XCTFail("invalid domain"); return "" })

@@ -38,6 +38,7 @@ import XCTest
 
 XCTMain([
     testCase([
+        ("testRationalPowerReferencesAndDomains", CalcEngineTests.testRationalPowerReferencesAndDomains),
         ("testNthRootReferencesAndDomain", CalcEngineTests.testNthRootReferencesAndDomain),
         ("testLargeCombinatorialResults", CalcEngineTests.testLargeCombinatorialResults),
         ("testExponentialFunctions", CalcEngineTests.testExponentialFunctions),

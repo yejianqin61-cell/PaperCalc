@@ -41,4 +41,7 @@ int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
 int papercalc_libbf_nth_root(const char *numerator, const char *denominator, uint64_t index,
                              uint32_t precision_digits, char *output, size_t output_capacity);
 
+int papercalc_libbf_rational_power(const char *bn, const char *bd, const char *en, const char *ed,
+                                   uint32_t precision_digits, char *output, size_t output_capacity);
+
 #endif

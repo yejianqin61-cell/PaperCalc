@@ -178,6 +178,26 @@ public enum CalcEngine {
         return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     }
 
+    public static func rationalPower(baseNumerator: String, baseDenominator: String,
+                                     exponentNumerator: String, exponentDenominator: String,
+                                     precision: Int = 40) throws -> String {
+        guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
+        var output = [CChar](repeating: 0, count: 8192)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            baseNumerator.withCString { bn in baseDenominator.withCString { bd in
+                exponentNumerator.withCString { en in exponentDenominator.withCString { ed in
+                    papercalc_libbf_rational_power(bn, bd, en, ed, UInt32(precision), buffer.baseAddress!, buffer.count)
+                }}
+            }}
+        }
+        guard status == 0 else {
+            if status == -2 { throw CalculationError.invalidDecimal }
+            if status == -4 { throw CalculationError.outputBufferTooSmall }
+            throw CalculationError.arithmeticFailure(status)
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func nthRoot(numerator: String, denominator: String, index: Int64,
                                precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }

@@ -701,3 +701,53 @@ int papercalc_libbf_nth_root(const char *numerator, const char *denominator, uin
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_rational_power(const char *bn, const char *bd, const char *en, const char *ed,
+                                   uint32_t precision_digits, char *output, size_t output_capacity) {
+    if (!output || !output_capacity || !precision_digits || precision_digits > PAPERCALC_MAX_PRECISION)
+        return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    int64_t base_top, base_bottom, exp_top, exp_bottom;
+    int status = parse_integer64(bn, &base_top);
+    if (!status) status = parse_integer64(bd, &base_bottom);
+    if (!status) status = parse_integer64(en, &exp_top);
+    if (!status) status = parse_integer64(ed, &exp_bottom);
+    if (status) return status;
+    if (base_bottom <= 0 || exp_bottom <= 0 || (base_top == 0 && exp_top < 0)) return PAPERCALC_ARITHMETIC_ERROR;
+    uint64_t a = exp_top < 0 ? (uint64_t)0 - (uint64_t)exp_top : (uint64_t)exp_top;
+    uint64_t b = (uint64_t)exp_bottom;
+    while (b) { uint64_t r = a % b; a = b; b = r; }
+    exp_top /= (int64_t)a;
+    exp_bottom /= (int64_t)a;
+    if (base_top < 0 && exp_bottom % 2 == 0) return PAPERCALC_ARITHMETIC_ERROR;
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 130;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t x, y, a_num, b_den, result;
+    bf_init(&context, &x); bf_init(&context, &y); bf_init(&context, &a_num);
+    bf_init(&context, &b_den); bf_init(&context, &result);
+    const int mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
+    int flags = bf_set_si(&a_num, base_top);
+    if (base_top < 0) bf_neg(&a_num);
+    if (!(flags & mask)) flags = bf_set_si(&b_den, base_bottom);
+    if (!(flags & mask)) flags = bf_div(&x, &a_num, &b_den, precision, BF_RNDN);
+    if (!(flags & mask)) flags = bf_set_si(&a_num, exp_top);
+    if (!(flags & mask)) flags = bf_set_si(&b_den, exp_bottom);
+    if (!(flags & mask)) flags = bf_div(&y, &a_num, &b_den, precision, BF_RNDN);
+    if (!(flags & mask)) flags = bf_pow(&result, &x, &y, precision, BF_RNDN);
+    if (flags & mask) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (!status && base_top < 0 && exp_top % 2 != 0) bf_neg(&result);
+    if (!status) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits, BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&result); bf_delete(&b_den); bf_delete(&a_num); bf_delete(&y); bf_delete(&x);
+    bf_context_end(&context);
+    return status;
+}
