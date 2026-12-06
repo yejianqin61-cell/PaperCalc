@@ -7,6 +7,18 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
     }
 
+    func testSineAndCosineInDegreesAndRadians() throws {
+        XCTAssertEqual(try CalcEngine.trigonometric(.sin, numerator: "1", denominator: "1", degrees: false),
+                       "0.8414709848078965066525023216302989996226")
+        XCTAssertEqual(try CalcEngine.trigonometric(.cos, numerator: "1", denominator: "1", degrees: false),
+                       "0.5403023058681397174009366074429766037323")
+        XCTAssertEqual(try CalcEngine.trigonometric(.sin, numerator: "90", denominator: "1", degrees: true),
+                       "1.000000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.trigonometric(.cos, numerator: "90", denominator: "1", degrees: true),
+                       "0")
+        XCTAssertThrowsError(try CalcEngine.trigonometric(.sin, numerator: "1", denominator: "0", degrees: false))
+    }
+
     func testArbitraryBaseLogarithm() throws {
         XCTAssertEqual(try CalcEngine.logarithm(numerator: "8", denominator: "1",
                                                  baseNumerator: "2", baseDenominator: "1"),
