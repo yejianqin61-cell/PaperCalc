@@ -86,7 +86,9 @@ extension PolynomialGraph {
             guard let residual = value(at: x) else { return }
             var scale = 0.0
             for coefficient in coefficients.reversed() { scale = scale * abs(x) + abs(coefficient) }
-            if scale.isFinite && abs(residual) <= max(scale, 1) * 1e-12 { candidates.append(text) }
+            // Compare with the polynomial's own magnitude: a fixed absolute
+            // floor would admit almost every candidate for tiny coefficients.
+            if scale.isFinite && abs(residual) <= scale * 1e-12 { candidates.append(text) }
         }
         for integer in -100...100 where integer != 0 {
             addCandidate(String(integer), Double(integer))

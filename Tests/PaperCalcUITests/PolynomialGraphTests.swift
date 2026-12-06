@@ -3,6 +3,24 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
+    func testCubicRootsAreStableWhenPolynomialIsScaledDown() throws {
+        let x = FormulaNode.variable("x")
+        func factor(_ coefficient: String, _ constant: String) -> FormulaNode {
+            .paren([.number(coefficient), x, .operatorSymbol("-"), .number(constant)], close: .real)
+        }
+        let factors = [factor("2", "1"), FormulaNode.paren([.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")], close: .real)]
+        let normal = try PolynomialGraph(snapshot: EditorSnapshot(expression: factors, cursor: Cursor()))
+        let scaled = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.fraction(factors, [.number("1000000000000000")])], cursor: Cursor()))
+        let view = GraphViewport(xMin: 0, xMax: 1, yMin: -1, yMax: 1)
+        let normalRoots = normal.features(in: view).filter { $0.kind == .root }.map(\.x).sorted()
+        let scaledRoots = scaled.features(in: view).filter { $0.kind == .root }.map(\.x).sorted()
+        XCTAssertEqual(normalRoots, [0.5])
+        XCTAssertEqual(scaledRoots.count, normalRoots.count)
+        for (actual, expected) in zip(scaledRoots, normalRoots) { XCTAssertEqual(actual, expected, accuracy: 1e-12) }
+        let noRationalFactor: [FormulaNode] = [.power([x], [.number("3")]), .operatorSymbol("+"), x, .operatorSymbol("+"), .number("1")]
+        let noMarker = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.fraction(noRationalFactor, [.number("1000000000000000")])], cursor: Cursor()))
+        XCTAssertTrue(noMarker.features(in: view).filter { $0.kind == .root }.isEmpty)
+    }
     func testCubicBoundedRationalAndLargeIntegerFactors() throws {
         let x = FormulaNode.variable("x")
         func factor(_ coefficient: String, _ constant: String) -> FormulaNode {
