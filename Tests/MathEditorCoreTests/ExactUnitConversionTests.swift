@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testMassTimeAndRoundTrips() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilogram, to: .milligram), "500000")
+        XCTAssertEqual(try ExactUnitConversion.convert("250", from: .milligram, to: .gram), "1/4")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .hour, to: .second), "1800")
+        XCTAssertEqual(try ExactUnitConversion.convert("90", from: .second, to: .minute), "3/2")
+        for group: [ExactUnitConversion.Unit] in [[.kilogram, .gram, .milligram], [.hour, .minute, .second]] {
+            for from in group { for to in group {
+                let converted = try ExactUnitConversion.convert("7/3", from: from, to: to)
+                XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "7/3")
+            } }
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .gram, to: .second)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+    }
     func testLengthAndTemperatureReferences() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilometre, to: .centimetre), "50000")
         XCTAssertEqual(try ExactUnitConversion.convert("125", from: .centimetre, to: .metre), "5/4")

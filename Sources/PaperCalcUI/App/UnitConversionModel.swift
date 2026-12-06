@@ -29,6 +29,8 @@ public struct UnitConversionModel {
         switch value {
         case .length: from = .metre; to = .centimetre
         case .temperature: from = .celsius; to = .fahrenheit
+        case .mass: from = .kilogram; to = .gram
+        case .time: from = .hour; to = .minute
         }
         invalidate()
     }

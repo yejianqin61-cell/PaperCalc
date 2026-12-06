@@ -2,6 +2,19 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testMassAndTimeCategorySwitch() {
+        var model = UnitConversionModel()
+        model.setCategory(.mass)
+        model.setInput("3/2")
+        model.calculate()
+        XCTAssertEqual(model.result, "1500")
+        model.setCategory(.time)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result, "90")
+        model.setTo(.gram)
+        XCTAssertEqual(model.to, .minute)
+    }
     func testDecimalSwitchPrecisionAndInvalidation() {
         var model = UnitConversionModel()
         model.setInput("1/3")
