@@ -2,6 +2,29 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testFractionAbsorbsDelimitedAtomsRegardlessOfGhostClosure() {
+        let nodes: [FormulaNode] = [
+            .function("sin", [.number("3")], close: .ghost),
+            .function("sin", [], close: .ghost),
+            .function("sin", [.number("3")], close: .real),
+            .paren([.number("3")], close: .ghost),
+            .paren([], close: .ghost),
+            .paren([.number("3")], close: .real),
+            .abs([.number("3")], close: .ghost),
+            .abs([], close: .ghost),
+            .abs([.number("3")], close: .real)
+        ]
+        for node in nodes {
+            var editor = MathEditor()
+            editor.replaceExpression([node])
+            editor.input("fraction")
+            XCTAssertEqual(editor.expression, [.fraction([node], [])], "\(node)")
+            XCTAssertEqual(editor.cursor.path.last?.slot, .denominator)
+            editor.undo()
+            XCTAssertEqual(editor.expression, [node])
+        }
+    }
+
     func testFractionAbsorbsCompleteCompoundCells() {
         let one: FormulaNode = .number("1")
         let x: FormulaNode = .variable("x")
