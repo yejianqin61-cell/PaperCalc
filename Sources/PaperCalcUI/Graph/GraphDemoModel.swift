@@ -78,7 +78,14 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
-        guard viewport.isValid, argument.exactCoefficients.count == 2,
+        guard viewport.isValid else { return [] }
+        if hasNonlinearArgument {
+            guard name == "sin" else { return [] }
+            return argument.features(in: viewport).filter {
+                $0.kind == .root && abs(value(at: $0.x)) <= 1e-10
+            }.map { PolynomialGraphFeature(kind: .root, x: $0.x, y: 0) }
+        }
+        guard argument.exactCoefficients.count == 2,
               let first = argument.value(at: viewport.xMin),
               let last = argument.value(at: viewport.xMax) else { return [] }
         func coefficient(_ text: String) -> Double? {
