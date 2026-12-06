@@ -31,6 +31,14 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertThrowsError(try sum(empty, [.number("1")], [.radical(index: nil, radicand: [])]))
         XCTAssertThrowsError(try sum(empty, [.number("1")], [.radical(index: [], radicand: [.number("1")])]))
     }
+    func testExactPiMultipleSums() throws {
+        let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("1")]
+        XCTAssertEqual(try sum(lower, [.number("3")], [.variable("k"), .variable("pi")]), "6π")
+        XCTAssertEqual(try sum(lower, [.number("3")], [.fraction([.variable("π")], [.number("2")])]), "3π/2")
+        let fromNegative: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .operatorSymbol("-"), .number("1")]
+        XCTAssertEqual(try sum(fromNegative, [.number("1")], [.variable("k"), .variable("pi")]), "0")
+        XCTAssertThrowsError(try sum(lower, [.number("3")], [.variable("k"), .operatorSymbol("+"), .variable("pi")]))
+    }
 
     func testEmptyIntervalsDoNotOverflowWhileMeasuringLength() throws {
         let largest: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("9223372036854775807")]

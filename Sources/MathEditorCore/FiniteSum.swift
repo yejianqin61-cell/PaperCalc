@@ -22,6 +22,7 @@ public enum FiniteSum {
                 case let .variable(name) where name == index:
                     let literal: [FormulaNode] = value < 0 ? [.operatorSymbol("-"), .number(String(value.magnitude))] : [.number(String(value))]
                     return .paren(literal, close: .real)
+                case let .variable(name) where name == "pi" || name == "π": return node
                 case let .number(text):
                     let bytes = text.utf8
                     guard bytes.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
@@ -56,9 +57,21 @@ public enum FiniteSum {
         let (distance, overflow) = end.subtractingReportingOverflow(start)
         guard !overflow, distance < 10_000 else { throw ExactCalculation.Failure.outOfRange }
         var total = "0"
+        var totalIsPi = false
         for value in start...end {
             try Task<Never, Never>.checkCancellation()
-            let term = try ExactCalculation.evaluate(EditorSnapshot(expression: substitute(body, value), cursor: Cursor()))
+            let termSnapshot = EditorSnapshot(expression: try substitute(body, value), cursor: Cursor())
+            let term: String
+            let termIsPi: Bool
+            do {
+                term = try ExactCalculation.evaluate(termSnapshot)
+                termIsPi = false
+            } catch ExactCalculation.Failure.unsupported {
+                term = try ExactCalculation.piMultiple(for: termSnapshot).exact
+                termIsPi = true
+            }
+            if total != "0" && term != "0" && totalIsPi != termIsPi { throw ExactCalculation.Failure.unsupported }
+            if total == "0" && term != "0" { totalIsPi = termIsPi }
             func operand(_ text: String) -> FormulaNode {
                 let negative = text.hasPrefix("-")
                 let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
@@ -67,6 +80,16 @@ public enum FiniteSum {
             }
             total = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(total), .operatorSymbol("+"), operand(term)], cursor: Cursor()))
         }
+        if totalIsPi {
+            return try ExactCalculation.value(for: EditorSnapshot(expression: operandForResult(total), cursor: Cursor())).piMultipleExact
+        }
         return total
+    }
+
+    private static func operandForResult(_ text: String) -> [FormulaNode] {
+        let negative = text.hasPrefix("-")
+        let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return negative ? [.operatorSymbol("-"), node] : [node]
     }
 }
