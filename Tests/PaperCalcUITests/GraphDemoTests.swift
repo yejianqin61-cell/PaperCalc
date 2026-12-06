@@ -25,6 +25,10 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(model.continuousPlotDomains, [model.viewport.xDomain])
         XCTAssertEqual(model.editorFeatures.count, 1)
         XCTAssertEqual(model.editorFeatures.first?.kind, .root)
+        model.showingQuadraticComparison = true
+        XCTAssertTrue(model.comparisonIntersections.isEmpty)
+        XCTAssertEqual(model.evaluate(at: 90), 1, accuracy: 1e-12)
+        XCTAssertEqual(DemoFunction.quadratic.value(at: 0), -1, accuracy: 1e-12)
         model.showingEditorPolynomial = false
         XCTAssertEqual(model.evaluate(at: 0), -1, accuracy: 1e-12)
     }

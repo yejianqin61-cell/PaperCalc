@@ -183,6 +183,8 @@ private struct GraphDemoContentView: View {
                             .foregroundStyle(SemanticColors.inkSecondary)
                     }
                 }
+            }
+            if model.showingEditorPolynomial {
                 Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
                     model.showingQuadraticComparison.toggle()
                     model.showingHistoryComparison = false
@@ -201,7 +203,7 @@ private struct GraphDemoContentView: View {
                         .foregroundStyle(SemanticColors.inkSecondary)
                 }
                 if model.showingQuadraticComparison || model.showingHistoryComparison {
-                    Text("高次差式仅标记部分可验证交点；重合、超出范围或无法确认时不标记。")
+                    Text(model.editorTrigonometric != nil ? "三角曲线与对照曲线的交点暂不标记。" : "高次差式仅标记部分可验证交点；重合、超出范围或无法确认时不标记。")
                         .font(.caption2)
                         .foregroundStyle(SemanticColors.inkSecondary)
                 }
