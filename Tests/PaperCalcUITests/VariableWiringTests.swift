@@ -173,6 +173,52 @@ final class VariableWiringTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), invalid)
     }
 
+    func testApproximateVariableKeepsInternalValueAndProvenance() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let raw = "1.234567890123456789012345678901234567890"
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                program == "#1.234567890123456789012345678901234567890,~,#1,+" ? "2.234567890123456789012345678901234567890" : "999"
+            }, asynchronousTrigonometric: { _, _, _, _ in raw }, historyStore: history, variableStore: variables)
+        }
+        await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { for key in ["STO→", "A", "AC", "A", "+", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈2.23456789") }
+        XCTAssertEqual(try variables.load()["A"], "≈" + raw)
+        XCTAssertEqual(try history.load().first?.variableBindings?["A"], "≈" + raw)
+        let reopened = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                program == "#1.234567890123456789012345678901234567890,~,#1,+" ? "2.234567890123456789012345678901234567890" : "999"
+            }, variableStore: variables)
+        }
+        await MainActor.run { for key in ["RCL", "A", "+", "1", "="] { reopened.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.23456789") }
+    }
+
+    func testVariableFileMigratesBetweenExactAndApproximateVersions() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("variables.json")
+        try Data("{\"version\":1,\"values\":{\"A\":\"2\"}}".utf8).write(to: url)
+        let store = CalculationVariableStore(fileURL: url)
+        XCTAssertEqual(try store.load()["A"], "2")
+        try store.set("B", value: "≈-1.25e-5")
+        let migrated = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(migrated["version"] as? Int, 2)
+        XCTAssertEqual(try store.load()["B"], "≈-1.25e-5")
+        try store.clear("B")
+        let exact = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(exact["version"] as? Int, 1)
+        XCTAssertEqual(try store.load()["A"], "2")
+    }
+
     func testAllSlotsOverwriteAndInvalidValues() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -181,7 +227,7 @@ final class VariableWiringTests: XCTestCase {
         XCTAssertEqual(try store.load().count, 6)
         try store.set("A", value: "-7/3")
         XCTAssertEqual(try store.load()["A"], "-7/3")
-        for value in ["≈2", "1/0", "1.5", "√2", String(repeating: "1", count: 129)] {
+        for value in ["≈NaN", "≈1e1001", "1/0", "1.5", "√2", String(repeating: "1", count: 129)] {
             XCTAssertThrowsError(try store.set("A", value: value))
         }
         XCTAssertThrowsError(try store.set("G", value: "1"))
