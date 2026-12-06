@@ -3,6 +3,28 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testLargeCombinatorialStructuredOperands() async {
+        await MainActor.run {
+            var calls: [(Int, Int, Bool)] = []
+            let model = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in
+                calls.append((n, r, combination))
+                return n == 100 && r == 50 && combination ? "100891344545564193334812497256" : "other"
+            })
+            for key in ["(", "5", "0", "+", "5", "0", ")", "nCr", "(", "2", "5", "+", "2", "5", ")"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "100891344545564193334812497256")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "100891344545564193334812497256")
+            XCTAssertTrue(calls.contains { $0.0 == 100 && $0.1 == 50 && $0.2 })
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, combinatorial: { _, _, _ in
+                XCTFail("invalid operands must not reach backend")
+                return ""
+            })
+            for key in ["1", "0", "0", "nCr", "(", "1", "0", "1", ")", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testModuloKeyboardResult() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
