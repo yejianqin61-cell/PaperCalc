@@ -2,6 +2,17 @@ import XCTest
 import PaperCalcUI
 
 final class ComplexCalculatorModelTests: XCTestCase {
+    func testComplexSquareRootUsesOnlyA() {
+        var model = ComplexCalculatorModel()
+        model.setOperation(.complexSquareRoot)
+        model.setValue("3", field: .realA); model.setValue("-4", field: .imaginaryA)
+        model.calculate()
+        XCTAssertEqual(model.result, "2 - i")
+        model.setValue("1", field: .realA); model.setValue("1", field: .imaginaryA)
+        model.calculate()
+        XCTAssertEqual(model.error, "此根式暂不支持精确表示")
+        XCTAssertNil(model.result)
+    }
     func testSquareRootNeedsOnlyRealInput() {
         var model = ComplexCalculatorModel()
         model.setOperation(.squareRoot)

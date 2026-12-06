@@ -1,7 +1,7 @@
 import MathEditorCore
 
 public struct ComplexCalculatorModel {
-    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", multiply = "A × B", divide = "A ÷ B", squareRoot = "√实数" }
+    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", multiply = "A × B", divide = "A ÷ B", squareRoot = "√实数", complexSquareRoot = "√复数 A" }
     public enum Field: String, CaseIterable, Sendable { case realA, imaginaryA, realB, imaginaryB }
     public private(set) var operation: Operation = .add
     public private(set) var values: [Field: String] = [:]
@@ -15,7 +15,8 @@ public struct ComplexCalculatorModel {
     public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
     public mutating func calculate() {
         invalidate()
-        for field in operation == .squareRoot ? [Field.realA] : Field.allCases {
+        let requiredFields: [Field] = operation == .squareRoot ? [.realA] : operation == .complexSquareRoot ? [.realA, .imaginaryA] : Field.allCases
+        for field in requiredFields {
             do { _ = try LinearSystemSolver.normalizedCoefficient(value(field)) }
             catch {
                 invalidField = field
@@ -29,13 +30,14 @@ public struct ComplexCalculatorModel {
                 return
             }
             let a = try ExactComplex(real: value(.realA), imaginary: value(.imaginaryA))
+            if operation == .complexSquareRoot { result = try a.principalSquareRoot().formatted; return }
             let b = try ExactComplex(real: value(.realB), imaginary: value(.imaginaryB))
             let answer: ExactComplex
             switch operation {
             case .add: answer = try a.adding(b)
             case .multiply: answer = try a.multiplied(by: b)
             case .divide: answer = try a.divided(by: b)
-            case .squareRoot: return
+            case .squareRoot, .complexSquareRoot: return
             }
             result = answer.formatted
         } catch ExactComplex.Failure.divisionByZero { error = "复数除数不能为零" }

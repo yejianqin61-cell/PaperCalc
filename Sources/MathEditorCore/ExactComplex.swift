@@ -40,6 +40,19 @@ public struct ExactComplex: Equatable, Sendable {
     private static func calculate(_ a: String, _ operation: String, _ b: String) throws -> String {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(operation), operand(b)], cursor: Cursor()))
     }
+    /// Principal square root when both components are exactly rational.
+    public func principalSquareRoot() throws -> ExactComplex {
+        let normSquared = try Self.calculate(Self.calculate(real, "*", real), "+", Self.calculate(imaginary, "*", imaginary))
+        let norm = try Self.principalSquareRoot(ofReal: normSquared).real
+        let realSquare = try Self.calculate(Self.calculate(norm, "+", real), "/", "2")
+        let imaginarySquare = try Self.calculate(Self.calculate(norm, "-", real), "/", "2")
+        let rootReal = try Self.principalSquareRoot(ofReal: realSquare).real
+        let imaginaryMagnitude = try Self.principalSquareRoot(ofReal: imaginarySquare).real
+        let rootImaginary = imaginary.hasPrefix("-") && imaginaryMagnitude != "0" ? "-" + imaginaryMagnitude : imaginaryMagnitude
+        let root = try ExactComplex(real: rootReal, imaginary: rootImaginary)
+        guard try root.multiplied(by: root) == self else { throw ExactCalculation.Failure.undefined }
+        return root
+    }
     public func adding(_ other: ExactComplex) throws -> ExactComplex {
         try ExactComplex(real: Self.calculate(real, "+", other.real), imaginary: Self.calculate(imaginary, "+", other.imaginary))
     }
