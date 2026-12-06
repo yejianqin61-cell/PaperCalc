@@ -359,6 +359,26 @@ public final class CalculatorScreenModel {
         isShowingDecimal = false
     }
 
+    private func containsVariable(_ nodes: [FormulaNode]) -> Bool {
+        nodes.contains { node in
+            switch node {
+            case .variable: return true
+            case let .fraction(a, b), let .power(a, b):
+                return containsVariable(a) || containsVariable(b)
+            case let .radical(index, radicand):
+                return containsVariable(index ?? []) || containsVariable(radicand)
+            case let .log(base, argument):
+                return containsVariable(base ?? []) || containsVariable(argument)
+            case let .integral(lower, upper, body, _), let .sum(lower, upper, body):
+                return containsVariable(lower) || containsVariable(upper) || containsVariable(body)
+            case let .derivative(_, body), let .function(_, body, _),
+                 let .paren(body, _), let .abs(body, _):
+                return containsVariable(body)
+            case .number, .operatorSymbol: return false
+            }
+        }
+    }
+
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
         guard let evaluation else { return true }
@@ -373,7 +393,9 @@ public final class CalculatorScreenModel {
             case .divisionByZero: calculationResult = "分母不能为零"
             case .undefined: calculationResult = "超出实数定义域"
             case .outOfRange: calculationResult = "计算超出范围"
-            case .unsupported: return false
+            case .unsupported:
+                if containsVariable(snapshot.expression) { return false }
+                calculationResult = "暂不支持此算式"
             case nil: calculationResult = "无法计算"
             }
         }
