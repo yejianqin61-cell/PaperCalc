@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactBinomialTests: XCTestCase {
+    func testAtLeastReferencesAndBounds() throws {
+        let expected = ["1", "15/16", "11/16", "5/16", "1/16"]
+        for k in 0...4 { XCTAssertEqual(try ExactBinomial.atLeastProbability(trials: 4, successes: k, probability: "1/2"), expected[k]) }
+        XCTAssertEqual(try ExactBinomial.atLeastProbability(trials: 4, successes: 2, probability: "1/5"), "113/625")
+        XCTAssertEqual(try ExactBinomial.atLeastProbability(trials: 4, successes: 1, probability: "0"), "0")
+        XCTAssertEqual(try ExactBinomial.atLeastProbability(trials: 4, successes: 4, probability: "1"), "1")
+        XCTAssertThrowsError(try ExactBinomial.atLeastProbability(trials: 4, successes: 0, probability: "2")) { XCTAssertEqual($0 as? ExactBinomial.Failure, .invalidProbability) }
+    }
+
+    func testCancelledBoundaryPathsStop() async {
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try ExactBinomial.atLeastProbability(trials: 0, successes: 0, probability: "0")
+        }
+        do { _ = try await task.value; XCTFail("cancelled request returned a value") }
+        catch is CancellationError { }
+        catch { XCTFail("unexpected error: \(error)") }
+    }
     func testCumulativeReferencesAndDegenerateDistributions() throws {
         let expected = ["1/16", "5/16", "11/16", "15/16", "1"]
         for k in 0...4 { XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 4, successes: k, probability: "1/2"), expected[k]) }

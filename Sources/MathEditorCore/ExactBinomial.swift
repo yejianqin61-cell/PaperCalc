@@ -11,6 +11,7 @@ public enum ExactBinomial {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(operation), operand(b)], cursor: Cursor()))
     }
     private static func validate(trials: Int, successes: Int, probability input: String) throws -> (String, String) {
+        try Task<Never, Never>.checkCancellation()
         guard (0...30).contains(trials) else { throw Failure.invalidTrials }
         guard (0...trials).contains(successes) else { throw Failure.invalidSuccesses }
         let p = try LinearSystemSolver.normalizedCoefficient(input)
@@ -52,5 +53,10 @@ public enum ExactBinomial {
             }
         }
         return total
+    }
+    /// Probability of at least `successes`, expressed via the failure count.
+    public static func atLeastProbability(trials: Int, successes: Int, probability input: String) throws -> String {
+        let (_, failureProbability) = try validate(trials: trials, successes: successes, probability: input)
+        return try cumulativeProbability(trials: trials, successes: trials - successes, probability: failureProbability)
     }
 }

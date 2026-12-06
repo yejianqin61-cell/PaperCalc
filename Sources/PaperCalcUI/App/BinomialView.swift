@@ -8,7 +8,7 @@ struct BinomialView: View {
         NavigationStack {
             Form {
                 Section("二项分布") {
-                    Text("独立重复试验，计算恰好或至多成功 k 次的概率。")
+                    Text("独立重复试验，计算恰好、至多或至少成功 k 次的概率。")
                         .font(.caption).foregroundStyle(.secondary)
                     Picker("概率类型", selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
                         ForEach(BinomialModel.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -23,7 +23,7 @@ struct BinomialView: View {
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("binomial-error") }
                 }
                 if let result = model.result {
-                    Section("精确结果") { Text("P(X \(model.mode == .point ? "=" : "≤") k) = \(result)").textSelection(.enabled).accessibilityIdentifier("binomial-result") }
+                    Section("精确结果") { Text("P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k) = \(result)").textSelection(.enabled).accessibilityIdentifier("binomial-result") }
                 }
             }.navigationTitle("二项分布").toolbar { Button("完成") { dismiss() } }
         }
