@@ -19,6 +19,9 @@ public enum ExactCalculation {
         /// True for a reduced rational coefficient equal to an odd multiple of one half.
         public var isOddHalfInteger: Bool { denominator == 2 && !numerator.isMultiple(of: 2) }
 
+        /// Whether this reduced rational has an even denominator.
+        public var hasEvenDenominator: Bool { denominator.isMultiple(of: 2) }
+
         public var piMultipleExact: String {
             if numerator == 0 { return "0" }
             let sign = numerator < 0 ? "-" : ""

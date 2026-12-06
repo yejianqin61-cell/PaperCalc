@@ -62,6 +62,22 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertTrue(FormulaValidator.validate(bound, bindings: ["A": "1", "B": "-1"]).isEmpty)
     }
 
+    func testNegativeBaseFractionalExponentUsesReducedDenominator() {
+        func power(_ numerator: String, _ denominator: String) -> [FormulaNode] {
+            [.power([.operatorSymbol("-"), .number("8")], [.fraction([.number(numerator)], [.number(denominator)])])]
+        }
+        for (n, d) in [("1", "2"), ("3", "4"), ("2", "4")] {
+            let result = validate(power(n, d))
+            XCTAssertEqual(result.first?.kind, .invalidDomain)
+            XCTAssertEqual(result.first?.cursor, Cursor(path: [CursorPath(atom: 0, slot: .exponent)], position: 0))
+        }
+        for (n, d) in [("1", "3"), ("2", "6"), ("4", "2")] {
+            XCTAssertTrue(validate(power(n, d)).isEmpty)
+        }
+        XCTAssertTrue(validate([.power([.number("8")], [.fraction([.number("1")], [.number("2")])])]).isEmpty)
+        XCTAssertTrue(validate([.power([.operatorSymbol("-"), .number("8")], [.variable("x")])]).isEmpty)
+    }
+
     func testFractionIntegerClassificationInDomainChecks() {
         func fraction(_ a: String, _ b: String) -> FormulaNode { .fraction([.number(a)], [.number(b)]) }
         let bad: [[FormulaNode]] = [

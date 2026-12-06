@@ -269,6 +269,10 @@ public enum FormulaValidator {
                     child(base, .base)
                     if zero(base), let value = literal(exponent), value.negative {
                         add(.zeroDenominator, path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)
+                    } else if literal(base)?.negative == true, literal(exponent) != nil,
+                              let exponentValue = try? ExactCalculation.value(for: EditorSnapshot(expression: exponent, cursor: Cursor())),
+                              exponentValue.hasEvenDenominator {
+                        add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)
                     }
                     child(exponent, .exponent)
                 case let .radical(rootIndex, radicand):
