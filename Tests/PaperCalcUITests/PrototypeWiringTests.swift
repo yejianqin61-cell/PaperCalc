@@ -4,6 +4,25 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testSquareRootPreviewAndResultSwitching() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, squareRoot: { _ in
+                "1.414213562373095048801688724209698078570"
+            })
+            model.sendKey("√")
+            model.sendKey("2")
+            XCTAssertEqual(model.calculationPreview, "√2")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "√2")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1.414213562")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "1.41421356237309504880168872421")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
     func testUnsupportedNumericCalculationShowsFeedbackWithoutChangingFormula() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
