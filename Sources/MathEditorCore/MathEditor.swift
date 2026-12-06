@@ -270,10 +270,12 @@ public struct MathEditor {
     public func cursorByStepping(from origin: Cursor, delta: Int) -> Cursor {
         var copy = self
         guard copy.moveCursor(to: origin) else { return cursor }
-        if delta < 0 {
-            for _ in 0..<(-delta) { copy.moveCursorLeft() }
-        } else if delta > 0 {
-            for _ in 0..<delta { copy.moveCursorRight() }
+        var remaining = delta.magnitude
+        while remaining > 0 {
+            let previous = copy.cursor
+            if delta < 0 { copy.moveCursorLeft() } else { copy.moveCursorRight() }
+            if copy.cursor == previous { break }
+            remaining -= 1
         }
         return copy.cursor
     }

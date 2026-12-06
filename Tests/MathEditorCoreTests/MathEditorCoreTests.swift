@@ -444,6 +444,19 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
     }
 
+    func testCursorSteppingStopsAtBoundariesForExtremeDeltas() {
+        var editor = MathEditor()
+        ["1", "+", "fraction", "2", "right", "3"].forEach { editor.input($0) }
+        let before = editor.snapshot
+        let left = editor.cursorByStepping(from: before.cursor, delta: Int.min)
+        XCTAssertEqual(left, Cursor(path: [], position: 0))
+        let right = editor.cursorByStepping(from: left, delta: Int.max)
+        XCTAssertEqual(right, Cursor(path: [], position: editor.expression.count))
+        XCTAssertEqual(editor.cursorByStepping(from: left, delta: 0), left)
+        XCTAssertEqual(editor.cursorByStepping(from: Cursor(position: 999), delta: 1), before.cursor)
+        XCTAssertEqual(editor.snapshot, before)
+    }
+
     func testRepeatedDecimalPointDoesNotChangeNumberOrUndoHistory() {
         var editor = MathEditor()
         ["1", ".", "2"].forEach { editor.input($0) }
