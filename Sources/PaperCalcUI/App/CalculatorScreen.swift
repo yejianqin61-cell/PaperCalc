@@ -8,6 +8,7 @@ public struct CalculatorScreen: View {
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
+    @State private var isShowingNumericEquation = false
     @State private var linearSystemModel = LinearSystemModel()
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
@@ -154,6 +155,12 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("equation-explanation")
                 }
 
+                if (try? NumericSineEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil {
+                    Button("区间数值求解") { isShowingNumericEquation = true }
+                        .font(.caption)
+                        .accessibilityIdentifier("numeric-equation-open")
+                }
+
                 if model.isUsingHistoricalVariables {
                     Text("使用历史变量值；编辑公式后使用当前变量")
                         .font(.caption).foregroundStyle(SemanticColors.inkSecondary)
@@ -220,6 +227,11 @@ public struct CalculatorScreen: View {
             LinearSystemView(model: $linearSystemModel) { precision in
                 model.setDisplayPrecision(precision)
                 revision &+= 1
+            }
+        }
+        .sheet(isPresented: $isShowingNumericEquation) {
+            if let equation = try? NumericSineEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
+                NumericSineEquationView(equation: equation)
             }
         }
         .onAppear {

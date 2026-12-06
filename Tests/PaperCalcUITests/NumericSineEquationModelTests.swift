@@ -1,0 +1,18 @@
+import XCTest
+import MathEditorCore
+@testable import PaperCalcUI
+
+final class NumericSineEquationModelTests: XCTestCase {
+    func testIntervalSearchAndEditing() throws {
+        let sine = FormulaNode.function("sin", [.variable("x")], close: .real)
+        let snapshot = EditorSnapshot(expression: [sine, .operatorSymbol("="), .fraction([.number("1")], [.number("2")])], cursor: Cursor())
+        var model = NumericSineEquationModel(equation: try NumericSineEquation.compile(snapshot, degrees: true))
+        model.solve(); XCTAssertEqual(model.result, "请输入有效的区间端点")
+        model.setLower("0"); model.setUpper("90"); model.solve()
+        XCTAssertEqual(model.result, "x ≈ 30")
+        model.setUpper("10"); XCTAssertNil(model.result)
+        model.solve(); XCTAssertEqual(model.result, "区间两端未形成夹逼，无法判断是否有解")
+        model.setLower("20"); model.solve()
+        XCTAssertEqual(model.result, "区间无效：下限须小于上限，端点绝对值不超过 1000000")
+    }
+}

@@ -1,0 +1,36 @@
+#if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import SwiftUI
+import MathEditorCore
+
+struct NumericSineEquationView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var model: NumericSineEquationModel
+
+    init(equation: NumericSineEquation) {
+        _model = State(initialValue: NumericSineEquationModel(equation: equation))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("搜索区间") {
+                    Text("sin(x) = \(model.equation.constant)（\(model.equation.degrees ? "角度" : "弧度")）")
+                    TextField("下限", text: Binding(get: { model.lower }, set: { model.setLower($0) }))
+                        .accessibilityIdentifier("numeric-equation-lower")
+                    TextField("上限", text: Binding(get: { model.upper }, set: { model.setUpper($0) }))
+                        .accessibilityIdentifier("numeric-equation-upper")
+                    Button("搜索一个根") { model.solve() }
+                        .accessibilityIdentifier("numeric-equation-solve")
+                    Text("仅搜索指定区间内的一个根。未形成夹逼不代表无解，可能存在未发现的根。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if let result = model.result {
+                    Section("结果") { Text(result).accessibilityIdentifier("numeric-equation-result") }
+                }
+            }
+            .navigationTitle("区间数值求解")
+            .toolbar { Button("完成") { dismiss() } }
+        }
+    }
+}
+#endif
