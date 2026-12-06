@@ -2,6 +2,12 @@ import XCTest
 @testable import MathEditorCore
 
 final class ApproximateProgramTests: XCTestCase {
+    func testApproximateOperandKeepsProvenance() throws {
+        let snapshot = EditorSnapshot(expression: [.function("approx", [.number("1.23456789")], close: .real), .operatorSymbol("+"), .number("1")], cursor: Cursor())
+        XCTAssertEqual(try ApproximateProgram.compile(snapshot), "#1.23456789,~,#1,+")
+        XCTAssertThrowsError(try ExactIntegerProgram.compile(snapshot))
+    }
+
     func testCompilesNestedPowerAndPrecedence() throws {
         var editor = MathEditor()
         for key in ["2", "pow", ".", "5", "right", "+", "3", "*", "4"] { editor.input(key) }

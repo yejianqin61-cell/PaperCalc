@@ -137,6 +137,11 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertThrowsError(try CalcEngine.exactIntegerProgram("#1001,#1,K")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
     }
 
+    func testApproximationMarkerPreservesValue() throws {
+        XCTAssertTrue(try CalcEngine.approximateProgram("#1.234567890123456789,~,#1,+").hasPrefix("2.234567890123456789"))
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("~"))
+    }
+
     func testCompoundPostfixOperationsAndErrors() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#5,F,+"), "121.4142135623730950488016887242096980786")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#50,#100,/,*"), "0.7071067811865475244008443621048490392848")

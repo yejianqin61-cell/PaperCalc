@@ -17,6 +17,28 @@ final class AnswerWiringTests: XCTestCase {
         }
     }
 
+    func testApproximateAnswerSurvivesRestartWithInternalPrecision() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let first = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in
+                "1.234567890123456789012345678901234567890"
+            }, historyStore: store)
+        }
+        await MainActor.run { for key in ["sin", "1", "="] { first.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(try store.load().first?.approximateValue, "1.234567890123456789012345678901234567890")
+        let reopened = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                program == "#1.234567890123456789012345678901234567890,~,#1,+" ? "2.234567890123456789012345678901234567890" : "999"
+            }, historyStore: store)
+        }
+        await MainActor.run { for key in ["ANS", "+", "1", "="] { reopened.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.23456789") }
+    }
+
     func testMissingAndUnsupportedAnswersDoNotInsert() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

@@ -52,6 +52,7 @@ XCTMain([
         ("testExactIntegerBitLimit", CalcEngineTests.testExactIntegerBitLimit),
         ("testCompoundIntegerCombinatorics", CalcEngineTests.testCompoundIntegerCombinatorics),
         ("testExactCompoundIntegerProgram", CalcEngineTests.testExactCompoundIntegerProgram),
+        ("testApproximationMarkerPreservesValue", CalcEngineTests.testApproximationMarkerPreservesValue),
         ("testCompoundPostfixOperationsAndErrors", CalcEngineTests.testCompoundPostfixOperationsAndErrors),
         ("testCompoundNthRootsAndDomains", CalcEngineTests.testCompoundNthRootsAndDomains),
         ("testCompositeConstants", CalcEngineTests.testCompositeConstants),
