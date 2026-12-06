@@ -4,6 +4,33 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CubicEquationWiringTests: XCTestCase {
+    func testRationalCubicDecimalToggleAndExplanation() async throws {
+        let x = FormulaNode.variable("x")
+        let factors: [FormulaNode] = [
+            .paren([x, .operatorSymbol("+"), .number("1")], close: .real),
+            .paren([.number("2"), x, .operatorSymbol("-"), .number("1")], close: .real),
+            .paren([.number("3"), x, .operatorSymbol("-"), .number("1")], close: .real)
+        ]
+        let snapshot = EditorSnapshot(expression: factors + [.operatorSymbol("="), .number("0")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "(x+1)(2x−1)(3x−1)=0", result: "", angleUnit: "DEG", displayPrecision: 10)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/2", "-1", "1/3"] }) }
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        for _ in 0..<100 {
+            if await MainActor.run(body: { model.calculationResult != nil }) { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -1, 1/3, 1/2")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -1, 0.3333333333, 0.5")
+            XCTAssertNotNil(model.equationExplanation)
+            model.setDisplayPrecision(15)
+            XCTAssertEqual(model.calculationResult, "x ≈ -1, 0.333333333333333, 0.5")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = -1, 1/3, 1/2")
+        }
+    }
     func testRadicalCubicFromEditorKeys() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["sqrt(2)", "0", "-sqrt(2)"] }) }
         let keys = ["x", "(", "x", "x²", "-", "2", ")", "=", "0", "="]

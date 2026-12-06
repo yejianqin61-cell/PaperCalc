@@ -275,8 +275,9 @@ public final class CalculatorScreenModel {
         if let quadratic = try? QuadraticEquationRequest.compile(snapshot),
            let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected,
            calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedQuadraticValues != nil || submittedQuadraticRadical != nil)) { return quadratic.steps }
-        if calculationResult == value, let cubic = try? CubicEquationRequest.compile(snapshot),
-           let expected = try? cubic.verifiedResult(roots: cubic.roots), value == expected { return cubic.steps }
+        if let cubic = try? CubicEquationRequest.compile(snapshot),
+           let expected = try? cubic.verifiedResult(roots: cubic.roots), value == expected,
+           calculationResult == value || (isShowingDecimal && submittedCubicValues != nil) { return cubic.steps }
         guard let request = try? LinearEquationRequest.compile(snapshot), value == "x = \(request.root)",
               calculationResult == value || (isShowingDecimal && submittedEquationValue != nil) else { return nil }
         return request.steps
@@ -298,6 +299,17 @@ public final class CalculatorScreenModel {
     private var submittedQuadraticValues: [ExactCalculation.Value]? {
         guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
               let request = try? QuadraticEquationRequest.compile(snapshot), request.roots.count > 1,
+              let expected = try? request.verifiedResult(roots: request.roots), value == expected else { return nil }
+        let values = request.roots.compactMap { root -> ExactCalculation.Value? in
+            guard let operand = exactOperand(root) else { return nil }
+            return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
+        }
+        return values.count == request.roots.count ? values : nil
+    }
+
+    private var submittedCubicValues: [ExactCalculation.Value]? {
+        guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
+              let request = try? CubicEquationRequest.compile(snapshot),
               let expected = try? request.verifiedResult(roots: request.roots), value == expected else { return nil }
         let values = request.roots.compactMap { root -> ExactCalculation.Value? in
             guard let operand = exactOperand(root) else { return nil }
@@ -336,6 +348,7 @@ public final class CalculatorScreenModel {
 
     public var canToggleCalculationFormat: Bool {
         if rootSubmitted { return rootResult != nil }
+        if let values = submittedCubicValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
         if submittedQuadraticRadical != nil { return true }
         if let values = submittedQuadraticValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
         if let value = submittedEquationValue { return value.exact != value.decimal(significantDigits: displayPrecision) }
@@ -521,6 +534,12 @@ public final class CalculatorScreenModel {
     }
 
     public func toggleCalculationFormat() {
+        if let values = submittedCubicValues, canToggleCalculationFormat {
+            isShowingDecimal.toggle()
+            calculationResult = isShowingDecimal ? "x ≈ " + values.map { $0.decimal(significantDigits: displayPrecision) }.joined(separator: ", ") : "x = " + values.map(\.exact).joined(separator: ", ")
+            onStateChange?()
+            return
+        }
         if let radical = submittedQuadraticRadical {
             isShowingDecimal.toggle()
             let magnitude = roundedApproximation(radical.magnitude)
@@ -559,6 +578,8 @@ public final class CalculatorScreenModel {
         displayPrecision = precision
         if approximateSubmitted, let approximateResult {
             calculationResult = "≈" + roundedApproximation(approximateResult)
+        } else if isShowingDecimal, let values = submittedCubicValues {
+            calculationResult = "x ≈ " + values.map { $0.decimal(significantDigits: precision) }.joined(separator: ", ")
         } else if isShowingDecimal, let radical = submittedQuadraticRadical {
             let magnitude = roundedApproximation(radical.magnitude)
             calculationResult = "x ≈ -\(magnitude), \(magnitude)"
