@@ -153,6 +153,7 @@ public enum CalcEngine {
     public static func integerRatioDecimal(numerator: String, denominator: String, precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -160,6 +161,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         switch status {
         case 0: return String(cString: output)
         case -2: throw CalculationError.invalidDecimal
@@ -174,6 +176,7 @@ public enum CalcEngine {
                                    precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -182,6 +185,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -215,6 +219,7 @@ public enum CalcEngine {
         case .atanh: operation = 5
         }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -223,6 +228,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -256,6 +262,7 @@ public enum CalcEngine {
         case .atan: operation = 5
         }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -265,6 +272,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -280,6 +288,7 @@ public enum CalcEngine {
                                  precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -292,6 +301,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -306,6 +316,7 @@ public enum CalcEngine {
                                  base10: Bool, precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -314,6 +325,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -384,6 +396,7 @@ public enum CalcEngine {
                                      precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             baseNumerator.withCString { bn in baseDenominator.withCString { bd in
                 exponentNumerator.withCString { en in exponentDenominator.withCString { ed in
@@ -391,6 +404,7 @@ public enum CalcEngine {
                 }}
             }}
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             if status == -2 { throw CalculationError.invalidDecimal }
             if status == -4 { throw CalculationError.outputBufferTooSmall }
@@ -404,11 +418,13 @@ public enum CalcEngine {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         guard index > 0 else { throw CalculationError.invalidDecimal }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in denominator.withCString { bottom in
                 papercalc_libbf_nth_root(top, bottom, UInt64(index), UInt32(precision), buffer.baseAddress!, buffer.count)
             }}
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             if status == -2 { throw CalculationError.invalidDecimal }
             if status == -4 { throw CalculationError.outputBufferTooSmall }
@@ -435,6 +451,7 @@ public enum CalcEngine {
     public static func squareRoot(numerator: String, denominator: String, precision: Int = 40) throws -> String {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             numerator.withCString { top in
                 denominator.withCString { bottom in
@@ -442,6 +459,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -456,11 +474,13 @@ public enum CalcEngine {
         guard (1...1000).contains(precision) else { throw CalculationError.invalidPrecision }
 
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             value.withCString { pointer in
                 papercalc_libbf_sqrt(pointer, UInt32(precision), buffer.baseAddress!, buffer.count)
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2: throw CalculationError.invalidDecimal
@@ -477,6 +497,7 @@ public enum CalcEngine {
         }
 
         var output = [CChar](repeating: 0, count: 8192)
+        try Task<Never, Never>.checkCancellation()
         let status = output.withUnsafeMutableBufferPointer { buffer in
             base.withCString { basePointer in
                 exponent.withCString { exponentPointer in
@@ -485,6 +506,7 @@ public enum CalcEngine {
                 }
             }
         }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             switch status {
             case -2:

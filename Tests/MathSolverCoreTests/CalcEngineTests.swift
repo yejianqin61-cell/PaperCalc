@@ -19,6 +19,38 @@ private final class NativeCancellationGate: @unchecked Sendable {
 }
 
 final class CalcEngineTests: XCTestCase {
+    func testCancelledTaskDoesNotStartStandaloneNativeCalculations() {
+        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let result = NativeCancellationGate()
+        let task = Task.detached {
+            gate.wait()
+            let operations: [() throws -> String] = [
+                { try CalcEngine.integerRatioDecimal(numerator: "1", denominator: "2") },
+                { try CalcEngine.exponential(base10: false, numerator: "1", denominator: "1") },
+                { try CalcEngine.hyperbolic(.sinh, numerator: "1", denominator: "1") },
+                { try CalcEngine.trigonometric(.sin, numerator: "1", denominator: "1", degrees: true) },
+                { try CalcEngine.logarithm(numerator: "2", denominator: "1", baseNumerator: "3", baseDenominator: "1") },
+                { try CalcEngine.logarithm(numerator: "2", denominator: "1", base10: false) },
+                { try CalcEngine.rationalPower(baseNumerator: "2", baseDenominator: "1", exponentNumerator: "1", exponentDenominator: "2") },
+                { try CalcEngine.nthRoot(numerator: "2", denominator: "1", index: 3) },
+                { try CalcEngine.squareRoot(numerator: "2", denominator: "1") },
+                { try CalcEngine.squareRoot("2") },
+                { try CalcEngine.power(base: "2", exponent: "0.5") }
+            ]
+            var cancelled: Int32 = 0
+            for operation in operations {
+                do { _ = try operation() }
+                catch is CancellationError { cancelled += 1 }
+                catch { }
+            }
+            result.setResult(cancelled)
+            finished.signal()
+        }
+        task.cancel()
+        gate.signal()
+        XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
+        XCTAssertEqual(result.status, 11)
+    }
     func testExactCompoundIntegerProgram() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#10,#100,P,#1,+,#10,#100,P,-"), "1")
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#21,F,#1,+"), "51090942171709440001")
