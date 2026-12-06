@@ -25,6 +25,12 @@ public enum LinearSystemSolver {
             parts.allSatisfy { $0.utf8.allSatisfy { (48...57).contains($0) } }
     }
 
+    /// Normalize a syntactically valid input with the same exact arithmetic used by elimination.
+    public static func normalizedCoefficient(_ text: String) throws -> String {
+        guard isValidCoefficient(text) else { throw Failure.invalidInput }
+        return try calculate(text, "+", "0")
+    }
+
     /// Each row is an augmented row: coefficients followed by the right-hand side.
     /// Arithmetic outside ExactCalculation's bounded rational range throws instead of approximating.
     public static func solve(augmentedRows: [[String]]) throws -> Result {
@@ -32,7 +38,7 @@ public enum LinearSystemSolver {
         guard (2...3).contains(n), augmentedRows.allSatisfy({ $0.count == n + 1 && $0.allSatisfy(isValidCoefficient) }) else {
             throw Failure.invalidInput
         }
-        var rows = try augmentedRows.map { row in try row.map { try calculate($0, "+", "0") } }
+        var rows = try augmentedRows.map { row in try row.map(normalizedCoefficient) }
         var pivotRow = 0
         for column in 0..<n {
             guard let pivot = (pivotRow..<n).first(where: { rows[$0][column] != "0" }) else { continue }

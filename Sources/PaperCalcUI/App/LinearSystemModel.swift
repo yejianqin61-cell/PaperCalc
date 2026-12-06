@@ -10,6 +10,7 @@ public struct LinearSystemModel {
     public private(set) var rows = Array(repeating: Array(repeating: "", count: 3), count: 2)
     public private(set) var result: String?
     public private(set) var invalidCell: Cell?
+    public private(set) var cellErrorMessage: String?
     public private(set) var displayPrecision = 10
     public private(set) var isShowingDecimal = false
     private var solution: [ExactCalculation.Value]?
@@ -42,6 +43,7 @@ public struct LinearSystemModel {
     private mutating func clearResult() {
         result = nil
         invalidCell = nil
+        cellErrorMessage = nil
         solution = nil
         isShowingDecimal = false
     }
@@ -77,10 +79,20 @@ public struct LinearSystemModel {
     public mutating func solve() {
         clearResult()
         for (row, values) in rows.enumerated() {
-            if let column = values.firstIndex(where: { !LinearSystemSolver.isValidCoefficient($0) }) {
-                invalidCell = Cell(row: row, column: column)
-                result = "请输入整数、小数或分数，分母不能为零"
-                return
+            for (column, input) in values.enumerated() {
+                do {
+                    _ = try LinearSystemSolver.normalizedCoefficient(input)
+                } catch LinearSystemSolver.Failure.invalidInput {
+                    invalidCell = Cell(row: row, column: column)
+                    cellErrorMessage = "请输入整数、小数或分数，分母不能为零"
+                    result = cellErrorMessage
+                    return
+                } catch {
+                    invalidCell = Cell(row: row, column: column)
+                    cellErrorMessage = "此数值超出支持范围"
+                    result = "计算超出支持范围"
+                    return
+                }
             }
         }
         do {

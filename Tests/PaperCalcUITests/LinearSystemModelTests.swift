@@ -107,5 +107,20 @@ final class LinearSystemModelTests: XCTestCase {
         model.solve(); XCTAssertEqual(model.result, "无解")
         model.setValue("999999999999999999999999", row: 0, column: 0)
         model.solve(); XCTAssertEqual(model.result, "计算超出支持范围")
+        XCTAssertEqual(model.invalidCell?.row, 0)
+        XCTAssertEqual(model.invalidCell?.column, 0)
+        XCTAssertEqual(model.cellErrorMessage, "此数值超出支持范围")
+        model.setValue("1", row: 0, column: 0)
+        XCTAssertNil(model.cellErrorMessage)
+    }
+    func testIntermediateOverflowIsNotAttributedToAField() {
+        var model = LinearSystemModel()
+        for (i, row) in [["1", "3037000500", "0"], ["3037000500", "1", "0"]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertEqual(model.result, "计算超出支持范围")
+        XCTAssertNil(model.invalidCell)
+        XCTAssertNil(model.cellErrorMessage)
     }
 }
