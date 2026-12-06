@@ -1,0 +1,1705 @@
+{
+  "schema": "papercalc.calculus-reference/1",
+  "cases": [
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -3,
+      "c": -3,
+      "lower": -2,
+      "upper": -3,
+      "expected": "29/2"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -3,
+      "c": -3,
+      "lower": -1,
+      "upper": -3,
+      "expected": "34/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": -3,
+      "c": -3,
+      "lower": 0,
+      "upper": -3,
+      "expected": "9/2"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": -3,
+      "c": -3,
+      "lower": 1,
+      "upper": -3,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": -3,
+      "c": -3,
+      "lower": 2,
+      "upper": -3,
+      "expected": "-25/6"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": -3,
+      "c": -3,
+      "lower": -2,
+      "upper": -2,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": -3,
+      "c": -3,
+      "lower": -1,
+      "upper": -2,
+      "expected": "-17/2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -2,
+      "c": -3,
+      "lower": 0,
+      "upper": -2,
+      "expected": "10"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -2,
+      "c": -3,
+      "lower": 1,
+      "upper": -2,
+      "expected": "12"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": -2,
+      "c": -3,
+      "lower": 2,
+      "upper": -2,
+      "expected": "52/3"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": -2,
+      "c": -3,
+      "lower": -2,
+      "upper": -1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": -2,
+      "c": -3,
+      "lower": -1,
+      "upper": -1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": -2,
+      "c": -3,
+      "lower": 0,
+      "upper": -1,
+      "expected": "4/3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": -2,
+      "c": -2,
+      "lower": 1,
+      "upper": -1,
+      "expected": "2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -1,
+      "c": -2,
+      "lower": 2,
+      "upper": -1,
+      "expected": "33/2"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -1,
+      "c": -2,
+      "lower": -2,
+      "upper": 0,
+      "expected": "-22/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": -1,
+      "c": -2,
+      "lower": -1,
+      "upper": 0,
+      "expected": "-11/6"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": -1,
+      "c": -2,
+      "lower": 0,
+      "upper": 0,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": -1,
+      "c": -2,
+      "lower": 1,
+      "upper": 0,
+      "expected": "13/6"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": -1,
+      "c": -2,
+      "lower": 2,
+      "upper": 0,
+      "expected": "2/3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": -1,
+      "c": -2,
+      "lower": -2,
+      "upper": 1,
+      "expected": "9/2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 0,
+      "c": -2,
+      "lower": -1,
+      "upper": 1,
+      "expected": "-6"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 0,
+      "c": -2,
+      "lower": 0,
+      "upper": 1,
+      "expected": "-8/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 0,
+      "c": -2,
+      "lower": 1,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 0,
+      "c": -2,
+      "lower": 2,
+      "upper": 1,
+      "expected": "2"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 0,
+      "c": -2,
+      "lower": -2,
+      "upper": 2,
+      "expected": "-8/3"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 0,
+      "c": -1,
+      "lower": -1,
+      "upper": 2,
+      "expected": "3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 0,
+      "c": -1,
+      "lower": 0,
+      "upper": 2,
+      "expected": "6"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 1,
+      "c": -1,
+      "lower": 1,
+      "upper": 2,
+      "expected": "-13/2"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 1,
+      "c": -1,
+      "lower": 2,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 1,
+      "c": -1,
+      "lower": -2,
+      "upper": 3,
+      "expected": "-85/6"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 1,
+      "c": -1,
+      "lower": -1,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 1,
+      "c": -1,
+      "lower": 0,
+      "upper": 3,
+      "expected": "21/2"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 1,
+      "c": -1,
+      "lower": 1,
+      "upper": 3,
+      "expected": "58/3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 1,
+      "c": -1,
+      "lower": 2,
+      "upper": 3,
+      "expected": "41/2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 2,
+      "c": -1,
+      "lower": -2,
+      "upper": -3,
+      "expected": "25"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 2,
+      "c": -1,
+      "lower": -1,
+      "upper": -3,
+      "expected": "82/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 2,
+      "c": -1,
+      "lower": 0,
+      "upper": -3,
+      "expected": "21"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 2,
+      "c": -1,
+      "lower": 1,
+      "upper": -3,
+      "expected": "12"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 2,
+      "c": 0,
+      "lower": 2,
+      "upper": -3,
+      "expected": "-20/3"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 2,
+      "c": 0,
+      "lower": -2,
+      "upper": -2,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "lower": -1,
+      "upper": -2,
+      "expected": "-4"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 3,
+      "c": 0,
+      "lower": 0,
+      "upper": -2,
+      "expected": "14"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 3,
+      "c": 0,
+      "lower": 1,
+      "upper": -2,
+      "expected": "21/2"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 3,
+      "c": 0,
+      "lower": 2,
+      "upper": -2,
+      "expected": "16/3"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 3,
+      "c": 0,
+      "lower": -2,
+      "upper": -1,
+      "expected": "-9/2"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 3,
+      "c": 0,
+      "lower": -1,
+      "upper": -1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 3,
+      "c": 0,
+      "lower": 0,
+      "upper": -1,
+      "expected": "5/6"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 3,
+      "c": 0,
+      "lower": 1,
+      "upper": -1,
+      "expected": "-2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -3,
+      "c": 0,
+      "lower": 2,
+      "upper": -1,
+      "expected": "27/2"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -3,
+      "c": 0,
+      "lower": -2,
+      "upper": 0,
+      "expected": "2/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": -3,
+      "c": 0,
+      "lower": -1,
+      "upper": 0,
+      "expected": "7/6"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": -3,
+      "c": 1,
+      "lower": 0,
+      "upper": 0,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": -3,
+      "c": 1,
+      "lower": 1,
+      "upper": 0,
+      "expected": "1/6"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": -3,
+      "c": 1,
+      "lower": 2,
+      "upper": 0,
+      "expected": "-4/3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": -3,
+      "c": 1,
+      "lower": -2,
+      "upper": 1,
+      "expected": "33/2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -2,
+      "c": 1,
+      "lower": -1,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -2,
+      "c": 1,
+      "lower": 0,
+      "upper": 1,
+      "expected": "-2/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": -2,
+      "c": 1,
+      "lower": 1,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": -2,
+      "c": 1,
+      "lower": 2,
+      "upper": 1,
+      "expected": "2"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": -2,
+      "c": 1,
+      "lower": -2,
+      "upper": 2,
+      "expected": "28/3"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": -2,
+      "c": 1,
+      "lower": -1,
+      "upper": 2,
+      "expected": "6"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": -2,
+      "c": 1,
+      "lower": 0,
+      "upper": 2,
+      "expected": "6"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -1,
+      "c": 1,
+      "lower": 1,
+      "upper": 2,
+      "expected": "-15/2"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -1,
+      "c": 1,
+      "lower": 2,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": -1,
+      "c": 2,
+      "lower": -2,
+      "upper": 3,
+      "expected": "-25/6"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": -1,
+      "c": 2,
+      "lower": -1,
+      "upper": 3,
+      "expected": "4"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": -1,
+      "c": 2,
+      "lower": 0,
+      "upper": 3,
+      "expected": "21/2"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": -1,
+      "c": 2,
+      "lower": 1,
+      "upper": 3,
+      "expected": "52/3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": -1,
+      "c": 2,
+      "lower": 2,
+      "upper": 3,
+      "expected": "37/2"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 0,
+      "c": 2,
+      "lower": -2,
+      "upper": -3,
+      "expected": "17"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 0,
+      "c": 2,
+      "lower": -1,
+      "upper": -3,
+      "expected": "40/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 0,
+      "c": 2,
+      "lower": 0,
+      "upper": -3,
+      "expected": "3"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 0,
+      "c": 2,
+      "lower": 1,
+      "upper": -3,
+      "expected": "-8"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 0,
+      "c": 2,
+      "lower": 2,
+      "upper": -3,
+      "expected": "-65/3"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "lower": -2,
+      "upper": -2,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 0,
+      "c": 2,
+      "lower": -1,
+      "upper": -2,
+      "expected": "-9"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 1,
+      "c": 2,
+      "lower": 0,
+      "upper": -2,
+      "expected": "6"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 1,
+      "c": 3,
+      "lower": 1,
+      "upper": -2,
+      "expected": "-3/2"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 1,
+      "c": 3,
+      "lower": 2,
+      "upper": -2,
+      "expected": "-20/3"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 1,
+      "c": 3,
+      "lower": -2,
+      "upper": -1,
+      "expected": "3/2"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 1,
+      "c": 3,
+      "lower": -1,
+      "upper": -1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 1,
+      "c": 3,
+      "lower": 0,
+      "upper": -1,
+      "expected": "-19/6"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 1,
+      "c": 3,
+      "lower": 1,
+      "upper": -1,
+      "expected": "-8"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 2,
+      "c": 3,
+      "lower": 2,
+      "upper": -1,
+      "expected": "-3"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 2,
+      "c": 3,
+      "lower": -2,
+      "upper": 0,
+      "expected": "-10/3"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 2,
+      "c": 3,
+      "lower": -1,
+      "upper": 0,
+      "expected": "5/3"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 2,
+      "c": 3,
+      "lower": 0,
+      "upper": 0,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 2,
+      "c": 3,
+      "lower": 1,
+      "upper": 0,
+      "expected": "-13/3"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 2,
+      "c": 3,
+      "lower": 2,
+      "upper": 0,
+      "expected": "-46/3"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 2,
+      "c": 3,
+      "lower": -2,
+      "upper": 1,
+      "expected": "15"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": 3,
+      "c": -3,
+      "lower": -1,
+      "upper": 1,
+      "expected": "-8"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": 3,
+      "c": -3,
+      "lower": 0,
+      "upper": 1,
+      "expected": "-13/6"
+    },
+    {
+      "kind": "integral",
+      "a": -1,
+      "b": 3,
+      "c": -3,
+      "lower": 1,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "integral",
+      "a": 0,
+      "b": 3,
+      "c": -3,
+      "lower": 2,
+      "upper": 1,
+      "expected": "-3/2"
+    },
+    {
+      "kind": "integral",
+      "a": 1,
+      "b": 3,
+      "c": -3,
+      "lower": -2,
+      "upper": 2,
+      "expected": "-20/3"
+    },
+    {
+      "kind": "integral",
+      "a": 2,
+      "b": 3,
+      "c": -3,
+      "lower": -1,
+      "upper": 2,
+      "expected": "3/2"
+    },
+    {
+      "kind": "integral",
+      "a": 3,
+      "b": 3,
+      "c": -3,
+      "lower": 0,
+      "upper": 2,
+      "expected": "8"
+    },
+    {
+      "kind": "integral",
+      "a": -3,
+      "b": -3,
+      "c": -3,
+      "lower": 1,
+      "upper": 2,
+      "expected": "-29/2"
+    },
+    {
+      "kind": "integral",
+      "a": -2,
+      "b": -3,
+      "c": -3,
+      "lower": 2,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": -2,
+      "lower": 1,
+      "upper": 1,
+      "expected": "-4"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": -2,
+      "lower": 2,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": -2,
+      "lower": 3,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": -2,
+      "lower": 4,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": -2,
+      "lower": 5,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": -1,
+      "lower": 6,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": -1,
+      "lower": 1,
+      "upper": 2,
+      "expected": "-5"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": -1,
+      "lower": 2,
+      "upper": 2,
+      "expected": "1/2"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": -1,
+      "lower": 3,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": -1,
+      "lower": 4,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": 0,
+      "lower": 5,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": 0,
+      "lower": 6,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": 0,
+      "lower": 1,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": 0,
+      "lower": 2,
+      "upper": 3,
+      "expected": "5/6"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": 0,
+      "lower": 3,
+      "upper": 3,
+      "expected": "6"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": 1,
+      "lower": 4,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": 1,
+      "lower": 5,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": 1,
+      "lower": 6,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": 1,
+      "lower": 1,
+      "upper": 4,
+      "expected": "14"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": 1,
+      "lower": 2,
+      "upper": 4,
+      "expected": "13/12"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": 2,
+      "lower": 3,
+      "upper": 4,
+      "expected": "-10"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": 2,
+      "lower": 4,
+      "upper": 4,
+      "expected": "1/4"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": 2,
+      "lower": 5,
+      "upper": 4,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": 2,
+      "lower": 6,
+      "upper": 4,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": 2,
+      "lower": 1,
+      "upper": 5,
+      "expected": "40"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": -2,
+      "lower": 2,
+      "upper": 5,
+      "expected": "77/60"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": -2,
+      "lower": 3,
+      "upper": 5,
+      "expected": "-18"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": -2,
+      "lower": 4,
+      "upper": 5,
+      "expected": "9/20"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": -2,
+      "lower": 5,
+      "upper": 5,
+      "expected": "3"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": -2,
+      "lower": 6,
+      "upper": 5,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": -1,
+      "lower": 1,
+      "upper": 6,
+      "expected": "-48"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": -1,
+      "lower": 2,
+      "upper": 6,
+      "expected": "29/20"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": -1,
+      "lower": 3,
+      "upper": 6,
+      "expected": "-4"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": -1,
+      "lower": 4,
+      "upper": 6,
+      "expected": "37/60"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": -1,
+      "lower": 5,
+      "upper": 6,
+      "expected": "20"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": 0,
+      "lower": 6,
+      "upper": 6,
+      "expected": "1/6"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": 0,
+      "lower": 1,
+      "upper": 7,
+      "expected": "-28"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": 0,
+      "lower": 2,
+      "upper": 7,
+      "expected": "223/140"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": 0,
+      "lower": 3,
+      "upper": 7,
+      "expected": "25"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": 0,
+      "lower": 4,
+      "upper": 7,
+      "expected": "319/420"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": 1,
+      "lower": 5,
+      "upper": 7,
+      "expected": "-33"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": 1,
+      "lower": 6,
+      "upper": 7,
+      "expected": "13/42"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": 1,
+      "lower": 1,
+      "upper": 8,
+      "expected": "8"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": 1,
+      "lower": 2,
+      "upper": 8,
+      "expected": "481/280"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": 1,
+      "lower": 3,
+      "upper": 8,
+      "expected": "72"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": 2,
+      "lower": 4,
+      "upper": 8,
+      "expected": "743/840"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": 2,
+      "lower": 5,
+      "upper": 8,
+      "expected": "-18"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": 2,
+      "lower": 6,
+      "upper": 8,
+      "expected": "73/168"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": 2,
+      "lower": 1,
+      "upper": 9,
+      "expected": "63"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": 2,
+      "lower": 2,
+      "upper": 9,
+      "expected": "4609/2520"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": -2,
+      "lower": 3,
+      "upper": 9,
+      "expected": "-98"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": -2,
+      "lower": 4,
+      "upper": 9,
+      "expected": "2509/2520"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": -2,
+      "lower": 5,
+      "upper": 9,
+      "expected": "-10"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": -2,
+      "lower": 6,
+      "upper": 9,
+      "expected": "275/504"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": -2,
+      "lower": 1,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": -1,
+      "lower": 2,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": -1,
+      "lower": 3,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": -1,
+      "lower": 4,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": -1,
+      "lower": 5,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": -1,
+      "lower": 6,
+      "upper": 1,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": 0,
+      "lower": 1,
+      "upper": 2,
+      "expected": "-6"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": 0,
+      "lower": 2,
+      "upper": 2,
+      "expected": "1/2"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": 0,
+      "lower": 3,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": 0,
+      "lower": 4,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": 0,
+      "lower": 5,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": 1,
+      "lower": 6,
+      "upper": 2,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": 1,
+      "lower": 1,
+      "upper": 3,
+      "expected": "-3"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": 1,
+      "lower": 2,
+      "upper": 3,
+      "expected": "5/6"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": 1,
+      "lower": 3,
+      "upper": 3,
+      "expected": "4"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": 1,
+      "lower": 4,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": 2,
+      "lower": 5,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": 2,
+      "lower": 6,
+      "upper": 3,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": 2,
+      "lower": 1,
+      "upper": 4,
+      "expected": "8"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": 2,
+      "lower": 2,
+      "upper": 4,
+      "expected": "13/12"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": 2,
+      "lower": 3,
+      "upper": 4,
+      "expected": "18"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": -2,
+      "lower": 4,
+      "upper": 4,
+      "expected": "1/4"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": -2,
+      "lower": 5,
+      "upper": 4,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": -2,
+      "lower": 6,
+      "upper": 4,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": -2,
+      "lower": 1,
+      "upper": 5,
+      "expected": "5"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": -2,
+      "lower": 2,
+      "upper": 5,
+      "expected": "77/60"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": -1,
+      "lower": 3,
+      "upper": 5,
+      "expected": "-27"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": -1,
+      "lower": 4,
+      "upper": 5,
+      "expected": "9/20"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": -1,
+      "lower": 5,
+      "upper": 5,
+      "expected": "-1"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": -1,
+      "lower": 6,
+      "upper": 5,
+      "expected": "0"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": -1,
+      "lower": 1,
+      "upper": 6,
+      "expected": "36"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": 0,
+      "lower": 2,
+      "upper": 6,
+      "expected": "29/20"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": 0,
+      "lower": 3,
+      "upper": 6,
+      "expected": "-18"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": 0,
+      "lower": 4,
+      "upper": 6,
+      "expected": "37/60"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": 0,
+      "lower": 5,
+      "upper": 6,
+      "expected": "11"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": 0,
+      "lower": 6,
+      "upper": 6,
+      "expected": "1/6"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -2,
+      "b": 1,
+      "lower": 1,
+      "upper": 7,
+      "expected": "-49"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -1,
+      "b": 1,
+      "lower": 2,
+      "upper": 7,
+      "expected": "223/140"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 0,
+      "b": 1,
+      "lower": 3,
+      "upper": 7,
+      "expected": "5"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 1,
+      "b": 1,
+      "lower": 4,
+      "upper": 7,
+      "expected": "319/420"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 2,
+      "b": 1,
+      "lower": 5,
+      "upper": 7,
+      "expected": "39"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": -2,
+      "b": 2,
+      "lower": 6,
+      "upper": 7,
+      "expected": "13/42"
+    },
+    {
+      "kind": "sum_linear",
+      "a": -1,
+      "b": 2,
+      "lower": 1,
+      "upper": 8,
+      "expected": "-20"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 0,
+      "b": 2,
+      "lower": 2,
+      "upper": 8,
+      "expected": "481/280"
+    },
+    {
+      "kind": "sum_linear",
+      "a": 1,
+      "b": 2,
+      "lower": 3,
+      "upper": 8,
+      "expected": "45"
+    },
+    {
+      "kind": "sum_reciprocal",
+      "a": 2,
+      "b": 2,
+      "lower": 4,
+      "upper": 8,
+      "expected": "743/840"
+    }
+  ]
+}
