@@ -52,8 +52,15 @@ public struct ExactComplex: Equatable, Sendable {
             guard try root.multiplied(by: root) == self else { throw ExactCalculation.Failure.undefined }
             return root
         }
-        let normSquared = try Self.calculate(Self.calculate(real, "*", real), "+", Self.calculate(imaginary, "*", imaginary))
-        let norm = try Self.principalSquareRoot(ofReal: normSquared).real
+        let norm: String
+        do {
+            let normSquared = try Self.calculate(Self.calculate(real, "*", real), "+", Self.calculate(imaginary, "*", imaginary))
+            norm = try Self.principalSquareRoot(ofReal: normSquared).real
+        } catch ExactCalculation.Failure.outOfRange {
+            let magnitude = try ExactVector([real, imaginary]).magnitude()
+            guard LinearSystemSolver.isValidCoefficient(magnitude) else { throw ExactCalculation.Failure.unsupported }
+            norm = magnitude
+        }
         let realSquare = try Self.calculate(Self.calculate(norm, "+", real), "/", "2")
         let imaginarySquare = try Self.calculate(Self.calculate(norm, "-", real), "/", "2")
         let rootReal = try Self.principalSquareRoot(ofReal: realSquare).real

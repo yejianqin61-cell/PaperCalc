@@ -38,6 +38,13 @@ final class ExactComplexTests: XCTestCase {
             XCTAssertEqual(root.formatted, expected)
             XCTAssertEqual(try root.multiplied(by: root), original)
         }
+        for (imaginary, expected) in [("4000000000000000000", "2000000000 + 1000000000i"),
+                                      ("-4000000000000000000", "2000000000 - 1000000000i")] {
+            let original = try ExactComplex(real: "3000000000000000000", imaginary: imaginary)
+            let root = try original.principalSquareRoot()
+            XCTAssertEqual(root.formatted, expected)
+            XCTAssertEqual(try root.multiplied(by: root), original)
+        }
         XCTAssertThrowsError(try ExactComplex(real: "0", imaginary: "1").principalSquareRoot())
     }
     func testPrincipalSquareRootOfRealRational() throws {
