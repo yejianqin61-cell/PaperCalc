@@ -2,6 +2,23 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testExactPiMultiplesAndRejectNonlinearExpressions() throws {
+        func value(_ keys: [String]) throws -> ExactCalculation.Value {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            return try ExactCalculation.piMultiple(for: editor.snapshot)
+        }
+        XCTAssertEqual(try value(["pi"]).piMultipleExact, "π")
+        XCTAssertEqual(try value(["2", "pi"]).piMultipleExact, "2π")
+        XCTAssertEqual(try value(["pi", "/", "2"]).piMultipleExact, "π/2")
+        XCTAssertEqual(try value(["-", "3", "pi", "/", "6"]).piMultipleExact, "-π/2")
+        XCTAssertEqual(try value(["pi", "+", "pi"]).piMultipleExact, "2π")
+        XCTAssertEqual(try value(["pi", "-", "pi"]).piMultipleExact, "0")
+        for keys in [["pi", "+", "1"], ["pi", "pi"], ["1", "/", "pi"], ["e", "pi"]] {
+            XCTAssertThrowsError(try value(keys))
+        }
+    }
+
     func testDedicatedNegativeSignStaysInCellWithOperatorAutoExit() throws {
         var exponent = MathEditor()
         exponent.settings.operatorAutoExit = true

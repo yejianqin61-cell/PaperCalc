@@ -3,6 +3,41 @@ import XCTest
 import MathEditorCore
 
 final class AsyncSquareRootTests: XCTestCase {
+    func testExactPiMultipleTogglesAndMixedExpressionRemainsApproximate() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { program in
+                try await Task.sleep(for: .milliseconds(30))
+                if program == "#2,p,*" { return "6.283185307179586476925286766559005768394" }
+                if program == "p,#1,+" { return "4.141592653589793238462643383279502884197" }
+                return "0"
+            })
+        }
+        await MainActor.run { for key in ["2", "π", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "2π")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "6.283185307")
+            model.setDisplayPrecision(20)
+            XCTAssertEqual(model.calculationResult, "6.2831853071795864769")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "2π")
+            for key in ["AC", "π", "+", "1", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈4.141592654") }
+    }
+
+    func testPiCancellationIsExactZero() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in "0" })
+            for key in ["π", "−", "π", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "0")
+            XCTAssertFalse(model.canToggleCalculationFormat)
+        }
+    }
+
     func testPiRequestCancellationDiscardsLateResult() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
