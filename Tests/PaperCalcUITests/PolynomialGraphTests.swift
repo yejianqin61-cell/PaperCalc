@@ -3,12 +3,20 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PolynomialGraphTests: XCTestCase {
-    func testScaledQuarticPreservesStationaryMaximum() throws {
+    func testScaledQuarticPreservesStationaryExtrema() throws {
         let x = FormulaNode.variable("x")
         let numerator: [FormulaNode] = [.power([x], [.number("4")]), .operatorSymbol("-"), .power([x], [.number("2")])]
-        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.fraction(numerator, [.number("10000000000000")])], cursor: Cursor()))
-        let features = graph.features(in: GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1))
-        XCTAssertTrue(features.contains { $0.kind == .maximum && $0.x == 0 && $0.y == 0 })
+        for denominator in ["1", "1000000", "10000000000000", "1000000000000000"] {
+            for negative in [false, true] {
+                let fraction = FormulaNode.fraction(numerator, [.number(denominator)])
+                let expression: [FormulaNode] = negative ? [.operatorSymbol("-"), fraction] : [fraction]
+                let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: expression, cursor: Cursor()))
+                let features = graph.features(in: GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1))
+                let expected: PolynomialGraphFeature.Kind = negative ? .minimum : .maximum
+                XCTAssertTrue(features.contains { $0.kind == expected && $0.x == 0 && $0.y == 0 }, "denominator=\(denominator), negative=\(negative)")
+                XCTAssertFalse(features.contains { $0.kind == (negative ? .maximum : .minimum) && $0.x == 0 })
+            }
+        }
     }
     func testSmallScaledCubicRetainsAllRationalRootsAndIntersections() throws {
         let x = FormulaNode.variable("x")
