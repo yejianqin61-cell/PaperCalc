@@ -2,6 +2,29 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncHyperbolicExponentialTests: XCTestCase {
+    func testFractionalPowerPreview() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { bn, bd, en, ed in
+                try await Task.sleep(for: .milliseconds(30))
+                return [bn, bd, en, ed] == ["2", "1", "1", "2"] ? "1.414213562373095048801688724209698078570" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["2", "xⁿ", ".", "5", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.414213562") }
+    }
+
+    func testFractionalPowerDomainAndIntegerBypass() async {
+        await MainActor.run {
+            let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { _, _, _, _ in XCTFail("invalid domain"); return "" })
+            for key in ["(", "(−)", "2", ")", "xⁿ", ".", "5", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+            let exact = CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { _, _, _, _ in XCTFail("exact integer power"); return "" })
+            for key in ["2", "xⁿ", "3", "="] { exact.sendKey(key) }
+            XCTAssertEqual(exact.calculationResult, "8")
+        }
+    }
+
     func testHyperbolicAndExponentialSubmit() async throws {
         let hyperbolic = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousHyperbolic: { name, n, d in

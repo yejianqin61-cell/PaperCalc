@@ -2,6 +2,13 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testRationalPowerReferencesAndDomains() throws {
+        XCTAssertEqual(try CalcEngine.rationalPower(baseNumerator: "2", baseDenominator: "1", exponentNumerator: "1", exponentDenominator: "2"), "1.414213562373095048801688724209698078570")
+        XCTAssertEqual(try CalcEngine.rationalPower(baseNumerator: "-2", baseDenominator: "1", exponentNumerator: "2", exponentDenominator: "6"), "-1.259921049894873164767210607278228350570")
+        XCTAssertThrowsError(try CalcEngine.rationalPower(baseNumerator: "-2", baseDenominator: "1", exponentNumerator: "1", exponentDenominator: "2"))
+        XCTAssertThrowsError(try CalcEngine.rationalPower(baseNumerator: "0", baseDenominator: "1", exponentNumerator: "-1", exponentDenominator: "2"))
+    }
+
     func testNthRootReferencesAndDomain() throws {
         XCTAssertEqual(try CalcEngine.nthRoot(numerator: "2", denominator: "1", index: 3), "1.259921049894873164767210607278228350570")
         XCTAssertEqual(try CalcEngine.nthRoot(numerator: "-2", denominator: "1", index: 3), "-1.259921049894873164767210607278228350570")
