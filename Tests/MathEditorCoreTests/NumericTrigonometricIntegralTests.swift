@@ -27,6 +27,26 @@ final class NumericTrigonometricIntegralTests: XCTestCase {
         XCTAssertEqual(result, -0.00000000095215536841182204552582026995452461, accuracy: 1e-20)
     }
 
+    func testIntegerMultipleAngles() throws {
+        let x = FormulaNode.variable("x")
+        for (name, coefficient, a, b, degrees, expected) in [
+            ("sin", 2, "0", "1", false, 0.7080734182735711935),
+            ("cos", 16, "0", "100", false, -0.0500765494173059602),
+            ("sin", -3, "0", "90", true, -19.0985931710274403),
+            ("cos", 0, "1", "3", false, 2.0)
+        ] {
+            let sign: [FormulaNode] = coefficient < 0 ? [.operatorSymbol("-")] : []
+            let argument = sign + [.number(String(abs(coefficient))), x]
+            let input = EditorSnapshot(expression: [.integral(lower: [.number(a)], upper: [.number(b)], body: [.function(name, argument, close: .real)], variable: "x")], cursor: Cursor())
+            let result = try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: degrees)))
+            XCTAssertEqual(result, expected, accuracy: 1e-9)
+        }
+        for argument: [FormulaNode] in [[.number("17"), x], [.number("1.5"), x], [x, .operatorSymbol("+"), .number("1")]] {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("1")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
+        }
+    }
+
     func testRejectsUnsupportedFunctionsAndLargeBounds() {
         XCTAssertFalse(NumericTrigonometricIntegral.supports(snapshot("tan", "0", "1")))
         XCTAssertThrowsError(try NumericTrigonometricIntegral.evaluate(snapshot("tan", "0", "1"), degrees: false))

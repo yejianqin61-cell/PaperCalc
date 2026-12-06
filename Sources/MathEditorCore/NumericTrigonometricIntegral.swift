@@ -1,19 +1,32 @@
 import Foundation
 
-/// Approximate finite integrals of sin(x) and cos(x), with bounded work.
+/// Approximate finite integrals of sin(k*x) and cos(k*x), with bounded work.
 public enum NumericTrigonometricIntegral {
-    public static func supports(_ snapshot: EditorSnapshot) -> Bool {
+    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Int)? {
         guard snapshot.expression.count == 1,
               case let .integral(_, _, body, variable) = snapshot.expression[0], variable == "x",
               body.count == 1, case let .function(name, argument, _) = body[0],
-              (name == "sin" || name == "cos"), argument == [.variable("x")] else { return false }
-        return true
+              (name == "sin" || name == "cos") else { return nil }
+        if argument == [.variable("x")] { return (name, 1) }
+        var nodes = argument[...]
+        var sign = 1
+        if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        if nodes == [.variable("x")] { return (name, sign) }
+        guard let first = nodes.first, case let .number(text) = first,
+              !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
+              let coefficient = Int(text), (0...16).contains(coefficient) else { return nil }
+        nodes = nodes.dropFirst()
+        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        guard nodes == [.variable("x")] else { return nil }
+        return (name, sign * coefficient)
     }
+
+    public static func supports(_ snapshot: EditorSnapshot) -> Bool { integrand(snapshot) != nil }
 
     public static func evaluate(_ snapshot: EditorSnapshot, degrees: Bool) throws -> String {
         try CalculusInputLimits.check(snapshot)
-        guard supports(snapshot), case let .integral(lower, upper, body, _) = snapshot.expression[0],
-              case let .function(name, _, _) = body[0] else { throw ExactCalculation.Failure.unsupported }
+        guard let (name, coefficient) = integrand(snapshot),
+              case let .integral(lower, upper, _, _) = snapshot.expression[0] else { throw ExactCalculation.Failure.unsupported }
         func asDouble(_ exact: String) throws -> Double {
             let parts = exact.split(separator: "/")
             guard let numerator = Double(parts[0]), let denominator = Double(parts.count == 2 ? String(parts[1]) : "1") else {
@@ -34,7 +47,7 @@ public enum NumericTrigonometricIntegral {
         if width == 0 { return "0" }
         guard a != b else { throw ExactCalculation.Failure.outOfRange }
         guard abs(width) >= max(a.ulp, b.ulp) * 128 else { throw ExactCalculation.Failure.outOfRange }
-        let factor = degrees ? Double.pi / 180 : 1.0
+        let factor = (degrees ? Double.pi / 180 : 1.0) * Double(coefficient)
         var count = max(2, Int(ceil(abs(width * factor) / (Double.pi / 8))))
         if count % 2 != 0 { count += 1 }
         func simpson(_ n: Int) throws -> Double {
