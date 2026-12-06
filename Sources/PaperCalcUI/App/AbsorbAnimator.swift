@@ -1290,6 +1290,18 @@ public final class CalculatorScreenModel {
         return .function("approx", nodes, close: .real)
     }
 
+    private func exactPiOperand(_ text: String) -> FormulaNode? {
+        let parts = text.split(separator: "π", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return nil }
+        let numerator = parts[0].isEmpty ? "1" : (parts[0] == "-" ? "-1" : String(parts[0]))
+        let suffix = String(parts[1])
+        guard suffix.isEmpty || suffix.hasPrefix("/") else { return nil }
+        guard let coefficient = exactOperand(numerator + suffix),
+              let value = try? ExactCalculation.value(for: EditorSnapshot(expression: [coefficient], cursor: Cursor())),
+              value.piMultipleExact == text else { return nil }
+        return .paren([coefficient, .variable("pi")], close: .real)
+    }
+
     private func variableOperand(_ text: String) -> FormulaNode? {
         if text.hasPrefix("≈") { return approximateOperand(String(text.dropFirst())) }
         return exactOperand(text)
@@ -1297,7 +1309,7 @@ public final class CalculatorScreenModel {
 
     private func insertAnswer() {
         guard let text = lastAnswer else { answerError = "暂无可用的 ANS"; return }
-        guard let operand = exactOperand(text) ?? lastAnswerApproximation.flatMap({ approximateOperand($0) }) else {
+        guard let operand = exactOperand(text) ?? exactPiOperand(text) ?? lastAnswerApproximation.flatMap({ approximateOperand($0) }) else {
             answerError = "此结果暂不支持 ANS"; return
         }
         restoredVariableBindings = nil

@@ -13,6 +13,13 @@ final class FiniteSumWiringTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run { XCTAssertEqual(model.calculationResult, "6π") }
         XCTAssertEqual(try history.load().first?.result, "6π")
+        let reopened = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
+        let snapshot = await MainActor.run { () -> EditorSnapshot in
+            reopened.sendKey("ANS")
+            XCTAssertNil(reopened.answerError)
+            return reopened.snapshot
+        }
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: snapshot).piMultipleExact, "6π")
     }
     func testEditorSumWithExactRadicalSavesResult() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

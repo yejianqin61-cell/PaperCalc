@@ -4,6 +4,32 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class AnswerWiringTests: XCTestCase {
+    func testPiAnswerFormsAndMalformedHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let snapshot = EditorSnapshot(expression: [.number("1")], cursor: Cursor())
+        for text in ["π", "-π", "3π/2", "-π/2"] {
+            let store = CalculationHistoryStore(fileURL: root.appendingPathComponent(UUID().uuidString))
+            try store.append(CalculationHistoryEntry(snapshot: snapshot, formulaText: "1", result: text, angleUnit: "DEG", displayPrecision: 10))
+            let restored = await MainActor.run { () -> EditorSnapshot in
+                let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+                model.sendKey("ANS")
+                XCTAssertNil(model.answerError)
+                return model.snapshot
+            }
+            XCTAssertEqual(try ExactCalculation.piMultiple(for: restored).piMultipleExact, text)
+        }
+        for text in ["π/0", "3π/2garbage", "ππ", "1π"] {
+            let store = CalculationHistoryStore(fileURL: root.appendingPathComponent(UUID().uuidString))
+            try store.append(CalculationHistoryEntry(snapshot: snapshot, formulaText: "1", result: text, angleUnit: "DEG", displayPrecision: 10))
+            await MainActor.run {
+                let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+                model.sendKey("ANS")
+                XCTAssertNotNil(model.answerError)
+                XCTAssertTrue(model.snapshot.expression.isEmpty)
+            }
+        }
+    }
     func testVerifiedQuadraticDoubleRootIsReusableAcrossRestart() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
