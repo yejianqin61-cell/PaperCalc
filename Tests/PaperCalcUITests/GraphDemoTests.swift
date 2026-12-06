@@ -3,6 +3,20 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testExactSampledTrigonometricIntersectionsAreIsolatedAndNotDuplicated() throws {
+        let viewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1)
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor()), degrees: false))
+        let line = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.variable("x")], cursor: Cursor()))
+        let crossing = sine.intersections(with: line, in: viewport)
+        XCTAssertEqual(crossing.count, 1)
+        XCTAssertEqual(crossing.first?.x, 0)
+        let squared: [FormulaNode] = [.power([.variable("x")], [.number("2")])]
+        let squareSine = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", squared, close: .real)], cursor: Cursor()), degrees: false))
+        let square = try PolynomialGraph(snapshot: EditorSnapshot(expression: squared, cursor: Cursor()))
+        let touching = squareSine.intersections(with: square, in: viewport)
+        XCTAssertEqual(touching.count, 1)
+        XCTAssertEqual(touching.first?.x, 0)
+    }
     func testTrigonometricPolynomialCrossingsAtViewportEndpoints() throws {
         let sine = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor()), degrees: false))
         let halfX = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.fraction([.variable("x")], [.number("2")])], cursor: Cursor()))

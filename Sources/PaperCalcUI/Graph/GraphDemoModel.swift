@@ -122,7 +122,23 @@ public struct TrigonometricGraph: Equatable, Sendable {
                 let x = domain.lowerBound + (domain.upperBound - domain.lowerBound) * Double(index) / Double(samples)
                 let y = difference(x)
                 guard x.isFinite, y.isFinite else { previous = nil; continue }
-                if y == 0 { continue }
+                if y == 0 {
+                    // Preserve an exact sampled intersection, including a
+                    // tangency, without treating coincident curves as points.
+                    if index > 0, index < samples {
+                        let nextX = domain.lowerBound + (domain.upperBound - domain.lowerBound) * Double(index + 1) / Double(samples)
+                        let nextY = difference(nextX)
+                        if let (lastX, lastY) = previous, lastX < x, nextX > x,
+                           lastY != 0, nextY.isFinite, nextY != 0,
+                           let otherValue = other.value(at: x),
+                           otherValue >= viewport.yMin, otherValue <= viewport.yMax {
+                            result.append(PolynomialGraphIntersection(x: x, y: otherValue))
+                            if result.count == 32 { break domainLoop }
+                        }
+                    }
+                    previous = nil
+                    continue
+                }
                 if let (lastX, lastY) = previous, x > lastX, lastY.sign != y.sign {
                     let tolerance = max(viewport.xSpan * 1e-10, 1e-12)
                     if case let .root(root, _) = BracketedRootSolver.solve(lower: lastX, upper: x,
