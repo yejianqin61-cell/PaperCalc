@@ -22,8 +22,11 @@ public struct TrigonometricGraph: Equatable, Sendable {
             }
         }
         guard let polynomial = try? PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor())),
-              name != "tan" || polynomial.exactCoefficients == ["0", "1"] || polynomial.exactCoefficients == ["0", "-1"],
               closed(argument) else { return nil }
+        if name == "tan" {
+            guard polynomial.exactCoefficients.count == 2, polynomial.exactCoefficients[0] == "0",
+                  let scale = Int(polynomial.exactCoefficients[1]), (-1000...1000).contains(scale), scale != 0 else { return nil }
+        }
         self.name = name
         self.degrees = degrees
         self.argument = polynomial
@@ -41,22 +44,28 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     public var hasNonlinearArgument: Bool { argument.exactCoefficients.count > 2 }
     public var isTangent: Bool { name == "tan" }
+    private var tangentScale: Double { Double(argument.exactCoefficients[1]) ?? 0 }
 
     /// Splits tan(x) around every visible pole; unsafe or dense ranges are omitted.
     public func plotDomains(in viewport: GraphViewport) -> [ClosedRange<Double>] {
         guard viewport.isValid else { return [] }
         guard isTangent else { return [viewport.xMin...viewport.xMax] }
+        guard let first = argument.value(at: viewport.xMin), let last = argument.value(at: viewport.xMax) else { return [] }
+        let scale = tangentScale
         let halfPeriod = degrees ? 90.0 : Double.pi / 2
         let period = halfPeriod * 2
-        let lowerIndex = floor((viewport.xMin - halfPeriod) / period) - 1
-        let upperIndex = ceil((viewport.xMax - halfPeriod) / period) + 1
+        let lowerIndex = floor((min(first, last) - halfPeriod) / period) - 1
+        let upperIndex = ceil((max(first, last) - halfPeriod) / period) + 1
         guard lowerIndex.isFinite, upperIndex.isFinite, lowerIndex >= -1_000_000,
               upperIndex <= 1_000_000, upperIndex >= lowerIndex, upperIndex - lowerIndex <= 64 else { return [] }
         var start = viewport.xMin
         var domains: [ClosedRange<Double>] = []
-        for index in Int(lowerIndex)...Int(upperIndex) {
-            let pole = halfPeriod + Double(index) * period
-            let gap = max(viewport.xSpan * 1e-10, pole.ulp * 32, Double.leastNonzeroMagnitude)
+        let poles = (Int(lowerIndex)...Int(upperIndex)).map { index -> (Double, Double) in
+            let phase = halfPeriod + Double(index) * period
+            return (phase / scale, phase)
+        }.sorted { $0.0 < $1.0 }
+        for (pole, phase) in poles {
+            let gap = max(viewport.xSpan * 1e-10, pole.ulp * 64, phase.ulp * 64 / abs(scale), Double.leastNonzeroMagnitude)
             guard pole + gap >= viewport.xMin, pole - gap <= viewport.xMax else { continue }
             let end = min(viewport.xMax, pole - gap)
             if start < end { domains.append(start...end) }
@@ -129,16 +138,17 @@ public struct TrigonometricGraph: Equatable, Sendable {
         guard viewport.isValid else { return [] }
         if isTangent {
             guard viewport.yMin <= 0, viewport.yMax >= 0, !plotDomains(in: viewport).isEmpty else { return [] }
+            guard let first = argument.value(at: viewport.xMin), let last = argument.value(at: viewport.xMax) else { return [] }
             let period = degrees ? 180.0 : Double.pi
-            let low = ceil(viewport.xMin / period)
-            let high = floor(viewport.xMax / period)
+            let low = ceil(min(first, last) / period) - 1
+            let high = floor(max(first, last) / period) + 1
             guard low.isFinite, high.isFinite, low >= -1_000_000, high <= 1_000_000,
                   high >= low, high - low <= 64 else { return [] }
             return (Int(low)...Int(high)).compactMap { index in
-                let x = Double(index) * period
+                let x = Double(index) * period / tangentScale
                 guard x >= viewport.xMin, x <= viewport.xMax, abs(value(at: x)) <= 1e-9 else { return nil }
                 return PolynomialGraphFeature(kind: .root, x: x, y: 0)
-            }
+            }.sorted { $0.x < $1.x }
         }
         if hasNonlinearArgument {
             let target = name == "sin" ? 0.0 : 1.0

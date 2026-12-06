@@ -136,7 +136,26 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(boundary.first?.y, 0)
         XCTAssertTrue(degrees.plotDomains(in: GraphViewport(xMin: -10000, xMax: 10000, yMin: -10, yMax: 10)).isEmpty)
         let compound = EditorSnapshot(expression: [.function("tan", [.number("2"), .variable("x")], close: .real)], cursor: Cursor())
-        XCTAssertNil(TrigonometricGraph(snapshot: compound, degrees: true))
+        let double = try XCTUnwrap(TrigonometricGraph(snapshot: compound, degrees: true))
+        XCTAssertEqual(double.value(at: 22.5), 1, accuracy: 1e-12)
+        let doubledDomains = double.plotDomains(in: viewport)
+        XCTAssertEqual(doubledDomains.count, 3)
+        for domain in doubledDomains { XCTAssertFalse(domain.contains(-45)); XCTAssertFalse(domain.contains(45)) }
+        XCTAssertEqual(double.features(in: viewport).map(\.x), [-90, 0, 90])
+        let negativeDouble = EditorSnapshot(expression: [.function("tan", [.operatorSymbol("-"), .number("2"), .variable("x")], close: .real)], cursor: Cursor())
+        let inverse = try XCTUnwrap(TrigonometricGraph(snapshot: negativeDouble, degrees: true))
+        XCTAssertEqual(inverse.value(at: 22.5), -1, accuracy: 1e-12)
+        XCTAssertEqual(inverse.plotDomains(in: viewport), doubledDomains)
+        XCTAssertEqual(inverse.features(in: viewport).map(\.x), [-90, 0, 90])
+        let doubleRadians = try XCTUnwrap(TrigonometricGraph(snapshot: compound, degrees: false))
+        let doubledPole = GraphViewport(xMin: 0.7, xMax: 0.85, yMin: -100, yMax: 100)
+        XCTAssertEqual(doubleRadians.plotDomains(in: doubledPole).count, 2)
+        for domain in doubleRadians.plotDomains(in: doubledPole) { XCTAssertFalse(domain.contains(.pi / 4)) }
+        XCTAssertTrue(doubleRadians.intersections(with: zero, in: doubledPole).isEmpty)
+        let shifted = EditorSnapshot(expression: [.function("tan", [.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)], cursor: Cursor())
+        XCTAssertNil(TrigonometricGraph(snapshot: shifted, degrees: true))
+        let tooLarge = EditorSnapshot(expression: [.function("tan", [.number("1001"), .variable("x")], close: .real)], cursor: Cursor())
+        XCTAssertNil(TrigonometricGraph(snapshot: tooLarge, degrees: true))
     }
 
     func testTrigonometricPolynomialCrossings() throws {
