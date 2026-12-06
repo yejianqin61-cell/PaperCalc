@@ -2,6 +2,12 @@ import XCTest
 @testable import MathEditorCore
 
 final class ApproximateProgramTests: XCTestCase {
+    func testCompilesNestedPowerAndPrecedence() throws {
+        var editor = MathEditor()
+        for key in ["2", "pow", ".", "5", "right", "+", "3", "*", "4"] { editor.input(key) }
+        XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,#.5,P,#3,#4,*,+")
+    }
+
     func testCompilesPrecedenceAndStructuredRoots() throws {
         var editor = MathEditor()
         for key in ["sqrt", "2", "right", "+", "3", "*", "4"] { editor.input(key) }
