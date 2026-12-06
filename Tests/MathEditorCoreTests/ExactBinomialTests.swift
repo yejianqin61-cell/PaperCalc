@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactBinomialTests: XCTestCase {
+    func testCumulativeReferencesAndDegenerateDistributions() throws {
+        let expected = ["1/16", "5/16", "11/16", "15/16", "1"]
+        for k in 0...4 { XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 4, successes: k, probability: "1/2"), expected[k]) }
+        XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 4, successes: 2, probability: "1/5"), "608/625")
+        XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 0, successes: 0, probability: "1"), "1")
+        XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 4, successes: 0, probability: "0"), "1")
+        XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 4, successes: 3, probability: "1"), "0")
+        XCTAssertEqual(try ExactBinomial.cumulativeProbability(trials: 4, successes: 4, probability: "1"), "1")
+        XCTAssertThrowsError(try ExactBinomial.cumulativeProbability(trials: 3, successes: 3, probability: "2")) { XCTAssertEqual($0 as? ExactBinomial.Failure, .invalidProbability) }
+    }
     func testIndependentProbabilityReferences() throws {
         let expected = ["1/16", "1/4", "3/8", "1/4", "1/16"]
         for k in 0...4 { XCTAssertEqual(try ExactBinomial.probability(trials: 4, successes: k, probability: "1/2"), expected[k]) }
