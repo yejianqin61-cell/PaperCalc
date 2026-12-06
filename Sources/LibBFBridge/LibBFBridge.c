@@ -217,3 +217,69 @@ int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capaci
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_logarithm(const char *numerator, const char *denominator,
+                              int base10, uint32_t precision_digits,
+                              char *output, size_t output_capacity) {
+    if (numerator == NULL || denominator == NULL || output == NULL ||
+        output_capacity == 0 || precision_digits == 0 ||
+        precision_digits > PAPERCALC_MAX_PRECISION || (base10 != 0 && base10 != 1)) {
+        return PAPERCALC_INVALID_ARGUMENT;
+    }
+    output[0] = '\0';
+    limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 2;
+    limb_t working_precision = precision + 64;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t top, bottom, quotient, result, divisor;
+    bf_init(&context, &top);
+    bf_init(&context, &bottom);
+    bf_init(&context, &quotient);
+    bf_init(&context, &result);
+    bf_init(&context, &divisor);
+
+    int status = parse_decimal(&top, numerator, working_precision);
+    if (status == 0) status = parse_decimal(&bottom, denominator, working_precision);
+    if (status == 0) {
+        int flags = bf_div(&quotient, &top, &bottom, working_precision, BF_RNDN);
+        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (status == 0 && (bf_is_zero(&quotient) || quotient.sign)) {
+        status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (status == 0) {
+        int flags = bf_log(&result, &quotient, working_precision, BF_RNDN);
+        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (status == 0 && base10) {
+        int flags = bf_set_ui(&top, 10);
+        if (flags == 0) flags = bf_log(&divisor, &top, working_precision, BF_RNDN);
+        if (!(flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                       BF_ST_UNDERFLOW | BF_ST_MEM_ERROR))) {
+            flags = bf_div(&result, &result, &divisor, precision, BF_RNDN);
+        }
+        if (flags & (BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW |
+                     BF_ST_UNDERFLOW | BF_ST_MEM_ERROR)) status = PAPERCALC_ARITHMETIC_ERROR;
+    }
+    if (status == 0) {
+        char *formatted = bf_ftoa(NULL, &result, 10, precision_digits,
+                                  BF_RNDN | BF_FTOA_FORMAT_FIXED);
+        if (formatted == NULL) {
+            status = PAPERCALC_ARITHMETIC_ERROR;
+        } else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&divisor);
+    bf_delete(&result);
+    bf_delete(&quotient);
+    bf_delete(&bottom);
+    bf_delete(&top);
+    bf_context_end(&context);
+    return status;
+}

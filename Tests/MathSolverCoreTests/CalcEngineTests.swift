@@ -12,6 +12,10 @@ final class CalcEngineTests: XCTestCase {
                        "0.6931471805599453094172321214581765680755")
         XCTAssertEqual(try CalcEngine.logarithm(numerator: "10", denominator: "1", base10: true),
                        "1.000000000000000000000000000000000000000")
+        XCTAssertEqual(try CalcEngine.logarithm(numerator: "1", denominator: "2", base10: false),
+                       "-0.6931471805599453094172321214581765680755")
+        XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "-1", denominator: "1", base10: false))
+        XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "invalid", denominator: "1", base10: false))
         XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "0", denominator: "1", base10: false))
         XCTAssertThrowsError(try CalcEngine.logarithm(numerator: "1", denominator: "0", base10: false))
     }
