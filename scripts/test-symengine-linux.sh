@@ -68,6 +68,7 @@ XCTMain([testCase([
     ("testExponentialExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testExponentialExplanationsMatchRealKernel),
     ("testPositiveQuadraticLogExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testPositiveQuadraticLogExplanationsMatchRealKernel),
     ("testPositiveQuadraticRootExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testPositiveQuadraticRootExplanationsMatchRealKernel),
+    ("testImplicitLinearExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testImplicitLinearExplanationsMatchRealKernel),
     ("testScaledVariableExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testScaledVariableExplanationsMatchRealKernel),
     ("testLinearExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testLinearExplanationsMatchRealKernel),
     ("testPowerPlusConstantExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testPowerPlusConstantExplanationsMatchRealKernel),

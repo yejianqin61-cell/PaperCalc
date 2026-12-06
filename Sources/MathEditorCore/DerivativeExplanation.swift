@@ -61,10 +61,13 @@ public enum DerivativeExplanation {
         var nodes = body[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
-        guard let first = nodes.first, case let .number(text) = first,
-              text.utf8.count == 1, let magnitude = Int(text), (0...9).contains(magnitude) else { return nil }
-        nodes = nodes.dropFirst()
-        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        var magnitude = 1
+        if let first = nodes.first, case let .number(text) = first {
+            guard text.utf8.count == 1, let value = Int(text), (0...9).contains(value) else { return nil }
+            magnitude = value
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        }
         guard nodes.first == .variable("x") else { return nil }
         nodes = nodes.dropFirst()
         let coefficient = sign * magnitude
