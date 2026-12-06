@@ -38,6 +38,8 @@ struct LinearSystemView: View {
                     }
                     Button("求解") { model.solve() }
                         .accessibilityIdentifier("linear-system-solve")
+                    Button("清空当前方程组") { model.clearCurrent() }
+                        .accessibilityIdentifier("linear-system-clear")
                 }
                 if let result = model.result {
                     Section("结果") {

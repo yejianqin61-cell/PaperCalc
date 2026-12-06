@@ -2,6 +2,27 @@ import XCTest
 @testable import PaperCalcUI
 
 final class LinearSystemModelTests: XCTestCase {
+    func testClearCurrentPreservesOtherDraftAndPrecision() {
+        var model = LinearSystemModel()
+        model.setDisplayPrecision(20)
+        model.setValue("2", row: 0, column: 0)
+        model.setDimension(3)
+        for (i, row) in [["1", "0", "0", "1"], ["0", "1", "0", "2"], ["0", "0", "1", "3"]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertNotNil(model.result)
+        model.clearCurrent()
+        XCTAssertEqual(model.rows, Array(repeating: Array(repeating: "", count: 4), count: 3))
+        XCTAssertNil(model.result)
+        XCTAssertNil(model.invalidCell)
+        XCTAssertFalse(model.canToggleFormat)
+        XCTAssertEqual(model.displayPrecision, 20)
+        model.setDimension(2)
+        XCTAssertEqual(model.value(row: 0, column: 0), "2")
+        model.setDimension(3)
+        XCTAssertEqual(model.rows, Array(repeating: Array(repeating: "", count: 4), count: 3))
+    }
     func testSwitchingDimensionsPreservesBothDraftsAndClearsResult() {
         var model = LinearSystemModel()
         for (i, row) in [["1", "1", "5"], ["1", "-1", "1"]].enumerated() {

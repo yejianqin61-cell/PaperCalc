@@ -40,6 +40,13 @@ public struct LinearSystemModel {
         return rows[row][column]
     }
 
+    /// Clear only the visible system; the other dimension's draft remains available.
+    public mutating func clearCurrent() {
+        rows = Array(repeating: Array(repeating: "", count: dimension + 1), count: dimension)
+        drafts[dimension] = rows
+        clearResult()
+    }
+
     private mutating func clearResult() {
         result = nil
         invalidCell = nil
