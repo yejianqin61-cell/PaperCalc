@@ -57,6 +57,13 @@ final class LinearSystemSolverTests: XCTestCase {
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0.1", "0.2", "0.3"], ["0.2", "0.4", "0.6"]]), .infinitelyMany)
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["0.1", "0.2", "0.3"], ["0.2", "0.4", "0.7"]]), .inconsistent)
     }
+    func testPastedWhitespaceAndExplicitPlus() throws {
+        let rows = [[" +0.5 ", " +1 ", " 1 "], ["\t1", " -0.5 ", " +0\n"]]
+        XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: rows), .unique(["2/5", "4/5"]))
+        for invalid in ["+", "+-1", "++1", "1 / 2", " "] {
+            XCTAssertFalse(LinearSystemSolver.isValidCoefficient(invalid))
+        }
+    }
     func testSingularSystems() throws {
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["1", "1", "2"], ["2", "2", "5"]]), .inconsistent)
         XCTAssertEqual(try LinearSystemSolver.solve(augmentedRows: [["1", "1", "2"], ["2", "2", "4"]]), .infinitelyMany)

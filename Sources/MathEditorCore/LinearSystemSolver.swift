@@ -1,3 +1,5 @@
+import Foundation
+
 /// Exact elimination for two or three linear equations with rational or finite-decimal coefficients.
 public enum LinearSystemSolver {
     public enum Result: Equatable, Sendable {
@@ -17,9 +19,12 @@ public enum LinearSystemSolver {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(operation), operand(b)], cursor: Cursor()))
     }
     public static func isValidCoefficient(_ text: String) -> Bool {
-        if CalculationVariableStore.validExactValue(text) { return true }
-        guard text.utf8.count <= 128 else { return false }
-        let unsigned = text.hasPrefix("-") ? String(text.dropFirst()) : text
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = trimmed.hasPrefix("+") ? String(trimmed.dropFirst()) : trimmed
+        guard !normalized.hasPrefix("-") || !trimmed.hasPrefix("+") else { return false }
+        if CalculationVariableStore.validExactValue(normalized) { return true }
+        guard normalized.utf8.count <= 128 else { return false }
+        let unsigned = normalized.hasPrefix("-") ? String(normalized.dropFirst()) : normalized
         let parts = unsigned.split(separator: ".", omittingEmptySubsequences: false)
         return parts.count == 2 && parts.contains(where: { !$0.isEmpty }) &&
             parts.allSatisfy { $0.utf8.allSatisfy { (48...57).contains($0) } }
@@ -28,7 +33,8 @@ public enum LinearSystemSolver {
     /// Normalize a syntactically valid input with the same exact arithmetic used by elimination.
     public static func normalizedCoefficient(_ text: String) throws -> String {
         guard isValidCoefficient(text) else { throw Failure.invalidInput }
-        return try calculate(text, "+", "0")
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try calculate(trimmed.hasPrefix("+") ? String(trimmed.dropFirst()) : trimmed, "+", "0")
     }
 
     /// Each row is an augmented row: coefficients followed by the right-hand side.
@@ -38,7 +44,8 @@ public enum LinearSystemSolver {
         guard (2...3).contains(n), augmentedRows.allSatisfy({ $0.count == n + 1 && $0.allSatisfy(isValidCoefficient) }) else {
             throw Failure.invalidInput
         }
-        var rows = try augmentedRows.map { row in try row.map(normalizedCoefficient) }
+        let original = try augmentedRows.map { row in try row.map(normalizedCoefficient) }
+        var rows = original
         var pivotRow = 0
         for column in 0..<n {
             guard let pivot = (pivotRow..<n).first(where: { rows[$0][column] != "0" }) else { continue }
@@ -59,7 +66,7 @@ public enum LinearSystemSolver {
         guard pivotRow == n else { return .infinitelyMany }
         let values = rows.map { $0[n] }
         // Verify against the original system before exposing a solution.
-        for row in augmentedRows {
+        for row in original {
             var sum = "0"
             for i in 0..<n { sum = try calculate(sum, "+", calculate(row[i], "*", values[i])) }
             guard sum == (try calculate(row[n], "+", "0")) else { throw ExactCalculation.Failure.undefined }

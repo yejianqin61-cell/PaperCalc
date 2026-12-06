@@ -87,6 +87,15 @@ final class LinearSystemModelTests: XCTestCase {
         XCTAssertEqual(model.invalidCell?.row, 1)
         XCTAssertEqual(model.invalidCell?.column, 2)
     }
+    func testPastedCoefficientsThroughModel() {
+        var model = LinearSystemModel()
+        for (i, row) in [[" +1 ", " 0 ", " +1/2 "], [" 0 ", " +1 ", " -0.5 "]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertEqual(model.result, "x = 1/2，y = -1/2")
+        XCTAssertNil(model.invalidCell)
+    }
     func testSolveAndEditingInvalidatesResult() {
         var model = LinearSystemModel()
         for (i, row) in [["1", "1", "5"], ["1", "-1", "1"]].enumerated() {
