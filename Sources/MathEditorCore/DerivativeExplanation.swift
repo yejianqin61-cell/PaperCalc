@@ -4,6 +4,23 @@ public enum DerivativeExplanation {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
               body.count == 1, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
+        let logArgument: [FormulaNode]?
+        switch body[0] {
+        case let .log(base, argument) where base == nil: logArgument = argument
+        case let .function("ln", argument, _): logArgument = argument
+        default: logArgument = nil
+        }
+        if let argument = logArgument, argument.count == 3,
+           case let .power(base, exponent) = argument[0],
+           base == [.variable("x")], exponent == [.number("2")],
+           argument[1] == .operatorSymbol("+"), case let .number(text) = argument[2],
+           text.utf8.count == 1, let constant = Int(text), (1...9).contains(constant),
+           kernelResult == "2*x/(\(constant) + x**2)" {
+            return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，对数有定义。",
+                    "令 u = x² + \(constant)，则 u′ = 2x。",
+                    "应用链式法则：(ln u)′ = u′/u。",
+                    "代入得到导数：2x/(x² + \(constant))。"]
+        }
         switch body[0] {
         case .variable("x"):
             guard kernelResult == "1" else { return nil }

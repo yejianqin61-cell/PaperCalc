@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testPositiveQuadraticLogExplanationRequiresDomainAndMatchingResult() throws {
+        let x = FormulaNode.variable("x"), square = FormulaNode.power([.variable("x")], [.number("2")])
+        for constant in 1...9 {
+            let argument: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(constant))]
+            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "2*x/(\(constant) + x**2)"))
+                XCTAssertEqual(steps.count, 4)
+                XCTAssertTrue(steps[0].contains("> 0"))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+        for argument: [FormulaNode] in [[x], [square], [square, .operatorSymbol("+"), .number("0")], [square, .operatorSymbol("-"), .number("1")]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.log(base: nil, argument: argument)])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "2*x/(1 + x**2)"))
+        }
+    }
     func testExponentialExplanationRequiresMatchingKernelResult() {
         for (base, expected) in [(FormulaNode.variable("e"), "exp(x)"), (FormulaNode.number("10"), "10**x*log(10)")] {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([base], [.variable("x")])])], cursor: Cursor())
