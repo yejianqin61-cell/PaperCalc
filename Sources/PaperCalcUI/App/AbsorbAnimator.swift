@@ -1131,6 +1131,10 @@ public final class CalculatorScreenModel {
         if let equation = try? LinearEquationRequest.compile(snapshot), result == "x = \(equation.root)" {
             return equation.root
         }
+        if let equation = try? QuadraticEquationRequest.compile(snapshot), equation.roots.count == 1,
+           let root = equation.roots.first, result == "x = \(root)" {
+            return root
+        }
         return result
     }
 

@@ -4,6 +4,49 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class AnswerWiringTests: XCTestCase {
+    func testVerifiedQuadraticDoubleRootIsReusableAcrossRestart() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let first = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
+                expression == "((1)*x**2+(-2)*x+(1))" ? ["1"] : []
+            }, historyStore: store)
+        }
+        await MainActor.run { for key in ["x", "x²", "-", "2", "x", "+", "1", "=", "0", "="] { first.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(try store.load().first?.result, "x = 1")
+        let reopened = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["ANS", "+", "1", "="] { reopened.sendKey(key) }
+            XCTAssertEqual(reopened.calculationResult, "2")
+        }
+    }
+
+    func testInvalidQuadraticHistoryCannotSupplyAnswer() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let snapshot = EditorSnapshot(expression: [square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], cursor: Cursor())
+        try store.append(CalculationHistoryEntry(snapshot: snapshot, formulaText: "x²-2x+1=0", result: "x = 2", angleUnit: "DEG", displayPrecision: 10))
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            model.sendKey("ANS")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+            XCTAssertNotNil(model.answerError)
+        }
+        let multiple = EditorSnapshot(expression: [square, .operatorSymbol("="), .number("4")], cursor: Cursor())
+        try store.append(CalculationHistoryEntry(snapshot: multiple, formulaText: "x²=4", result: "x = 2", angleUnit: "DEG", displayPrecision: 10))
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            model.sendKey("ANS")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+            XCTAssertNotNil(model.answerError)
+        }
+    }
+
     func testVerifiedEquationRootIsReusableAcrossRestart() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
