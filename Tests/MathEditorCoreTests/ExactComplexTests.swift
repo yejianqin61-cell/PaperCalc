@@ -1,7 +1,27 @@
+import Foundation
 import XCTest
 @testable import MathEditorCore
 
 final class ExactComplexTests: XCTestCase {
+    func testIndependentScaledDivisionReferences() throws {
+        struct References: Decodable {
+            struct Case: Decodable { let a, b, c, d, real, imaginary: String }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/complex-division-reference.json"))
+        let references = try JSONDecoder().decode(References.self, from: data)
+        XCTAssertEqual(references.schema, "papercalc.complex-division-reference/1")
+        XCTAssertEqual(references.cases.count, 64)
+        for item in references.cases {
+            let value = try ExactComplex(real: item.a, imaginary: item.b)
+            let divisor = try ExactComplex(real: item.c, imaginary: item.d)
+            let quotient = try value.divided(by: divisor)
+            XCTAssertEqual(quotient.real, item.real, "\(item.a), \(item.b), \(item.c), \(item.d)")
+            XCTAssertEqual(quotient.imaginary, item.imaginary, "\(item.a), \(item.b), \(item.c), \(item.d)")
+        }
+    }
     func testPrincipalSquareRootOfComplexRationals() throws {
         let examples: [(String, String, String)] = [("3", "4", "2 + i"), ("3", "-4", "2 - i"), ("-3", "4", "1 + 2i"), ("3/4", "1", "1 + 1/2i"), ("-4", "0", "2i"), ("0", "0", "0")]
         for (real, imaginary, expected) in examples {
