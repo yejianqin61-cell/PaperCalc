@@ -4,6 +4,31 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testExponentialKeysAndExactIntegerPower() async {
+        await MainActor.run {
+            let natural = CalculatorScreenModel(enableAnimation: false, exponential: { base10, numerator, denominator in
+                XCTAssertFalse(base10)
+                XCTAssertEqual([numerator, denominator], ["1", "1"])
+                return "2.718281828459045235360287471352662497757"
+            })
+            for key in ["eˣ", "1", "="] { natural.sendKey(key) }
+            XCTAssertEqual(natural.calculationResult, "≈2.718281828")
+            let integer = CalculatorScreenModel(enableAnimation: false, exponential: { _, _, _ in
+                XCTFail("integer power should remain exact")
+                return ""
+            })
+            for key in ["10ˣ", "2", "="] { integer.sendKey(key) }
+            XCTAssertEqual(integer.calculationResult, "100")
+            let fractional = CalculatorScreenModel(enableAnimation: false, exponential: { base10, numerator, denominator in
+                XCTAssertTrue(base10)
+                XCTAssertEqual([numerator, denominator], ["1", "2"])
+                return "3.162277660168379331998893544432718533720"
+            })
+            for key in ["10ˣ", ".", "5", "="] { fractional.sendKey(key) }
+            XCTAssertEqual(fractional.calculationResult, "≈3.16227766")
+        }
+    }
+
     func testInverseHyperbolicFractionAndEndpoint() async {
         await MainActor.run {
             let fractional = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in

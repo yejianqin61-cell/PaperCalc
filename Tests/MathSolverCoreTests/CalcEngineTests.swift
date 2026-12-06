@@ -2,6 +2,14 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testExponentialFunctions() throws {
+        XCTAssertEqual(try CalcEngine.exponential(base10: false, numerator: "1", denominator: "1"),
+                       "2.718281828459045235360287471352662497757")
+        XCTAssertEqual(try CalcEngine.exponential(base10: true, numerator: "1", denominator: "2"),
+                       "3.162277660168379331998893544432718533720")
+        XCTAssertThrowsError(try CalcEngine.exponential(base10: false, numerator: "1", denominator: "0"))
+    }
+
     func testPowerMatchesFortyDigitSquareRootOfTwoReference() throws {
         let result = try CalcEngine.power(base: "2", exponent: "0.5", precision: 40)
         XCTAssertEqual(result, "1.414213562373095048801688724209698078570")
