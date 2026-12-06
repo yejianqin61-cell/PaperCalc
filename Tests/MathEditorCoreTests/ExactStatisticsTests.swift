@@ -11,6 +11,12 @@ final class ExactStatisticsTests: XCTestCase {
             XCTAssertEqual(result.slope, "0")
             XCTAssertEqual(result.intercept, "7")
         }
+        let max = "9223372036854775807"
+        for x in [[max, max, "-" + max, "-" + max], ["-" + max, "-" + max, max, max]] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: ["7", "7", "7", "7"])
+            XCTAssertEqual(result.meanX, "0")
+            XCTAssertEqual(result.slope, "0")
+        }
     }
     func testConstantXWithOverflowingYDeviation() throws {
         let maximum = "9223372036854775807"

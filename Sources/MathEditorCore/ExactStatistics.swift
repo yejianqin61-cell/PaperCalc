@@ -81,8 +81,15 @@ public enum ExactStatistics {
                 return try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
             } catch ExactCalculation.Failure.outOfRange {
                 var total = "0"
-                for value in values {
+                let positive = values.filter { !$0.hasPrefix("-") }
+                let negative = values.filter { $0.hasPrefix("-") }
+                var p = 0, n = 0
+                while p < positive.count || n < negative.count {
                     try Task<Never, Never>.checkCancellation()
+                    let useNegative = n < negative.count && (p == positive.count || !total.hasPrefix("-") && total != "0")
+                    let value: String
+                    if useNegative { value = negative[n]; n += 1 }
+                    else { value = positive[p]; p += 1 }
                     total = try calculate(total, "+", calculate(value, "/", String(values.count)))
                 }
                 return total
