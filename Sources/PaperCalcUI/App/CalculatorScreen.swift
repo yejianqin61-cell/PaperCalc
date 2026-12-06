@@ -191,17 +191,19 @@ public struct CalculatorScreen: View {
     private func capturePreAbsorbRectIfNeeded() {
         guard let label = labelHolder.label else { return }
         let snap = model.snapshot
-        guard snap.cursor.position > 0 else { return }
+        var previewEditor = model.editor
+        previewEditor.input("fraction")
+        guard let transition = AbsorbTransition.detect(before: snap, after: previewEditor.snapshot) else {
+            cachedBeforeRect = .zero
+            return
+        }
         let converted = SnapshotToMathList.convert(snap)
-        let start = max(0, snap.cursor.position - 1)
-        if let r = CellOverlayModel.atomSliceRect(
-            inCellPath: snap.cursor.path,
-            atomRange: start..<snap.cursor.position,
+        cachedBeforeRect = CellOverlayModel.atomSliceRect(
+            inCellPath: transition.parentCellPath,
+            atomRange: transition.absorbedRange,
             converted: converted,
             in: label
-        ) {
-            cachedBeforeRect = r
-        }
+        ) ?? .zero
     }
 
     private func displayedSnapshotAndOverlay() -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {

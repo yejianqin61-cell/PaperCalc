@@ -4,6 +4,18 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testFractionAbsorptionAnimationCoversTheWholePercentage() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["5", "0", "%"] { model.sendKey(key) }
+            let before = model.snapshot
+            model.sendKey("▭/▭")
+            let transition = AbsorbTransition.detect(before: before, after: model.snapshot)
+            XCTAssertEqual(transition?.absorbedRange, 0..<2)
+            XCTAssertEqual(transition?.absorbedDisplayText, "50%")
+        }
+    }
+
     func testPercentageAbsorptionUsesTheCompleteOperand() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

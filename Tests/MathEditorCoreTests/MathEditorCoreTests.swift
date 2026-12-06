@@ -20,6 +20,19 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/4")
     }
 
+    func testFractionContainingPercentageCanBeAbsorbedAgain() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "fraction", "2", "right", "fraction", "4"] {
+            editor.input(key)
+        }
+        XCTAssertEqual(editor.expression, [
+            .fraction([
+                .fraction([.number("50"), .operatorSymbol("%")], [.number("2")])
+            ], [.number("4")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/16")
+    }
+
     func testRepeatedPercentageAndMissingOperandBeforeFraction() throws {
         var editor = MathEditor()
         for key in ["5", "0", "%", "%", "fraction", "2"] { editor.input(key) }

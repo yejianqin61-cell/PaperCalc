@@ -242,13 +242,13 @@ public struct MathEditor {
         let path = cursor.path
         let offset = cursor.position
         var numerator: [FormulaNode] = []
-        if let source = cell(at: path), offset > 0,
+        if let source = cell(at: path),
            path.last?.slot != .numerator,
-           isCompletePrecedingAtom(source[offset - 1]) {
-            numerator = [source[offset - 1]]
-            let remaining = Array(source[..<(offset - 1)]) + Array(source[offset...])
+           let range = precedingOperandRange(in: source, before: offset) {
+            numerator = Array(source[range])
+            let remaining = Array(source[..<range.lowerBound]) + Array(source[offset...])
             if path.isEmpty { expression = remaining } else { replaceCell(at: path, with: remaining) }
-            cursor.position = offset - 1
+            cursor.position = range.lowerBound
         }
         let atom = cursor.position
         insert(.fraction(numerator, []))
@@ -280,13 +280,12 @@ public struct MathEditor {
             return
         }
         var base: [FormulaNode] = []
-        if let list = cell(at: cursor.path), cursor.position > 0,
-           isCompletePrecedingAtom(list[cursor.position - 1]) {
-            let start = cursor.position - 1
-            base = [list[start]]
-            let rest = Array(list[..<start]) + Array(list[cursor.position...])
+        if let list = cell(at: cursor.path),
+           let range = precedingOperandRange(in: list, before: cursor.position) {
+            base = Array(list[range])
+            let rest = Array(list[..<range.lowerBound]) + Array(list[cursor.position...])
             if cursor.path.isEmpty { expression = rest } else { replaceCell(at: cursor.path, with: rest) }
-            cursor.position = start
+            cursor.position = range.lowerBound
         }
         let atom = cursor.position
         insert(.power(base, square ? [.number("2")] : []))
@@ -470,9 +469,27 @@ public struct MathEditor {
         return false
     }
 
+    private func precedingOperandRange(in nodes: [FormulaNode], before offset: Int) -> Range<Int>? {
+        guard offset > 0, offset <= nodes.count else { return nil }
+        var start = offset - 1
+        while nodes[start] == .operatorSymbol("%") {
+            guard start > 0 else { return nil }
+            start -= 1
+        }
+        guard isCompletePrecedingAtom(nodes[start]) else { return nil }
+        return start..<offset
+    }
+
     private func isCompletePrecedingAtom(_ node: FormulaNode) -> Bool {
         func complete(_ nodes: [FormulaNode]) -> Bool {
-            !nodes.isEmpty && nodes.allSatisfy(isCompletePrecedingAtom)
+            guard !nodes.isEmpty else { return false }
+            return nodes.enumerated().allSatisfy { index, node in
+                if node == .operatorSymbol("%") {
+                    return index > 0 && (nodes[index - 1] == .operatorSymbol("%") ||
+                                         isCompletePrecedingAtom(nodes[index - 1]))
+                }
+                return isCompletePrecedingAtom(node)
+            }
         }
         switch node {
         case .number, .variable, .function, .paren, .abs:
