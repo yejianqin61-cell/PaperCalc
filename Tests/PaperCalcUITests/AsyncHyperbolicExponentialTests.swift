@@ -1,0 +1,49 @@
+import XCTest
+@testable import PaperCalcUI
+
+final class AsyncHyperbolicExponentialTests: XCTestCase {
+    func testHyperbolicAndExponentialSubmit() async throws {
+        let hyperbolic = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousHyperbolic: { name, n, d in
+                try await Task.sleep(for: .milliseconds(30))
+                return name == "asinh" && n == "1" && d == "1" ? "0.8813735870195430252326093249797923090282" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["sinh⁻¹", "1", "="] { hyperbolic.sendKey(key) }; XCTAssertNil(hyperbolic.calculationResult) }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(hyperbolic.calculationResult, "≈0.881373587"); hyperbolic.setDisplayPrecision(20); XCTAssertEqual(hyperbolic.calculationResult, "≈0.88137358701954302523") }
+        let exponential = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousExponential: { base10, n, d in
+                try await Task.sleep(for: .milliseconds(30))
+                return !base10 && n == "1" && d == "1" ? "2.718281828459045235360287471352662497757" : "0"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["eˣ", "1", "="] { exponential.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(exponential.calculationResult, "≈2.718281828") }
+    }
+
+    func testDomainAndExactIntegerBypassBackend() async {
+        await MainActor.run {
+            let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousHyperbolic: { _, _, _ in XCTFail("invalid domain"); return "" })
+            for key in ["tanh⁻¹", "1", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+            let integer = CalculatorScreenModel(enableAnimation: false, asynchronousExponential: { _, _, _ in XCTFail("exact power"); return "" })
+            for key in ["10ˣ", "2", "="] { integer.sendKey(key) }
+            XCTAssertEqual(integer.calculationResult, "100")
+        }
+    }
+
+    func testTimeoutAndCancellation() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousExponential: { _, _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "late"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
+        }
+        await MainActor.run { for key in ["eˣ", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(90))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); model.sendKey("AC"); model.sendKey("2") }
+        try await Task.sleep(for: .milliseconds(60))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
+    }
+}
