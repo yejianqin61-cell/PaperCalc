@@ -42,6 +42,7 @@ XCTMain([
         ("testIntegerValuedRatiosInIntegerOperations", CalcEngineTests.testIntegerValuedRatiosInIntegerOperations),
         ("testFractionPowersAgainstPythonReferences", CalcEngineTests.testFractionPowersAgainstPythonReferences),
         ("testNativeCancellationPollingDuringRealWork", CalcEngineTests.testNativeCancellationPollingDuringRealWork),
+        ("testSwiftCancellationInterruptsRunningNativeLoop", CalcEngineTests.testSwiftCancellationInterruptsRunningNativeLoop),
         ("testCancelledSwiftTaskDoesNotEnterNativeCalculation", CalcEngineTests.testCancelledSwiftTaskDoesNotEnterNativeCalculation),
         ("testExactRatioIntegerPowers", CalcEngineTests.testExactRatioIntegerPowers),
         ("testDecimalMixturesAgainstPythonReferences", CalcEngineTests.testDecimalMixturesAgainstPythonReferences),

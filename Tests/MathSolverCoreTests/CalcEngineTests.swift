@@ -3,6 +3,21 @@ import Foundation
 import LibBFBridge
 @testable import MathSolverCore
 
+private final class NativeCancellationGate: @unchecked Sendable {
+    let started = DispatchSemaphore(value: 0)
+    let proceed = DispatchSemaphore(value: 0)
+    let finished = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var calls = 0
+    private var result: Int32 = 0
+    func tick() {
+        calls += 1
+        if calls == 8 { started.signal(); proceed.wait() }
+    }
+    func setResult(_ value: Int32) { lock.withLock { result = value } }
+    var status: Int32 { lock.withLock { result } }
+}
+
 final class CalcEngineTests: XCTestCase {
     func testExactCompoundIntegerProgram() throws {
         XCTAssertEqual(try CalcEngine.exactIntegerProgram("#10,#100,P,#1,+,#10,#100,P,-"), "1")
@@ -68,6 +83,34 @@ final class CalcEngineTests: XCTestCase {
         run { output, size, state in papercalc_libbf_integer_program_cancellable("#1000,F", output, size, callback, state) }
         run { output, size, state in papercalc_libbf_program_cancellable("#1000,F", 40, output, size, callback, state) }
         run { output, size, state in papercalc_libbf_integer_ratio_cancellable("354224848179261915075", "218922995834555169026", output, size, callback, state) }
+    }
+
+    func testSwiftCancellationInterruptsRunningNativeLoop() {
+        let gate = NativeCancellationGate()
+        let callback: @convention(c) (UnsafeMutableRawPointer?) -> Int32 = { raw in
+            let gate = Unmanaged<NativeCancellationGate>.fromOpaque(raw!).takeUnretainedValue()
+            gate.tick()
+            return CalcEngine.nativeCancellationCheck(nil)
+        }
+        let task = Task.detached {
+            var output = [CChar](repeating: 0, count: 8192)
+            let context = Unmanaged.passUnretained(gate).toOpaque()
+            let status = output.withUnsafeMutableBufferPointer {
+                papercalc_libbf_factorial_cancellable(1000, $0.baseAddress!, $0.count, callback, context)
+            }
+            gate.setResult(status)
+            gate.finished.signal()
+        }
+        defer { gate.proceed.signal() }
+        XCTAssertEqual(gate.started.wait(timeout: .now() + 3), .success)
+        var independent = [CChar](repeating: 0, count: 64)
+        let status = independent.withUnsafeMutableBufferPointer { papercalc_libbf_factorial(10, $0.baseAddress!, $0.count) }
+        XCTAssertEqual(status, 0)
+        XCTAssertEqual(String(cString: independent), "3628800")
+        task.cancel()
+        gate.proceed.signal()
+        XCTAssertEqual(gate.finished.wait(timeout: .now() + 3), .success)
+        XCTAssertEqual(gate.status, -9)
     }
 
     func testCancelledSwiftTaskDoesNotEnterNativeCalculation() {

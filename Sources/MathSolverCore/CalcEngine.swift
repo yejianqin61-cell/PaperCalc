@@ -2,6 +2,10 @@ import Foundation
 import LibBFBridge
 
 public enum CalcEngine {
+    static let nativeCancellationCheck: @convention(c) (UnsafeMutableRawPointer?) -> Int32 = { _ in
+        Task<Never, Never>.isCancelled ? 1 : 0
+    }
+
     public enum CalculationError: Error, Equatable {
         case invalidPrecision
         case invalidFactorial
@@ -17,8 +21,10 @@ public enum CalcEngine {
     public static func exactIntegerProgram(_ program: String) throws -> String {
         var output = [CChar](repeating: 0, count: 24000)
         let status = output.withUnsafeMutableBufferPointer { buffer in
-            program.withCString { papercalc_libbf_integer_program($0, buffer.baseAddress!, buffer.count) }
+            program.withCString { papercalc_libbf_integer_program_cancellable($0, buffer.baseAddress!, buffer.count, nativeCancellationCheck, nil) }
         }
+        if status == -9 { throw CancellationError() }
+        try Task<Never, Never>.checkCancellation()
         switch status {
         case 0: return String(cString: output)
         case -2: throw CalculationError.invalidDecimal
@@ -33,6 +39,7 @@ public enum CalcEngine {
 
     /// Rewrites rational arithmetic into bounded exact integer programs.
     public static func exactIntegerOrRatioProgram(_ program: String) throws -> String {
+        try Task<Never, Never>.checkCancellation()
         do { return try exactIntegerProgram(program) }
         catch let error as CalculationError where error == .nonIntegerResult ||
             (error == .undefined && program.split(separator: ",").contains("P")) {
@@ -57,6 +64,7 @@ public enum CalcEngine {
                 return result
             }
             for token in tokens {
+                try Task<Never, Never>.checkCancellation()
                 if token.hasPrefix("#"), token.count > 1 {
                     stack.append(([token], one))
                 } else if ["N", "A", "F"].contains(token), let value = stack.popLast() {
@@ -125,10 +133,12 @@ public enum CalcEngine {
             let status = output.withUnsafeMutableBufferPointer { buffer in
                 numerator.withCString { top in
                     denominator.withCString { bottom in
-                        papercalc_libbf_integer_ratio(top, bottom, buffer.baseAddress!, buffer.count)
+                        papercalc_libbf_integer_ratio_cancellable(top, bottom, buffer.baseAddress!, buffer.count, nativeCancellationCheck, nil)
                     }
                 }
             }
+            if status == -9 { throw CancellationError() }
+            try Task<Never, Never>.checkCancellation()
             switch status {
             case 0: return String(cString: output)
             case -2: throw CalculationError.invalidDecimal
@@ -318,9 +328,11 @@ public enum CalcEngine {
         guard (0...1000).contains(n), (0...n).contains(r) else { throw CalculationError.invalidFactorial }
         var output = [CChar](repeating: 0, count: 8192)
         let status = output.withUnsafeMutableBufferPointer { buffer in
-            papercalc_libbf_combinatorial(UInt32(n), UInt32(r), combination ? 1 : 0,
-                                         buffer.baseAddress!, buffer.count)
+            papercalc_libbf_combinatorial_cancellable(UInt32(n), UInt32(r), combination ? 1 : 0,
+                                         buffer.baseAddress!, buffer.count, nativeCancellationCheck, nil)
         }
+        if status == -9 { throw CancellationError() }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             if status == -4 { throw CalculationError.outputBufferTooSmall }
             throw CalculationError.arithmeticFailure(status)
@@ -333,9 +345,11 @@ public enum CalcEngine {
         var output = [CChar](repeating: 0, count: 8192)
         let status = output.withUnsafeMutableBufferPointer { buffer in
             program.withCString { input in
-                papercalc_libbf_program(input, UInt32(precision), buffer.baseAddress!, buffer.count)
+                papercalc_libbf_program_cancellable(input, UInt32(precision), buffer.baseAddress!, buffer.count, nativeCancellationCheck, nil)
             }
         }
+        if status == -9 { throw CancellationError() }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             if status == -2 { throw CalculationError.invalidDecimal }
             if status == -4 { throw CalculationError.outputBufferTooSmall }
@@ -405,8 +419,10 @@ public enum CalcEngine {
         guard (0...1000).contains(value) else { throw CalculationError.invalidFactorial }
         var output = [CChar](repeating: 0, count: 8192)
         let status = output.withUnsafeMutableBufferPointer { buffer in
-            papercalc_libbf_factorial(UInt32(value), buffer.baseAddress!, buffer.count)
+            papercalc_libbf_factorial_cancellable(UInt32(value), buffer.baseAddress!, buffer.count, nativeCancellationCheck, nil)
         }
+        if status == -9 { throw CancellationError() }
+        try Task<Never, Never>.checkCancellation()
         guard status == 0 else {
             if status == -4 { throw CalculationError.outputBufferTooSmall }
             throw CalculationError.arithmeticFailure(status)

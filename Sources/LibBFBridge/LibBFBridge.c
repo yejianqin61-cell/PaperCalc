@@ -14,8 +14,13 @@ enum {
     PAPERCALC_DIVISION_BY_ZERO = -5,
     PAPERCALC_UNDEFINED = -6,
     PAPERCALC_OUT_OF_RANGE = -7,
+    PAPERCALC_CANCELLED = -9,
     PAPERCALC_MAX_PRECISION = 1000
 };
+
+static int papercalc_cancelled(papercalc_cancel_check check, void *cancel_context) {
+    return check && check(cancel_context);
+}
 
 static void *papercalc_realloc(void *opaque, void *pointer, size_t size) {
     (void)opaque;
@@ -192,6 +197,10 @@ int papercalc_libbf_sqrt_fraction(const char *numerator, const char *denominator
 }
 
 int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capacity) {
+    return papercalc_libbf_factorial_cancellable(value, output, output_capacity, NULL, NULL);
+}
+
+int papercalc_libbf_factorial_cancellable(uint32_t value, char *output, size_t output_capacity, papercalc_cancel_check check, void *cancel_context) {
     if (output == NULL || output_capacity == 0 || value > 1000) {
         return PAPERCALC_INVALID_ARGUMENT;
     }
@@ -200,11 +209,14 @@ int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capaci
     bf_context_init(&context, papercalc_realloc, NULL);
     bf_t result;
     bf_init(&context, &result);
-    int status = bf_set_ui(&result, 1);
+    int status = papercalc_cancelled(check, cancel_context) ? PAPERCALC_CANCELLED : bf_set_ui(&result, 1);
     for (uint32_t factor = 2; factor <= value && status == 0; factor++) {
+        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
         status = bf_mul_ui(&result, &result, factor, BF_PREC_INF, BF_RNDN);
     }
-    if (status != 0) {
+    if (status == PAPERCALC_CANCELLED) {
+        /* Preserve the cancellation status. */
+    } else if (status != 0) {
         status = PAPERCALC_ARITHMETIC_ERROR;
     } else {
         char *formatted = bf_ftoa(NULL, &result, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
@@ -217,6 +229,7 @@ int papercalc_libbf_factorial(uint32_t value, char *output, size_t output_capaci
             bf_free(&context, formatted);
         }
     }
+    if (status == 0 && papercalc_cancelled(check, cancel_context)) { output[0] = '\0'; status = PAPERCALC_CANCELLED; }
     bf_delete(&result);
     bf_context_end(&context);
     return status;
@@ -622,6 +635,11 @@ int papercalc_libbf_exponential(int base10, const char *numerator, const char *d
 
 int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
                                   char *output, size_t output_capacity) {
+    return papercalc_libbf_combinatorial_cancellable(n, r, combination, output, output_capacity, NULL, NULL);
+}
+
+int papercalc_libbf_combinatorial_cancellable(uint32_t n, uint32_t r, int combination,
+                                  char *output, size_t output_capacity, papercalc_cancel_check check, void *cancel_context) {
     if (output == NULL || output_capacity == 0 || n > 1000 || r > n ||
         (combination != 0 && combination != 1)) return PAPERCALC_INVALID_ARGUMENT;
     output[0] = '\0';
@@ -633,8 +651,9 @@ int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
     bf_init(&context, &divisor);
     bf_init(&context, &quotient);
     bf_init(&context, &remainder);
-    int status = bf_set_ui(&result, 1);
+    int status = papercalc_cancelled(check, cancel_context) ? PAPERCALC_CANCELLED : bf_set_ui(&result, 1);
     for (uint32_t step = 1; step <= count && status == 0; step++) {
+        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
         status = bf_mul_ui(&result, &result, n - count + step, BF_PREC_INF, BF_RNDN);
         if (combination && status == 0) {
             status = bf_set_ui(&divisor, step);
@@ -644,8 +663,8 @@ int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
             if (status == 0) status = bf_set(&result, &quotient);
         }
     }
-    if (status != 0) status = PAPERCALC_ARITHMETIC_ERROR;
-    else {
+    if (status != 0 && status != PAPERCALC_CANCELLED) status = PAPERCALC_ARITHMETIC_ERROR;
+    if (status == 0) {
         char *formatted = bf_ftoa(NULL, &result, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
         if (formatted == NULL) status = PAPERCALC_ARITHMETIC_ERROR;
         else {
@@ -655,6 +674,7 @@ int papercalc_libbf_combinatorial(uint32_t n, uint32_t r, int combination,
             bf_free(&context, formatted);
         }
     }
+    if (status == 0 && papercalc_cancelled(check, cancel_context)) { output[0] = '\0'; status = PAPERCALC_CANCELLED; }
     bf_delete(&remainder);
     bf_delete(&quotient);
     bf_delete(&divisor);
@@ -862,9 +882,14 @@ static int papercalc_program_error(int flags) {
 }
 
 int papercalc_libbf_program(const char *program, uint32_t precision_digits, char *output, size_t output_capacity) {
+    return papercalc_libbf_program_cancellable(program, precision_digits, output, output_capacity, NULL, NULL);
+}
+
+int papercalc_libbf_program_cancellable(const char *program, uint32_t precision_digits, char *output, size_t output_capacity, papercalc_cancel_check check, void *cancel_context) {
     if (!program || !output || !output_capacity || !precision_digits || precision_digits > PAPERCALC_MAX_PRECISION ||
         !*program || strlen(program) > 8192) return PAPERCALC_INVALID_ARGUMENT;
     output[0] = '\0';
+    if (papercalc_cancelled(check, cancel_context)) return PAPERCALC_CANCELLED;
     limb_t precision = (limb_t)ceil((double)precision_digits * 3.3219280948873626) + 512;
     bf_context_t context;
     bf_context_init(&context, papercalc_realloc, NULL);
@@ -876,6 +901,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
     const int mask = BF_ST_INVALID_OP | BF_ST_DIVIDE_ZERO | BF_ST_OVERFLOW | BF_ST_UNDERFLOW | BF_ST_MEM_ERROR;
     const char *cursor = program;
     while (*cursor && !status) {
+        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
         const char *end = strchr(cursor, ',');
         size_t length = end ? (size_t)(end - cursor) : strlen(cursor);
         if (++instructions > 512 || !length || length > 129) { status = PAPERCALC_INVALID_ARGUMENT; break; }
@@ -917,8 +943,11 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
             if ((flags & BF_ST_INVALID_OP) || integer > 1000) { status = PAPERCALC_OUT_OF_RANGE; break; }
             if (flags & mask) { status = papercalc_program_error(flags); break; }
             flags = bf_set_ui(&temp, 1);
-            for (int64_t factor = 2; factor <= integer && !(flags & mask); factor++)
+            for (int64_t factor = 2; factor <= integer && !(flags & mask); factor++) {
+                if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
                 flags = bf_mul_ui(&temp, &temp, (uint64_t)factor, precision, BF_RNDN);
+            }
+            if (status) break;
             if (flags & mask) status = papercalc_program_error(flags);
             else if (bf_set(input, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("HCThfg", cursor[0])) {
@@ -1086,6 +1115,7 @@ int papercalc_libbf_program(const char *program, uint32_t precision_digits, char
         }
     }
     bf_delete(&scratch); bf_delete(&aux); bf_delete(&temp);
+    if (status == 0 && papercalc_cancelled(check, cancel_context)) { output[0] = '\0'; status = PAPERCALC_CANCELLED; }
     for (size_t i = 0; i < 128; i++) bf_delete(&stack[i]);
     bf_context_end(&context);
     return status;
@@ -1098,8 +1128,13 @@ static int integer_product_fits(const bf_t *a, const bf_t *b) {
 }
 
 int papercalc_libbf_integer_program(const char *program, char *output, size_t capacity) {
+    return papercalc_libbf_integer_program_cancellable(program, output, capacity, NULL, NULL);
+}
+
+int papercalc_libbf_integer_program_cancellable(const char *program, char *output, size_t capacity, papercalc_cancel_check check, void *cancel_context) {
     if (!program || !*program || strlen(program) > 8192 || !output || !capacity) return PAPERCALC_INVALID_ARGUMENT;
     output[0] = '\0';
+    if (papercalc_cancelled(check, cancel_context)) return PAPERCALC_CANCELLED;
     bf_context_t context;
     bf_context_init(&context, papercalc_realloc, NULL);
     bf_t stack[128], temp, q, rem, factor, power;
@@ -1110,6 +1145,7 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
     int status = 0;
     const char *cursor = program;
     while (*cursor && !status) {
+        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
         const char *end = strchr(cursor, ',');
         size_t length = end ? (size_t)(end - cursor) : strlen(cursor);
         if (++count > 512 || !length || length > 129) { status = PAPERCALC_INVALID_ARGUMENT; break; }
@@ -1136,7 +1172,11 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
             int64_t n = 0;
             if ((bf_get_int64(&n, value, 0) & BF_ST_INVALID_OP) || n > 1000) { status = PAPERCALC_OUT_OF_RANGE; break; }
             int flags = bf_set_ui(&temp, 1);
-            for (int64_t i = 2; i <= n && !flags; i++) flags = bf_mul_ui(&temp, &temp, (uint64_t)i, BF_PREC_INF, BF_RNDN);
+            for (int64_t i = 2; i <= n && !flags; i++) {
+                if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
+                flags = bf_mul_ui(&temp, &temp, (uint64_t)i, BF_PREC_INF, BF_RNDN);
+            }
+            if (status) break;
             if (flags || bf_set(value, &temp)) status = PAPERCALC_ARITHMETIC_ERROR;
         } else if (length == 1 && strchr("+-*/PKQM", *cursor)) {
             if (depth < 2) { status = PAPERCALC_INVALID_ARGUMENT; break; }
@@ -1183,6 +1223,7 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
                     int64_t count = *cursor == 'K' && r > n - r ? n - r : r;
                     flags = bf_set_ui(&temp, 1);
                     for (int64_t i = 1; i <= count && !flags && !status; i++) {
+                        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
                         flags = bf_mul_ui(&temp, &temp, (uint64_t)(n - count + i), BF_PREC_INF, BF_RNDN);
                         if (*cursor == 'K' && !flags) {
                             flags = bf_set_ui(&factor, (uint64_t)i);
@@ -1200,6 +1241,7 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
                     flags = bf_set_ui(&power, 1);
                     if (!flags) flags = bf_set(&factor, a);
                     while (n && !flags && !status) {
+                        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
                         if (n & 1) {
                             if (!integer_product_fits(&power, &factor)) status = PAPERCALC_OUT_OF_RANGE;
                             else {
@@ -1238,6 +1280,7 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
             bf_free(&context, formatted);
         }
     }
+    if (status == 0 && papercalc_cancelled(check, cancel_context)) { output[0] = '\0'; status = PAPERCALC_CANCELLED; }
     for (size_t i = 0; i < 128; i++) bf_delete(&stack[i]);
     bf_delete(&temp); bf_delete(&q); bf_delete(&rem); bf_delete(&factor); bf_delete(&power);
     bf_context_end(&context);
@@ -1247,9 +1290,15 @@ int papercalc_libbf_integer_program(const char *program, char *output, size_t ca
 /* Reduce two decimal integers; both operands are limited to 65536 bits. */
 int papercalc_libbf_integer_ratio(const char *numerator, const char *denominator,
                                   char *output, size_t capacity) {
+    return papercalc_libbf_integer_ratio_cancellable(numerator, denominator, output, capacity, NULL, NULL);
+}
+
+int papercalc_libbf_integer_ratio_cancellable(const char *numerator, const char *denominator,
+                                  char *output, size_t capacity, papercalc_cancel_check check, void *cancel_context) {
     if (!numerator || !denominator || !output || !capacity || strlen(numerator) > 19730 || strlen(denominator) > 19730)
         return PAPERCALC_INVALID_ARGUMENT;
     output[0] = '\0';
+    if (papercalc_cancelled(check, cancel_context)) return PAPERCALC_CANCELLED;
     const char *inputs[2] = { numerator, denominator };
     for (int i = 0; i < 2; i++) {
         const char *p = inputs[i];
@@ -1272,6 +1321,7 @@ int papercalc_libbf_integer_ratio(const char *numerator, const char *denominator
     if (!status && a.sign) bf_neg(&a);
     size_t steps = 0;
     while (!status && !bf_is_zero(&b)) {
+        if (papercalc_cancelled(check, cancel_context)) { status = PAPERCALC_CANCELLED; break; }
         if (++steps > 100000) { status = PAPERCALC_OUT_OF_RANGE; break; }
         if (bf_divrem(&q, &rem, &a, &b, BF_PREC_INF, BF_RNDN, BF_RNDZ) || bf_set(&a, &b) || bf_set(&b, &rem)) status = PAPERCALC_ARITHMETIC_ERROR;
     }
@@ -1295,6 +1345,7 @@ int papercalc_libbf_integer_ratio(const char *numerator, const char *denominator
         if (top) bf_free(&context, top);
         if (bottom) bf_free(&context, bottom);
     }
+    if (status == 0 && papercalc_cancelled(check, cancel_context)) { output[0] = '\0'; status = PAPERCALC_CANCELLED; }
     bf_delete(&n); bf_delete(&d); bf_delete(&a); bf_delete(&b); bf_delete(&rem);
     bf_delete(&q); bf_delete(&reduced_n); bf_delete(&reduced_d);
     bf_context_end(&context);
