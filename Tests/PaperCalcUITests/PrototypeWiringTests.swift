@@ -4,6 +4,21 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testHyperbolicVariantsIgnoreAngleMode() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["sinh", "1", "1"])
+                return "1.175201193643801456882381850595600815156"
+            })
+            for key in ["sinh", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈1.175201194")
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.calculationResult, "≈1.175201194")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "≈1.1752011936438014568823818506")
+        }
+    }
+
     func testApproximateResultFormatsExtremeExponentsAndRounding() async {
         await MainActor.run {
             let values = [
