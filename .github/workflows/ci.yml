@@ -110,7 +110,7 @@ jobs:
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build && swift test && bash scripts/test-libbf-linux.sh'
 
   macos:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'feat/a1-symengine-ios') || startsWith(github.head_ref, 'feat/phase2-libbf-ios') || startsWith(github.head_ref, 'feat/a2-chart') || startsWith(github.head_ref, 'feat/m1-p3') || startsWith(github.head_ref, 'fix/m1-p3')))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -123,7 +123,12 @@ jobs:
 
       - name: Verify SwiftMath fork geometry tests
         run: |
-          git clone --depth 1 https://github.com/yejianqin61-cell/SwiftMath.git /tmp/SwiftMath-fork
+          swiftmath_revision=$(python3 -c 'import json; pins=json.load(open("Package.resolved"))["pins"]; print(next(p["state"]["revision"] for p in pins if p["identity"] == "swiftmath"))')
+          git init /tmp/SwiftMath-fork
+          git -C /tmp/SwiftMath-fork remote add origin https://github.com/yejianqin61-cell/SwiftMath.git
+          git -C /tmp/SwiftMath-fork fetch --depth 1 origin "$swiftmath_revision"
+          git -C /tmp/SwiftMath-fork checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/SwiftMath-fork rev-parse HEAD)" = "$swiftmath_revision"
           swift test --package-path /tmp/SwiftMath-fork --filter MTDisplayGeometryTests
 
       - name: Run Swift package tests on macOS
