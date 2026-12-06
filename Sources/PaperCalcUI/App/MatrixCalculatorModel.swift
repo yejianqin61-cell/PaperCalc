@@ -1,7 +1,7 @@
 import MathEditorCore
 
 /// State for bounded rectangular matrix entry.
-public struct MatrixCalculatorModel {
+public struct MatrixCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
         case add = "A + B", multiply = "A × B", transpose = "Aᵀ", determinant = "det(A)", inverse = "A⁻¹"
     }
@@ -19,12 +19,13 @@ public struct MatrixCalculatorModel {
     public private(set) var result: [[String]]?
     public private(set) var error: String?
     public private(set) var invalidCell: Cell?
-    private struct Shape: Hashable { let rows: Int; let columns: Int }
+    private struct Shape: Hashable, Sendable { let rows: Int; let columns: Int }
     private var aDrafts: [Shape: [[String]]] = [:]
     private var bDrafts: [Shape: [[String]]] = [:]
     public init() {}
 
     private mutating func invalidate() { result = nil; error = nil; invalidCell = nil }
+    public mutating func clearResult() { invalidate() }
     public mutating func setDimension(_ value: Int) {
         guard (1...6).contains(value) else { return }
         setShape(.a, rows: value, columns: value)
