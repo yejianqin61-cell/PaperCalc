@@ -2,6 +2,38 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testPercentageIsAbsorbedWithItsOperandIntoFractionAndPower() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "fraction", "2"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .fraction([.number("50"), .operatorSymbol("%")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/4")
+        editor.input("undo")
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("50"), .operatorSymbol("%")])
+
+        editor.input("sq")
+        XCTAssertEqual(editor.expression, [
+            .power([.number("50"), .operatorSymbol("%")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/4")
+    }
+
+    func testRepeatedPercentageAndMissingOperandBeforeFraction() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "%", "fraction", "2"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .fraction([.number("50"), .operatorSymbol("%"), .operatorSymbol("%")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/400")
+
+        var missing = MathEditor()
+        for key in ["%", "fraction"] { missing.input(key) }
+        XCTAssertEqual(missing.expression, [.operatorSymbol("%"), .fraction([], [])])
+        XCTAssertEqual(missing.cursor, Cursor(path: [CursorPath(atom: 1, slot: .numerator)], position: 0))
+    }
+
     func testUndoRedoRestoresFormulaAndCursor() {
         var editor = MathEditor()
         let initial = editor.snapshot

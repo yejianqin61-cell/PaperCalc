@@ -4,6 +4,16 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testPercentageAbsorptionUsesTheCompleteOperand() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["5", "0", "%", "▭/▭", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "1/4")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "1/4")
+        }
+    }
+
     func testPercentageKeyPreviewsAndSubmits() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
