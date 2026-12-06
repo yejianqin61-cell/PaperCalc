@@ -26,8 +26,17 @@ final class ExactIntegerProgramTests: XCTestCase {
         XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#21,F,N,A,#1,+")
     }
 
+    func testCompilesFiniteDecimalsToExactRatios() throws {
+        var editor = MathEditor()
+        for key in ["2", "1", "!", "+", "1", ".", "2", "5"] { editor.input(key) }
+        XCTAssertEqual(try ExactIntegerProgram.compile(editor.snapshot), "#21,F,#125,#100,/,+")
+        var whole = MathEditor()
+        for key in ["2", ".", "0", "0", "+", "1"] { whole.input(key) }
+        XCTAssertEqual(try ExactIntegerProgram.compile(whole.snapshot), "#2,#1,+")
+    }
+
     func testRejectsNonIntegerOperationsAndConstants() {
-        for keys in [["pi", "+", "1"], ["sqrt", "2"], ["1", ".", "5", "+", "2"]] {
+        for keys in [["pi", "+", "1"], ["sqrt", "2"]] {
             var editor = MathEditor()
             for key in keys { editor.input(key) }
             XCTAssertThrowsError(try ExactIntegerProgram.compile(editor.snapshot))
