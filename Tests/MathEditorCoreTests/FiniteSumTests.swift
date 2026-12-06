@@ -39,6 +39,13 @@ final class FiniteSumTests: XCTestCase {
         XCTAssertEqual(try sum(fromNegative, [.number("1")], [.variable("k"), .variable("pi")]), "0")
         XCTAssertThrowsError(try sum(lower, [.number("3")], [.variable("k"), .operatorSymbol("+"), .variable("pi")]))
     }
+    func testConstantTermAcrossMaximumRange() throws {
+        let lower: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("1")]
+        XCTAssertEqual(try sum(lower, [.number("10000")], [.fraction([.number("1")], [.number("4")])]), "2500")
+        XCTAssertEqual(try sum(lower, [.number("10000")], [.fraction([.variable("pi")], [.number("4")])]), "2500π")
+        XCTAssertThrowsError(try sum(lower, [.number("10000")], [.fraction([.number("1")], [.number("0")])]))
+        XCTAssertEqual(try sum(lower, [.number("3")], [.variable("k")]), "6")
+    }
 
     func testEmptyIntervalsDoNotOverflowWhileMeasuringLength() throws {
         let largest: [FormulaNode] = [.variable("k"), .operatorSymbol("="), .number("9223372036854775807")]

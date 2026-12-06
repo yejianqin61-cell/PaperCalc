@@ -56,6 +56,23 @@ public enum FiniteSum {
         if start > end { return "0" }
         let (distance, overflow) = end.subtractingReportingOverflow(start)
         guard !overflow, distance < 10_000 else { throw ExactCalculation.Failure.outOfRange }
+        // Equal substitutions at distinct endpoints mean the index is absent from
+        // this supported syntax tree, so the same exact term need only be evaluated once.
+        if distance > 0, sample.expression == (try substitute(body, end)) {
+            try Task<Never, Never>.checkCancellation()
+            let term: String
+            let isPi: Bool
+            do {
+                term = try ExactCalculation.evaluate(sample)
+                isPi = false
+            } catch ExactCalculation.Failure.unsupported {
+                term = try ExactCalculation.piMultiple(for: sample).exact
+                isPi = true
+            }
+            let expression: [FormulaNode] = [.paren(operandForResult(term), close: .real), .operatorSymbol("*"), .number(String(distance + 1))]
+            let result = try ExactCalculation.value(for: EditorSnapshot(expression: expression, cursor: Cursor()))
+            return isPi ? result.piMultipleExact : result.exact
+        }
         var total = "0"
         var totalIsPi = false
         for value in start...end {
