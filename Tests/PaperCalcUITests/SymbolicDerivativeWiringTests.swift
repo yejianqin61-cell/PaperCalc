@@ -4,6 +4,23 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testTrigonometricExplanationUpdatesWithAngleMode() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in
+                expression == "sin(x)" ? "cos(x)" : "(1/180)*pi*cos((1/180)*x*pi)"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "sin", "x", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertTrue(model.derivativeExplanation?.first?.contains("角度制") == true)
+            model.toggleAngleUnit()
+            XCTAssertNil(model.derivativeExplanation)
+            model.sendKey("=")
+        }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertTrue(model.derivativeExplanation?.first?.contains("弧度制") == true) }
+    }
     func testVariableAndConstantExplanationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "x" ? "1" : "0" })

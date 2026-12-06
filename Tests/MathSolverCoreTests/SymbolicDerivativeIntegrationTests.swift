@@ -3,6 +3,16 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testTrigonometricExplanationsMatchRealKernelInBothModes() throws {
+        for name in ["sin", "cos"] {
+            for degrees in [false, true] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())
+                let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                let result = try SymEngineDifferentiator.differentiate(request.expression)
+                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name) degrees=\(degrees) result=\(result)")
+            }
+        }
+    }
     func testVariableAndConstantExplanationsMatchRealKernel() throws {
         for node: FormulaNode in [.number("5"), .number("0.5"), .variable("e"), .variable("pi"), .variable("π"), .variable("x")] {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())

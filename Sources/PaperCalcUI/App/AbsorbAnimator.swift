@@ -263,7 +263,7 @@ public final class CalculatorScreenModel {
     }
     public var derivativeExplanation: [String]? {
         guard hasDerivativeResult, let result = calculationResult else { return nil }
-        return DerivativeExplanation.steps(for: snapshot, kernelResult: result)
+        return DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: angleUnit == .deg)
     }
 
     private let combinatorial: ((Int, Int, Bool) throws -> String)?

@@ -1,9 +1,9 @@
 /// Verified, deliberately narrow explanations for basic derivatives.
 public enum DerivativeExplanation {
-    public static func steps(for snapshot: EditorSnapshot, kernelResult: String) -> [String]? {
+    public static func steps(for snapshot: EditorSnapshot, kernelResult: String, degrees: Bool = true) -> [String]? {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
-              body.count == 1, (try? SymbolicDerivativeRequest.compile(snapshot)) != nil else { return nil }
+              body.count == 1, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
         switch body[0] {
         case .variable("x"):
             guard kernelResult == "1" else { return nil }
@@ -11,6 +11,20 @@ public enum DerivativeExplanation {
         case .number, .variable("e"), .variable("pi"), .variable("π"):
             guard kernelResult == "0" else { return nil }
             return ["被求导的量不随 x 变化，是常数。", "常数的导数为 0。"]
+        case let .function(name, argument, _) where (name == "sin" || name == "cos") && argument == [.variable("x")]:
+            let sine = name == "sin"
+            if degrees {
+                let expected = sine ? "(1/180)*pi*cos((1/180)*x*pi)" : "(-1/180)*pi*sin((1/180)*x*pi)"
+                guard kernelResult == expected else { return nil }
+                let outer = sine ? "cos" : "−sin"
+                return ["角度制先换算为弧度：u = πx/180。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        "因为 u′ = π/180，导数为 \(outer)(πx/180)·π/180。"]
+            }
+            let expected = sine ? "cos(x)" : "-sin(x)"
+            guard kernelResult == expected else { return nil }
+            return ["弧度制下使用三角函数求导公式。",
+                    sine ? "sin(x) 的导数为 cos(x)。" : "cos(x) 的导数为 −sin(x)。"]
         default: break
         }
         guard case let .power(base, exponent) = body[0],

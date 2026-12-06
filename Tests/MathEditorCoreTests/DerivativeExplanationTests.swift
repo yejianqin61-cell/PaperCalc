@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testTrigonometricExplanationRespectsAngleUnit() throws {
+        for (name, radians, degrees) in [
+            ("sin", "cos(x)", "(1/180)*pi*cos((1/180)*x*pi)"),
+            ("cos", "-sin(x)", "(-1/180)*pi*sin((1/180)*x*pi)")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: false)?.count, 2)
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: true)?.count, 3)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: true))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: false))
+        }
+        let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
+    }
     func testVariableAndConstantsRequireMatchingKernelResults() throws {
         for node: FormulaNode in [.number("5"), .number("0.5"), .variable("e"), .variable("pi"), .variable("π")] {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
