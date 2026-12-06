@@ -4,39 +4,20 @@ import SwiftUI
 struct StatisticsView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var model: StatisticsModel
-    @State private var calculation: Task<Void, Never>?
-    @State private var generation = 0
+    @State private var coordinator = StatisticsCalculationCoordinator()
     @State private var isCalculating = false
+    @State private var timedOut = false
 
     private func cancelCalculation() {
-        generation &+= 1
-        calculation?.cancel()
-        calculation = nil
+        coordinator.cancel()
         isCalculating = false
+        timedOut = false
     }
 
     private func calculate() {
         cancelCalculation()
         model.setInput(model.input)
-        let request = generation
-        let snapshot = model
-        isCalculating = true
-        calculation = Task {
-            let worker = Task.detached {
-                var computed = snapshot
-                computed.calculate()
-                return computed
-            }
-            let computed = await withTaskCancellationHandler {
-                await worker.value
-            } onCancel: {
-                worker.cancel()
-            }
-            guard !Task.isCancelled, generation == request else { return }
-            model = computed
-            isCalculating = false
-            calculation = nil
-        }
+        coordinator.start(model)
     }
     var body: some View {
         NavigationStack {
@@ -53,6 +34,7 @@ struct StatisticsView: View {
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("statistics-cancel")
                     }
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("statistics-error") }
+                    if timedOut { Text("计算超时，请减少数据或简化数值").foregroundStyle(.red).accessibilityIdentifier("statistics-timeout") }
                 }
                 if let result = model.result {
                     Section("精确结果") {
@@ -65,7 +47,17 @@ struct StatisticsView: View {
             }
             .navigationTitle("单变量统计")
             .toolbar { Button("完成") { dismiss() } }
-            .onDisappear { cancelCalculation() }
+            .onAppear {
+                coordinator.onStateChange = { state in
+                    switch state {
+                    case .idle: isCalculating = false
+                    case .working: isCalculating = true
+                    case let .success(computed): model = computed; isCalculating = false
+                    case .timedOut: isCalculating = false; timedOut = true
+                    }
+                }
+            }
+            .onDisappear { cancelCalculation(); coordinator.onStateChange = nil }
         }
     }
 }
