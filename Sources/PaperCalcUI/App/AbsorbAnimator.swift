@@ -840,10 +840,18 @@ public final class CalculatorScreenModel {
             let decimalCalculator = asynchronousRatioDecimal
             calculationScheduler.start {
                 let exact = try await asynchronousExactIntegerProgram(program)
+                try Task<Never, Never>.checkCancellation()
                 let parts = exact.split(separator: "/", omittingEmptySubsequences: false)
-                if parts.count == 2, let decimalCalculator,
-                   let decimal = try? await decimalCalculator(String(parts[0]), String(parts[1])) {
-                    return exact + "\n" + decimal
+                if parts.count == 2, let decimalCalculator {
+                    do {
+                        let decimal = try await decimalCalculator(String(parts[0]), String(parts[1]))
+                        try Task<Never, Never>.checkCancellation()
+                        return exact + "\n" + decimal
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        try Task<Never, Never>.checkCancellation()
+                    }
                 }
                 return exact
             }

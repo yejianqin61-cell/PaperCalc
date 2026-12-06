@@ -1,7 +1,38 @@
+import Foundation
 import XCTest
+import MathEditorCore
 @testable import PaperCalcUI
 
 final class AsyncCombinatorialTests: XCTestCase {
+    func testCancelledRatioDecimalDoesNotCommitExactResult() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousRatioDecimal: { _, _ in throw CancellationError() },
+                asynchronousExactIntegerProgram: { _ in "5/2" }, historyStore: history)
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "/", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无法计算") }
+        XCTAssertTrue(try history.load().isEmpty)
+    }
+
+    func testRatioDecimalFailureKeepsExactResult() async throws {
+        enum DecimalFailure: Error { case expected }
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false,
+                asynchronousRatioDecimal: { _, _ in throw DecimalFailure.expected },
+                asynchronousExactIntegerProgram: { _ in "5/2" })
+        }
+        await MainActor.run { for key in ["2", "1", "n!", "/", "2", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "5/2")
+            XCTAssertFalse(model.canToggleCalculationFormat)
+        }
+    }
     func testCompoundLargeIntegerResultIsExact() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousExactIntegerProgram: { program in
