@@ -22,7 +22,10 @@ struct PaperCalcPrototypeApp: App {
                     switch $0 {
                     case "sin": function = .sin
                     case "cos": function = .cos
-                    default: function = .tan
+                    case "tan": function = .tan
+                    case "asin": function = .asin
+                    case "acos": function = .acos
+                    default: function = .atan
                     }
                     return try CalcEngine.trigonometric(function, numerator: $1, denominator: $2, degrees: $3)
                 }

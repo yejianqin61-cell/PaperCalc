@@ -4,6 +4,32 @@ import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
 
+    func testInverseTrigonometricVariantsAndBoundaryInputs() async {
+        await MainActor.run {
+            let cases = [
+                ("sin⁻¹", "asin", "0"),
+                ("cos⁻¹", "acos", "90"),
+                ("tan⁻¹", "atan", "0")
+            ]
+            for (key, name, expected) in cases {
+                let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { function, numerator, denominator, degrees in
+                    XCTAssertEqual([function, numerator, denominator], [name, "0", "1"])
+                    XCTAssertTrue(degrees)
+                    return expected
+                })
+                for input in [key, "0", "="] { model.sendKey(input) }
+                XCTAssertEqual(model.calculationResult, "≈" + expected)
+            }
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, _, _, _ in
+                XCTFail("out-of-domain argument must not reach backend")
+                return ""
+            })
+            for key in ["sin⁻¹", "−", "2", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
     func testInverseTrigonometricVariantAndModeSwitch() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in

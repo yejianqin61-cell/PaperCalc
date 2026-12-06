@@ -31,6 +31,9 @@ public enum KeyMap {
         "sin": "sin",
         "cos": "cos",
         "tan": "tan",
+        "sin⁻¹": "asin",
+        "cos⁻¹": "acos",
+        "tan⁻¹": "atan",
         "log": "log",
         "ln": "ln",
         "logₐ": "log_a",
@@ -76,7 +79,7 @@ public enum KeyMap {
         if mappedKey == "ac" { return true }
         if mappedKey == "backspace" { return true }
         if phase3StructuredKeys.contains(mappedKey) { return true }
-        if phase1CoreFunctions.contains(mappedKey) { return true }
+        if phase1CoreFunctions.contains(mappedKey) || ["asin", "acos", "atan"].contains(mappedKey) { return true }
         if phase3Operators.contains(mappedKey) { return true }
         if phase1CoreNavigation.contains(mappedKey) { return true }
         if mappedKey == "." || (!mappedKey.isEmpty && mappedKey.allSatisfy(\.isNumber)) {
