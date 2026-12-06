@@ -28,6 +28,7 @@ final class StatisticsModelTests: XCTestCase {
         XCTAssertEqual(model.result?.median, "2")
         XCTAssertEqual(model.result?.populationVariance, "2/3")
         XCTAssertEqual(model.result?.sampleVariance, "1")
+        XCTAssertEqual(model.result?.sampleStandardDeviation, "1")
         model.setInput("1,,3")
         XCTAssertNil(model.result)
         model.calculate()

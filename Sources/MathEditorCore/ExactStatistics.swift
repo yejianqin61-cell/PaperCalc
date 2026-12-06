@@ -10,6 +10,10 @@ public enum ExactStatistics {
         public let populationVariance: String
         /// Undefined for a single observation.
         public let sampleVariance: String?
+        /// nil means the exact root exceeds the supported radical range.
+        public let populationStandardDeviation: String?
+        /// nil means one observation or an unsupported exact root.
+        public let sampleStandardDeviation: String?
     }
     public struct PairedResult: Equatable, Sendable {
         public let count: Int
@@ -33,6 +37,12 @@ public enum ExactStatistics {
     }
     private static func calculate(_ a: String, _ op: String, _ b: String) throws -> String {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(op), operand(b)], cursor: Cursor()))
+    }
+    private static func standardDeviation(_ variance: String) throws -> String? {
+        try Task<Never, Never>.checkCancellation()
+        do { return try ExactComplex.principalSquareRootText(ofReal: variance) }
+        catch ExactCalculation.Failure.unsupported { return nil }
+        catch ExactCalculation.Failure.outOfRange { return nil }
     }
     private struct OrderedValue {
         let text: String
@@ -64,6 +74,8 @@ public enum ExactStatistics {
         }
         let population = try calculate(squaredDeviations, "/", String(values.count))
         let sample = values.count > 1 ? try calculate(squaredDeviations, "/", String(values.count - 1)) : nil
+        let populationDeviation = try standardDeviation(population)
+        let sampleDeviation = try sample.flatMap { try standardDeviation($0) }
         let ordered = try values.map(orderedValue).sorted { a, b in
             // Signed full-width products avoid overflow and preserve exact order.
             let left = a.numerator.multipliedFullWidth(by: b.denominator)
@@ -75,7 +87,8 @@ public enum ExactStatistics {
             ? try calculate(calculate(ordered[middle - 1].text, "+", ordered[middle].text), "/", "2")
             : ordered[middle].text
         return Result(count: values.count, mean: mean, minimum: ordered[0].text, maximum: ordered[ordered.count - 1].text,
-                      median: median, populationVariance: population, sampleVariance: sample)
+                      median: median, populationVariance: population, sampleVariance: sample,
+                      populationStandardDeviation: populationDeviation, sampleStandardDeviation: sampleDeviation)
     }
     public static func summarizePairs(x: [String], y: [String]) throws -> PairedResult {
         guard x.count == y.count else { throw Failure.mismatchedCount }
