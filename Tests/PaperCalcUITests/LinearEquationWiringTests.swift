@@ -1,8 +1,60 @@
+import Foundation
 import XCTest
 import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testLateEquationResultCannotReplaceNewFormula() async throws {
+        let started = expectation(description: "equation started")
+        let returned = expectation(description: "old equation returned")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in
+                started.fulfill()
+                try? await Task.sleep(for: .milliseconds(200))
+                returned.fulfill()
+                return ["1/2"]
+            })
+        }
+        await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { model.sendKey(key) } }
+        await fulfillment(of: [started], timeout: 2)
+        await MainActor.run { for key in ["AC", "3"] { model.sendKey(key) } }
+        await fulfillment(of: [returned], timeout: 2)
+        try await Task.sleep(for: .milliseconds(30))
+        await MainActor.run { XCTAssertEqual(model.calculationPreview, "3"); XCTAssertNil(model.calculationResult); XCTAssertNil(model.equationExplanation) }
+    }
+
+    func testTimedOutEquationIsNotStored() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let returned = expectation(description: "timed-out solver returned")
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in
+                try? await Task.sleep(for: .seconds(1))
+                returned.fulfill()
+                return ["1/2"]
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(2), timeout: .milliseconds(20)), historyStore: history)
+        }
+        await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { model.sendKey(key) } }
+        await fulfillment(of: [returned], timeout: 2)
+        try await Task.sleep(for: .milliseconds(30))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); XCTAssertNil(model.equationExplanation) }
+        XCTAssertTrue(try history.load().isEmpty)
+    }
+
+    func testEquationHistoryRestoresAndResolves() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/2"] }, historyStore: history) }
+        await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        let entry = try XCTUnwrap(history.load().first)
+        XCTAssertEqual(entry.result, "x = 1/2")
+        await MainActor.run { model.sendKey("AC"); model.restoreHistory(entry); model.sendKey("=") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1/2"); XCTAssertEqual(model.equationExplanation?.count, 3) }
+    }
     func testVariablesOnBothSidesThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
