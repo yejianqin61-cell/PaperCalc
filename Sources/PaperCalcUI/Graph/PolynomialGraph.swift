@@ -68,7 +68,7 @@ public struct PolynomialGraphFeature: Equatable, Sendable {
 extension PolynomialGraph {
     /// Verify features at the candidate from the highest two coefficients.
     private func shiftedCandidateFeatures(degree: Int, in viewport: GraphViewport) -> [PolynomialGraphFeature] {
-        guard degree == 3 || degree > 4 else { return [] }
+        guard degree >= 3 else { return [] }
         func operand(_ value: String) -> FormulaNode {
             let negative = value.hasPrefix("-")
             let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
@@ -202,7 +202,13 @@ extension PolynomialGraph {
             var zeros = 0
             while zeros < degree && exactCoefficients[zeros] == "0" { zeros += 1 }
             var roots: [PolynomialGraphFeature] = degree <= 4 ? polynomialExtrema(degree: degree, in: viewport) : []
-            roots.append(contentsOf: shiftedCandidateFeatures(degree: degree, in: viewport))
+            for feature in shiftedCandidateFeatures(degree: degree, in: viewport) {
+                if let index = roots.firstIndex(where: { $0.kind == feature.kind && $0.x == feature.x }) {
+                    roots[index] = feature
+                } else {
+                    roots.append(feature)
+                }
+            }
             if degree > 4, viewport.xMin <= 0, viewport.xMax >= 0,
                let order = (1...degree).first(where: { exactCoefficients[$0] != "0" }),
                order >= 2, order.isMultiple(of: 2), let y = value(at: 0),

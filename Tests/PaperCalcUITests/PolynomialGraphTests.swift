@@ -17,7 +17,12 @@ final class PolynomialGraphTests: XCTestCase {
         let quartic = FormulaNode.power([shifted], [.number("4")])
         let square = FormulaNode.power([shifted], [.number("2")])
         let withMinimum = try PolynomialGraph(snapshot: EditorSnapshot(expression: [quartic, .operatorSymbol("+"), square], cursor: Cursor()))
-        XCTAssertTrue(withMinimum.features(in: .defaultViewport).contains { $0.kind == .minimum && $0.x == 1 && $0.y == 0 })
+        let minimumFeatures = withMinimum.features(in: .defaultViewport)
+        XCTAssertEqual(minimumFeatures.filter { $0.kind == .minimum && $0.x == 1 && $0.y == 0 }.count, 1)
+        XCTAssertEqual(minimumFeatures.filter { $0.kind == .root && $0.x == 1 && $0.y == 0 }.count, 1)
+        XCTAssertEqual(withMinimum.intersections(with: zero, in: .defaultViewport).map(\.x), [1])
+        let positive = try PolynomialGraph(snapshot: EditorSnapshot(expression: [quartic, .operatorSymbol("+"), square, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
+        XCTAssertTrue(positive.features(in: .defaultViewport).filter { $0.kind == .root }.isEmpty)
         let shiftedUp = try PolynomialGraph(snapshot: EditorSnapshot(expression: [cube, .operatorSymbol("+"), .number("1")], cursor: Cursor()))
         XCTAssertFalse(shiftedUp.features(in: .defaultViewport).contains { $0.kind == .root && $0.x == 1 })
     }
