@@ -18,7 +18,7 @@ final class LinearEquationRequestTests: XCTestCase {
         let classification = try DegenerateLinearEquation.classify(EditorSnapshot(expression: identity, cursor: Cursor()))
         XCTAssertEqual(classification.result, "无穷多解")
         XCTAssertTrue(classification.steps[0].contains("乘以 10"))
-        for nodes: [FormulaNode] in [[.number("0.001"), .variable("x"), .operatorSymbol("="), .number("1")], [.number("0.5"), .variable("x"), .operatorSymbol("="), .number("100")]] {
+        for nodes: [FormulaNode] in [[.number("0.001"), .variable("x"), .operatorSymbol("="), .number("1")], [.number("0.5"), .variable("x"), .operatorSymbol("="), .number("10000")]] {
             XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor())))
         }
     }
@@ -124,7 +124,7 @@ final class LinearEquationRequestTests: XCTestCase {
         let result = try DegenerateLinearEquation.classify(EditorSnapshot(expression: degenerate, cursor: Cursor()))
         XCTAssertEqual(result.result, "无穷多解")
         XCTAssertTrue(result.steps[0].contains("乘以 100"))
-        for value in ["0.001", "100.00", "1."] {
+        for value in ["0.001", "10000.00", "1."] {
             let nodes: [FormulaNode] = [.number(value), .variable("x"), .operatorSymbol("="), .number("1")]
             XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor())))
         }
@@ -138,6 +138,24 @@ final class LinearEquationRequestTests: XCTestCase {
         XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: zero, cursor: Cursor())).result, "无穷多解")
         let tooLarge: [FormulaNode] = [.number("10000"), .variable("x"), .operatorSymbol("="), .number("1")]
         XCTAssertThrowsError(try LinearEquationRequest.compile(EditorSnapshot(expression: tooLarge, cursor: Cursor())))
+    }
+    func testFourDigitDecimalIntegerPartsAndMixedConstants() throws {
+        let cases: [([FormulaNode], String)] = [
+            ([.number("0.5"), .variable("x"), .operatorSymbol("="), .number("100")], "200"),
+            ([.number("100.00"), .variable("x"), .operatorSymbol("="), .number("1")], "1/100"),
+            ([.number("9999.99"), .variable("x"), .operatorSymbol("="), .number("1")], "100/999999"),
+            ([.number("1000.50"), .operatorSymbol("="), .number("500.25"), .variable("x")], "2")
+        ]
+        for (nodes, expected) in cases {
+            let request = try LinearEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(request.root, expected)
+            XCTAssertTrue(request.steps[0].contains("乘以"))
+            XCTAssertEqual(try request.verifiedResult(roots: [expected]), "x = \(expected)")
+        }
+        for (right, expected) in [("9999.99", "无穷多解"), ("9999.98", "无解")] {
+            let nodes: [FormulaNode] = [.number("1000.50"), .variable("x"), .operatorSymbol("+"), .number("9999.99"), .operatorSymbol("="), .number("1000.50"), .variable("x"), .operatorSymbol("+"), .number(right)]
+            XCTAssertEqual(try DegenerateLinearEquation.classify(EditorSnapshot(expression: nodes, cursor: Cursor())).result, expected)
+        }
     }
     func testFourDigitIntegerEquationsAndDegenerateCases() throws {
         let cases: [([FormulaNode], String)] = [

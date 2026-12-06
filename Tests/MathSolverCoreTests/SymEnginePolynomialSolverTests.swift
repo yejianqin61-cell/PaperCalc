@@ -105,6 +105,8 @@ final class SymEnginePolynomialSolverTests: XCTestCase {
     func testFourDigitLinearEquationsMatchRealKernel() throws {
         let cases: [([FormulaNode], String)] = [
             ([.number("9999"), .variable("x"), .operatorSymbol("="), .number("1")], "1/9999"),
+            ([.number("0.5"), .variable("x"), .operatorSymbol("="), .number("100")], "200"),
+            ([.number("9999.99"), .variable("x"), .operatorSymbol("="), .number("1")], "100/999999"),
             ([.number("1200"), .variable("x"), .operatorSymbol("+"), .number("3400"), .operatorSymbol("="), .number("1000")], "-2"),
             ([.number("9999"), .operatorSymbol("="), .number("1000"), .variable("x"), .operatorSymbol("+"), .number("999")], "9"),
             ([.number("9999"), .variable("x"), .operatorSymbol("+"), .number("9999"), .operatorSymbol("="), .operatorSymbol("-"), .number("9999"), .variable("x"), .operatorSymbol("-"), .number("9999")], "-1")
