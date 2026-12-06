@@ -73,9 +73,10 @@ public struct TrigonometricGraph: Equatable, Sendable {
             }
             previous = (x, y)
         }
-        if hasNonlinearArgument, other.exactCoefficients == ["0"] {
-            result.append(contentsOf: features(in: viewport).filter { $0.kind == .root }.map {
-                PolynomialGraphIntersection(x: $0.x, y: 0)
+        if hasNonlinearArgument, other.exactCoefficients.count == 1,
+           ["0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {
+            result.append(contentsOf: features(in: viewport).filter { $0.y == level }.map {
+                PolynomialGraphIntersection(x: $0.x, y: level)
             })
         }
         let tolerance = max(viewport.xSpan * 1e-10, 1e-12)
@@ -92,10 +93,13 @@ public struct TrigonometricGraph: Equatable, Sendable {
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         guard viewport.isValid else { return [] }
         if hasNonlinearArgument {
-            guard name == "sin" else { return [] }
-            return argument.features(in: viewport).filter {
-                $0.kind == .root && abs(value(at: $0.x)) <= 1e-10
-            }.map { PolynomialGraphFeature(kind: .root, x: $0.x, y: 0) }
+            let target = name == "sin" ? 0.0 : 1.0
+            guard target >= viewport.yMin, target <= viewport.yMax else { return [] }
+            let searchViewport = GraphViewport(xMin: viewport.xMin, xMax: viewport.xMax,
+                                               yMin: min(viewport.yMin, 0), yMax: max(viewport.yMax, 0))
+            return argument.features(in: searchViewport).filter {
+                $0.kind == .root && abs(value(at: $0.x) - target) <= 1e-10
+            }.map { PolynomialGraphFeature(kind: name == "sin" ? .root : .maximum, x: $0.x, y: target) }
         }
         guard argument.exactCoefficients.count == 2,
               let first = argument.value(at: viewport.xMin),
