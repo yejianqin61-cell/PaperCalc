@@ -3,6 +3,7 @@ import XCTest
 
 final class CalcEngineTests: XCTestCase {
     func testCompoundLogarithms() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,L,#1,+"), "1.346573590279972654708616060729088284038")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,L,#1,+"), "1.693147180559945309417232121458176568076")
         XCTAssertEqual(try CalcEngine.approximateProgram("#10,D,#1,+"), "2.000000000000000000000000000000000000000")
         XCTAssertEqual(try CalcEngine.approximateProgram("#2,#8,B,#1,+"), "4.000000000000000000000000000000000000000")
