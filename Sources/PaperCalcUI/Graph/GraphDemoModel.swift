@@ -135,14 +135,12 @@ public struct GraphDemoModel: Equatable, Sendable {
             return [lower...upper]
 
         case .reciprocal:
+            if upper < 0 || lower > 0 { return [lower...upper] }
             let yBound = max(abs(viewport.yMin), abs(viewport.yMax), 1.0)
             let poleHalfGap = max(
-                1e-6,
-                min(1.0 / (yBound * 4.0), viewport.xSpan * 0.005)
+                Double.leastNonzeroMagnitude,
+                min((1.0 / yBound) * 0.25, viewport.xSpan * 0.005)
             )
-            if upper <= -poleHalfGap || lower >= poleHalfGap {
-                return [lower...upper]
-            }
             var segments: [ClosedRange<Double>] = []
             if lower < -poleHalfGap {
                 segments.append(lower...(-poleHalfGap))

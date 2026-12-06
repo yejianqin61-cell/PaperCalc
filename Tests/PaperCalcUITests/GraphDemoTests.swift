@@ -119,5 +119,17 @@ final class GraphDemoTests: XCTestCase {
         // Panning strictly to x > 0 produces a single continuous branch
         model.viewport = GraphViewport(xMin: 0.5, xMax: 4.5, yMin: -3.2, yMax: 3.2)
         XCTAssertEqual(model.continuousPlotDomains, [0.5...4.5])
+
+        model.viewport = GraphViewport(xMin: -1e-7, xMax: 1e-7, yMin: -1e9, yMax: 1e9)
+        let zoomed = model.continuousPlotDomains
+        XCTAssertEqual(zoomed.count, 2)
+        if zoomed.count == 2 {
+            XCTAssertEqual(zoomed[0].lowerBound, -1e-7)
+            XCTAssertLessThan(zoomed[0].upperBound, 0)
+            XCTAssertGreaterThan(zoomed[1].lowerBound, 0)
+            XCTAssertEqual(zoomed[1].upperBound, 1e-7)
+        }
+        model.viewport = GraphViewport(xMin: 1e-10, xMax: 1e-7, yMin: -1e9, yMax: 1e9)
+        XCTAssertEqual(model.continuousPlotDomains, [1e-10...1e-7])
     }
 }
