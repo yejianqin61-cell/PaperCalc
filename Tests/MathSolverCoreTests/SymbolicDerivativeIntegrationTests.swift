@@ -34,6 +34,19 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             }
         }
     }
+    func testScaledVariableExplanationsMatchRealKernel() throws {
+        for coefficient in -9...9 {
+            for explicit in [false, true] {
+                let sign: [FormulaNode] = coefficient < 0 ? [.operatorSymbol("-")] : []
+                let multiply: [FormulaNode] = explicit ? [.operatorSymbol("*")] : []
+                let body = sign + [.number(String(abs(coefficient)))] + multiply + [.variable("x")]
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                XCTAssertEqual(result, String(coefficient))
+                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+            }
+        }
+    }
     func testLinearExplanationsMatchRealKernel() throws {
         for coefficient in -9...9 {
             for constant in 0...9 {

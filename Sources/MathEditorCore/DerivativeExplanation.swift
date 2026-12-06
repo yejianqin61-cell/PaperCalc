@@ -67,12 +67,16 @@ public enum DerivativeExplanation {
         if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
         guard nodes.first == .variable("x") else { return nil }
         nodes = nodes.dropFirst()
+        let coefficient = sign * magnitude
+        guard kernelResult == String(coefficient) else { return nil }
+        if nodes.isEmpty {
+            return ["应用常数倍法则：(a·f(x))′ = a·f′(x)。",
+                    "自变量的导数为 1，所以 (\(coefficient)x)′ = \(coefficient)·1 = \(coefficient)。"]
+        }
         guard nodes.count == 2, let operation = nodes.first,
               operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
               case let .number(constantText) = nodes.last, constantText.utf8.count == 1,
               let constant = Int(constantText), (0...9).contains(constant) else { return nil }
-        let coefficient = sign * magnitude
-        guard kernelResult == String(coefficient) else { return nil }
         let symbol = operation == .operatorSymbol("+") ? "+" : "−"
         return ["应用加减法求导法则：各项分别求导。",
                 "常数倍法则给出 (\(coefficient)x)′ = \(coefficient)；常数 \(constant) 的导数为 0。",

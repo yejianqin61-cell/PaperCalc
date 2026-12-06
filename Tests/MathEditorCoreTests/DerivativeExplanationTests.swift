@@ -26,6 +26,17 @@ final class DerivativeExplanationTests: XCTestCase {
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "3*x**2"))
         }
     }
+    func testScaledVariableExplanationRequiresMatchingResult() throws {
+        for (body, result) in [
+            ([FormulaNode.number("2"), .variable("x")], "2"),
+            ([FormulaNode.operatorSymbol("-"), .number("3"), .operatorSymbol("*"), .variable("x")], "-3"),
+            ([FormulaNode.number("0"), .variable("x")], "0")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: result)).count, 2)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
+        }
+    }
     func testLinearCombinationStepsAndRejection() throws {
         let body: [FormulaNode] = [.operatorSymbol("-"), .number("2"), .variable("x"), .operatorSymbol("+"), .number("3")]
         let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
