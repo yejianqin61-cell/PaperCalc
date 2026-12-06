@@ -3,6 +3,22 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testLinearExplanationsMatchRealKernel() throws {
+        for coefficient in -9...9 {
+            for constant in 0...9 {
+                for operation in ["+", "-"] {
+                    for explicit in [false, true] {
+                        let sign: [FormulaNode] = coefficient < 0 ? [.operatorSymbol("-")] : []
+                        let multiply: [FormulaNode] = explicit ? [.operatorSymbol("*")] : []
+                        let body: [FormulaNode] = sign + [.number(String(abs(coefficient)))] + multiply + [.variable("x"), .operatorSymbol(operation), .number(String(constant))]
+                        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+                        let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                        XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "\(body): \(result)")
+                    }
+                }
+            }
+        }
+    }
     func testPositiveQuadraticRootExplanationsMatchRealKernel() throws {
         for constant in 1...9 {
             let radicand: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]

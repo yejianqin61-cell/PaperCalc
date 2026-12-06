@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testLinearCombinationStepsAndRejection() throws {
+        let body: [FormulaNode] = [.operatorSymbol("-"), .number("2"), .variable("x"), .operatorSymbol("+"), .number("3")]
+        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+        let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "-2"))
+        XCTAssertEqual(steps.count, 3)
+        XCTAssertTrue(steps[1].contains("−") || steps[1].contains("-2"))
+        XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "2"))
+        for rejected: [FormulaNode] in [[.number("2"), .variable("x"), .operatorSymbol("+"), .variable("x")], [.number("2"), .variable("x"), .operatorSymbol("/"), .number("3")], [.number("10"), .variable("x"), .operatorSymbol("+"), .number("3")]] {
+            let input = EditorSnapshot(expression: [.derivative(variable: "x", body: rejected)], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "2"))
+        }
+    }
     func testPositiveQuadraticRootExplanationAndBounds() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for constant in 1...9 {

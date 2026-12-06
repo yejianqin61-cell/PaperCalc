@@ -1,9 +1,32 @@
 /// Verified, deliberately narrow explanations for basic derivatives.
 public enum DerivativeExplanation {
+    private static func linearSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        var nodes = body[...]
+        var sign = 1
+        if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        guard let first = nodes.first, case let .number(text) = first,
+              text.utf8.count == 1, let magnitude = Int(text), (0...9).contains(magnitude) else { return nil }
+        nodes = nodes.dropFirst()
+        if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        guard nodes.first == .variable("x") else { return nil }
+        nodes = nodes.dropFirst()
+        guard nodes.count == 2, let operation = nodes.first,
+              operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
+              case let .number(constantText) = nodes.last, constantText.utf8.count == 1,
+              let constant = Int(constantText), (0...9).contains(constant) else { return nil }
+        let coefficient = sign * magnitude
+        guard kernelResult == String(coefficient) else { return nil }
+        let symbol = operation == .operatorSymbol("+") ? "+" : "−"
+        return ["应用加减法求导法则：各项分别求导。",
+                "常数倍法则给出 (\(coefficient)x)′ = \(coefficient)；常数 \(constant) 的导数为 0。",
+                "所以 (\(coefficient)x \(symbol) \(constant))′ = \(coefficient) \(symbol) 0 = \(coefficient)。"]
+    }
+
     public static func steps(for snapshot: EditorSnapshot, kernelResult: String, degrees: Bool = true) -> [String]? {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
-              body.count == 1, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
+              !body.isEmpty, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
+        if body.count > 1 { return linearSteps(body, kernelResult: kernelResult) }
         let logArgument: [FormulaNode]?
         switch body[0] {
         case let .log(base, argument) where base == nil: logArgument = argument
