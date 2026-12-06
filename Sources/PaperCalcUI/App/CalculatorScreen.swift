@@ -24,6 +24,7 @@ public struct CalculatorScreen: View {
                 asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
                 asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
                 asynchronousRationalPower: (@Sendable (String, String, String, String) async throws -> String)? = nil,
+                asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)? = nil,
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
@@ -38,7 +39,7 @@ public struct CalculatorScreen: View {
             factorial: factorial, asynchronousFactorial: asynchronousFactorial,
             asynchronousCombinatorial: asynchronousCombinatorial, asynchronousTrigonometric: asynchronousTrigonometric,
             asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,
-            asynchronousRationalPower: asynchronousRationalPower,
+            asynchronousRationalPower: asynchronousRationalPower, asynchronousIntegerPower: asynchronousIntegerPower,
             asynchronousLogarithm: asynchronousLogarithm, asynchronousArbitraryLogarithm: asynchronousArbitraryLogarithm,
             combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential

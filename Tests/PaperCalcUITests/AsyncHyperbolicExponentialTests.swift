@@ -14,6 +14,17 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
         await MainActor.run { XCTAssertEqual(model.calculationResult, "100000000000000000000") }
     }
 
+    func testLargeIntegerPowerCancellationRejectsLateResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousIntegerPower: { _, _ in
+                try? await Task.sleep(for: .milliseconds(100)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["10ˣ", "2", "0", "="] { model.sendKey(key) }; model.cancelCalculation() }
+        try await Task.sleep(for: .milliseconds(120))
+        await MainActor.run { XCTAssertNil(model.calculationResult); XCTAssertNil(model.calculationPreview) }
+    }
+
     func testSmallIntegerPowerRemainsSynchronous() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, asynchronousIntegerPower: { _, _ in XCTFail("small exact power"); return "" })

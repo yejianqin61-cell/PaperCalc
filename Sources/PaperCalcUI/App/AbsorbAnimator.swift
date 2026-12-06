@@ -228,6 +228,7 @@ public final class CalculatorScreenModel {
     private let asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)?
     private let asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)?
     private let asynchronousRationalPower: (@Sendable (String, String, String, String) async throws -> String)?
+    private let asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)?
     private let asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)?
     private let asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)?
     private var scheduledApproximation = false
@@ -298,6 +299,7 @@ public final class CalculatorScreenModel {
                 asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
                 asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
                 asynchronousRationalPower: (@Sendable (String, String, String, String) async throws -> String)? = nil,
+                asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)? = nil,
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
@@ -318,6 +320,7 @@ public final class CalculatorScreenModel {
         self.asynchronousHyperbolic = asynchronousHyperbolic
         self.asynchronousExponential = asynchronousExponential
         self.asynchronousRationalPower = asynchronousRationalPower
+        self.asynchronousIntegerPower = asynchronousIntegerPower
         self.asynchronousLogarithm = asynchronousLogarithm
         self.asynchronousArbitraryLogarithm = asynchronousArbitraryLogarithm
         self.calculationScheduler = calculationScheduler ?? CalculationScheduler()
@@ -520,6 +523,16 @@ public final class CalculatorScreenModel {
                     evaluation = .failure(error)
                 }
             }
+        }
+        if case .failure(ExactCalculation.Failure.outOfRange) = evaluation,
+           snapshot.expression.count == 1,
+           case let .power(base, exponent) = snapshot.expression[0], let asynchronousIntegerPower,
+           let baseValue = try? ExactCalculation.value(for: EditorSnapshot(expression: base, cursor: Cursor())),
+           Int64(baseValue.exact) != nil,
+           let expValue = try? ExactCalculation.value(for: EditorSnapshot(expression: exponent, cursor: Cursor())),
+           let power = Int(expValue.exact), (0...1000).contains(power) {
+            let integer = baseValue.exact
+            calculationScheduler.start { try await asynchronousIntegerPower(integer, power) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            snapshot.expression.count == 1,

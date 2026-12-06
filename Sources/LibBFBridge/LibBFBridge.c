@@ -751,3 +751,36 @@ int papercalc_libbf_rational_power(const char *bn, const char *bd, const char *e
     bf_context_end(&context);
     return status;
 }
+
+int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *output, size_t output_capacity) {
+    if (!output || !output_capacity || exponent > 1000) return PAPERCALC_INVALID_ARGUMENT;
+    output[0] = '\0';
+    int64_t number;
+    int status = parse_integer64(base, &number);
+    if (status) return status;
+    bf_context_t context;
+    bf_context_init(&context, papercalc_realloc, NULL);
+    bf_t result, factor;
+    bf_init(&context, &result); bf_init(&context, &factor);
+    int flags = bf_set_ui(&result, 1);
+    if (!flags) flags = bf_set_si(&factor, number);
+    uint32_t remaining = exponent;
+    while (remaining && !flags) {
+        if (remaining & 1) flags = bf_mul(&result, &result, &factor, BF_PREC_INF, BF_RNDN);
+        remaining >>= 1;
+        if (remaining && !flags) flags = bf_mul(&factor, &factor, &factor, BF_PREC_INF, BF_RNDN);
+    }
+    if (flags) status = PAPERCALC_ARITHMETIC_ERROR;
+    else {
+        char *formatted = bf_ftoa(NULL, &result, 10, 0, BF_RNDN | BF_FTOA_FORMAT_FRAC);
+        if (!formatted) status = PAPERCALC_ARITHMETIC_ERROR;
+        else {
+            size_t length = strlen(formatted);
+            if (length + 1 > output_capacity) status = PAPERCALC_OUTPUT_TOO_SMALL;
+            else memcpy(output, formatted, length + 1);
+            bf_free(&context, formatted);
+        }
+    }
+    bf_delete(&factor); bf_delete(&result); bf_context_end(&context);
+    return status;
+}

@@ -44,4 +44,6 @@ int papercalc_libbf_nth_root(const char *numerator, const char *denominator, uin
 int papercalc_libbf_rational_power(const char *bn, const char *bd, const char *en, const char *ed,
                                    uint32_t precision_digits, char *output, size_t output_capacity);
 
+int papercalc_libbf_integer_power(const char *base, uint32_t exponent, char *output, size_t output_capacity);
+
 #endif

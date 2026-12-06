@@ -178,6 +178,22 @@ public enum CalcEngine {
         return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     }
 
+    public static func integerPower(base: String, exponent: Int) throws -> String {
+        guard (0...1000).contains(exponent) else { throw CalculationError.invalidDecimal }
+        var output = [CChar](repeating: 0, count: 24000)
+        let status = output.withUnsafeMutableBufferPointer { buffer in
+            base.withCString { input in
+                papercalc_libbf_integer_power(input, UInt32(exponent), buffer.baseAddress!, buffer.count)
+            }
+        }
+        guard status == 0 else {
+            if status == -2 { throw CalculationError.invalidDecimal }
+            if status == -4 { throw CalculationError.outputBufferTooSmall }
+            throw CalculationError.arithmeticFailure(status)
+        }
+        return output.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+    }
+
     public static func rationalPower(baseNumerator: String, baseDenominator: String,
                                      exponentNumerator: String, exponentDenominator: String,
                                      precision: Int = 40) throws -> String {
