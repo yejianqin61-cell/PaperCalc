@@ -81,6 +81,47 @@ def main():
                         if error > Decimal("1e-38"):
                             failures.append((operation, numerator, denominator, degrees, str(actual), str(reference)))
 
+            inverse_inputs = [(value, 100) for value in range(-100, 101)]
+            inverse_inputs += [(sign * (scale + offset), scale)
+                               for sign in (-1, 1)
+                               for scale in (1000000000, 1000000000000000000)
+                               for offset in (-1, 1)]
+            inverse_inputs += [(2, 1), (-2, 1), (9223372036854775807, 1),
+                               (-9223372036854775807, 1)]
+            for degrees in (False, True):
+                for operation in (3, 4, 5):
+                    for numerator, denominator in inverse_inputs:
+                        total += 1
+                        output = ctypes.create_string_buffer(8192)
+                        status = trig(operation, str(numerator).encode(), str(denominator).encode(),
+                                      degrees, 40, output, len(output))
+                        if operation in (3, 4) and abs(numerator) > denominator:
+                            if status == 0:
+                                failures.append((operation, numerator, denominator, degrees, "domain error accepted"))
+                            continue
+                        if status:
+                            failures.append((operation, numerator, denominator, degrees, f"status {status}"))
+                            continue
+                        x = mpmath.mpf(numerator) / denominator
+                        expected = (mpmath.asin, mpmath.acos, mpmath.atan)[operation - 3](x)
+                        if degrees:
+                            expected *= 180 / mpmath.pi
+                        if degrees and numerator in (0, denominator, -denominator):
+                            special = {
+                                3: {-1: -90, 0: 0, 1: 90},
+                                4: {-1: 180, 0: 90, 1: 0},
+                                5: {-1: -45, 0: 0, 1: 45},
+                            }
+                            sign = 0 if numerator == 0 else (1 if numerator > 0 else -1)
+                            expected = mpmath.mpf(special[operation][sign])
+                        reference = Decimal(str(expected))
+                        actual = Decimal(output.value.decode())
+                        error = abs(actual - reference)
+                        if reference:
+                            error /= abs(reference)
+                        if error > Decimal("1e-38"):
+                            failures.append((operation, numerator, denominator, degrees, str(actual), str(reference)))
+
         for failure in failures[:10]:
             print("trigonometric mismatch:", failure)
         print(f"libbf trigonometric references: {total - len(failures)}/{total} passed")

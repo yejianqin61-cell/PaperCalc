@@ -3,6 +3,27 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testInverseSineLongPressAndResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        let sine = app.buttons["key-sin"]
+        XCTAssertTrue(sine.waitForExistence(timeout: 5))
+        sine.press(forDuration: 1.0)
+        let inverse = app.buttons["variant-sin⁻¹"]
+        XCTAssertTrue(inverse.waitForExistence(timeout: 5))
+        inverse.tap()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 5))
+        app.buttons["key-1"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈90")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈90")
+    }
+
+    @MainActor
     func testTangentPoleKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
@@ -612,6 +633,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     saveShot("p3-03-sin-longpress-variants.png")
     variantButton("sin⁻¹").tap()
     XCTAssertTrue(app.buttons["key-7"].waitForExistence(timeout: 5), "Selecting variant should dismiss menu and return to 基础")
+    tapKey("key-AC")
 
     tapKey("tab-函数")
     let keyLog = app.buttons["key-log"]
