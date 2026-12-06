@@ -45,12 +45,14 @@ MODULE
 }
 
 build_symengine macos
-build_symengine iphonesimulator \
-  -DCMAKE_SYSTEM_NAME=iOS \
-  -DCMAKE_OSX_SYSROOT=iphonesimulator \
-  -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-  -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+for sdk in iphonesimulator iphoneos; do
+  build_symengine "$sdk" \
+    -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_OSX_SYSROOT="$sdk" \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+done
 
 rm -rf "$output"
 xcodebuild -create-xcframework \
@@ -58,4 +60,6 @@ xcodebuild -create-xcframework \
   -headers "$install_root/macos/include" \
   -library "$install_root/iphonesimulator/lib/libsymengine.a" \
   -headers "$install_root/iphonesimulator/include" \
+  -library "$install_root/iphoneos/lib/libsymengine.a" \
+  -headers "$install_root/iphoneos/include" \
   -output "$output"
