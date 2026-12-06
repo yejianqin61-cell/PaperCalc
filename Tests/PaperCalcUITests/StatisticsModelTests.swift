@@ -2,6 +2,21 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testZeroCorrelationWithLargePairedValues() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("-1,0,1")
+        model.setPairedInput("6000000000,0,6000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.determination, "0")
+        XCTAssertEqual(model.pairedResult?.correlation, "0")
+        XCTAssertEqual(model.pairedResult?.correlationOutOfRange, false)
+        model.setPairedInput("1,2")
+        XCTAssertNil(model.pairedResult)
+        model.calculate()
+        XCTAssertEqual(model.error, "两列数据数量必须相同")
+    }
     func testPastedBoundaryWhitespaceAndMissingEntries() {
         var model = StatisticsModel()
         model.setInput(" \r\n1\r\n2\r\n3\n ")
