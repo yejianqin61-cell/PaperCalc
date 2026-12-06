@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testNonTemperatureUnitAnchors() throws {
+        let anchors: [(ExactUnitConversion.Unit, ExactUnitConversion.Unit, String)] = [
+            (.centimetre, .metre, "1/100"), (.kilometre, .metre, "1000"),
+            (.inch, .metre, "127/5000"), (.foot, .metre, "381/1250"),
+            (.yard, .metre, "1143/1250"), (.mile, .metre, "201168/125"),
+            (.gram, .kilogram, "1/1000"), (.milligram, .kilogram, "1/1000000"),
+            (.pound, .kilogram, "45359237/100000000"), (.ounce, .kilogram, "45359237/1600000000"),
+            (.minute, .second, "60"), (.hour, .second, "3600"),
+            (.squareCentimetre, .squareMetre, "1/10000"), (.squareKilometre, .squareMetre, "1000000"),
+            (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000")
+        ]
+        for (unit, base, expected) in anchors {
+            XCTAssertEqual(try ExactUnitConversion.convert("1", from: unit, to: base), expected, "\(unit)")
+            XCTAssertEqual(try ExactUnitConversion.convert(expected, from: base, to: unit), "1", "\(unit)")
+        }
+        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 5)
+    }
     func testDirectScaleAvoidsCanonicalOverflow() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")
         XCTAssertEqual(try ExactUnitConversion.convert("-10000000000000000", from: .mile, to: .kilometre), "-16093440000000000")
