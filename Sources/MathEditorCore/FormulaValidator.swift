@@ -88,6 +88,52 @@ public enum FormulaValidator {
                            integerDigits: stripped.isEmpty ? "0" : String(stripped), magnitudeToOne: magnitudeToOne)
         }
         func zero(_ nodes: [FormulaNode]) -> Bool { literal(nodes)?.isZero == true }
+        // Keep this bounded: validation runs on every edit and may inspect untrusted snapshots.
+        func piNodes(_ nodes: [FormulaNode], depth: Int, budget: inout Int) -> [FormulaNode]? {
+            guard depth < 32 else { return nil }
+            var result: [FormulaNode] = []
+            for node in nodes {
+                guard budget > 0 else { return nil }
+                budget -= 1
+                switch node {
+                case let .number(text):
+                    guard text.utf8.count <= 128 else { return nil }
+                    result.append(node)
+                case let .variable(name) where name == "pi" || name == "π": result.append(node)
+                case let .variable(name):
+                    guard CalculationVariableStore.validName(name), let text = bindings[name],
+                          CalculationVariableStore.validExactValue(text) else { return nil }
+                    let negative = text.hasPrefix("-")
+                    let unsigned = negative ? String(text.dropFirst()) : text
+                    let parts = unsigned.split(separator: "/", omittingEmptySubsequences: false)
+                    let value: FormulaNode = parts.count == 1 ? .number(String(parts[0])) :
+                        .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+                    result.append(.paren(negative ? [.operatorSymbol("-"), value] : [value], close: .real))
+                case let .operatorSymbol(op):
+                    guard ["+", "-", "*", "/", "!", "%"].contains(op) else { return nil }
+                    result.append(node)
+                case let .fraction(top, bottom):
+                    guard let a = piNodes(top, depth: depth + 1, budget: &budget),
+                          let b = piNodes(bottom, depth: depth + 1, budget: &budget) else { return nil }
+                    result.append(.fraction(a, b))
+                case let .paren(content, close):
+                    guard let value = piNodes(content, depth: depth + 1, budget: &budget) else { return nil }
+                    result.append(.paren(value, close: close))
+                case let .power(base, exponent):
+                    guard let a = piNodes(base, depth: depth + 1, budget: &budget),
+                          let b = piNodes(exponent, depth: depth + 1, budget: &budget) else { return nil }
+                    result.append(.power(a, b))
+                default: return nil
+                }
+            }
+            return result
+        }
+        func isRadianTangentPole(_ argument: [FormulaNode]) -> Bool {
+            var budget = 128
+            guard let nodes = piNodes(argument, depth: 0, budget: &budget),
+                  let coefficient = try? ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return false }
+            return coefficient.isOddHalfInteger
+        }
         func walk(_ nodes: [FormulaNode], path: [CursorPath], required: Bool, depth: Int) {
             guard depth < 64, diagnostics.count < 32 else { return }
             if nodes.isEmpty {
@@ -178,6 +224,9 @@ public enum FormulaValidator {
                         if invalidLog || invalidInverseTrig || invalidAcosh || invalidAtanh || tangentPole {
                             add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
                         }
+                    }
+                    if name == "tan", !degrees, isRadianTangentPole(argument) {
+                        add(.invalidDomain, path: path + [CursorPath(atom: index, slot: .argument)], position: 0)
                     }
                     child(argument, .argument)
                 case let .paren(content, _), let .abs(content, _): child(content, .content)

@@ -16,6 +16,9 @@ public enum ExactCalculation {
             denominator == 1 ? String(numerator) : "\(numerator)/\(denominator)"
         }
 
+        /// True for a reduced rational coefficient equal to an odd multiple of one half.
+        public var isOddHalfInteger: Bool { denominator == 2 && !numerator.isMultiple(of: 2) }
+
         public var piMultipleExact: String {
             if numerator == 0 { return "0" }
             let sign = numerator < 0 ? "-" : ""

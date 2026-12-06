@@ -168,6 +168,27 @@ final class FormulaValidatorTests: XCTestCase {
         }
     }
 
+    func testRadianTangentAgainstRationalPoleCriterion() {
+        for numerator in -50...50 {
+            for denominator in 1...20 {
+                let sign: [FormulaNode] = numerator < 0 ? [.operatorSymbol("-")] : []
+                let argument = sign + [.number(String(abs(numerator))), .variable("pi"), .operatorSymbol("/"), .number(String(denominator))]
+                let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
+                let doubled = numerator * 2
+                let expected = doubled % denominator == 0 && (doubled / denominator) % 2 != 0
+                XCTAssertEqual(FormulaValidator.validate(snapshot, degrees: false).contains(where: { $0.kind == .invalidDomain }), expected, "\(numerator)/\(denominator)")
+            }
+        }
+    }
+
+    func testRadianPoleValidationRespectsComplexityLimit() {
+        var argument: [FormulaNode] = []
+        for _ in 0..<130 { argument += [.number("0"), .operatorSymbol("+")] }
+        argument += [.variable("pi"), .operatorSymbol("/"), .number("2")]
+        let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
+        XCTAssertTrue(FormulaValidator.validate(snapshot, degrees: false).isEmpty)
+    }
+
     func testRadianTangentWithBoundVariable() {
         let argument: [FormulaNode] = [.variable("A"), .variable("pi")]
         let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
