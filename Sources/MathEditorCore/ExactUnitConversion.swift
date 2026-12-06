@@ -33,6 +33,8 @@ public enum ExactUnitConversion {
     public static func convert(_ input: String, from: Unit, to: Unit) throws -> String {
         guard from.category == to.category else { throw Failure.incompatibleUnits }
         let value = try LinearSystemSolver.normalizedCoefficient(input)
+        // Temperature still needs the absolute-zero check below.
+        if from == to && from.category != .temperature { return value }
         let canonical: String
         switch from {
         case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value

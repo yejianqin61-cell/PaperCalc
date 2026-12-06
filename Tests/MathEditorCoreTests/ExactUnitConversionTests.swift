@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testSameUnitAvoidsIntermediateOverflow() throws {
+        let large = "9223372036854775807"
+        for unit in ExactUnitConversion.Unit.allCases where unit.category != .temperature {
+            XCTAssertEqual(try ExactUnitConversion.convert(large, from: unit, to: unit), large)
+            XCTAssertEqual(try ExactUnitConversion.convert("2/4", from: unit, to: unit), "1/2")
+            XCTAssertThrowsError(try ExactUnitConversion.convert("1/0", from: unit, to: unit))
+        }
+        for (unit, input): (ExactUnitConversion.Unit, String) in [(.kelvin, "-1"), (.celsius, "-273.16"), (.fahrenheit, "-459.68")] {
+            XCTAssertThrowsError(try ExactUnitConversion.convert(input, from: unit, to: unit)) {
+                XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+            }
+        }
+    }
     func testImperialLengthReferencesAndRoundTrips() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .inch, to: .centimetre), "127/50")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .foot, to: .inch), "12")
