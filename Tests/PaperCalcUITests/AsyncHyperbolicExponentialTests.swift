@@ -2,6 +2,26 @@ import XCTest
 @testable import PaperCalcUI
 
 final class AsyncHyperbolicExponentialTests: XCTestCase {
+    func testLargeIntegerPowerIsExactAndAsynchronous() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousIntegerPower: { base, exponent in
+                try await Task.sleep(for: .milliseconds(30))
+                return base == "10" && exponent == 20 ? "100000000000000000000" : "wrong"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run { for key in ["10ˣ", "2", "0", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "100000000000000000000") }
+    }
+
+    func testSmallIntegerPowerRemainsSynchronous() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, asynchronousIntegerPower: { _, _ in XCTFail("small exact power"); return "" })
+            for key in ["2", "xⁿ", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "8")
+        }
+    }
+
     func testFractionalPowerPreview() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { bn, bd, en, ed in
