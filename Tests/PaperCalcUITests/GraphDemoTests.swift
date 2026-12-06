@@ -45,11 +45,25 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertEqual(model.editorFeatures.count, 1)
         XCTAssertEqual(model.editorFeatures.first?.kind, .root)
         model.showingQuadraticComparison = true
-        XCTAssertTrue(model.comparisonIntersections.isEmpty)
+        XCTAssertEqual(model.comparisonIntersections.count, 2)
         XCTAssertEqual(model.evaluate(at: 90), 1, accuracy: 1e-12)
         XCTAssertEqual(DemoFunction.quadratic.value(at: 0), -1, accuracy: 1e-12)
         model.showingEditorPolynomial = false
         XCTAssertEqual(model.evaluate(at: 0), -1, accuracy: 1e-12)
+    }
+
+    func testTrigonometricPolynomialCrossings() throws {
+        let sineSnapshot = EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor())
+        let zeroSnapshot = EditorSnapshot(expression: [.number("0")], cursor: Cursor())
+        let sine = try XCTUnwrap(TrigonometricGraph(snapshot: sineSnapshot, degrees: false))
+        let zero = try PolynomialGraph(snapshot: zeroSnapshot)
+        let viewport = GraphViewport(xMin: -4, xMax: 4, yMin: -1, yMax: 1)
+        let crossings = sine.intersections(with: zero, in: viewport)
+        XCTAssertEqual(crossings.count, 3)
+        for (actual, expected) in zip(crossings.map(\.x), [-Double.pi, 0, Double.pi]) { XCTAssertEqual(actual, expected, accuracy: 1e-8) }
+        XCTAssertTrue(sine.intersections(with: zero, in: GraphViewport(xMin: -4, xMax: 4, yMin: 0.5, yMax: 1)).isEmpty)
+        let constant = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.number("0")], close: .real)], cursor: Cursor()), degrees: false))
+        XCTAssertTrue(constant.intersections(with: zero, in: viewport).isEmpty)
     }
 
     func testTrigonometricFeaturesRespectViewportAndMode() throws {

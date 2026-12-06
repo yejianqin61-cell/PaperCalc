@@ -36,6 +36,37 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     public var hasNonlinearArgument: Bool { argument.exactCoefficients.count > 2 }
 
+    /// Finds a bounded subset of crossings; tangencies and dense crossings may be missed.
+    public func intersections(with other: PolynomialGraph, in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
+        guard viewport.isValid, viewport.xSpan <= 10_000 else { return [] }
+        func difference(_ x: Double) -> Double {
+            guard let otherValue = other.value(at: x) else { return .nan }
+            return value(at: x) - otherValue
+        }
+        var previous: (Double, Double)?
+        var result: [PolynomialGraphIntersection] = []
+        for index in 0...256 {
+            let x = viewport.xMin + viewport.xSpan * Double(index) / 256
+            let y = difference(x)
+            guard x.isFinite, y.isFinite else { previous = nil; continue }
+            if y == 0 { continue }
+            if let (lastX, lastY) = previous, x > lastX, lastY.sign != y.sign {
+                let tolerance = max(viewport.xSpan * 1e-10, 1e-12)
+                if case let .root(root, _) = BracketedRootSolver.solve(lower: lastX, upper: x,
+                    intervalTolerance: tolerance, residualTolerance: 1e-9, function: difference),
+                   let otherValue = other.value(at: root),
+                   otherValue >= viewport.yMin, otherValue <= viewport.yMax,
+                   abs(value(at: root) - otherValue) <= 1e-9,
+                   result.last.map({ abs($0.x - root) > tolerance }) ?? true {
+                    result.append(PolynomialGraphIntersection(x: root, y: otherValue))
+                    if result.count == 32 { break }
+                }
+            }
+            previous = (x, y)
+        }
+        return result
+    }
+
     /// Bounded approximate features; dense or numerically unsafe ranges are omitted.
     public func features(in viewport: GraphViewport) -> [PolynomialGraphFeature] {
         guard viewport.isValid, argument.exactCoefficients.count == 2,
@@ -170,7 +201,19 @@ public struct GraphDemoModel: Equatable, Sendable {
     }
 
     public var comparisonIntersections: [PolynomialGraphIntersection] {
-        guard showingEditorPolynomial, let editorPolynomial else { return [] }
+        guard showingEditorPolynomial else { return [] }
+        if editorPolynomial == nil, let editorTrigonometric {
+            if showingHistoryComparison, let historyComparison {
+                return editorTrigonometric.intersections(with: historyComparison, in: viewport)
+            }
+            if showingQuadraticComparison {
+                let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
+                guard let demo = try? PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return [] }
+                return editorTrigonometric.intersections(with: demo, in: viewport)
+            }
+            return []
+        }
+        guard let editorPolynomial else { return [] }
         if showingHistoryComparison, let historyComparison {
             return editorPolynomial.intersections(with: historyComparison, in: viewport)
         }
