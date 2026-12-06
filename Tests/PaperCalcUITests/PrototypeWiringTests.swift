@@ -3,6 +3,16 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testDedicatedNegativeSignKeyboardMapping() async {
+        await MainActor.run {
+            XCTAssertEqual(KeyMap.editorKey(for: "(−)"), "neg")
+            XCTAssertTrue(KeyMap.isSupportedByEditorCore("neg"))
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "×10ⁿ", "(−)", "2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "3/100")
+        }
+    }
+
     func testLargeCombinatorialFractionAndOuterOperation() async {
         await MainActor.run {
             var calls = 0

@@ -2,6 +2,30 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testDedicatedNegativeSignStaysInCellWithOperatorAutoExit() throws {
+        var exponent = MathEditor()
+        exponent.settings.operatorAutoExit = true
+        for key in ["3", "times10pow", "neg", "2"] { exponent.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(exponent.snapshot), "3/100")
+        XCTAssertEqual(exponent.expression, [.number("3"), .operatorSymbol("*"), .power([.number("10")], [.operatorSymbol("-"), .number("2")])])
+        exponent.input("undo")
+        exponent.input("undo")
+        XCTAssertEqual(exponent.cursor, Cursor(path: [CursorPath(atom: 2, slot: .exponent)], position: 0))
+        exponent.input("redo")
+        exponent.input("redo")
+        XCTAssertEqual(try ExactCalculation.evaluate(exponent.snapshot), "3/100")
+
+        var fraction = MathEditor()
+        fraction.settings.operatorAutoExit = true
+        for key in ["3", "fraction", "neg", "2"] { fraction.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(fraction.snapshot), "-3/2")
+
+        var subtraction = MathEditor()
+        subtraction.settings.operatorAutoExit = true
+        for key in ["3", "times10pow", "2", "-", "1"] { subtraction.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(subtraction.snapshot), "299")
+    }
+
     func testModuloIntegerLimitsAndUndo() throws {
         let minimum: [FormulaNode] = [.number("0"), .operatorSymbol("-"), .number("9223372036854775807"), .operatorSymbol("-"), .number("1")]
         let snapshot = EditorSnapshot(expression: [.paren(minimum, close: .real), .operatorSymbol("mod"), .operatorSymbol("-"), .number("1")], cursor: Cursor())
