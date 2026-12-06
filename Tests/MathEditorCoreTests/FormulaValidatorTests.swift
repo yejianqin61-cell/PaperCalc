@@ -162,6 +162,22 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(validate(bad[1]).first?.cursor, Cursor(position: 3))
     }
 
+    func testPercentOfZeroAsModuloDivisor() {
+        let bad: [[FormulaNode]] = [
+            [.number("7"), .operatorSymbol("mod"), .number("0"), .operatorSymbol("%")],
+            [.number("7"), .operatorSymbol("mod"), .operatorSymbol("-"), .number("0"), .operatorSymbol("%"), .operatorSymbol("%")],
+            [.number("7"), .operatorSymbol("mod"), .number("0.00"), .operatorSymbol("%"), .operatorSymbol("+"), .number("1")]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .zeroDivisor, "\(nodes)") }
+        XCTAssertEqual(validate(bad[1]).first?.cursor, Cursor(position: 3))
+        let good: [[FormulaNode]] = [
+            [.number("7"), .operatorSymbol("mod"), .number("100"), .operatorSymbol("%")],
+            [.number("7"), .operatorSymbol("mod"), .number("0"), .operatorSymbol("%"), .operatorSymbol("!")],
+            [.number("7"), .operatorSymbol("mod"), .number("0"), .operatorSymbol("%"), .operatorSymbol("nCr"), .number("0")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
     func testRootDomainAndConservativeCases() {
         let bad: [[FormulaNode]] = [
             [.radical(index: nil, radicand: [.operatorSymbol("-"), .number("2")])],

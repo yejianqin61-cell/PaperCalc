@@ -240,6 +240,15 @@ public enum FormulaValidator {
                 guard let value = literal(prefix + [nodes[position]]) else { return nil }
                 return (value, position)
             }
+            func zeroRightOperand(after operation: Int) -> Int? {
+                var operand = operation + 1
+                if operand < nodes.count && (nodes[operand] == .operatorSymbol("-") || nodes[operand] == .operatorSymbol("+")) { operand += 1 }
+                guard operand < nodes.count, zero([nodes[operand]]) else { return nil }
+                var following = operand + 1
+                while following < nodes.count && nodes[following] == .operatorSymbol("%") { following += 1 }
+                if following < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[following]) { return nil }
+                return operand
+            }
             func leftLiteral(before operation: Int, wholeProduct: Bool) -> (value: Literal, position: Int)? {
                 guard operation > 0 else { return nil }
                 let position = operation - 1
@@ -328,6 +337,8 @@ public enum FormulaValidator {
                     if let right = rightLiteral(after: index) {
                         if right.value.integerKnown && !right.value.isInteger { add(.invalidDomain, path: path, position: right.position) }
                         else if right.value.isZero { add(.zeroDivisor, path: path, position: right.position) }
+                    } else if let position = zeroRightOperand(after: index) {
+                        add(.zeroDivisor, path: path, position: position)
                     }
                 case .operatorSymbol("nCr"), .operatorSymbol("nPr"):
                     let left = leftLiteral(before: index, wholeProduct: false)
@@ -356,15 +367,7 @@ public enum FormulaValidator {
                         }
                     }
                 case .operatorSymbol("/"):
-                    var operand = index + 1
-                    if operand < nodes.count && (nodes[operand] == .operatorSymbol("-") || nodes[operand] == .operatorSymbol("+")) { operand += 1 }
-                    if operand < nodes.count {
-                        var following = operand + 1
-                        // Percent preserves zero, but a later factorial or combination may not.
-                        while following < nodes.count && nodes[following] == .operatorSymbol("%") { following += 1 }
-                        let ambiguous = following < nodes.count && [FormulaNode.operatorSymbol("!"), .operatorSymbol("nPr"), .operatorSymbol("nCr")].contains(nodes[following])
-                        if !ambiguous && zero([nodes[operand]]) { add(.zeroDenominator, path: path, position: operand) }
-                    }
+                    if let position = zeroRightOperand(after: index) { add(.zeroDenominator, path: path, position: position) }
                 case let .number(text) where text.isEmpty || text == ".":
                     add(.missingOperand, path: path, position: index + 1)
                 case .number, .variable, .operatorSymbol, .integral, .sum, .derivative: break
