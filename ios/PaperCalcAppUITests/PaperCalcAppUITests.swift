@@ -3,6 +3,21 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testAbsoluteValueKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-|x|"].waitForExistence(timeout: 15))
+        for key in ["|x|", "(−)", "3", "|x|"] {
+            app.buttons["key-\(key)"].tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "3")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "3")
+    }
+
+    @MainActor
     func testFactorialKeyboardInput() {
         let app = XCUIApplication()
         app.launch()
