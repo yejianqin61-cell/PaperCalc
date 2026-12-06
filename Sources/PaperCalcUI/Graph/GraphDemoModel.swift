@@ -68,8 +68,8 @@ public struct TrigonometricGraph: Equatable, Sendable {
 
     /// Finds a bounded subset of crossings; tangencies and dense crossings may be missed.
     public func intersections(with other: PolynomialGraph, in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
-        guard !isTangent, viewport.isValid, viewport.xSpan <= 10_000 else { return [] }
-        if argument.exactCoefficients.count == 2, other.exactCoefficients.count == 1,
+        guard viewport.isValid, viewport.xSpan <= 10_000 else { return [] }
+        if !isTangent, argument.exactCoefficients.count == 2, other.exactCoefficients.count == 1,
            ["-1", "0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {
             let candidates = features(in: viewport)
             if !candidates.isEmpty {
@@ -82,26 +82,31 @@ public struct TrigonometricGraph: Equatable, Sendable {
             guard let otherValue = other.value(at: x) else { return .nan }
             return value(at: x) - otherValue
         }
-        var previous: (Double, Double)?
+        let domains = isTangent ? plotDomains(in: viewport) : [viewport.xMin...viewport.xMax]
+        guard !domains.isEmpty, domains.count <= 16 else { return [] }
+        let samples = max(8, 256 / domains.count)
         var result: [PolynomialGraphIntersection] = []
-        for index in 0...256 {
-            let x = viewport.xMin + viewport.xSpan * Double(index) / 256
-            let y = difference(x)
-            guard x.isFinite, y.isFinite else { previous = nil; continue }
-            if y == 0 { continue }
-            if let (lastX, lastY) = previous, x > lastX, lastY.sign != y.sign {
-                let tolerance = max(viewport.xSpan * 1e-10, 1e-12)
-                if case let .root(root, _) = BracketedRootSolver.solve(lower: lastX, upper: x,
-                    intervalTolerance: tolerance, residualTolerance: 1e-9, function: difference),
-                   let otherValue = other.value(at: root),
-                   otherValue >= viewport.yMin, otherValue <= viewport.yMax,
-                   abs(value(at: root) - otherValue) <= 1e-9,
-                   result.last.map({ abs($0.x - root) > tolerance }) ?? true {
-                    result.append(PolynomialGraphIntersection(x: root, y: otherValue))
-                    if result.count == 32 { break }
+        domainLoop: for domain in domains {
+            var previous: (Double, Double)?
+            for index in 0...samples {
+                let x = domain.lowerBound + (domain.upperBound - domain.lowerBound) * Double(index) / Double(samples)
+                let y = difference(x)
+                guard x.isFinite, y.isFinite else { previous = nil; continue }
+                if y == 0 { continue }
+                if let (lastX, lastY) = previous, x > lastX, lastY.sign != y.sign {
+                    let tolerance = max(viewport.xSpan * 1e-10, 1e-12)
+                    if case let .root(root, _) = BracketedRootSolver.solve(lower: lastX, upper: x,
+                        intervalTolerance: tolerance, residualTolerance: 1e-9, function: difference),
+                       let otherValue = other.value(at: root),
+                       otherValue >= viewport.yMin, otherValue <= viewport.yMax,
+                       abs(value(at: root) - otherValue) <= 1e-9,
+                       result.last.map({ abs($0.x - root) > tolerance }) ?? true {
+                        result.append(PolynomialGraphIntersection(x: root, y: otherValue))
+                        if result.count == 32 { break domainLoop }
+                    }
                 }
+                previous = (x, y)
             }
-            previous = (x, y)
         }
         if hasNonlinearArgument, other.exactCoefficients.count == 1,
            ["0", "1"].contains(other.exactCoefficients[0]), let level = other.value(at: 0) {

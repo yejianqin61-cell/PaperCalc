@@ -118,6 +118,14 @@ final class GraphDemoTests: XCTestCase {
         let radianRoots = radians.features(in: GraphViewport(xMin: -4, xMax: 4, yMin: -1, yMax: 1))
         XCTAssertEqual(radianRoots.count, 3)
         for (actual, expected) in zip(radianRoots.map(\.x), [-Double.pi, 0, Double.pi]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
+        let one = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()))
+        let crossings = radians.intersections(with: one, in: GraphViewport(xMin: -4, xMax: 4, yMin: -2, yMax: 2))
+        XCTAssertEqual(crossings.count, 3)
+        for (actual, expected) in zip(crossings.map(\.x), [-3 * Double.pi / 4, Double.pi / 4, 5 * Double.pi / 4]) { XCTAssertEqual(actual, expected, accuracy: 1e-8) }
+        for point in crossings { XCTAssertLessThanOrEqual(abs(radians.value(at: point.x) - 1), 1e-9) }
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let poleViewport = GraphViewport(xMin: 1.5, xMax: 1.65, yMin: -100, yMax: 100)
+        XCTAssertTrue(radians.intersections(with: zero, in: poleViewport).isEmpty)
         XCTAssertTrue(degrees.plotDomains(in: GraphViewport(xMin: -10000, xMax: 10000, yMin: -10, yMax: 10)).isEmpty)
         let compound = EditorSnapshot(expression: [.function("tan", [.number("2"), .variable("x")], close: .real)], cursor: Cursor())
         XCTAssertNil(TrigonometricGraph(snapshot: compound, degrees: true))

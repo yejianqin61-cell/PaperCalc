@@ -184,7 +184,7 @@ private struct GraphDemoContentView: View {
                     }
                 }
             }
-            if model.showingEditorPolynomial && model.editorTrigonometric?.isTangent != true {
+            if model.showingEditorPolynomial {
                 Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
                     model.showingQuadraticComparison.toggle()
                     model.showingHistoryComparison = false
@@ -244,14 +244,14 @@ private struct GraphDemoContentView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.0))
             }
 
-            if model.showingEditorPolynomial && model.editorTrigonometric?.isTangent != true && model.showingQuadraticComparison {
+            if model.showingEditorPolynomial && model.showingQuadraticComparison {
                 LinePlot(x: "x", y: "comparison", domain: vp.xDomain) { x in
                     DemoFunction.quadratic.value(at: x)
                 }
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
             }
-            if model.showingEditorPolynomial && model.editorTrigonometric?.isTangent != true && model.showingHistoryComparison, let history = model.historyComparison {
+            if model.showingEditorPolynomial && model.showingHistoryComparison, let history = model.historyComparison {
                 LinePlot(x: "x", y: "history", domain: vp.xDomain) { x in
                     history.value(at: x) ?? .nan
                 }
