@@ -72,6 +72,10 @@ public struct ExactComplex: Equatable, Sendable {
             return try ExactComplex(real: Self.calculate(real, "/", other.real),
                                     imaginary: Self.calculate(imaginary, "/", other.real))
         }
+        if other.real == "0" {
+            return try ExactComplex(real: Self.calculate(imaginary, "/", other.imaginary),
+                                    imaginary: Self.calculate("0", "-", Self.calculate(real, "/", other.imaginary)))
+        }
         let cc = try Self.calculate(other.real, "*", other.real), dd = try Self.calculate(other.imaginary, "*", other.imaginary)
         let denominator = try Self.calculate(cc, "+", dd)
         let ac = try Self.calculate(real, "*", other.real), bd = try Self.calculate(imaginary, "*", other.imaginary)
