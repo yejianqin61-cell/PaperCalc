@@ -172,6 +172,9 @@ public struct MathEditor {
 
     private mutating func applyInput(_ key: String) {
         guard !key.isEmpty else { return }
+        if key == ".", let list = cell(at: cursor.path), cursor.position > 0,
+           cursor.position <= list.count, case let .number(previous) = list[cursor.position - 1],
+           previous.contains(".") { return }
         if key == "ac" {
             expression = []
             cursor = Cursor()

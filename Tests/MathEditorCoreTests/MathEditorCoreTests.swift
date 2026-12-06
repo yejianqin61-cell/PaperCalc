@@ -482,6 +482,29 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.expression, [.fraction([.number(".52")], [])])
     }
 
+    func testRepeatedDecimalPointKeepsSelectionForWrapping() {
+        var editor = MathEditor()
+        ["1", "+", "2", ".", "3"].forEach { editor.input($0) }
+        XCTAssertTrue(editor.select(range: 0..<3))
+        let selected = editor.snapshot
+        editor.input(".")
+        XCTAssertEqual(editor.snapshot, selected)
+        editor.input("fraction")
+        XCTAssertEqual(editor.expression, [.fraction([.number("1"), .operatorSymbol("+"), .number("2.3")], [])])
+        editor.undo()
+        XCTAssertEqual(editor.expression, [.number("1"), .operatorSymbol("+"), .number("2.3")])
+    }
+
+    func testRepeatedDecimalPointKeepsNestedSelectionForWrapping() {
+        var editor = MathEditor()
+        ["fraction", "1", "+", "2", ".", "3"].forEach { editor.input($0) }
+        let path = [CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertTrue(editor.select(range: 0..<3, in: path))
+        editor.input(".")
+        editor.input("fraction")
+        XCTAssertEqual(editor.expression, [.fraction([.fraction([.number("1"), .operatorSymbol("+"), .number("2.3")], [])], [])])
+    }
+
     func testFunctionCreatesGhostCloseThenExplicitCloseConsumesIt() {
         var editor = MathEditor()
         editor.input("sin")
