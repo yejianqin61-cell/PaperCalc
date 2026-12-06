@@ -4,10 +4,24 @@
 
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <string>
 
 namespace {
 constexpr int output_too_small = -1;
+constexpr int invalid_argument = -2;
+std::mutex symengine_mutex;
+
+bool valid_variable(const char *text) {
+    if (text == nullptr || text[0] == '\0') return false;
+    size_t length = 0;
+    for (const unsigned char *p = reinterpret_cast<const unsigned char *>(text); *p; ++p) {
+        const bool letter = (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || *p == '_';
+        const bool digit = *p >= '0' && *p <= '9';
+        if ((!letter && !(length > 0 && digit)) || ++length > 128) return false;
+    }
+    return true;
+}
 
 struct BasicStack {
     basic value;
@@ -21,6 +35,39 @@ struct SetDeleter {
 };
 }
 
+extern "C" int papercalc_differentiate(const char *expression, const char *variable,
+                                         unsigned int order, char *output, size_t output_capacity) {
+    if (output == nullptr || output_capacity == 0) return invalid_argument;
+    output[0] = '\0';
+    if (expression == nullptr || expression[0] == '\0' || std::strlen(expression) > 8192 ||
+        !valid_variable(variable) || order == 0 || order > 16) return invalid_argument;
+
+    std::lock_guard<std::mutex> lock(symengine_mutex);
+    BasicStack current;
+    BasicStack symbol;
+    BasicStack derivative;
+    auto status = basic_parse(current.value, expression);
+    if (status != SYMENGINE_NO_EXCEPTION) return status;
+    status = symbol_set(symbol.value, variable);
+    if (status != SYMENGINE_NO_EXCEPTION) return status;
+    for (unsigned int step = 0; step < order; ++step) {
+        status = basic_diff(derivative.value, current.value, symbol.value);
+        if (status != SYMENGINE_NO_EXCEPTION) return status;
+        status = basic_assign(current.value, derivative.value);
+        if (status != SYMENGINE_NO_EXCEPTION) return status;
+    }
+    char *text = basic_str(current.value);
+    if (text == nullptr) return SYMENGINE_RUNTIME_ERROR;
+    const size_t length = std::strlen(text);
+    if (length + 1 > output_capacity) {
+        basic_str_free(text);
+        return output_too_small;
+    }
+    std::memcpy(output, text, length + 1);
+    basic_str_free(text);
+    return SYMENGINE_NO_EXCEPTION;
+}
+
 extern "C" int papercalc_solve_real_polynomial(const char *expression,
                                                 const char *variable,
                                                 char *roots,
@@ -31,6 +78,7 @@ extern "C" int papercalc_solve_real_polynomial(const char *expression,
     }
     roots[0] = '\0';
 
+    std::lock_guard<std::mutex> lock(symengine_mutex);
     BasicStack polynomial;
     BasicStack symbol;
     auto parse_status = basic_parse(polynomial.value, expression);

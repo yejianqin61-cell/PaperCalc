@@ -127,3 +127,23 @@ python -I verify_cas.py
 OK: 300/300 verified; {"derivative": 60, "integral": 100, "simplify": 80, "solve": 60}
 OK: 9/9 M2 reference cases verified; {"equation": 4, "graph": 5}; mutations 9/9 rejected
 ```
+
+## SymEngine 求导桥接验证（Linux）
+
+`verify_symengine_derivatives.py` 将真实桥接输出与本题库 60 道求导参考逐条用 SymPy 做符号等价检查，并单独记录桥接耗时。参考答案本身由 SymPy 生成；此报告不代表 300 题全部通过，也不证明 App 集成或 Apple 平台行为。报告里的内核修订号由构建者提供，脚本不能从二进制验证它。
+
+以下命令需要 Linux、C++17 编译器、CMake、GMP、Swift、Python 及 SymPy，使用新的临时目录：
+
+```bash
+export PAPERCALC_CAS_DIR=/tmp/papercalc-symengine-repro
+mkdir -p "$PAPERCALC_CAS_DIR/source" "$PAPERCALC_CAS_DIR/bridge"
+curl -fsSL https://codeload.github.com/symengine/symengine/tar.gz/2f6f98537d0575b08f46a40b8065d145a23bc890 -o "$PAPERCALC_CAS_DIR/source.tar.gz"
+printf '%s  %s\n' 4c6142d5bee7069b8d96c15c524e71857cd26d1e3639c1c71e8d1c612455cc4d "$PAPERCALC_CAS_DIR/source.tar.gz" | sha256sum -c -
+tar -xzf "$PAPERCALC_CAS_DIR/source.tar.gz" -C "$PAPERCALC_CAS_DIR/source" --strip-components=1
+cmake -S "$PAPERCALC_CAS_DIR/source" -B "$PAPERCALC_CAS_DIR/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF -DBUILD_SHARED_LIBS=ON
+cmake --build "$PAPERCALC_CAS_DIR/build" --parallel 3
+export SYMENGINE_SOURCE_DIR="$PAPERCALC_CAS_DIR/source" SYMENGINE_BUILD_DIR="$PAPERCALC_CAS_DIR/build"
+scripts/test-symengine-linux.sh
+g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared -I Sources/SymEngineBridge/include -I "$SYMENGINE_SOURCE_DIR" -I "$SYMENGINE_BUILD_DIR" Sources/SymEngineBridge/SymEngineBridge.cpp -L "$SYMENGINE_BUILD_DIR/symengine" -Wl,-rpath,"$SYMENGINE_BUILD_DIR/symengine" -lsymengine -o "$PAPERCALC_CAS_DIR/bridge/libPaperCalcSymEngine.so"
+python3 -I tests-spec/cas/verify_symengine_derivatives.py --bridge "$PAPERCALC_CAS_DIR/bridge/libPaperCalcSymEngine.so" --symengine-revision 2f6f98537d0575b08f46a40b8065d145a23bc890 --output "$PAPERCALC_CAS_DIR/derivative-report.json"
+```

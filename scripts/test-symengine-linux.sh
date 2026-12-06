@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+: "${SYMENGINE_SOURCE_DIR:?Set SYMENGINE_SOURCE_DIR to the fixed-version SymEngine source}"
+: "${SYMENGINE_BUILD_DIR:?Set SYMENGINE_BUILD_DIR to its Linux CMake build}"
+build_dir="$(mktemp -d)"
+trap 'rm -rf "$build_dir"' EXIT
+mkdir "$build_dir/module"
+cp "$repo_root/Sources/SymEngineBridge/include/SymEngineBridge.h" "$build_dir/module/"
+cat > "$build_dir/module/module.modulemap" <<'MODULE'
+module SymEngineBridge {
+    header "SymEngineBridge.h"
+    link "PaperCalcSymEngine"
+    export *
+}
+MODULE
+g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared -I "$build_dir/module" \
+  -I "$SYMENGINE_SOURCE_DIR" -I "$SYMENGINE_BUILD_DIR" \
+  "$repo_root/Sources/SymEngineBridge/SymEngineBridge.cpp" \
+  -L "$SYMENGINE_BUILD_DIR/symengine" -Wl,-rpath,"$SYMENGINE_BUILD_DIR/symengine" -lsymengine \
+  -o "$build_dir/libPaperCalcSymEngine.so"
+swiftc -emit-library -emit-module -enable-testing -module-name MathSolverCore \
+  -I "$build_dir/module" -L "$build_dir" -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/Sources/MathSolverCore/SymEngineDifferentiator.swift" \
+  "$repo_root/Sources/MathSolverCore/SymEnginePolynomialSolver.swift" \
+  -emit-module-path "$build_dir/MathSolverCore.swiftmodule" -o "$build_dir/libMathSolverCore.so"
+cat > "$build_dir/main.swift" <<'RUNNER'
+import XCTest
+XCTMain([testCase([
+    ("testBasicAndHigherOrderDerivatives", SymEngineDifferentiatorTests.testBasicAndHigherOrderDerivatives),
+    ("testPrecancelledTaskReturnsCancellation", SymEngineDifferentiatorTests.testPrecancelledTaskReturnsCancellation),
+    ("testConcurrentDifferentiationAndPolynomialSolving", SymEngineDifferentiatorTests.testConcurrentDifferentiationAndPolynomialSolving),
+    ("testInvalidInputsAndParseErrors", SymEngineDifferentiatorTests.testInvalidInputsAndParseErrors),
+    ("testBridgeRejectsSmallOutputWithoutPartialResult", SymEngineDifferentiatorTests.testBridgeRejectsSmallOutputWithoutPartialResult),
+]), testCase([
+    ("testFactorsIntoTwoRealRoots", SymEnginePolynomialSolverTests.testFactorsIntoTwoRealRoots),
+    ("testRepeatedRootIsReportedOnce", SymEnginePolynomialSolverTests.testRepeatedRootIsReportedOnce),
+    ("testNonRealRootsAreOmittedInRealMode", SymEnginePolynomialSolverTests.testNonRealRootsAreOmittedInRealMode),
+])])
+RUNNER
+swiftc -I "$build_dir" -I "$build_dir/module" -L "$build_dir" -lMathSolverCore \
+  -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/Tests/MathSolverCoreTests/SymEngineDifferentiatorTests.swift" \
+  "$repo_root/Tests/MathSolverCoreTests/SymEnginePolynomialSolverTests.swift" \
+  "$build_dir/main.swift" -o "$build_dir/symengine-tests"
+"$build_dir/symengine-tests"
