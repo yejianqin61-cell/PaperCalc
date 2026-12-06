@@ -3,6 +3,23 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testPiExpressionsThroughRealSymEngine() throws {
+        let pi = FormulaNode.variable("pi"), x = FormulaNode.variable("x")
+        let examples: [([FormulaNode], String)] = [
+            ([pi, x], "pi"),
+            ([.fraction([x], [pi])], "pi**(-1)"),
+            ([.power([pi], [x])], "pi**x*log(pi)"),
+            ([.function("sin", [pi, x], close: .real)], "pi*cos(x*pi)")
+        ]
+        for (body, expected) in examples {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: false)
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(request.expression), expected)
+        }
+        let degreeSine = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [pi, x], close: .real)])], cursor: Cursor())
+        let degreeRequest = try SymbolicDerivativeRequest.compile(degreeSine, degrees: true)
+        XCTAssertEqual(try SymEngineDifferentiator.differentiate(degreeRequest.expression), "(1/180)*pi**2*cos((1/180)*x*pi**2)")
+    }
     func testEntireFunctionsAndExponentialsThroughRealSymEngine() throws {
         let examples: [(String, String)] = [
             ("sinh", "cosh(x)"), ("cosh", "sinh(x)"), ("tanh", "1 - tanh(x)**2"),

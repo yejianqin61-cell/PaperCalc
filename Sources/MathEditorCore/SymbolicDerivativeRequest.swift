@@ -48,6 +48,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             return Term(text: text, nonzeroConstant: numerator != "0")
         case let .variable(name) where name == "x": return Term(text: "x", nonzeroConstant: false)
         case let .variable(name) where name == "e": return Term(text: "E", nonzeroConstant: true)
+        case let .variable(name) where name == "pi" || name == "π": return Term(text: "pi", nonzeroConstant: true)
         case let .paren(content, _):
             let value = try sequence(content, depth: depth + 1, budget: &budget, degrees: degrees)
             return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant)
@@ -67,7 +68,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             }
             guard base.count == 1 else { throw Failure.unsupported }
             switch base[0] {
-            case .number, .variable("e"): break
+            case .number, .variable("e"), .variable("pi"), .variable("π"): break
             default: throw Failure.unsupported
             }
             guard let last = exponent.last, last == .variable("x"),

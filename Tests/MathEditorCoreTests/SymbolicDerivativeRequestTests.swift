@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class SymbolicDerivativeRequestTests: XCTestCase {
+    func testPiIsExactConstantInProductsFractionsAndPowers() throws {
+        for pi in [FormulaNode.variable("pi"), .variable("π")] {
+            XCTAssertEqual(try request([pi, .variable("x")]).expression, "(pi*x)")
+            XCTAssertEqual(try request([.fraction([.variable("x")], [pi])]).expression, "(x/pi)")
+            XCTAssertEqual(try request([.power([pi], [.variable("x")])]).expression, "(pi^x)")
+            let sine = FormulaNode.function("sin", [pi, .variable("x")], close: .real)
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [sine])], cursor: Cursor())
+            XCTAssertEqual(try SymbolicDerivativeRequest.compile(snapshot, degrees: false).expression, "sin((pi*x))")
+            XCTAssertEqual(try SymbolicDerivativeRequest.compile(snapshot, degrees: true).expression, "sin((((pi*x)*pi)/180))")
+        }
+        XCTAssertThrowsError(try request([.variable("y")]))
+    }
     private func request(_ body: [FormulaNode]) throws -> SymbolicDerivativeRequest {
         try SymbolicDerivativeRequest.compile(EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor()))
     }
