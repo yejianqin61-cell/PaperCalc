@@ -3,6 +3,53 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testLinearSystemInputsAndPrecisionPersistence() {
+        let app = XCUIApplication()
+        app.launch()
+        let precision = app.buttons["calculation-precision"]
+        XCTAssertTrue(precision.waitForExistence(timeout: 15))
+        precision.tap()
+        app.buttons["15 位"].tap()
+        let open = app.buttons["linear-system-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.waitForExistence(timeout: 5))
+            XCTAssertTrue(element.isHittable)
+        }
+        for (row, values) in [["3", "0", "1"], ["0", "6", "1"]].enumerated() {
+            for (column, value) in values.enumerated() {
+                let field = app.textFields["linear-system-\(row)-\(column)"]
+                reveal(field)
+                field.tap()
+                field.typeText(value)
+            }
+        }
+        let solve = app.buttons["linear-system-solve"]
+        reveal(solve)
+        solve.tap()
+        let result = app.staticTexts["linear-system-result"]
+        reveal(result)
+        XCTAssertEqual(result.label, "x = 1/3，y = 1/6")
+        let format = app.buttons["linear-system-format-toggle"]
+        reveal(format)
+        format.tap()
+        XCTAssertEqual(result.label, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
+
+        app.buttons["完成"].tap()
+        precision.tap()
+        app.buttons["30 位"].tap()
+        open.tap()
+        reveal(result)
+        XCTAssertEqual(result.label, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
+        reveal(format)
+        format.tap()
+        XCTAssertEqual(result.label, "x = 1/3，y = 1/6")
+    }
+
+    @MainActor
     func testInverseHyperbolicSineLongPressAndResult() {
         let app = XCUIApplication()
         app.launch()
