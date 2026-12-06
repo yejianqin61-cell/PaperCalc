@@ -125,8 +125,13 @@ public enum ExactStatistics {
                 for value in values {
                     try Task<Never, Never>.checkCancellation()
                     let delta = try calculate(value, "-", mean)
-                    let square = try calculate(delta, "*", delta)
-                    total = try calculate(total, "+", calculate(square, "/", String(divisor)))
+                    let contribution: String
+                    do {
+                        contribution = try calculate(calculate(delta, "*", delta), "/", String(divisor))
+                    } catch ExactCalculation.Failure.outOfRange {
+                        contribution = try calculate(calculate(delta, "/", String(divisor)), "*", delta)
+                    }
+                    total = try calculate(total, "+", contribution)
                 }
                 return total
             }

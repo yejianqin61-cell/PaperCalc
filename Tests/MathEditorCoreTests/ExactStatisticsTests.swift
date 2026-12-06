@@ -9,6 +9,11 @@ final class ExactStatisticsTests: XCTestCase {
         XCTAssertEqual(result.sampleVariance, "5760000000000000000")
         XCTAssertEqual(result.sampleStandardDeviation, "2400000000")
         XCTAssertEqual(result.median, "0")
+        let large = try ExactStatistics.summarize(["-4000000000", "0", "0", "0", "4000000000"])
+        XCTAssertEqual(large.mean, "0")
+        XCTAssertEqual(large.populationVariance, "6400000000000000000")
+        XCTAssertEqual(large.sampleVariance, "8000000000000000000")
+        XCTAssertEqual(large.median, "0")
     }
     func testMeanAvoidsOrderDependentIntermediateOverflow() throws {
         let large = "8000000000000000000"
