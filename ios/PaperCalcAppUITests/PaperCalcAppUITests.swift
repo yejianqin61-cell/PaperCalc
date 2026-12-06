@@ -3,6 +3,22 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testSquareRootPreviewAndDecimalResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-√"].waitForExistence(timeout: 15))
+        app.buttons["key-√"].tap()
+        app.buttons["key-2"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "√2")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "√2")
+        app.buttons["calculation-format-toggle"].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "1.414213562")
+    }
+
+    @MainActor
     func testEqualsDisplaysExactFraction() {
         let app = XCUIApplication()
         app.launch()
