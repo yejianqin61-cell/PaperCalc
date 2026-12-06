@@ -2,6 +2,15 @@ import XCTest
 @testable import MathSolverCore
 
 final class CalcEngineTests: XCTestCase {
+    func testCompoundPostfixOperationsAndErrors() throws {
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#5,F,+"), "121.4142135623730950488016887242096980786")
+        XCTAssertEqual(try CalcEngine.approximateProgram("#2,S,#50,#100,/,*"), "0.7071067811865475244008443621048490392848")
+        for program in ["#1,N,F", "#1.5,F"] {
+            XCTAssertThrowsError(try CalcEngine.approximateProgram(program)) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .undefined) }
+        }
+        XCTAssertThrowsError(try CalcEngine.approximateProgram("#1001,F")) { XCTAssertEqual($0 as? CalcEngine.CalculationError, .outOfRange) }
+    }
+
     func testCompoundNthRootsAndDomains() throws {
         XCTAssertEqual(try CalcEngine.approximateProgram("#3,#2,R,#1,+"), "2.259921049894873164767210607278228350570")
         XCTAssertEqual(try CalcEngine.approximateProgram("#3,#2,N,R,#1,+"), "-0.2599210498948731647672106072782283505703")

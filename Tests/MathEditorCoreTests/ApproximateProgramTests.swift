@@ -61,6 +61,18 @@ final class ApproximateProgramTests: XCTestCase {
         XCTAssertEqual(try ApproximateProgram.compile(EditorSnapshot(expression: exact, cursor: Cursor())), "#2,N,#2,S,+")
     }
 
+    func testCompilesPostfixPercentageAndFactorial() throws {
+        var editor = MathEditor()
+        for key in ["sqrt", "2", "right", "+", "5", "!"] { editor.input(key) }
+        XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,S,#5,F,+")
+        var percent = MathEditor()
+        for key in ["sqrt", "2", "right", "*", "5", "0", "%"] { percent.input(key) }
+        XCTAssertEqual(try ApproximateProgram.compile(percent.snapshot), "#2,S,#50,#100,/,*")
+        var negative = MathEditor()
+        for key in ["-", "3", "!", "+", "sqrt", "2"] { negative.input(key) }
+        XCTAssertEqual(try ApproximateProgram.compile(negative.snapshot), "#3,F,N,#2,S,+")
+    }
+
     func testCompilesPrecedenceAndStructuredRoots() throws {
         var editor = MathEditor()
         for key in ["sqrt", "2", "right", "+", "3", "*", "4"] { editor.input(key) }
@@ -71,7 +83,8 @@ final class ApproximateProgramTests: XCTestCase {
         var editor = MathEditor()
         for key in ["2", "sqrt", "3", "right", "-", "1"] { editor.input(key) }
         XCTAssertEqual(try ApproximateProgram.compile(editor.snapshot), "#2,#3,S,*,#1,-")
-        editor.input("!")
+        editor.input("mod")
+        editor.input("2")
         XCTAssertThrowsError(try ApproximateProgram.compile(editor.snapshot))
     }
 

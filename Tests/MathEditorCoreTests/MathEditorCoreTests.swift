@@ -17,6 +17,15 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(try ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor())).piMultipleExact, "π/2")
     }
 
+    func testPiMultipleWithPostfixCoefficient() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "pi"] { editor.input(key) }
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: editor.snapshot).piMultipleExact, "π/2")
+        var factorial = MathEditor()
+        for key in ["3", "!", "pi"] { factorial.input(key) }
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: factorial.snapshot).piMultipleExact, "6π")
+    }
+
     func testExactPiMultiplesAndRejectNonlinearExpressions() throws {
         func value(_ keys: [String]) throws -> ExactCalculation.Value {
             var editor = MathEditor()
