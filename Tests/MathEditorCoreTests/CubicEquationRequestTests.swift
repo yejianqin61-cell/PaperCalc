@@ -2,6 +2,39 @@ import XCTest
 @testable import MathEditorCore
 
 final class CubicEquationRequestTests: XCTestCase {
+    func testRationalFactorReferencesAndRadicalOrdering() throws {
+        let x = FormulaNode.variable("x")
+        func linear(_ numerator: Int, _ denominator: Int) -> FormulaNode {
+            .paren([.number(String(denominator)), x, .operatorSymbol(numerator < 0 ? "+" : "-"), .number(String(abs(numerator)))], close: .real)
+        }
+        func gcd(_ lhs: Int, _ rhs: Int) -> Int { var a = lhs, b = rhs; while b != 0 { (a, b) = (b, a % b) }; return a }
+        let positive = FormulaNode.paren([.power([x], [.number("2")]), .operatorSymbol("+"), .number("1")], close: .real)
+        var count = 0
+        for denominator in 2...6 {
+            for numerator in -5...5 where numerator != 0 && gcd(abs(numerator), denominator) == 1 {
+                let snapshot = EditorSnapshot(expression: [linear(numerator, denominator), positive, .operatorSymbol("="), .number("0")], cursor: Cursor())
+                let request = try CubicEquationRequest.compile(snapshot)
+                let expected = "\(numerator)/\(denominator)"
+                XCTAssertEqual(request.roots, [expected])
+                XCTAssertEqual(try request.verifiedResult(roots: ["\(numerator * 2)/\(denominator * 2)"]), "x = \(expected)")
+                count += 1
+            }
+        }
+        XCTAssertEqual(count, 32)
+        let radical = FormulaNode.paren([.power([x], [.number("2")]), .operatorSymbol("-"), .number("2")], close: .real)
+        let references: [(Int, Int, [String])] = [
+            (7, 5, ["-sqrt(2)", "7/5", "sqrt(2)"]),
+            (10, 7, ["-sqrt(2)", "sqrt(2)", "10/7"]),
+            (-7, 5, ["-sqrt(2)", "-7/5", "sqrt(2)"]),
+            (-10, 7, ["-10/7", "-sqrt(2)", "sqrt(2)"])
+        ]
+        for (numerator, denominator, expected) in references {
+            let snapshot = EditorSnapshot(expression: [linear(numerator, denominator), radical, .operatorSymbol("="), .number("0")], cursor: Cursor())
+            let request = try CubicEquationRequest.compile(snapshot)
+            XCTAssertEqual(request.roots, expected)
+            XCTAssertEqual(try request.verifiedResult(roots: expected.reversed()), "x = " + expected.joined(separator: ", "))
+        }
+    }
     func testBoundedRationalFactorRootsAndRadicals() throws {
         let x = FormulaNode.variable("x")
         func linear(_ multiplier: String) -> FormulaNode {
