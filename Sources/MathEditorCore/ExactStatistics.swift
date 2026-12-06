@@ -20,6 +20,10 @@ public enum ExactStatistics {
         /// Least-squares y = slope*x + intercept; nil when x has no variation.
         public let slope: String?
         public let intercept: String?
+        /// R² is undefined when either variable has no variation.
+        public let determination: String?
+        /// True if R² could not be represented within the exact arithmetic range.
+        public let determinationOutOfRange: Bool
     }
     private static func operand(_ value: String) -> FormulaNode {
         let negative = value.hasPrefix("-")
@@ -86,18 +90,33 @@ public enum ExactStatistics {
         }
         let meanX = try calculate(sumX, "/", String(xs.count))
         let meanY = try calculate(sumY, "/", String(xs.count))
-        var sxx = "0", sxy = "0"
+        var sxx = "0", sxy = "0", syy: String? = "0"
         for (a, b) in zip(xs, ys) {
             try Task<Never, Never>.checkCancellation()
             let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
             sxx = try calculate(sxx, "+", calculate(dx, "*", dx))
             sxy = try calculate(sxy, "+", calculate(dx, "*", dy))
+            if let current = syy {
+                do { syy = try calculate(current, "+", calculate(dy, "*", dy)) }
+                catch ExactCalculation.Failure.outOfRange { syy = nil }
+            }
         }
         let population = try calculate(sxy, "/", String(xs.count))
         let sample = xs.count > 1 ? try calculate(sxy, "/", String(xs.count - 1)) : nil
         let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)
         let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
+        var determination: String?
+        var determinationOutOfRange = false
+        if sxx != "0" {
+            if let syy {
+                if syy != "0" {
+                    do { determination = try calculate(calculate(sxy, "/", sxx), "*", calculate(sxy, "/", syy)) }
+                    catch ExactCalculation.Failure.outOfRange { determinationOutOfRange = true }
+                }
+            } else { determinationOutOfRange = true }
+        }
         return PairedResult(count: xs.count, meanX: meanX, meanY: meanY, populationCovariance: population,
-                            sampleCovariance: sample, slope: slope, intercept: intercept)
+                            sampleCovariance: sample, slope: slope, intercept: intercept, determination: determination,
+                            determinationOutOfRange: determinationOutOfRange)
     }
 }

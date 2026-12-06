@@ -67,6 +67,7 @@ struct StatisticsView: View {
                         if let slope = result.slope, let intercept = result.intercept {
                             Text("回归：y = (\(slope))x + (\(intercept))")
                         } else { Text("回归不可确定：X 数据没有变化") }
+                        Text("决定系数 R²：\(result.determination ?? (result.determinationOutOfRange ? "超出支持范围" : "数据没有变化，无法计算"))")
                     }.accessibilityIdentifier("statistics-paired-result")
                 }
             }
