@@ -2,6 +2,7 @@
 public struct QuadraticEquationRequest: Sendable {
     public let expression: String
     public let roots: [String]
+    public let steps: [String]
 
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -52,7 +53,16 @@ public struct QuadraticEquationRequest: Sendable {
             }
         }
         let expression = "((\(a))*x**2+(\(b))*x+(\(c)))"
-        return Self(expression: expression, roots: roots)
+        var steps = ["移项并合并同类项，得到 (\(a))x² + (\(b))x + (\(c)) = 0。",
+                     "判别式 Δ = b² − 4ac = \(discriminant)。"]
+        if roots.isEmpty {
+            steps.append("因为 Δ < 0，所以方程没有实数解。")
+        } else {
+            let result = roots.joined(separator: ", ")
+            steps.append(roots.count == 1 ? "因为 Δ = 0，得到唯一实根 x = \(result)。" : "因为 Δ > 0，由求根公式得到 x = \(result)。")
+            steps.append("将所得根分别代回原方程，两边相等。")
+        }
+        return Self(expression: expression, roots: roots, steps: steps)
     }
 
     public func verifiedResult(roots actual: [String]) throws -> String {

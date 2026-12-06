@@ -18,6 +18,20 @@ final class QuadraticEquationRequestTests: XCTestCase {
             XCTAssertThrowsError(try request.verifiedResult(roots: ["999"]))
         }
     }
+    func testExplanationUsesExactDiscriminantForEachRootClass() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let cases: [([FormulaNode], String, String)] = [
+            ([square, .operatorSymbol("="), .number("4")], "Δ = b² − 4ac = 16", "x = -2, 2"),
+            ([square, .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], "Δ = b² − 4ac = 0", "唯一实根 x = 1"),
+            ([square, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], "Δ = b² − 4ac = -4", "没有实数解")
+        ]
+        for (nodes, discriminant, conclusion) in cases {
+            let request = try QuadraticEquationRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertTrue(request.steps.contains { $0.contains(discriminant) })
+            XCTAssertTrue(request.steps.contains { $0.contains(conclusion) })
+        }
+    }
     func testConstructedIntegerRoots() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

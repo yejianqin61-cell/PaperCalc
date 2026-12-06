@@ -85,7 +85,10 @@ final class LinearEquationWiringTests: XCTestCase {
         }
         await MainActor.run { for key in ["x", "x²", "=", "4", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(100))
-        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = -2, 2") }
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -2, 2")
+            XCTAssertTrue(model.equationExplanation?.contains { $0.contains("Δ = b² − 4ac = 16") } == true)
+        }
     }
     func testFourDigitCoefficientThroughEditor() async throws {
         let model = await MainActor.run {
