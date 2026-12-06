@@ -31,6 +31,20 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testBoundFractionZeroDivisorIsLocated() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let variables = CalculationVariableStore(fileURL: root.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "0/3")
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: variables)
+            for key in ["7", "/", "A", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.position, 2)
+        }
+    }
+
     func testBoundVariableTangentRechecksAngleMode() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -144,6 +144,41 @@ final class FormulaValidatorTests: XCTestCase {
         XCTAssertEqual(FormulaValidator.validate(negative).first?.kind, .invalidDomain)
     }
 
+    func testBoundExactFractionDomainsAndZeroDivisors() {
+        func diagnostic(_ name: String, _ value: String) -> [FormulaDiagnostic] {
+            let snapshot = EditorSnapshot(expression: [.function(name, [.variable("A")], close: .real)], cursor: Cursor())
+            return FormulaValidator.validate(snapshot, bindings: ["A": value])
+        }
+        for value in ["3/2", "-100000000000000000001/100000000000000000000", "2/1"] {
+            XCTAssertEqual(diagnostic("asin", value).first?.kind, .invalidDomain, value)
+        }
+        for value in ["1/2", "-2/2", "99999999999999999999/100000000000000000000"] {
+            XCTAssertTrue(diagnostic("asin", value).isEmpty, value)
+        }
+        for value in ["1/2", "-2/1", "0/3"] { XCTAssertEqual(diagnostic("acosh", value).first?.kind, .invalidDomain, value) }
+        for value in ["3/2", "2/2", "100000000000000000001/100000000000000000000"] { XCTAssertTrue(diagnostic("acosh", value).isEmpty, value) }
+        for value in ["2/2", "-3/2", "100000000000000000001/100000000000000000000"] { XCTAssertEqual(diagnostic("atanh", value).first?.kind, .invalidDomain, value) }
+        for value in ["1/2", "-1/3", "0/2"] { XCTAssertTrue(diagnostic("atanh", value).isEmpty, value) }
+        let division = EditorSnapshot(expression: [.number("7"), .operatorSymbol("/"), .variable("A")], cursor: Cursor())
+        XCTAssertEqual(FormulaValidator.validate(division, bindings: ["A": "0/3"]).first?.kind, .zeroDenominator)
+        XCTAssertTrue(FormulaValidator.validate(division, bindings: ["A": "≈0"]).isEmpty)
+    }
+
+    func testStructuredFractionDomainsAvoidGuessingIntegrality() {
+        let bad: [[FormulaNode]] = [
+            [.function("asin", [.fraction([.number("3")], [.number("2")])], close: .real)],
+            [.function("ln", [.fraction([.number("0")], [.number("5")])], close: .real)],
+            [.radical(index: nil, radicand: [.fraction([.operatorSymbol("-"), .number("1")], [.number("3")])])]
+        ]
+        for nodes in bad { XCTAssertEqual(validate(nodes).first?.kind, .invalidDomain, "\(nodes)") }
+        let good: [[FormulaNode]] = [
+            [.function("asin", [.fraction([.number("1")], [.number("2")])], close: .real)],
+            [.fraction([.number("4")], [.number("2")]), .operatorSymbol("!"), .operatorSymbol("+"), .number("1")],
+            [.fraction([.number("6")], [.number("3")]), .operatorSymbol("nCr"), .number("1")]
+        ]
+        for nodes in good { XCTAssertTrue(validate(nodes).isEmpty, "\(nodes)") }
+    }
+
     func testModuloLiteralDomainsAndSafeCases() {
         let bad: [[FormulaNode]] = [
             [.number("7"), .operatorSymbol("mod"), .number("0")],
