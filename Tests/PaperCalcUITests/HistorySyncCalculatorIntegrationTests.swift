@@ -20,13 +20,14 @@ final class HistorySyncCalculatorIntegrationTests: XCTestCase {
         let oldModel = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: legacy) }
         await MainActor.run { for key in ["2", "+", "3", "="] { oldModel.sendKey(key) } }
         let original = try Data(contentsOf: legacyURL)
-        let firstID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
         let secondID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
         let firstURL = root.appendingPathComponent("first.json")
-        let first = HistorySyncReplicaStore(fileURL: firstURL, deviceID: firstID)
+        let identityURL = root.appendingPathComponent("identity.json")
+        let prepared = try HistorySyncBootstrap.prepare(legacyURL: legacyURL, identityURL: identityURL, replicaURL: firstURL)
+        let first = prepared.store
+        let firstID = try HistorySyncDeviceIdentity(fileURL: identityURL).loadOrCreate()
         let second = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("second.json"), deviceID: secondID)
-        let imported = try first.importLegacy(from: legacy)
-        XCTAssertEqual(imported.imported, 1)
+        XCTAssertEqual(prepared.imported.imported, 1)
         XCTAssertEqual(try Data(contentsOf: legacyURL), original)
         let remote = IntegrationHistoryTransport()
         let firstSync = HistorySyncCoordinator(store: first, transport: remote)
