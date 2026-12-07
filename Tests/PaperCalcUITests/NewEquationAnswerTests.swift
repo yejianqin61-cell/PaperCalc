@@ -57,6 +57,24 @@ final class NewEquationAnswerTests: XCTestCase {
             XCTAssertEqual(model.answerError, "此结果暂不支持 ANS")
         }
     }
+    func testAbsoluteFractionalRootsToggleAndPreserveOrder() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run { for key in ["|x|", "3", "x", "|x|", "方程＝", "1", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "x = -1/3, 1/3")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x ≈ -0.3333333333, 0.3333333333")
+            model.setDisplayPrecision(15)
+            XCTAssertEqual(model.calculationResult, "x ≈ -0.333333333333333, 0.333333333333333")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "x = -1/3, 1/3")
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.answerError, "此结果暂不支持 ANS")
+        }
+    }
     func testMultipleRootsAreNotASingleAnswer() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run { for key in ["|x|", "x", "|x|", "方程＝", "3", "="] { model.sendKey(key) } }

@@ -329,6 +329,19 @@ public final class CalculatorScreenModel {
         return values.count == request.roots.count ? values : nil
     }
 
+    private var submittedAbsoluteValues: [ExactCalculation.Value]? {
+        guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
+              value.hasPrefix("x = "), LinearAbsoluteEquation.isCandidate(graphSnapshot),
+              let expected = try? LinearAbsoluteEquation.solve(graphSnapshot), value == expected else { return nil }
+        let roots = String(value.dropFirst(4)).components(separatedBy: ", ")
+        guard roots.count == 2 else { return nil }
+        let values = roots.compactMap { root -> ExactCalculation.Value? in
+            guard let operand = exactOperand(root) else { return nil }
+            return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
+        }
+        return values.count == 2 ? values : nil
+    }
+
     private var submittedCubicValues: [ExactCalculation.Value]? {
         guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
               let request = try? CubicEquationRequest.compile(graphSnapshot),
@@ -390,6 +403,7 @@ public final class CalculatorScreenModel {
         if let values = submittedCubicValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
         if submittedQuadraticRadical != nil { return true }
         if let values = submittedQuadraticValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
+        if let values = submittedAbsoluteValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
         if let value = submittedEquationValue { return value.exact != value.decimal(significantDigits: displayPrecision) }
         guard let value = submittedValue else { return false }
         return value.exact != value.decimal(significantDigits: displayPrecision)
@@ -603,6 +617,12 @@ public final class CalculatorScreenModel {
             onStateChange?()
             return
         }
+        if let values = submittedAbsoluteValues, canToggleCalculationFormat {
+            isShowingDecimal.toggle()
+            calculationResult = isShowingDecimal ? "x ≈ " + values.map { $0.decimal(significantDigits: displayPrecision) }.joined(separator: ", ") : "x = " + values.map(\.exact).joined(separator: ", ")
+            onStateChange?()
+            return
+        }
         if let value = submittedEquationValue, canToggleCalculationFormat {
             isShowingDecimal.toggle()
             calculationResult = isShowingDecimal ? "x ≈ " + value.decimal(significantDigits: displayPrecision) : "x = " + value.exact
@@ -636,6 +656,8 @@ public final class CalculatorScreenModel {
             let magnitude = roundedApproximation(radical.magnitude)
             calculationResult = "x ≈ -\(magnitude), \(magnitude)"
         } else if isShowingDecimal, let values = submittedQuadraticValues {
+            calculationResult = "x ≈ " + values.map { $0.decimal(significantDigits: precision) }.joined(separator: ", ")
+        } else if isShowingDecimal, let values = submittedAbsoluteValues {
             calculationResult = "x ≈ " + values.map { $0.decimal(significantDigits: precision) }.joined(separator: ", ")
         } else if isShowingDecimal, let value = submittedEquationValue {
             calculationResult = "x ≈ " + value.decimal(significantDigits: precision)
