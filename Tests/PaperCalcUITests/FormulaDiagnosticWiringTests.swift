@@ -4,6 +4,39 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testFillMissingOperandIsUndoableAndUpdatesPreview() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "+"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+            XCTAssertFalse(model.canFillMissingOperandWithOne)
+            XCTAssertTrue(model.diagnostics.isEmpty)
+            XCTAssertEqual(model.calculationPreview, "3")
+            model.sendKey("undo")
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+        }
+    }
+
+    func testFillMissingFractionDenominatorAndRejectOtherDiagnostic() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "▭/▭"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+            XCTAssertEqual(model.calculationPreview, "2")
+            model.sendKey("AC")
+            for key in ["1", "/", "0"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            XCTAssertFalse(model.canFillMissingOperandWithOne)
+            let before = model.snapshot
+            model.fillMissingOperandWithOne()
+            XCTAssertEqual(model.snapshot, before)
+        }
+    }
     func testNestedPowerWarningPreservesPreviewAndSubmission() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

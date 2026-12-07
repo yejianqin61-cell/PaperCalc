@@ -1642,6 +1642,30 @@ public final class CalculatorScreenModel {
         _ = moveCursor(to: diagnostic.cursor)
     }
 
+    private func editorByFillingMissingOperand() -> MathEditor? {
+        guard !animator.isAnimating, let diagnostic = diagnostics.first,
+              diagnostic.kind == .missingOperand else { return nil }
+        var candidate = editor
+        guard candidate.moveCursor(to: diagnostic.cursor) else { return nil }
+        candidate.insertOperand(.number("1"))
+        let updated = FormulaValidator.validate(candidate.snapshot, degrees: angleUnit == .deg,
+                                                bindings: variableValues)
+        guard updated.filter(\.blocksCalculation).count < diagnostics.filter(\.blocksCalculation).count else { return nil }
+        return candidate
+    }
+
+    public var canFillMissingOperandWithOne: Bool { editorByFillingMissingOperand() != nil }
+
+    /// Applies an explicitly chosen value as one undoable edit.
+    public func fillMissingOperandWithOne() {
+        guard let candidate = editorByFillingMissingOperand() else { return }
+        editor = candidate
+        answerError = nil
+        restoredVariableBindings = nil
+        refreshCalculation(for: editor.snapshot)
+        onStateChange?()
+    }
+
     public func cancelCalculation() {
         piDecimalScheduler.cancel()
         pendingCalculationSubmission = false
