@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testHigherPowerTrigonometricExplanationRequiresMatchingResult() {
+        for (name, radians, degrees) in [("sin", "3*x**2*cos(x**3)", "(1/60)*x**2*pi*cos((1/180)*x**3*pi)"),
+                                          ("cos", "-3*x**2*sin(x**3)", "(-1/60)*x**2*pi*sin((1/180)*x**3*pi)")] {
+            let cube = FormulaNode.power([.variable("x")], [.number("3")])
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [cube], close: .real)])], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: false))
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: true))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: true))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0", degrees: false))
+        }
+    }
     func testSquareTrigonometricChainRuleRequiresMatchingModeAndResult() {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for (name, degrees, result) in [("sin", false, "2*x*cos(x**2)"), ("cos", false, "-2*x*sin(x**2)"),
@@ -240,8 +251,8 @@ final class DerivativeExplanationTests: XCTestCase {
         }
         let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
         XCTAssertNotNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
-        let nonlinear = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.power([.variable("x")], [.number("3")])], close: .real)])], cursor: Cursor())
-        XCTAssertNil(DerivativeExplanation.steps(for: nonlinear, kernelResult: "3*x**2*cos(x**3)", degrees: false))
+        let nonlinear = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.power([.variable("x")], [.number("10")])], close: .real)])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: nonlinear, kernelResult: "10*x**9*cos(x**10)", degrees: false))
     }
     func testPositiveQuadraticLogSupportsTwoDigitConstants() throws {
         for constant in [10, 23, 99] {

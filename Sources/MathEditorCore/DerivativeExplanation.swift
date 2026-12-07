@@ -166,6 +166,34 @@ public enum DerivativeExplanation {
                     "代入并约分得到导数：x/√(x² + \(constant))。"]
         }
         if case let .function(name, argument, _) = body[0],
+           (name == "sin" || name == "cos"), argument.count == 1,
+           case let .power(base, exponent) = argument[0], base == [.variable("x")],
+           exponent.count == 1, case let .number(text) = exponent[0],
+           ["3", "4", "5", "6", "7", "8", "9"].contains(text), let power = Int(text) {
+            let sine = name == "sin"
+            let function = sine ? "cos" : "sin"
+            let outer = sine ? "cos" : "−sin"
+            let expected: String
+            if degrees {
+                func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+                let common = gcd(power, 180)
+                let fraction = "\(power / common)/\(180 / common)"
+                expected = "(\(sine ? "" : "-")\(fraction))*x**\(power - 1)*pi*\(function)((1/180)*x**\(power)*pi)"
+            } else {
+                expected = "\(sine ? "" : "-")\(power)*x**\(power - 1)*\(function)(x**\(power))"
+            }
+            guard kernelResult == expected else { return nil }
+            if degrees {
+                return ["角度制先换算为弧度：u = πx^\(power)/180。",
+                        "由幂法则，u′ = \(power)πx^\(power - 1)/180。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        "代入得到导数：\(outer)(πx^\(power)/180)·\(power)πx^\(power - 1)/180。"]
+            }
+            return ["令 u = x^\(power)，由幂法则得到 u′ = \(power)x^\(power - 1)。",
+                    "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                    "代入得到导数：\(power)x^\(power - 1)·\(outer)(x^\(power))。"]
+        }
+        if case let .function(name, argument, _) = body[0],
            (name == "sin" || name == "cos"),
            argument == [.power([.variable("x")], [.number("2")])] {
             let sine = name == "sin"
