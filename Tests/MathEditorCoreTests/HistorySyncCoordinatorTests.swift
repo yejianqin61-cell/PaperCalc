@@ -2,6 +2,13 @@ import Foundation
 import XCTest
 @testable import MathEditorCore
 
+private actor DuplicateResponseTransport: HistorySyncTransport {
+    private var response: [HistorySyncRecord]
+    init(response: [HistorySyncRecord]) { self.response = response }
+    func setResponse(_ response: [HistorySyncRecord]) { self.response = response }
+    func exchange(_ records: [HistorySyncRecord]) async throws -> [HistorySyncRecord] { response }
+}
+
 private actor SimulatedHistoryTransport: HistorySyncTransport {
     enum Failure: Error { case uncertainCommit }
     private var records: [HistorySyncRecord] = []
@@ -51,6 +58,27 @@ final class HistorySyncCoordinatorTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
         return root
+    }
+
+    func testDuplicateTransportResponseLeavesLocalStateUnchangedAndCanRetry() async throws {
+        let root = try temporaryDirectory()
+        let store = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a"), deviceID: a)
+        try store.upsert(entry("1"))
+        let before = try store.snapshot()
+        let saved = try XCTUnwrap(before.first)
+        let newerDeletion = HistorySyncRecord(id: saved.id, version: HistorySyncVersion(counter: 2, deviceID: b), entry: nil)
+        let transport = DuplicateResponseTransport(response: [])
+        let coordinator = HistorySyncCoordinator(store: store, transport: transport)
+        for response in [[saved, saved], [saved, newerDeletion]] {
+            await transport.setResponse(response)
+            do { _ = try await coordinator.synchronize(); XCTFail("expected duplicate rejection") }
+            catch HistorySyncCoordinator.Failure.duplicateRemoteIdentifier { }
+            XCTAssertEqual(try store.snapshot(), before)
+        }
+        await transport.setResponse(before)
+        let result = try await coordinator.synchronize()
+        XCTAssertFalse(result.needsAnotherSync)
+        XCTAssertEqual(try store.snapshot(), before)
     }
 
     func testTwoReplicasAndDeletionConverge() async throws {
