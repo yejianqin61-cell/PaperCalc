@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Check the app's structured monomial antiderivatives against the CAS bank."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import sympy
+
+HERE = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument('--runner', required=True, help='Compiled PolynomialAntiderivativeBankRunner executable')
+parser.add_argument('--output')
+args = parser.parse_args()
+source = (HERE / 'cas_cases.json').read_bytes()
+cases = [item for item in json.loads(source)['problems'] if item['category'] == 'integral']
+if len(cases) != 100:
+    raise SystemExit('Expected 100 integral cases')
+requests = []
+for case in cases:
+    match = re.fullmatch(r'x\^(\d+)', case['input'])
+    if match and int(match.group(1)) <= 10 and case['variable'] == 'x':
+        requests.append({'id': case['id'], 'power': int(match.group(1))})
+if sorted(item['power'] for item in requests) != list(range(11)) or len({item['id'] for item in requests}) != 11:
+    raise SystemExit('Expected one distinct monomial for each power from 0 through 10')
+process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
+responses = json.loads(process.stdout)
+if len(responses) != len(requests) or {item['id'] for item in responses} != {item['id'] for item in requests}:
+    raise SystemExit('Runner response identifiers do not match selected cases')
+by_id = {item['id']: item for item in responses}
+x = sympy.Symbol('x')
+results = []
+for case in cases:
+    if case['id'] not in by_id:
+        results.append({'id': case['id'], 'outcome': 'skipped', 'reason': 'outside selected monomial subset'})
+        continue
+    response = by_id[case['id']]
+    actual = response.get('result')
+    failure = response.get('error')
+    if not failure:
+        try:
+            if not isinstance(actual, str) or not actual.endswith(' + C'):
+                raise ValueError('missing integration constant')
+            primitive = sympy.sympify(actual[:-4].replace('×', '*').replace('^', '**'), locals={'x': x})
+            integrand = sympy.sympify(case['sympy_input'], locals={'x': x})
+            reference = sympy.sympify(case['expected'], locals={'x': x})
+            if sympy.simplify(sympy.diff(primitive, x) - integrand) != 0:
+                failure = 'derivative does not equal integrand'
+            elif sympy.simplify(sympy.diff(primitive - reference, x)) != 0:
+                failure = 'difference from reference is not constant'
+        except (sympy.SympifyError, TypeError, ValueError) as error:
+            failure = f'comparison failed: {type(error).__name__}'
+    results.append({'id': case['id'], 'outcome': 'failed' if failure else 'passed',
+                    'reason': failure, 'actual': actual, 'elapsed_ms': response['elapsedMilliseconds']})
+counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
+times = sorted(row['elapsed_ms'] for row in results if 'elapsed_ms' in row)
+report = {'schema': 'papercalc.polynomial-antiderivative-bank/1',
+          'cases_sha256': hashlib.sha256(source).hexdigest(), 'sympy_version': sympy.__version__,
+          'total': len(results), **counts,
+          'p95_integrate_ms': times[int((len(times) - 1) * .95)] if times else None, 'results': results}
+if args.output:
+    Path(args.output).write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+print(f"Monomial antiderivatives: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped")
+for row in results:
+    if row['outcome'] == 'failed':
+        print(f"{row['id']}: {row['reason']}")
+raise SystemExit(1 if counts['failed'] else 0)
