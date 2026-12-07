@@ -111,9 +111,11 @@ swiftc -parse-as-library Sources/MathEditorCore/*.swift \
   tests-spec/cas/RadicalIdentityBankRunner.swift -o /tmp/papercalc-radical-identity-bank
 python3 tests-spec/cas/verify_radical_identity_bank.py \
   --runner /tmp/papercalc-radical-identity-bank --output /tmp/papercalc-radical-identity-report.json
+python3 tests-spec/cas/verify_constant_radical_bank.py \
+  --runner /tmp/papercalc-radical-identity-bank --output /tmp/papercalc-constant-radical-report.json
 ```
 
-脚本固定映射七道题，检查模型结果、平方根定义域及负数、零和正数的有限采样；其他题目跳过，不验证通用公式解析或 Apple 设备。
+变量根式脚本固定映射七道题，检查模型结果、平方根定义域及有限采样；常数根式脚本固定映射四道题，独立高精度检查结果。其他题目跳过，不验证通用公式解析或 Apple 设备。
 
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 

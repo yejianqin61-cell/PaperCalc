@@ -8,6 +8,23 @@ private enum RadicalIdentityBankRunner {
     static func main() throws {
         let requests = try JSONDecoder().decode([Request].self, from: FileHandle.standardInput.readDataToEndOfFile())
         let responses = requests.map { request -> Response in
+            func constantRoot(_ value: String, degree: Int = 2) -> FormulaNode {
+                .radical(index: degree == 2 ? nil : [.number(String(degree))], radicand: [.number(value)])
+            }
+            let constantNodes: [FormulaNode]?
+            switch request.id {
+            case "CAS-SIM-060": constantNodes = [constantRoot("8")]
+            case "CAS-SIM-061": constantNodes = [constantRoot("12"), .operatorSymbol("+"), constantRoot("27")]
+            case "CAS-SIM-062": constantNodes = [.fraction([constantRoot("50")], [constantRoot("2")])]
+            case "CAS-SIM-065": constantNodes = [constantRoot("54", degree: 3)]
+            default: constantNodes = nil
+            }
+            if let constantNodes {
+                do {
+                    let result = try ConstantRadicalSimplifier.simplify(EditorSnapshot(expression: constantNodes, cursor: Cursor()))
+                    return Response(id: request.id, result: result, error: nil)
+                } catch { return Response(id: request.id, result: nil, error: String(describing: error)) }
+            }
             let x = FormulaNode.variable("x")
             func power(_ n: String) -> FormulaNode { .power([x], [.number(n)]) }
             func root(_ body: [FormulaNode]) -> FormulaNode { .radical(index: nil, radicand: body) }
