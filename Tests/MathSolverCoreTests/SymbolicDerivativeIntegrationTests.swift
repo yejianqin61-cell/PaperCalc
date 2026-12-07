@@ -10,13 +10,17 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             ([.number("0")], "0"),
             ([.number("1")], "1"),
             ([.power([x], [.number("2")]), .operatorSymbol("+"), .number("4"), x, .operatorSymbol("-"), .number("2")], "-2 + 4*x + x**2"),
-            ([.power([x], [.number("16")])], "x**16")
+            ([.power([x], [.number("16")])], "x**16"),
+            ([.power([.variable("e")], [x])], "exp(x)"),
+            ([.power([.variable("e")], [.operatorSymbol("-"), x])], "exp(-x)"),
+            ([.power([.variable("e")], [.number("2"), x, .operatorSymbol("+"), .number("1")])], "exp(1 + 2*x)"),
+            ([.power([.variable("e")], [.operatorSymbol("-"), .number("1")])], "exp(-1)")
         ]
         for (nodes, expected) in cases {
             let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
             let antiderivative = try PolynomialAntiderivative.integrate(snapshot)
             XCTAssertTrue(antiderivative.hasSuffix(" + C"))
-            let expression = String(antiderivative.dropLast(4)).replacingOccurrences(of: "×", with: "*")
+            let expression = String(antiderivative.dropLast(4)).replacingOccurrences(of: "×", with: "*").replacingOccurrences(of: "e^", with: "E^")
             XCTAssertEqual(try SymEngineDifferentiator.differentiate(expression), expected)
         }
     }

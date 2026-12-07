@@ -12,8 +12,8 @@ struct PolynomialAntiderivativeView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("多项式不定积分") {
-                    Text("对打开此页面时的有理系数多项式关于 x 积分，最多支持 16 次。C 为任意常数。")
+                Section("不定积分") {
+                    Text("支持关于 x 的有理系数多项式（最多 16 次）及 e^(ax+b)（a、b 为有理数）。C 为任意常数。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待积分公式")
@@ -33,7 +33,7 @@ struct PolynomialAntiderivativeView: View {
                     }
                 }
             }
-            .navigationTitle("多项式不定积分")
+            .navigationTitle("不定积分")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear { coordinator.onStateChange = { state = $0 }; coordinator.start(snapshot) }
             .onDisappear { coordinator.cancel(); coordinator.onStateChange = nil }

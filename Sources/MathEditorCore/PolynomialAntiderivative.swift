@@ -1,4 +1,4 @@
-/// Exact antiderivatives of bounded rational polynomials in x.
+/// Exact antiderivatives of bounded rational polynomials and linear exponentials.
 public enum PolynomialAntiderivative {
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -8,7 +8,30 @@ public enum PolynomialAntiderivative {
         return .paren(negative ? [.operatorSymbol("-"), number] : [number], close: .real)
     }
 
+    private static func linearText(scale: String, offset: String) -> String {
+        let negative = scale.hasPrefix("-")
+        let magnitude = negative ? String(scale.dropFirst()) : scale
+        let variable = magnitude == "1" ? "x" : "(\(magnitude))×x"
+        let prefix = (negative ? "-" : "") + variable
+        guard offset != "0" else { return prefix }
+        return prefix + (offset.hasPrefix("-") ? " - " + String(offset.dropFirst()) : " + " + offset)
+    }
+
     public static func integrate(_ snapshot: EditorSnapshot) throws -> String {
+        try CalculusInputLimits.check(snapshot)
+        if snapshot.expression.count == 1,
+           case let .power(base, exponent) = snapshot.expression[0], base == [.variable("e")] {
+            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+            guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
+            let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
+            if scale == "0" { return offset == "0" ? "x + C" : "(e^(\(offset)))×x + C" }
+            let expression: [FormulaNode] = [.number("1"), .operatorSymbol("/"), operand(scale)]
+            let factor = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
+            let body = "e^(\(linearText(scale: scale, offset: offset)))"
+            if factor == "1" { return body + " + C" }
+            if factor == "-1" { return "-" + body + " + C" }
+            return "(\(factor))×" + body + " + C"
+        }
         let coefficients = try PolynomialIntegral.coefficients(for: snapshot)
         var terms: [String] = []
         for (index, coefficient) in coefficients.enumerated() where coefficient != "0" {

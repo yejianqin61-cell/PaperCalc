@@ -373,7 +373,7 @@ public struct CalculatorScreen: View {
                     seriesDegrees = model.angleUnit == .deg
                     isShowingSeries = true
                 }.accessibilityIdentifier("series-open")
-                Button("多项式不定积分") {
+                Button("不定积分") {
                     antiderivativeSnapshot = model.graphSnapshot
                     antiderivativeDisplaySnapshot = model.snapshot
                     isShowingAntiderivative = true
