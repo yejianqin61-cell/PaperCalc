@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testSinePolynomialRatiosAtZeroPhase() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let sineSquare = FormulaNode.function("sin", [square], close: .real)
+        let sameOrder = EditorSnapshot(expression: [.fraction([sineSquare], [square])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(sameOrder, approaching: "0", degrees: false), "1")
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(sameOrder, approaching: "0", degrees: true), "π/180")
+        let higherOrder = EditorSnapshot(expression: [.fraction([sineSquare], [x])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(higherOrder, approaching: "0", degrees: true), "0")
+        let pole = EditorSnapshot(expression: [.fraction([.function("sin", [x], close: .real)], [square])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(pole, approaching: "0")) {
+            XCTAssertEqual($0 as? PolynomialFiniteLimit.Failure, .pole)
+        }
+        let constantDenominator = EditorSnapshot(expression: [.fraction([sineSquare], [.number("2")])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(constantDenominator, approaching: "0"), "0")
+        let zeroDenominator = EditorSnapshot(expression: [.fraction([sineSquare], [.number("0")])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(zeroDenominator, approaching: "0"))
+    }
     func testSineLinearRatioInRadiansAndDegrees() throws {
         let x = FormulaNode.variable("x")
         let sine = FormulaNode.function("sin", [x], close: .real)

@@ -42,6 +42,21 @@ public enum PolynomialFiniteLimit {
         return quotient
     }
 
+    private static func rationalLimit(_ initialNumerator: [String], _ initialDenominator: [String], point: String) throws -> String {
+        var numerator = initialNumerator, denominator = initialDenominator
+        guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }
+        while true {
+            try Task<Never, Never>.checkCancellation()
+            let n = try value(numerator, at: point)
+            let d = try value(denominator, at: point)
+            if d != "0" { return try calculate(n, "/", d) }
+            guard n == "0" else { throw Failure.pole }
+            numerator = try divideByRoot(numerator, point: point)
+            denominator = try divideByRoot(denominator, point: point)
+            guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }
+        }
+    }
+
     /// Evaluates a polynomial, or cancels common zeros in one polynomial quotient.
     public static func evaluate(_ snapshot: EditorSnapshot, approaching input: String, degrees: Bool = false) throws -> String {
         try Task<Never, Never>.checkCancellation()
@@ -55,28 +70,15 @@ public enum PolynomialFiniteLimit {
         if top.count == 1, case let .function("sin", argument, _) = top[0] {
             let phase = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             let denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
-            guard phase.count == 2, denominator.count == 2, phase[1] != "0", denominator[1] != "0",
-                  try value(phase, at: point) == "0", try value(denominator, at: point) == "0" else {
-                throw ExactCalculation.Failure.unsupported
-            }
-            let ratio = try calculate(phase[1], "/", denominator[1])
-            guard degrees else { return ratio }
+            guard try value(phase, at: point) == "0" else { throw ExactCalculation.Failure.unsupported }
+            let ratio = try rationalLimit(phase, denominator, point: point)
+            guard degrees, ratio != "0" else { return ratio }
             let coefficient = try calculate(ratio, "/", "180")
             let expression: [FormulaNode] = [operand(coefficient), .operatorSymbol("*"), .variable("pi")]
             return try ExactCalculation.piMultiple(for: EditorSnapshot(expression: expression, cursor: Cursor())).piMultipleExact
         }
-        var numerator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: top, cursor: Cursor()))
-        var denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
-        guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }
-        while true {
-            try Task<Never, Never>.checkCancellation()
-            let n = try value(numerator, at: point)
-            let d = try value(denominator, at: point)
-            if d != "0" { return try calculate(n, "/", d) }
-            guard n == "0" else { throw Failure.pole }
-            numerator = try divideByRoot(numerator, point: point)
-            denominator = try divideByRoot(denominator, point: point)
-            guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }
-        }
+        let numerator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: top, cursor: Cursor()))
+        let denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
+        return try rationalLimit(numerator, denominator, point: point)
     }
 }

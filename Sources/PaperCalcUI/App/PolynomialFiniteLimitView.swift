@@ -15,7 +15,7 @@ struct PolynomialFiniteLimitView: View {
         NavigationStack {
             Form {
                 Section("有限点极限") {
-                    Text("支持有理系数多项式、单个多项式分式，以及正弦线性参数与线性分母同时为零的分式。当前角度模式：\(degrees ? "DEG" : "RAD")。")
+                    Text("支持有理系数多项式、单个多项式分式，以及正弦多项式参数趋近零的单个分式。当前角度模式：\(degrees ? "DEG" : "RAD")。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待计算公式")
