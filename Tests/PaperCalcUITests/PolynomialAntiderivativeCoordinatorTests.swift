@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testQuadraticNumeratorOverPositiveQuadraticFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["x", "x²", "▭/▭", "1", "+", "x", "x²"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        for degrees in [false, true] {
+            await MainActor.run { coordinator.start(snapshot, degrees: degrees) }
+            try await Task.sleep(for: .milliseconds(100))
+            await MainActor.run { XCTAssertEqual(coordinator.state, .success("x - atan(x) + C")) }
+        }
+    }
     func testLinearNumeratorOverPositiveQuadraticFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

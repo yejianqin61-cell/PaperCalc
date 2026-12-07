@@ -1,0 +1,600 @@
+{
+  "schema": "papercalc.antiderivative-bank/9",
+  "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
+  "sympy_version": "1.14.0",
+  "total": 100,
+  "passed": 44,
+  "failed": 0,
+  "skipped": 56,
+  "p95_integrate_ms": 0.810496,
+  "results": [
+    {
+      "id": "CAS-INT-001",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x + C",
+      "elapsed_ms": 0.4071
+    },
+    {
+      "id": "CAS-INT-002",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x^2 + C",
+      "elapsed_ms": 0.066723
+    },
+    {
+      "id": "CAS-INT-003",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×x^3 + C",
+      "elapsed_ms": 0.10271
+    },
+    {
+      "id": "CAS-INT-004",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×x^4 + C",
+      "elapsed_ms": 0.216996
+    },
+    {
+      "id": "CAS-INT-005",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/5)×x^5 + C",
+      "elapsed_ms": 0.298502
+    },
+    {
+      "id": "CAS-INT-006",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/6)×x^6 + C",
+      "elapsed_ms": 0.437547
+    },
+    {
+      "id": "CAS-INT-007",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/7)×x^7 + C",
+      "elapsed_ms": 0.61979
+    },
+    {
+      "id": "CAS-INT-008",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/8)×x^8 + C",
+      "elapsed_ms": 0.810496
+    },
+    {
+      "id": "CAS-INT-009",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/9)×x^9 + C",
+      "elapsed_ms": 1.055345
+    },
+    {
+      "id": "CAS-INT-010",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/10)×x^10 + C",
+      "elapsed_ms": 1.285842
+    },
+    {
+      "id": "CAS-INT-011",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/11)×x^11 + C",
+      "elapsed_ms": 1.573637
+    },
+    {
+      "id": "CAS-INT-012",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "ln(|x|) + C",
+      "elapsed_ms": 0.002234
+    },
+    {
+      "id": "CAS-INT-013",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-1/x + C",
+      "elapsed_ms": 0.004728
+    },
+    {
+      "id": "CAS-INT-014",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/2)×(1/x^2) + C",
+      "elapsed_ms": 0.004437
+    },
+    {
+      "id": "CAS-INT-015",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "2×sqrt(x) + C",
+      "elapsed_ms": 0.003145
+    },
+    {
+      "id": "CAS-INT-016",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(2/3)×x×sqrt(x) + C",
+      "elapsed_ms": 0.001682
+    },
+    {
+      "id": "CAS-INT-017",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(2/5)×x^2×sqrt(x) + C",
+      "elapsed_ms": 0.00677
+    },
+    {
+      "id": "CAS-INT-018",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(x) + C",
+      "elapsed_ms": 0.063638
+    },
+    {
+      "id": "CAS-INT-019",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×e^((2)×x) + C",
+      "elapsed_ms": 0.048025
+    },
+    {
+      "id": "CAS-INT-020",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×e^((3)×x) + C",
+      "elapsed_ms": 0.061715
+    },
+    {
+      "id": "CAS-INT-021",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×e^((4)×x) + C",
+      "elapsed_ms": 0.046452
+    },
+    {
+      "id": "CAS-INT-022",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/5)×e^((5)×x) + C",
+      "elapsed_ms": 0.046062
+    },
+    {
+      "id": "CAS-INT-023",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-024",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-025",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-026",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-027",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-028",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-cos(x) + C",
+      "elapsed_ms": 0.050478
+    },
+    {
+      "id": "CAS-INT-029",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/2)×cos((2)×x) + C",
+      "elapsed_ms": 0.046392
+    },
+    {
+      "id": "CAS-INT-030",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/3)×cos((3)×x) + C",
+      "elapsed_ms": 0.045982
+    },
+    {
+      "id": "CAS-INT-031",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/4)×cos((4)×x) + C",
+      "elapsed_ms": 0.04579
+    },
+    {
+      "id": "CAS-INT-032",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/5)×cos((5)×x) + C",
+      "elapsed_ms": 0.045791
+    },
+    {
+      "id": "CAS-INT-033",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "sin(x) + C",
+      "elapsed_ms": 0.045881
+    },
+    {
+      "id": "CAS-INT-034",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sin((2)×x) + C",
+      "elapsed_ms": 0.045811
+    },
+    {
+      "id": "CAS-INT-035",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×sin((3)×x) + C",
+      "elapsed_ms": 0.045831
+    },
+    {
+      "id": "CAS-INT-036",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×sin((4)×x) + C",
+      "elapsed_ms": 0.045942
+    },
+    {
+      "id": "CAS-INT-037",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/5)×sin((5)×x) + C",
+      "elapsed_ms": 0.058831
+    },
+    {
+      "id": "CAS-INT-038",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-039",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-040",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-041",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-042",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-043",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-044",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-045",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-046",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-047",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-048",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-049",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-050",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-051",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-052",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-053",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-054",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "atan(x) + C",
+      "elapsed_ms": 0.060614
+    },
+    {
+      "id": "CAS-INT-055",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×atan(x/2) + C",
+      "elapsed_ms": 0.006129
+    },
+    {
+      "id": "CAS-INT-056",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×atan(x/3) + C",
+      "elapsed_ms": 0.004607
+    },
+    {
+      "id": "CAS-INT-057",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-058",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-059",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-060",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×ln(x^2 + 1) + C",
+      "elapsed_ms": 0.004376
+    },
+    {
+      "id": "CAS-INT-061",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×ln(x^2 + 4) + C",
+      "elapsed_ms": 0.003685
+    },
+    {
+      "id": "CAS-INT-062",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x - atan(x) + C",
+      "elapsed_ms": 0.005298
+    },
+    {
+      "id": "CAS-INT-063",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-064",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-065",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-066",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-067",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-068",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-069",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-070",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-071",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-072",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-073",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-074",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-075",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-076",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-077",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-078",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "cosh(x) + C",
+      "elapsed_ms": 0.048896
+    },
+    {
+      "id": "CAS-INT-079",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×cosh((2)×x) + C",
+      "elapsed_ms": 0.046282
+    },
+    {
+      "id": "CAS-INT-080",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×cosh((3)×x) + C",
+      "elapsed_ms": 0.046241
+    },
+    {
+      "id": "CAS-INT-081",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "sinh(x) + C",
+      "elapsed_ms": 0.046071
+    },
+    {
+      "id": "CAS-INT-082",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sinh((2)×x) + C",
+      "elapsed_ms": 0.046222
+    },
+    {
+      "id": "CAS-INT-083",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×sinh((3)×x) + C",
+      "elapsed_ms": 0.046231
+    },
+    {
+      "id": "CAS-INT-084",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-085",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-086",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-087",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-088",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-089",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-090",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-091",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-092",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-093",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-094",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-095",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-096",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-097",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-098",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-099",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-100",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    }
+  ]
+}
