@@ -177,12 +177,18 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -only-testing:MathSolverCoreTests
 
-      - name: Generate Xcode project and run Simulator vertical slice with recording
+      - name: Generate Xcode project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
           fi
           xcodegen generate --spec ios/project.yml --project ios
+
+      - name: Build unsigned macOS prototype
+        run: xcodebuild -project ios/PaperCalcApp.xcodeproj -scheme PaperCalcMac -destination 'platform=macOS' -configuration Debug build CODE_SIGNING_ALLOWED=NO
+
+      - name: Run Simulator vertical slice with recording
+        run: |
           xcodebuild -project ios/PaperCalcApp.xcodeproj -scheme PaperCalcApp -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -configuration Debug build CODE_SIGNING_ALLOWED=NO
           mkdir -p /tmp/papercalc-artifacts/simulator
 

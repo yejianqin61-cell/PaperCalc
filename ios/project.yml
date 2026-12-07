@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.papercalc
   deploymentTarget:
     iOS: "17.0"
+    macOS: "14.0"
 settings:
   base:
     "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
@@ -10,6 +11,26 @@ packages:
   MathEditorCore:
     path: ..
 targets:
+  PaperCalcMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: PaperCalcApp
+    dependencies:
+      - package: MathEditorCore
+        product: PaperCalcUI
+      - package: MathEditorCore
+        product: MathEditorCore
+      - package: MathEditorCore
+        product: MathSolverCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.mac
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
   PaperCalcApp:
     type: application
     platform: iOS
@@ -55,6 +76,10 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
 schemes:
+  PaperCalcMac:
+    build:
+      targets:
+        PaperCalcMac: all
   PaperCalcApp:
     build:
       targets:
