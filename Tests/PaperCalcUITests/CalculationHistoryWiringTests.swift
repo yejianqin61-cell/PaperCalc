@@ -4,6 +4,46 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CalculationHistoryWiringTests: XCTestCase {
+    func testDeleteHistoryFromBothStorageBackends() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let legacy = CalculationHistoryStore(fileURL: root.appendingPathComponent("legacy.json"))
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("replica.json"), deviceID: UUID())
+        for store: any CalculationHistoryAccess in [legacy, replica] {
+            let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+            await MainActor.run {
+                for key in ["2", "+", "3", "=", "AC", "7", "="] { model.sendKey(key) }
+            }
+            let matched = await MainActor.run { model.historySearch("2+3") }
+            XCTAssertEqual(matched.count, 1)
+            let success = await MainActor.run { model.deleteHistory(id: matched[0].id) }
+            XCTAssertTrue(success)
+            XCTAssertEqual(try store.load().map(\.result), ["7"])
+            let search = await MainActor.run { model.historySearch("2+3") }
+            XCTAssertTrue(search.isEmpty)
+        }
+        XCTAssertEqual(try replica.snapshot().filter { $0.entry == nil }.count, 1)
+        let peer = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("peer.json"), deviceID: UUID())
+        try peer.merge(replica.snapshot())
+        XCTAssertEqual(try peer.load().map(\.result), ["7"])
+        XCTAssertEqual(try peer.snapshot().filter { $0.entry == nil }.count, 1)
+    }
+
+    func testDeleteFailureIsReportedWithoutChangingStoredBytes() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let original = Data("{\"version\":99}".utf8)
+        try original.write(to: url)
+        let store = CalculationHistoryStore(fileURL: url)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            XCTAssertFalse(model.deleteHistory(id: UUID()))
+            XCTAssertEqual(model.historyError, "历史删除失败")
+        }
+        XCTAssertEqual(try Data(contentsOf: url), original)
+    }
     func testInjectedSyncReplicaSupportsCalculatorHistoryFlow() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

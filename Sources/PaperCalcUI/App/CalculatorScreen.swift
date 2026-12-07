@@ -251,6 +251,15 @@ public struct CalculatorScreen: View {
                                 Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
+                        .swipeActions {
+                            Button("删除", role: .destructive) {
+                                if model.deleteHistory(id: entry.id) {
+                                    historyEntries.removeAll { $0.id == entry.id }
+                                }
+                                revision &+= 1
+                            }
+                            .accessibilityLabel("删除历史记录")
+                        }
                     }
                 }
                 .navigationTitle("历史")

@@ -64,13 +64,27 @@ public final class CalculationHistoryStore: CalculationHistoryAccess, @unchecked
                 return
             }
             entries.insert(entry, at: 0)
-            let hasApproximateBinding = entries.contains { entry in
-                entry.variableBindings?.values.contains(where: { $0.hasPrefix("≈") }) ?? false
-            }
-            let data = try JSONEncoder().encode(Archive(version: hasApproximateBinding ? 2 : 1, entries: entries))
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: fileURL, options: .atomic)
+            try saveUnlocked(entries)
         }
+    }
+
+    /// Removing an absent identifier is a no-op.
+    public func delete(id: UUID) throws {
+        try Self.lock.withLock {
+            var entries = try loadUnlocked()
+            guard entries.contains(where: { $0.id == id }) else { return }
+            entries.removeAll { $0.id == id }
+            try saveUnlocked(entries)
+        }
+    }
+
+    private func saveUnlocked(_ entries: [CalculationHistoryEntry]) throws {
+        let hasApproximateBinding = entries.contains { entry in
+            entry.variableBindings?.values.contains(where: { $0.hasPrefix("≈") }) ?? false
+        }
+        let data = try JSONEncoder().encode(Archive(version: hasApproximateBinding ? 2 : 1, entries: entries))
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: fileURL, options: .atomic)
     }
 
     public static func validBindings(_ bindings: [String: String]?) -> Bool {

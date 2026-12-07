@@ -1410,6 +1410,13 @@ public final class CalculatorScreenModel {
         catch { historyError = "历史读取失败"; return [] }
     }
 
+    @discardableResult
+    public func deleteHistory(id: UUID) -> Bool {
+        guard let historyStore else { return false }
+        do { try historyStore.delete(id: id); historyError = nil; onStateChange?(); return true }
+        catch { historyError = "历史删除失败"; onStateChange?(); return false }
+    }
+
     public func restoreHistory(_ entry: CalculationHistoryEntry) {
         guard CalculationHistoryStore.validBindings(entry.variableBindings) else {
             historyError = "历史变量值无效"
