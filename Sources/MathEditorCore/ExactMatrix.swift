@@ -71,6 +71,16 @@ public struct ExactMatrix: Equatable, Sendable {
     public func trace() throws -> String {
         guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
         let diagonal = (0..<rowCount).map { rows[$0][$0] }
+        do {
+            var total = "0"
+            for value in diagonal {
+                try Task<Never, Never>.checkCancellation()
+                total = try Self.calculate(total, "+", value)
+            }
+            return total
+        } catch ExactCalculation.Failure.outOfRange {
+            // Try an equivalent order that can avoid integer cancellation overflow.
+        }
         let nonnegative = diagonal.filter { !$0.hasPrefix("-") }
         let negative = diagonal.filter { $0.hasPrefix("-") }
         var positiveIndex = 0, negativeIndex = 0

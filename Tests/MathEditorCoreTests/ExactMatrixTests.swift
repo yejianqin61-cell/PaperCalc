@@ -25,6 +25,11 @@ final class ExactMatrixTests: XCTestCase {
             XCTAssertEqual(try matrix.rank(), expected, "\(a),\(b),\(c),\(d)")
         } } } }
     }
+    func testTraceRetainsOriginalRationalOrderWhenItAvoidsOverflow() throws {
+        let diagonal = ["-1/7", "2/3000000019", "-2/3000000019", "-1/4000000007", "-1/3", "2/4000000007"]
+        let rows = (0..<6).map { row in (0..<6).map { column in row == column ? diagonal[row] : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: rows).trace(), "-40000000049/84000000147")
+    }
     func testTraceHandlesCancellationNearIntegerLimit() throws {
         let maximum = "9223372036854775807"
         let matrix = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", "1", "0"], ["0", "0", "-1"]])
