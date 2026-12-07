@@ -464,7 +464,7 @@ public struct CalculatorScreen: View {
                 graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
                 isShowingGraphDemo = true
             } label: {
-                Text("图像验证")
+                Text("函数图像")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(SemanticColors.accent)
                     .padding(.horizontal, 8)

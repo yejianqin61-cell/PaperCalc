@@ -445,11 +445,11 @@ private struct GraphUnavailableFallbackView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("函数图像验证需 iOS 18.0 或更高系统")
+            Text("当前系统版本不支持函数图像")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(SemanticColors.ink)
 
-            Text("Swift Charts LinePlot 仅在 iOS 18+ 可用；当前 M1 最低系统版本保持 iOS 17。")
+            Text("请使用 iOS 18、macOS 15 或更高版本。")
                 .font(.system(size: 13))
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .multilineTextAlignment(.center)
