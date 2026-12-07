@@ -1143,6 +1143,10 @@ public final class CalculatorScreenModel {
             calculationScheduler.start { degenerate.result }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, LinearSquareRootEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try LinearSquareRootEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, LinearRationalEquation.isCandidate(snapshot) {
             calculationScheduler.start { try LinearRationalEquation.solve(snapshot) }
         }
