@@ -4,6 +4,30 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testConstantFirstQuadraticExplanationsThroughEditor() async throws {
+        for (function, expression, result) in [
+            ("ln", "log((12+(x^2)))", "2*x/(12 + x**2)"),
+            ("√", "((12+(x^2))^(1/2))", "x/sqrt(12 + x**2)")
+        ] {
+            let model = await MainActor.run {
+                CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { actual, _ in
+                    actual == expression ? result : "unexpected"
+                })
+            }
+            await MainActor.run {
+                for key in ["d/dx", function, "1", "2", "+", "x", "x²", "="] { model.sendKey(key) }
+            }
+            try await Task.sleep(for: .milliseconds(80))
+            await MainActor.run {
+                XCTAssertEqual(model.calculationResult, result)
+                XCTAssertTrue(model.derivativeExplanation?.first?.contains("加法交换律") == true)
+                model.sendKey("AC")
+                XCTAssertNil(model.derivativeExplanation)
+                for key in ["d/dx", "ln", "x", "="] { model.sendKey(key) }
+                XCTAssertNil(model.derivativeExplanation)
+            }
+        }
+    }
     func testTwoDigitPowerExplanationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "24*x" }) }
         await MainActor.run { for key in ["d/dx", "1", "2", "x", "x²", "+", "3", "4", "="] { model.sendKey(key) } }
