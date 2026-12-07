@@ -15,6 +15,23 @@ public enum FormulaAccessibility {
         return "光标位于\(location)，第\(cursor.position + 1)个插入位置"
     }
 
+    public static func cursorContext(in snapshot: EditorSnapshot) -> String {
+        var nodes = snapshot.expression
+        for step in snapshot.cursor.path {
+            guard nodes.indices.contains(step.atom),
+                  let cell = cells(of: nodes[step.atom]).first(where: { $0.0 == step.slot }) else {
+                return "光标位置不可用"
+            }
+            nodes = cell.1
+        }
+        let position = snapshot.cursor.position
+        guard (0...nodes.count).contains(position) else { return "光标位置不可用" }
+        if nodes.isEmpty { return "当前单元格为空" }
+        let before = position > 0 ? describe(nodes[position - 1]) : "单元格开头"
+        let after = position < nodes.count ? describe(nodes[position]) : "单元格末尾"
+        return "光标前，\(before)，光标后，\(after)"
+    }
+
     /// Walk each insertion point, visiting a structured atom's cells in reading order.
     public static func cursorStep(in snapshot: EditorSnapshot, delta: Int) -> Cursor? {
         guard delta == -1 || delta == 1 else { return nil }

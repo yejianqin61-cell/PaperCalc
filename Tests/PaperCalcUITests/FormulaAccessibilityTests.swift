@@ -43,4 +43,16 @@ final class FormulaAccessibilityTests: XCTestCase {
         let indexEnd = EditorSnapshot(expression: expression, cursor: Cursor(path: index.path, position: 1))
         XCTAssertEqual(FormulaAccessibility.cursorStep(in: indexEnd, delta: 1), Cursor(path: [CursorPath(atom: 0, slot: .radicand)], position: 0))
     }
+
+    func testCursorContextDescribesAdjacentNodesAndEmptyCells() {
+        let expression: [FormulaNode] = [.fraction([.number("1"), .operatorSymbol("+"), .variable("x")], [])]
+        let numerator = [CursorPath(atom: 0, slot: .numerator)]
+        let denominator = [CursorPath(atom: 0, slot: .denominator)]
+        XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: numerator, position: 1))), "光标前，1，光标后，加")
+        XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: numerator, position: 0))), "光标前，单元格开头，光标后，1")
+        XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: numerator, position: 3))), "光标前，x，光标后，单元格末尾")
+        XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: denominator, position: 0))), "当前单元格为空")
+        XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: denominator, position: 1))), "光标位置不可用")
+        XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: [CursorPath(atom: 9, slot: .denominator)], position: 0))), "光标位置不可用")
+    }
 }

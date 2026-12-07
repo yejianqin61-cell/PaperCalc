@@ -194,7 +194,7 @@ public struct MathEditorView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("数学公式编辑框")
-        .accessibilityValue(Text(FormulaAccessibility.description(of: snapshot.expression) + "，" + FormulaAccessibility.cursorDescription(snapshot.cursor)))
+        .accessibilityValue(Text(FormulaAccessibility.description(of: snapshot.expression) + "，" + FormulaAccessibility.cursorDescription(snapshot.cursor) + "，" + FormulaAccessibility.cursorContext(in: snapshot)))
         .accessibilityHint("向上或向下轻扫可移动光标")
         .accessibilityAdjustableAction { direction in
             switch direction {
