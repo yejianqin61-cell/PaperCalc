@@ -28,6 +28,9 @@ public struct CalculatorScreen: View {
     @State private var seriesSnapshot: EditorSnapshot?
     @State private var seriesDisplaySnapshot: EditorSnapshot?
     @State private var seriesDegrees = true
+    @State private var isShowingAntiderivative = false
+    @State private var antiderivativeSnapshot: EditorSnapshot?
+    @State private var antiderivativeDisplaySnapshot: EditorSnapshot?
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
     @State private var isShowingComplex = false
@@ -276,6 +279,11 @@ public struct CalculatorScreen: View {
                 MaclaurinSeriesView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: seriesDegrees)
             }
         }
+        .sheet(isPresented: $isShowingAntiderivative) {
+            if let snapshot = antiderivativeSnapshot, let displaySnapshot = antiderivativeDisplaySnapshot {
+                PolynomialAntiderivativeView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
         .sheet(isPresented: $isShowingBinomial) {
             BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
         }
@@ -365,6 +373,11 @@ public struct CalculatorScreen: View {
                     seriesDegrees = model.angleUnit == .deg
                     isShowingSeries = true
                 }.accessibilityIdentifier("series-open")
+                Button("多项式不定积分") {
+                    antiderivativeSnapshot = model.graphSnapshot
+                    antiderivativeDisplaySnapshot = model.snapshot
+                    isShowingAntiderivative = true
+                }.accessibilityIdentifier("antiderivative-open")
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")
             } label: {

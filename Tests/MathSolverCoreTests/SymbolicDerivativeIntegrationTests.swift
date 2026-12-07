@@ -1,8 +1,25 @@
+import Foundation
 import XCTest
 import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testPolynomialAntiderivativeDifferentiatesToInput() throws {
+        let x = FormulaNode.variable("x")
+        let cases: [([FormulaNode], String)] = [
+            ([.number("0")], "0"),
+            ([.number("1")], "1"),
+            ([.power([x], [.number("2")]), .operatorSymbol("+"), .number("4"), x, .operatorSymbol("-"), .number("2")], "-2 + 4*x + x**2"),
+            ([.power([x], [.number("16")])], "x**16")
+        ]
+        for (nodes, expected) in cases {
+            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+            let antiderivative = try PolynomialAntiderivative.integrate(snapshot)
+            XCTAssertTrue(antiderivative.hasSuffix(" + C"))
+            let expression = String(antiderivative.dropLast(4)).replacingOccurrences(of: "×", with: "*")
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(expression), expected)
+        }
+    }
     func testDegreeSixteenImplicitProductExpansionThroughRealKernel() throws {
         let factor = FormulaNode.paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)
         let snapshot = EditorSnapshot(expression: Array(repeating: factor, count: 16), cursor: Cursor())
