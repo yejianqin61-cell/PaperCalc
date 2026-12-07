@@ -2,6 +2,27 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testLinearOffsetOverPositiveQuadratic() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for a in 1...9 {
+            for c in [1, 5, 9] {
+                for numerator: [FormulaNode] in [[x, .operatorSymbol("+"), .number(String(c))], [.number(String(c)), .operatorSymbol("+"), x]] {
+                    let denominator: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(a * a))]
+                    let forms: [[FormulaNode]] = [[.fraction(numerator, denominator)], [.paren(numerator, close: .real), .operatorSymbol("/"), .paren(denominator, close: .ghost)]]
+                    for expression in forms {
+                        for degrees in [false, true] {
+                            let angle = a == 1 ? "x" : "x/\(a)"
+                            let expected = "(1/2)×ln(x^2 + \(a * a)) + (\(c)/\(a))×atan(\(angle)) + C"
+                            XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                        }
+                    }
+                }
+            }
+        }
+        let invalid: [FormulaNode] = [.fraction([x, .operatorSymbol("+"), .number("10")], [square, .operatorSymbol("+"), .number("1")])]
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: invalid, cursor: Cursor())))
+    }
     func testReciprocalXTimesNaturalLog() throws {
         let x = FormulaNode.variable("x")
         let functions: [FormulaNode] = [.log(base: nil, argument: [x]), .function("ln", [x], close: .ghost)]

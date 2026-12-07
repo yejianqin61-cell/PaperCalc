@@ -390,6 +390,17 @@ public enum PolynomialAntiderivative {
                 let square = FormulaNode.power([.variable("x")], [.number("2")])
                 let constant = terms[0] == square ? terms[2] : terms[2] == square ? terms[0] : nil
                 if let constant, case let .number(text) = constant, let value = Int(text), text == String(value) {
+                    let numerator: [FormulaNode]?
+                    if let raw = quadraticNumerator, raw.count == 1, case let .paren(content, _) = raw[0] { numerator = content }
+                    else { numerator = quadraticNumerator }
+                    if let numerator, numerator.count == 3, numerator[1] == .operatorSymbol("+"),
+                       let a = (1...9).first(where: { $0 * $0 == value }) {
+                        let offset = numerator[0] == .variable("x") ? numerator[2] : numerator[2] == .variable("x") ? numerator[0] : nil
+                        if case let .number(text) = offset, let c = Int(text), (1...9).contains(c), text == String(c) {
+                            let angle = a == 1 ? "x" : "x/\(a)"
+                            return "(1/2)×ln(x^2 + \(value)) + (\(c)/\(a))×atan(\(angle)) + C"
+                        }
+                    }
                     if quadraticNumerator == [.variable("x")], (1...81).contains(value) {
                         return "(1/2)×ln(x^2 + \(value)) + C"
                     }
