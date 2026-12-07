@@ -257,14 +257,49 @@ final class CalculationHistoryWiringTests: XCTestCase {
         }
         XCTAssertTrue(try disk.load().isEmpty)
     }
+
+    func testReplicaRetryOfUncertainWriteDoesNotDuplicate() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("replica.json"), deviceID: UUID())
+        let store = UncertainHistoryStore(base: replica)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            for key in ["2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+        }
+        XCTAssertEqual(try replica.load().map(\.result), ["2"])
+        XCTAssertEqual(try replica.snapshot().count, 1)
+    }
+
+    func testReplicaDeleteAfterUncertainWritePropagatesTombstone() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a.json"), deviceID: UUID())
+        let peer = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("b.json"), deviceID: UUID())
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: UncertainHistoryStore(base: replica)) }
+        await MainActor.run { for key in ["2", "="] { model.sendKey(key) } }
+        try peer.merge(replica.snapshot())
+        let id = try XCTUnwrap(peer.load().first?.id)
+        await MainActor.run {
+            XCTAssertTrue(model.deleteHistory(id: id))
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+        }
+        try peer.merge(replica.snapshot())
+        XCTAssertTrue(try peer.load().isEmpty)
+        XCTAssertEqual(try peer.snapshot().filter { $0.entry == nil }.count, 1)
+    }
 }
 
 private final class UncertainHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
     enum SimulatedFailure: Error { case responseLost }
-    let base: CalculationHistoryStore
+    let base: any CalculationHistoryAccess
     private let lock = NSLock()
     private var failOnce = true
-    init(base: CalculationHistoryStore) { self.base = base }
+    init(base: any CalculationHistoryAccess) { self.base = base }
     func load() throws -> [CalculationHistoryEntry] { try base.load() }
     func search(_ query: String) throws -> [CalculationHistoryEntry] { try base.search(query) }
     func delete(id: UUID) throws { try base.delete(id: id) }
