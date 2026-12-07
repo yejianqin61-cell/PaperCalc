@@ -171,6 +171,7 @@ jobs:
           docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalCancellationBankRunner.swift -o .build/cas-rational-cancellation-runner
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalReductionBankRunner.swift -o .build/cas-rational-reduction-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalSumBankRunner.swift -o .build/cas-rational-sum-runner
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/TrigonometricIdentityBankRunner.swift -o .build/cas-trigonometric-identity-runner
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/ExponentialLogIdentityBankRunner.swift -o .build/cas-exponential-log-identity-runner
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RadicalIdentityBankRunner.swift -o .build/cas-radical-identity-runner
@@ -187,6 +188,12 @@ jobs:
           python -I tests-spec/cas/verify_rational_reduction_bank.py \
             --runner "$PWD/.build/cas-rational-reduction-runner" \
             --output "$RUNNER_TEMP/papercalc-rational-reduction-report.json"
+
+      - name: Compare bounded rational sums against reference bank
+        run: |
+          python -I tests-spec/cas/verify_rational_sum_bank.py \
+            --runner "$PWD/.build/cas-rational-sum-runner" \
+            --output "$RUNNER_TEMP/papercalc-rational-sum-report.json"
 
       - name: Compare trigonometric identities against reference bank
         run: |

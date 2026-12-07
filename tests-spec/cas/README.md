@@ -278,3 +278,14 @@ python3 tests-spec/cas/verify_symengine_expansion.py --bridge /path/to/libPaperC
 ```
 
 脚本对 144 个有理系数单变量多项式调用真实展开桥接，并在 18 个不同有理点用 Python `Fraction` 根据输入构造公式计算参考值；SymPy 仅用于解析输出多项式和精确代入。输入和输出均为最多 16 次多项式，因此对每个受检题，17 个不同点一致即可确定多项式恒等；额外的分数点用于覆盖有理代入。该检查不覆盖所有多项式，也不证明非多项式或真实设备上的行为。
+
+运行受限有理式加减题库对照（需 Swift、Python 和 SymPy）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/RationalSumBankRunner.swift -o /tmp/papercalc-rational-sum-bank
+python3 tests-spec/cas/verify_rational_sum_bank.py \
+  --runner /tmp/papercalc-rational-sum-bank --output /tmp/papercalc-rational-sum-report.json
+```
+
+从原始题面筛选两个一次分母的分式加减，检查通分结果、参考答案和原分母乘积；其余题目标为跳过。题库参考和核对均使用 SymPy，不代表通用化简或设备验收。
