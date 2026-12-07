@@ -20,24 +20,27 @@ public enum PolynomialAntiderivative {
     public static func integrate(_ snapshot: EditorSnapshot, degrees: Bool = false) throws -> String {
         try CalculusInputLimits.check(snapshot)
         if snapshot.expression.count == 1,
-           case let .function(name, argument, _) = snapshot.expression[0], name == "sin" || name == "cos" {
+           case let .function(name, argument, _) = snapshot.expression[0], ["sin", "cos", "sinh", "cosh"].contains(name) {
+            let hyperbolic = name == "sinh" || name == "cosh"
+            let useDegrees = degrees && !hyperbolic
             let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
             let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
             if scale == "0" {
-                if offset == "0" { return name == "sin" ? "0 + C" : "x + C" }
-                let constant = degrees ? "(\(offset))°" : offset
+                if offset == "0" { return name == "sin" || name == "sinh" ? "0 + C" : "x + C" }
+                let constant = useDegrees ? "(\(offset))°" : offset
                 return "(\(name)(\(constant)))×x + C"
             }
-            let expression: [FormulaNode] = [.number(degrees ? "180" : "1"), .operatorSymbol("/"), operand(scale)]
+            let expression: [FormulaNode] = [.number(useDegrees ? "180" : "1"), .operatorSymbol("/"), operand(scale)]
             let factor = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
             let negative = factor.hasPrefix("-") != (name == "sin")
             let magnitude = factor.hasPrefix("-") ? String(factor.dropFirst()) : factor
             let phase = linearText(scale: scale, offset: offset)
-            let angle = degrees ? "(\(phase))°" : phase
-            let function = (name == "sin" ? "cos" : "sin") + "(\(angle))"
+            let angle = useDegrees ? "(\(phase))°" : phase
+            let inverseName = name == "sin" ? "cos" : name == "cos" ? "sin" : name == "sinh" ? "cosh" : "sinh"
+            let function = inverseName + "(\(angle))"
             let prefix: String
-            if degrees { prefix = "(\(magnitude)/π)×" }
+            if useDegrees { prefix = "(\(magnitude)/π)×" }
             else { prefix = magnitude == "1" ? "" : "(\(magnitude))×" }
             return (negative ? "-" : "") + prefix + function + " + C"
         }

@@ -11,7 +11,7 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             [.operatorSymbol("-"), x], [.number("30")], [.number("0")]
         ]
         for degrees in [false, true] {
-            for name in ["sin", "cos"] {
+            for name in ["sin", "cos", "sinh", "cosh"] {
                 for argument in arguments {
                     let function = FormulaNode.function(name, argument, close: .ghost)
                     let snapshot = EditorSnapshot(expression: [function], cursor: Cursor())

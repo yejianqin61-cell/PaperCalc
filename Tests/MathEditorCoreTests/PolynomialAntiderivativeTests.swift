@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testLinearHyperbolicAntiderivativesIgnoreAngleMode() throws {
+        let x = FormulaNode.variable("x")
+        func integrate(_ name: String, _ argument: [FormulaNode], degrees: Bool) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.function(name, argument, close: .ghost)], cursor: Cursor()), degrees: degrees)
+        }
+        for degrees in [false, true] {
+            XCTAssertEqual(try integrate("sinh", [x], degrees: degrees), "cosh(x) + C")
+            XCTAssertEqual(try integrate("cosh", [.number("2"), x, .operatorSymbol("+"), .number("1")], degrees: degrees), "(1/2)×sinh((2)×x + 1) + C")
+            XCTAssertEqual(try integrate("sinh", [.operatorSymbol("-"), x], degrees: degrees), "-cosh(-x) + C")
+            XCTAssertEqual(try integrate("sinh", [.number("0")], degrees: degrees), "0 + C")
+            XCTAssertEqual(try integrate("cosh", [.number("0")], degrees: degrees), "x + C")
+            XCTAssertEqual(try integrate("sinh", [.number("30")], degrees: degrees), "(sinh(30))×x + C")
+            XCTAssertThrowsError(try integrate("cosh", [.power([x], [.number("2")])], degrees: degrees))
+        }
+    }
     func testLinearTrigonometricAntiderivativesAndAngleModes() throws {
         let x = FormulaNode.variable("x")
         func integrate(_ name: String, _ argument: [FormulaNode], degrees: Bool = false) throws -> String {
