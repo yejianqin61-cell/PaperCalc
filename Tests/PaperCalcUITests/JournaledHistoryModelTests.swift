@@ -4,6 +4,28 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class JournaledHistoryModelTests: XCTestCase {
+    func testSearchFailureRemainsRetryableUntilSearchSucceeds() async {
+        let store = SearchFailingHistoryStore()
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            XCTAssertNil(model.historyError)
+            XCTAssertTrue(model.historySearch("7").isEmpty)
+            XCTAssertTrue(model.hasHistorySearchFailure)
+            XCTAssertTrue(model.needsHistoryReadRetry)
+            XCTAssertTrue(model.refreshExternalHistory())
+            XCTAssertEqual(model.historyError, "历史读取失败")
+        }
+        store.setFailing(false)
+        await MainActor.run {
+            XCTAssertEqual(model.historySearch("7").map(\.result), ["7"])
+            XCTAssertFalse(model.hasHistorySearchFailure)
+            XCTAssertFalse(model.needsHistoryReadRetry)
+            XCTAssertNil(model.historyError)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+    }
+
     func testStartupReadFailureCanBeRetriedWithoutLosingAnswer() async {
         let store = RecoverableReadFailureStore()
         store.setFailure(recover: false, load: true)
@@ -290,6 +312,21 @@ final class JournaledHistoryModelTests: XCTestCase {
         }
         XCTAssertEqual(try store.load().map(\.result), ["9", "8", "7"])
     }
+}
+
+private final class SearchFailingHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
+    enum Failure: Error { case unavailable }
+    private let lock = NSLock()
+    private var failing = true
+    private let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("7")], cursor: Cursor()), formulaText: "7", result: "7", angleUnit: "DEG", displayPrecision: 10)
+    func setFailing(_ value: Bool) { lock.withLock { failing = value } }
+    func load() throws -> [CalculationHistoryEntry] { [entry] }
+    func search(_ query: String) throws -> [CalculationHistoryEntry] {
+        if lock.withLock({ failing }) { throw Failure.unavailable }
+        return query.isEmpty || entry.formulaText.contains(query) ? [entry] : []
+    }
+    func append(_ entry: CalculationHistoryEntry) throws { throw Failure.unavailable }
+    func delete(id: UUID) throws { throw Failure.unavailable }
 }
 
 private final class RecoverableReadFailureStore: RecoverableHistoryAccess, @unchecked Sendable {

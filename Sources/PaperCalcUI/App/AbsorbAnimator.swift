@@ -249,6 +249,8 @@ public final class CalculatorScreenModel {
     private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
     public private(set) var hasUnrefreshedHistoryAnswer = false
+    public private(set) var hasHistorySearchFailure = false
+    public var needsHistoryReadRetry: Bool { hasUnrefreshedHistoryAnswer || hasHistorySearchFailure }
     public private(set) var historyRevision: UInt64 = 0
     private struct PendingHistory {
         let entry: CalculationHistoryEntry
@@ -1650,8 +1652,16 @@ public final class CalculatorScreenModel {
 
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
         guard let historyStore else { return [] }
-        do { let entries = try historyStore.search(query); updateHistoryError(nil); return entries }
-        catch { updateHistoryError("历史读取失败"); return [] }
+        do {
+            let entries = try historyStore.search(query)
+            hasHistorySearchFailure = false
+            updateHistoryError(nil)
+            return entries
+        } catch {
+            hasHistorySearchFailure = true
+            updateHistoryError("历史读取失败")
+            return []
+        }
     }
 
     @discardableResult
@@ -1696,7 +1706,7 @@ public final class CalculatorScreenModel {
     }
 
     private func updateHistoryError(_ detail: String?) {
-        let readFailure = hasUnrefreshedHistoryAnswer || detail == "历史读取失败"
+        let readFailure = needsHistoryReadRetry || detail == "历史读取失败"
         historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", hasDurableHistoryRecoveryFailure ? "历史恢复失败" : nil,
                          readFailure ? "历史读取失败" : nil, detail == "历史读取失败" ? nil : detail].compactMap { $0 }).joined(separator: "；")
         if historyError?.isEmpty == true { historyError = nil }

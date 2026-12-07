@@ -232,8 +232,8 @@ public struct CalculatorScreen: View {
                 if let error = model.historyError {
                     Text(error).font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("history-error")
-                    if model.hasUnrefreshedHistoryAnswer {
-                        Button("重试读取历史") { _ = model.refreshExternalHistory() }
+                    if model.needsHistoryReadRetry {
+                        Button("重试读取历史") { retryHistoryRead() }
                             .font(.caption)
                             .accessibilityIdentifier("history-retry-read")
                     }
@@ -295,7 +295,13 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingHistory) {
             NavigationStack {
                 List {
-                    if let error = model.historyError { Text(error).foregroundStyle(.red) }
+                    if let error = model.historyError {
+                        Text(error).foregroundStyle(.red)
+                        if model.needsHistoryReadRetry {
+                            Button("重试读取历史") { retryHistoryRead() }
+                                .accessibilityIdentifier("history-sheet-retry-read")
+                        }
+                    }
                     if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
                     ForEach(historyEntries) { entry in
                         Button {
@@ -391,7 +397,7 @@ public struct CalculatorScreen: View {
         }
         .onAppear {
             model.onStateChange = {
-                if showHistorySidebar && loadedHistoryRevision != model.historyRevision {
+                if (showHistorySidebar || isShowingHistory) && loadedHistoryRevision != model.historyRevision {
                     historyEntries = model.historySearch(historyQuery)
                     loadedHistoryRevision = model.historyRevision
                 }
@@ -587,6 +593,11 @@ public struct CalculatorScreen: View {
                 .accessibilityIdentifier("history-sidebar-search")
             if let error = model.historyError {
                 Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 12)
+                if model.needsHistoryReadRetry {
+                    Button("重试读取历史") { retryHistoryRead() }
+                        .padding(.horizontal, 12)
+                        .accessibilityIdentifier("history-sidebar-retry-read")
+                }
             }
             List {
                 if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
@@ -618,6 +629,13 @@ public struct CalculatorScreen: View {
             historyEntries = model.historySearch(query)
             loadedHistoryRevision = model.historyRevision
         }
+    }
+
+    private func retryHistoryRead() {
+        _ = model.refreshExternalHistory()
+        historyEntries = model.historySearch(historyQuery)
+        loadedHistoryRevision = model.historyRevision
+        revision &+= 1
     }
 
     private var editorCard: some View {
