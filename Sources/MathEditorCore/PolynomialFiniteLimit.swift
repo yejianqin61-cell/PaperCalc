@@ -1,5 +1,6 @@
 /// Exact finite-point limits of bounded rational polynomials and their quotients.
 public enum PolynomialFiniteLimit {
+    public enum Failure: Error, Equatable { case pole }
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
         let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
@@ -44,7 +45,7 @@ public enum PolynomialFiniteLimit {
             let n = try value(numerator, at: point)
             let d = try value(denominator, at: point)
             if d != "0" { return try calculate(n, "/", d) }
-            guard n == "0" else { throw ExactCalculation.Failure.undefined }
+            guard n == "0" else { throw Failure.pole }
             numerator = try derivative(numerator)
             denominator = try derivative(denominator)
             guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }

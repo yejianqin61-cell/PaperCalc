@@ -31,7 +31,7 @@ struct PolynomialFiniteLimitView: View {
                     case let .success(value):
                         Text("极限 = \(value)").textSelection(.enabled).accessibilityIdentifier("polynomial-limit-result")
                     case .failure:
-                        Text("无法计算，请检查公式、趋近值和支持范围。")
+                        Text(coordinator.failureMessage ?? "计算失败，请重试。")
                             .foregroundStyle(.red).accessibilityIdentifier("polynomial-limit-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")

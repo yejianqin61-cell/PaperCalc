@@ -13,7 +13,9 @@ final class PolynomialFiniteLimitTests: XCTestCase {
         let repeated = EditorSnapshot(expression: [.fraction([.power(xMinusOne, [.number("3")])], [.power(xMinusOne, [.number("2")])])], cursor: Cursor())
         XCTAssertEqual(try PolynomialFiniteLimit.evaluate(repeated, approaching: "1"), "0")
         let pole = EditorSnapshot(expression: [.fraction(xMinusOne, [.power(xMinusOne, [.number("2")])])], cursor: Cursor())
-        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(pole, approaching: "1"))
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(pole, approaching: "1")) {
+            XCTAssertEqual($0 as? PolynomialFiniteLimit.Failure, .pole)
+        }
         let zeroDenominator = EditorSnapshot(expression: [.fraction([.number("0")], [x, .operatorSymbol("-"), x])], cursor: Cursor())
         XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(zeroDenominator, approaching: "1"))
     }
