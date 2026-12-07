@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testPolynomialTimesExponentialFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["x", "eˣ", "2", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("e^(2×x)×((1/2)×x - (1/4)) + C")) }
+    }
     func testPowerTimesNaturalLogarithmFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

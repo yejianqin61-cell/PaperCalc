@@ -52,6 +52,45 @@ public enum PolynomialAntiderivative {
             }
             let nodes = snapshot.expression
             if (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
+               let last = nodes.last, case let .power(base, rawExponent) = last, base == [.variable("e")] {
+                let degree: Int?
+                if nodes[0] == .variable("x") { degree = 1 }
+                else if case let .power(base, exponent) = nodes[0], base == [.variable("x")],
+                        exponent.count == 1, case let .number(text) = exponent[0],
+                        let value = Int(text), (1...3).contains(value), text == String(value) { degree = value }
+                else { degree = nil }
+                var exponent = rawExponent[...]
+                var sign = 1
+                if exponent.first == .operatorSymbol("-") { sign = -1; exponent = exponent.dropFirst() }
+                var magnitude = 1
+                if let first = exponent.first, case let .number(text) = first,
+                   let value = Int(text), (1...5).contains(value), text == String(value) {
+                    magnitude = value
+                    exponent = exponent.dropFirst()
+                    if exponent.first == .operatorSymbol("*") { exponent = exponent.dropFirst() }
+                }
+                if let degree, exponent.count == 1, exponent.first == .variable("x") {
+                    func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+                    var numerator = 1
+                    var denominator = 1
+                    var terms = ""
+                    for index in 0...degree {
+                        if index > 0 { numerator *= degree - index + 1 }
+                        denominator *= magnitude
+                        let negative = !index.isMultiple(of: 2) != (sign < 0 && (index + 1) % 2 != 0)
+                        let common = gcd(numerator, denominator)
+                        let top = numerator / common, bottom = denominator / common
+                        let factor = bottom == 1 ? String(top) : "\(top)/\(bottom)"
+                        let power = degree - index
+                        let suffix = power == 0 ? "" : power == 1 ? "×x" : "×x^\(power)"
+                        let term = "(\(factor))\(suffix)"
+                        terms += terms.isEmpty ? (negative ? "-" : "") + term : (negative ? " - " : " + ") + term
+                    }
+                    let phase = sign < 0 ? "-\(magnitude)×x" : "\(magnitude)×x"
+                    return "e^(\(phase))×(\(terms)) + C"
+                }
+            }
+            if (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
                let last = nodes.last, let coefficient = logarithmCoefficient(last) {
                 let degree: Int?
                 if nodes[0] == .variable("x") { degree = 1 }

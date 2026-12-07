@@ -14,7 +14,7 @@ struct PolynomialAntiderivativeView: View {
         NavigationStack {
             Form {
                 Section("不定积分") {
-                    Text("支持单独的 1/x、1/xⁿ（n 为 1 至 16 的整数）、√x、1/√x、分数形式 x^(m/2)（m 为 1 至 15 的奇数）、1/(x²+c) 和 x²/(x²+c)（c 为 1 至 81 的完全平方整数），x/(x²+c)、x³/(x²+c)（c 为 1 至 81 的整数），以及 ln(ax)、xⁿ·ln(ax)（a、n 为 1 至 9 的整数）。另支持有理多项式、e^(ax+b)、sin(ax+b)、cos(ax+b)、sinh(ax+b)、cosh(ax+b) 及这些函数的有理常数乘除、括号分组与加减（a、b 为有理数，除数非零）。倒数形式要求 x ≠ 0，正负区间的积分常数可分别取值；√x 和上述半整数幂的实数定义域为 x ≥ 0，1/√x 与上述含 ln(ax) 的形式要求 x > 0。原函数中 atan 使用弧度，不随角度模式改变。C 为任意常数。当前角度模式：\(degrees ? "DEG" : "RAD")。")
+                    Text("支持单独的 1/x、1/xⁿ（n 为 1 至 16 的整数）、√x、1/√x、分数形式 x^(m/2)（m 为 1 至 15 的奇数）、1/(x²+c) 和 x²/(x²+c)（c 为 1 至 81 的完全平方整数），x/(x²+c)、x³/(x²+c)（c 为 1 至 81 的整数），ln(ax)、xⁿ·ln(ax)（a、n 为 1 至 9 的整数），以及 xⁿ·e^(ax)（n 为 1 至 3、a 为 ±1 至 ±5 的整数）。另支持有理多项式、e^(ax+b)、sin(ax+b)、cos(ax+b)、sinh(ax+b)、cosh(ax+b) 及这些函数的有理常数乘除、括号分组与加减（a、b 为有理数，除数非零）。倒数形式要求 x ≠ 0，正负区间的积分常数可分别取值；√x 和上述半整数幂的实数定义域为 x ≥ 0，1/√x 与上述含 ln(ax) 的形式要求 x > 0。原函数中 atan 使用弧度，不随角度模式改变。C 为任意常数。当前角度模式：\(degrees ? "DEG" : "RAD")。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待积分公式")

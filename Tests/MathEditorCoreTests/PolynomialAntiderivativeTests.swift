@@ -2,6 +2,32 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testPolynomialTimesExponentialAntiderivativeAndBoundaries() throws {
+        let x = FormulaNode.variable("x")
+        let e = FormulaNode.variable("e")
+        let square = FormulaNode.power([x], [.number("2")])
+        let positive = FormulaNode.power([e], [.number("2"), x])
+        let negative = FormulaNode.power([e], [.operatorSymbol("-"), x])
+        let expressions: [([FormulaNode], String)] = [
+            ([x, .power([e], [x])], "e^(1×x)×((1)×x - (1)) + C"),
+            ([square, .operatorSymbol("*"), positive], "e^(2×x)×((1/2)×x^2 - (1/2)×x + (1/4)) + C"),
+            ([x, negative], "e^(-1×x)×(-(1)×x - (1)) + C")
+        ]
+        for (expression, expected) in expressions {
+            for degrees in [false, true] {
+                XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+            }
+        }
+        let unsupported: [[FormulaNode]] = [
+            [.power([x], [.number("4")]), .power([e], [x])],
+            [x, .power([e], [.number("6"), x])],
+            [x, .power([e], [x, .operatorSymbol("+"), .number("1")])],
+            [x, .operatorSymbol("/"), .power([e], [x])]
+        ]
+        for expression in unsupported {
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
+        }
+    }
     func testPowerTimesNaturalLogarithmAntiderivative() throws {
         let x = FormulaNode.variable("x")
         for degree in 1...9 {
