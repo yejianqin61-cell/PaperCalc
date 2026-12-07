@@ -15,7 +15,10 @@ public final class TrigonometricIdentityCoordinator {
             do { return try TrigonometricIdentitySimplifier.simplify(snapshot) }
             catch ExactCalculation.Failure.unsupported {
                 do { return try ExponentialLogIdentitySimplifier.simplify(snapshot) }
-                catch ExactCalculation.Failure.unsupported { return try RadicalIdentitySimplifier.simplify(snapshot) }
+                catch ExactCalculation.Failure.unsupported {
+                    do { return try RadicalIdentitySimplifier.simplify(snapshot) }
+                    catch ExactCalculation.Failure.unsupported { return try ConstantRadicalSimplifier.simplify(snapshot) }
+                }
             }
         }
     }
