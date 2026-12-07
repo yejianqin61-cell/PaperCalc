@@ -17,6 +17,24 @@ final class HistorySyncReplicaStoreTests: XCTestCase {
         return root
     }
 
+    func testAppendPreservesHistoryIdempotenceAndTombstones() throws {
+        let root = try temporaryDirectory()
+        let store = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("replica"), deviceID: deviceA)
+        let value = entry("1")
+        try store.append(value)
+        try store.append(value)
+        XCTAssertEqual(try store.snapshot().first?.version.counter, 1)
+        XCTAssertThrowsError(try store.append(entry("different"))) {
+            XCTAssertEqual($0 as? HistorySyncReplicaStore.Failure, .duplicateIdentifier)
+        }
+        try store.delete(id: id)
+        XCTAssertThrowsError(try store.append(value)) {
+            XCTAssertEqual($0 as? HistorySyncReplicaStore.Failure, .duplicateIdentifier)
+        }
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertNil(try store.snapshot().first?.entry)
+    }
+
     func testVisibleEntriesAndSearchAfterMergeAndDeletion() throws {
         let root = try temporaryDirectory()
         let first = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a"), deviceID: deviceA)

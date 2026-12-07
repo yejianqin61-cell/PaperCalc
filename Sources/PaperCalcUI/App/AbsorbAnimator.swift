@@ -243,7 +243,7 @@ public final class CalculatorScreenModel {
     private let asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)?
     private let asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)?
     private var scheduledApproximation = false
-    private let historyStore: CalculationHistoryStore?
+    private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
     public private(set) var answerError: String?
     private var lastAnswer: String?
@@ -437,7 +437,7 @@ public final class CalculatorScreenModel {
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
-                historyStore: CalculationHistoryStore? = nil,
+                historyStore: (any CalculationHistoryAccess)? = nil,
                 variableStore: CalculationVariableStore? = nil,
                 precisionDefaults: UserDefaults? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,

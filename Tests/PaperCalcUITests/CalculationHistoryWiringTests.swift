@@ -4,6 +4,48 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CalculationHistoryWiringTests: XCTestCase {
+    func testInjectedSyncReplicaSupportsCalculatorHistoryFlow() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let device = UUID()
+        let url = root.appendingPathComponent("replica.json")
+        let replica = HistorySyncReplicaStore(fileURL: url, deviceID: device)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: replica) }
+        await MainActor.run { for key in ["2", "+", "3"] { model.sendKey(key) } }
+        XCTAssertTrue(try replica.load().isEmpty)
+        await MainActor.run { model.sendKey("=") }
+        let entries = try replica.load()
+        XCTAssertEqual(entries.map(\.result), ["5"])
+        await MainActor.run {
+            model.sendKey("AC")
+            model.restoreHistory(entries[0])
+            XCTAssertEqual(model.calculationPreview, "5")
+            XCTAssertEqual(model.historySearch("2+3").count, 1)
+        }
+        let reopened = HistorySyncReplicaStore(fileURL: url, deviceID: device)
+        await MainActor.run {
+            let restarted = CalculatorScreenModel(enableAnimation: false, historyStore: reopened)
+            restarted.sendKey("ANS")
+            XCTAssertNil(restarted.answerError)
+            XCTAssertEqual(restarted.calculationPreview, "5")
+        }
+    }
+
+    func testInjectedSyncReplicaSaveFailurePreservesResult() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let blocker = root.appendingPathComponent("blocker")
+        try Data("preserve".utf8).write(to: blocker)
+        let replica = HistorySyncReplicaStore(fileURL: blocker.appendingPathComponent("replica"), deviceID: UUID())
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: replica)
+            for key in ["1", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "2")
+            XCTAssertNotNil(model.historyError)
+        }
+        XCTAssertEqual(try Data(contentsOf: blocker), Data("preserve".utf8))
+    }
     func testOnlySuccessfulEqualsIsSavedAndCanBeRestored() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

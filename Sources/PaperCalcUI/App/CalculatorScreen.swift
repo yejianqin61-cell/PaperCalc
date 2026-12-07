@@ -76,7 +76,7 @@ public struct CalculatorScreen: View {
                 asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)? = nil,
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
-                historyStore: CalculationHistoryStore? = nil,
+                historyStore: (any CalculationHistoryAccess)? = nil,
                 variableStore: CalculationVariableStore? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,

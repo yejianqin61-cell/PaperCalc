@@ -2,7 +2,7 @@ import Foundation
 
 /// Local sync metadata only; the caller supplies and retains a stable device ID.
 /// Access is serialized within this process, not across processes.
-public final class HistorySyncReplicaStore: @unchecked Sendable {
+public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked Sendable {
     public enum Failure: Error, Equatable { case unsupportedVersion(Int), deviceMismatch, duplicateIdentifier, counterOverflow, legacyConflict(UUID) }
     public struct ImportResult: Equatable, Sendable {
         public let imported: Int
@@ -33,6 +33,22 @@ public final class HistorySyncReplicaStore: @unchecked Sendable {
     public func visibleEntries() throws -> [CalculationHistoryEntry] {
         try snapshot().compactMap(\.entry).sorted { left, right in
             left.createdAt == right.createdAt ? left.id.uuidString < right.id.uuidString : left.createdAt > right.createdAt
+        }
+    }
+
+    public func load() throws -> [CalculationHistoryEntry] { try visibleEntries() }
+
+    /// Preserves the calculator history contract: an existing ID is immutable.
+    public func append(_ entry: CalculationHistoryEntry) throws {
+        try Self.lock.withLock {
+            let current = try loadUnlocked()
+            if let previous = current.first(where: { $0.id == entry.id }) {
+                guard previous.entry == entry else { throw Failure.duplicateIdentifier }
+                return
+            }
+            let record = HistorySyncRecord(id: entry.id, version: HistorySyncVersion(counter: 1, deviceID: deviceID), entry: entry)
+            let merged = try HistorySyncMerge.merge(current, [record])
+            try saveUnlocked(merged)
         }
     }
 

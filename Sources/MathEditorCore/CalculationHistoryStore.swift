@@ -30,7 +30,7 @@ public struct CalculationHistoryEntry: Codable, Equatable, Sendable, Identifiabl
 }
 
 /// Serializes access inside this process and replaces the file atomically.
-public final class CalculationHistoryStore: @unchecked Sendable {
+public final class CalculationHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
     public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier, invalidBindings, invalidApproximation }
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable { let version: Int; let entries: [CalculationHistoryEntry] }
