@@ -171,6 +171,7 @@ jobs:
           docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalCancellationBankRunner.swift -o .build/cas-rational-cancellation-runner
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalReductionBankRunner.swift -o .build/cas-rational-reduction-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/TrigonometricIdentityBankRunner.swift -o .build/cas-trigonometric-identity-runner
           '
 
       - name: Compare rational cancellation model against reference bank
@@ -184,6 +185,12 @@ jobs:
           python -I tests-spec/cas/verify_rational_reduction_bank.py \
             --runner "$PWD/.build/cas-rational-reduction-runner" \
             --output "$RUNNER_TEMP/papercalc-rational-reduction-report.json"
+
+      - name: Compare trigonometric identities against reference bank
+        run: |
+          python -I tests-spec/cas/verify_trigonometric_identity_bank.py \
+            --runner "$PWD/.build/cas-trigonometric-identity-runner" \
+            --output "$RUNNER_TEMP/papercalc-trigonometric-identity-report.json"
 
       - name: Check higher-degree rational reduction with exact samples
         run: |
@@ -203,6 +210,7 @@ jobs:
           path: |
             ${{ runner.temp }}/papercalc-rational-cancellation-report.json
             ${{ runner.temp }}/papercalc-rational-reduction-report.json
+            ${{ runner.temp }}/papercalc-trigonometric-identity-report.json
           if-no-files-found: ignore
 
       - name: Upload integral model report

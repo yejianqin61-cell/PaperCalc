@@ -81,6 +81,17 @@ python3 tests-spec/cas/verify_rational_reduction_samples.py --runner /tmp/paperc
 
 从 80 道化简题中筛选高次分母且存在非恒定公因式的三题，检查结果与原式、参考答案和原分母条件；其余题目标为跳过。另用 Python 标准库 Fraction 生成可约和互素样例，检查多个有理点及原分母，并测试错误输出会被拒绝。题库参考答案和核对均使用 SymPy，本报告不代表通用化简或设备验收。
 
+运行三角恒等式题库对照（需 Swift、Python 和 SymPy）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/TrigonometricIdentityBankRunner.swift -o /tmp/papercalc-trig-identity-bank
+python3 tests-spec/cas/verify_trigonometric_identity_bank.py \
+  --runner /tmp/papercalc-trig-identity-bank --output /tmp/papercalc-trig-identity-report.json
+```
+
+脚本从化简题中筛选两类有界恒等式，核对模型输出及 SymPy 化简；题库参考答案也由 SymPy 生成，不构成独立双来源验证。其他题目跳过，Apple 设备尚未验收。
+
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 
 ```sh
