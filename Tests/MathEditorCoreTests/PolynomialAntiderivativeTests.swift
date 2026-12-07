@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testCubedTrigonometricAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        for a in 1...5 {
+            for name in ["sin", "cos"] {
+                let fn = FormulaNode.function(name, [.number(String(a)), x], close: .ghost)
+                let node = FormulaNode.power([fn], [.number("3")])
+                for degrees in [false, true] {
+                    let factor = degrees ? "180/(\(a)×π)" : "1/\(a)"
+                    let phase = degrees ? "(\(a)×x)°" : "\(a)×x"
+                    let expected = name == "sin" ? "(\(factor))×(-cos(\(phase)) + (1/3)×cos(\(phase))^3) + C" : "(\(factor))×(sin(\(phase)) - (1/3)×sin(\(phase))^3) + C"
+                    XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [node], cursor: Cursor()), degrees: degrees), expected)
+                }
+            }
+        }
+        let fn = FormulaNode.function("sin", [.number("6"), x], close: .real)
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.power([fn], [.number("3")])], cursor: Cursor())))
+    }
     func testExponentialTimesTrigonometricAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         let exponential = FormulaNode.power([.variable("e")], [x])

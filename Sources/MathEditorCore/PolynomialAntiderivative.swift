@@ -58,6 +58,17 @@ public enum PolynomialAntiderivative {
                       text == String(value), argument.last == .variable("x") else { return nil }
                 return value
             }
+            if snapshot.expression.count == 1,
+               case let .power(base, exponent) = snapshot.expression[0], exponent == [.number("3")], base.count == 1 {
+                for name in ["sin", "cos"] {
+                    if let a = trigCoefficient(base[0], function: name) {
+                        let factor = degrees ? "180/(\(a)×π)" : "1/\(a)"
+                        let phase = degrees ? "(\(a)×x)°" : "\(a)×x"
+                        if name == "sin" { return "(\(factor))×(-cos(\(phase)) + (1/3)×cos(\(phase))^3) + C" }
+                        return "(\(factor))×(sin(\(phase)) - (1/3)×sin(\(phase))^3) + C"
+                    }
+                }
+            }
             let trigProduct = snapshot.expression
             if (trigProduct.count == 2 || (trigProduct.count == 3 && trigProduct[1] == .operatorSymbol("*"))),
                let last = trigProduct.last {
