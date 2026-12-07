@@ -450,6 +450,12 @@ jobs:
             -only-testing:PaperCalcAppUITests/PaperCalcAppUITests/testWideWindowCanOpenHistorySidebar \
             -resultBundlePath /tmp/papercalc-artifacts/ipad-sidebar.xcresult
 
+      - name: Collect calculator simulator crash reports
+        if: failure()
+        run: |
+          mkdir -p /tmp/papercalc-artifacts/crashes
+          find "$HOME/Library/Logs/DiagnosticReports" -name 'PaperCalcApp*.ips' \
+            -exec cp {} /tmp/papercalc-artifacts/crashes/ \; 2>/dev/null || true
       - name: Upload Simulator screenshots and video
         if: always()
         uses: actions/upload-artifact@v4
@@ -457,6 +463,7 @@ jobs:
           name: ios-simulator-evidence
           path: |
             /tmp/papercalc-artifacts/simulator/*.png
+            /tmp/papercalc-artifacts/crashes/*.ips
             /tmp/papercalc-artifacts/m1-p3-editor-demo.mp4
             /tmp/papercalc-artifacts/m2-a2-chart-demo.mp4
             /tmp/papercalc-artifacts/prototype-demo.mp4
