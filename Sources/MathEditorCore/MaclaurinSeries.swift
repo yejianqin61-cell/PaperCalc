@@ -29,8 +29,27 @@ public enum MaclaurinSeries {
         } else if snapshot.expression.count == 1,
                   case let .function(name, argument, _) = snapshot.expression[0],
                   name == "sin" || name == "cos" {
-            let scale = try linearScale(argument)
-            coefficients = try elementaryCoefficients(order: order, kind: name == "sin" ? .sine : .cosine, scale: scale, degrees: degrees)
+            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            guard parts.count <= 2 else { throw Failure.unsupported }
+            let scale = parts.count == 2 ? parts[1] : "0"
+            var kind: Kind = name == "sin" ? .sine : .cosine
+            var negate = false
+            if parts[0] != "0" {
+                guard degrees, let offset = Int64(parts[0]), offset.isMultiple(of: 90) else { throw Failure.unsupported }
+                let quadrant = ((offset / 90) % 4 + 4) % 4
+                if name == "sin" {
+                    kind = quadrant.isMultiple(of: 2) ? .sine : .cosine
+                    negate = quadrant >= 2
+                } else {
+                    kind = quadrant.isMultiple(of: 2) ? .cosine : .sine
+                    negate = quadrant == 1 || quadrant == 2
+                }
+            }
+            let baseCoefficients = try elementaryCoefficients(order: order, kind: kind, scale: scale, degrees: degrees)
+            coefficients = negate ? baseCoefficients.map { coefficient in
+                guard coefficient != "0" else { return "0" }
+                return coefficient.hasPrefix("-") ? String(coefficient.dropFirst()) : "-" + coefficient
+            } : baseCoefficients
         } else {
             coefficients = try PolynomialIntegral.coefficients(for: snapshot)
         }
@@ -61,12 +80,6 @@ public enum MaclaurinSeries {
         let number: FormulaNode = parts.count == 1 ? .number(String(parts[0])) :
             .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
         return .paren(negative ? [.operatorSymbol("-"), number] : [number], close: .real)
-    }
-
-    private static func linearScale(_ nodes: [FormulaNode]) throws -> String {
-        let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
-        guard coefficients.count <= 2, coefficients[0] == "0" else { throw Failure.unsupported }
-        return coefficients.count == 2 ? coefficients[1] : "0"
     }
 
     private static func exponentialCoefficients(order: Int, scale: String) throws -> [String] {

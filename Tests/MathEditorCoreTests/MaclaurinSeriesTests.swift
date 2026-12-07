@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class MaclaurinSeriesTests: XCTestCase {
+    func testDegreeTrigonometricQuadrantOffsets() throws {
+        let x = FormulaNode.variable("x")
+        func function(_ name: String, _ offset: Int) -> EditorSnapshot {
+            let argument: [FormulaNode] = [x, .operatorSymbol(offset < 0 ? "-" : "+"), .number(String(abs(offset)))]
+            return EditorSnapshot(expression: [.function(name, argument, close: .real)], cursor: Cursor())
+        }
+        XCTAssertEqual(try MaclaurinSeries.expand(function("sin", 90), order: 2, degrees: true), "1 - ((π/180)^2/2)×x^2 + O(x^3)")
+        XCTAssertEqual(try MaclaurinSeries.expand(function("sin", -90), order: 2, degrees: true), "-1 + ((π/180)^2/2)×x^2 + O(x^3)")
+        XCTAssertEqual(try MaclaurinSeries.expand(function("cos", 90), order: 3, degrees: true), "-(π/180)×x + ((π/180)^3/6)×x^3 + O(x^4)")
+        XCTAssertEqual(try MaclaurinSeries.expand(function("cos", 180), order: 2, degrees: true), "-1 + ((π/180)^2/2)×x^2 + O(x^3)")
+        XCTAssertThrowsError(try MaclaurinSeries.expand(function("sin", 90), order: 2, degrees: false))
+        XCTAssertThrowsError(try MaclaurinSeries.expand(function("cos", 30), order: 2, degrees: true))
+    }
     func testTrigonometricRationalLinearArguments() throws {
         let x = FormulaNode.variable("x")
         func function(_ name: String, _ argument: [FormulaNode]) -> EditorSnapshot {
