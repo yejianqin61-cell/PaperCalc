@@ -1,0 +1,23 @@
+import XCTest
+import MathEditorCore
+@testable import PaperCalcUI
+
+final class MaclaurinSeriesCoordinatorTests: XCTestCase {
+    func testCalculatorInputAndTruncation() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["eˣ", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { MaclaurinSeriesCoordinator() }
+        await MainActor.run { coordinator.start(snapshot, order: 2, degrees: true) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(coordinator.state, .success("1 + x + (1/2)×x^2 + O(x^3)"))
+            coordinator.start(snapshot, order: 3, degrees: false)
+            coordinator.cancel()
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .idle) }
+    }
+}

@@ -24,6 +24,10 @@ public struct CalculatorScreen: View {
     @State private var limitSnapshot: EditorSnapshot?
     @State private var limitDisplaySnapshot: EditorSnapshot?
     @State private var limitDegrees = true
+    @State private var isShowingSeries = false
+    @State private var seriesSnapshot: EditorSnapshot?
+    @State private var seriesDisplaySnapshot: EditorSnapshot?
+    @State private var seriesDegrees = true
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
     @State private var isShowingComplex = false
@@ -267,6 +271,11 @@ public struct CalculatorScreen: View {
                 PolynomialFiniteLimitView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: limitDegrees)
             }
         }
+        .sheet(isPresented: $isShowingSeries) {
+            if let snapshot = seriesSnapshot, let displaySnapshot = seriesDisplaySnapshot {
+                MaclaurinSeriesView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: seriesDegrees)
+            }
+        }
         .sheet(isPresented: $isShowingBinomial) {
             BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
         }
@@ -350,6 +359,12 @@ public struct CalculatorScreen: View {
                     limitDegrees = model.angleUnit == .deg
                     isShowingPolynomialLimit = true
                 }.accessibilityIdentifier("polynomial-limit-open")
+                Button("零点级数") {
+                    seriesSnapshot = model.graphSnapshot
+                    seriesDisplaySnapshot = model.snapshot
+                    seriesDegrees = model.angleUnit == .deg
+                    isShowingSeries = true
+                }.accessibilityIdentifier("series-open")
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")
             } label: {
