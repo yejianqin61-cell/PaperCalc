@@ -107,6 +107,21 @@ final class HardwareKeyboardMappingTests: XCTestCase {
         }
     }
 
+    func testAccessibilityCursorStepUsesEditorNavigation() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("1")
+            model.sendKey("+")
+            model.sendKey("2")
+            XCTAssertTrue(model.moveCursorByAccessibilityStep(-1))
+            XCTAssertEqual(model.snapshot.cursor, Cursor(position: 2))
+            XCTAssertTrue(model.moveCursorByAccessibilityStep(1))
+            XCTAssertEqual(model.snapshot.cursor, Cursor(position: 3))
+            XCTAssertFalse(model.moveCursorByAccessibilityStep(2))
+            XCTAssertEqual(model.snapshot.cursor, Cursor(position: 3))
+        }
+    }
+
     @MainActor
     func testDirectSelectionIsRejectedDuringAnimation() async {
         let model = CalculatorScreenModel(enableAnimation: true)
@@ -115,6 +130,7 @@ final class HardwareKeyboardMappingTests: XCTestCase {
         XCTAssertTrue(model.animator.isAnimating)
         let before = model.snapshot
         XCTAssertFalse(model.select(from: before.cursor, to: before.cursor))
+        XCTAssertFalse(model.moveCursorByAccessibilityStep(-1))
         XCTAssertEqual(model.snapshot, before)
         await model.animator.waitForCompletion()
     }

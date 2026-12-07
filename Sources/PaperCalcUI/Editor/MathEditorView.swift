@@ -94,6 +94,7 @@ public struct MathEditorView: View {
     public let labelHolder: MathLabelHolder?
     public let onSelectCursor: ((Cursor) -> Void)?
     public let onSelectRange: ((Cursor, Cursor) -> Void)?
+    public let onAccessibilityMove: ((Int) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -109,7 +110,8 @@ public struct MathEditorView: View {
         absorbOverlay: AbsorbVisualOverlay? = nil,
         labelHolder: MathLabelHolder? = nil,
         onSelectCursor: ((Cursor) -> Void)? = nil,
-        onSelectRange: ((Cursor, Cursor) -> Void)? = nil
+        onSelectRange: ((Cursor, Cursor) -> Void)? = nil,
+        onAccessibilityMove: ((Int) -> Void)? = nil
     ) {
         self.snapshot = snapshot
         self.selection = selection
@@ -119,6 +121,7 @@ public struct MathEditorView: View {
         self.labelHolder = labelHolder
         self.onSelectCursor = onSelectCursor
         self.onSelectRange = onSelectRange
+        self.onAccessibilityMove = onAccessibilityMove
     }
 
     public var body: some View {
@@ -191,7 +194,15 @@ public struct MathEditorView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("数学公式编辑框")
-        .accessibilityValue(Text(FormulaAccessibility.description(of: snapshot.expression)))
+        .accessibilityValue(Text(FormulaAccessibility.description(of: snapshot.expression) + "，" + FormulaAccessibility.cursorDescription(snapshot.cursor)))
+        .accessibilityHint("向上或向下轻扫可移动光标")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: onAccessibilityMove?(1)
+            case .decrement: onAccessibilityMove?(-1)
+            @unknown default: break
+            }
+        }
         .accessibilityIdentifier("math-editor-view")
     }
 

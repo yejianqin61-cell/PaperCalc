@@ -500,6 +500,9 @@ public struct CalculatorScreen: View {
             },
             onSelectRange: { anchor, focus in
                 _ = model.select(from: anchor, to: focus)
+            },
+            onAccessibilityMove: { delta in
+                _ = model.moveCursorByAccessibilityStep(delta)
             }
         )
         .frame(height: 170)

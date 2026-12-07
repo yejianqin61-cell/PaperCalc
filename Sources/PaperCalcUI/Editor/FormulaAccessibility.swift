@@ -7,6 +7,30 @@ public enum FormulaAccessibility {
         return nodes.map(describe).joined(separator: "，")
     }
 
+    public static func cursorDescription(_ cursor: Cursor) -> String {
+        let path = cursor.path.map { step in
+            "第\(step.atom + 1)项的\(cellName(step.slot))"
+        }
+        let location = path.isEmpty ? "主公式" : path.joined(separator: "，")
+        return "光标位于\(location)，第\(cursor.position + 1)个插入位置"
+    }
+
+    private static func cellName(_ cell: Cell) -> String {
+        switch cell {
+        case .numerator: "分子"
+        case .denominator: "分母"
+        case .argument: "参数"
+        case .content: "内容"
+        case .base: "底数"
+        case .exponent: "指数"
+        case .index: "根指数"
+        case .radicand: "被开方数"
+        case .lower: "下限"
+        case .upper: "上限"
+        case .body: "表达式"
+        }
+    }
+
     private static func describe(_ node: FormulaNode) -> String {
         switch node {
         case let .number(value), let .variable(value):

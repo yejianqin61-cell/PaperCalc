@@ -660,6 +660,13 @@ public final class CalculatorScreenModel {
         return true
     }
 
+    @discardableResult
+    public func moveCursorByAccessibilityStep(_ delta: Int) -> Bool {
+        guard !animator.isAnimating, delta == -1 || delta == 1 else { return false }
+        let target = editor.cursorByStepping(from: editor.cursor, delta: delta)
+        return moveCursor(to: target)
+    }
+
     public func handleTrackpad(_ event: TrackpadEvent) {
         switch event {
         case .began:
