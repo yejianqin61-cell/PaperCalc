@@ -10,6 +10,21 @@ final class HistorySyncDeviceIdentityTests: XCTestCase {
         return root
     }
 
+    func testHardLinkedLockDoesNotAlterIdentity() throws {
+        let root = try temporaryDirectory(), url = root.appendingPathComponent("identity.json")
+        let identity = HistorySyncDeviceIdentity(fileURL: url)
+        _ = try identity.loadOrCreate()
+        let before = try Data(contentsOf: url)
+        let lock = root.appendingPathComponent("identity.json.sync-lock")
+        try FileManager.default.removeItem(at: lock)
+        try FileManager.default.linkItem(at: url, to: lock)
+        XCTAssertThrowsError(try identity.loadOrCreate()) {
+            XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .overlappingPaths)
+        }
+        XCTAssertEqual(try Data(contentsOf: url), before)
+        XCTAssertEqual(try Data(contentsOf: lock), before)
+    }
+
     func testIdentitySurvivesReopenAndWorksWithReplica() throws {
         let root = try temporaryDirectory()
         let url = root.appendingPathComponent("identity.json")

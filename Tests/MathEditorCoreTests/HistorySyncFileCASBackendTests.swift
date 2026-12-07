@@ -16,6 +16,28 @@ final class HistorySyncFileCASBackendTests: XCTestCase {
         return HistorySyncRecord(id: id, version: HistorySyncVersion(counter: 1, deviceID: device), entry: entry)
     }
 
+    func testHardLinkedLockDoesNotOverwriteCASArchive() async throws {
+        let directory = try root(), url = directory.appendingPathComponent("remote.json")
+        let backend = try HistorySyncFileCASBackend(fileURL: url)
+        let original = record(1)
+        let created = try await backend.compareAndSwap(expectedRevision: nil, records: [original])
+        XCTAssertTrue(created)
+        let revision = try await backend.read().revision
+        let before = try Data(contentsOf: url)
+        let lock = directory.appendingPathComponent("remote.json.sync-lock")
+        try FileManager.default.removeItem(at: lock)
+        try FileManager.default.linkItem(at: url, to: lock)
+        do {
+            _ = try await backend.compareAndSwap(expectedRevision: revision, records: [record(2)])
+            XCTFail("expected hard-linked lock rejection")
+        } catch HistorySyncFileLock.Failure.overlappingPaths { }
+        XCTAssertEqual(try Data(contentsOf: url), before)
+        XCTAssertEqual(try Data(contentsOf: lock), before)
+        let after = try await backend.read()
+        XCTAssertEqual(after.revision, revision)
+        XCTAssertEqual(after.records, [original])
+    }
+
     func testConditionalWriteAndInvalidFilesFailClosed() async throws {
         let directory = try root(), url = directory.appendingPathComponent("remote.json")
         let first = try HistorySyncFileCASBackend(fileURL: url)
