@@ -30,9 +30,13 @@ struct VectorCalculatorView: View {
                         ForEach(VectorCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     Text("输入整数、小数或分数；叉积限三维。 ").font(.caption).foregroundStyle(.secondary)
+                    if model.operation == .normalize {
+                        Text("单位向量支持非零且模长为有理数的向量。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 vectorSection(.a, name: "A")
-                if model.operation != .scale && model.operation != .magnitude { vectorSection(.b, name: "B") }
+                if model.operation != .scale && model.operation != .magnitude && model.operation != .normalize { vectorSection(.b, name: "B") }
                 if model.operation == .scale {
                     Section("系数") {
                         TextField("数乘系数 c", text: Binding(get: { model.scalar }, set: { cancelCalculation(); model.setScalar($0) }))

@@ -1,6 +1,6 @@
 /// A vector of up to six exact rational values.
 public struct ExactVector: Equatable, Sendable {
-    public enum Failure: Error, Equatable { case invalidDimension, incompatibleDimensions, crossRequiresThreeDimensions }
+    public enum Failure: Error, Equatable { case invalidDimension, incompatibleDimensions, crossRequiresThreeDimensions, zeroMagnitude }
     public let values: [String]
     public var dimension: Int { values.count }
 
@@ -29,6 +29,17 @@ public struct ExactVector: Equatable, Sendable {
         let left = try ExactMatrix(rows: [values])
         let right = try ExactMatrix(rows: other.values.map { [$0] })
         return try left.multiplied(by: right).rows[0][0]
+    }
+    /// Unit vector when the magnitude is representable as a rational number.
+    public func normalized() throws -> ExactVector {
+        let length = try magnitude()
+        guard length != "0" else { throw Failure.zeroMagnitude }
+        let rational: String
+        do { rational = try LinearSystemSolver.normalizedCoefficient(length) }
+        catch LinearSystemSolver.Failure.invalidInput { throw ExactCalculation.Failure.unsupported }
+        let parts = rational.split(separator: "/")
+        let reciprocal = parts.count == 2 ? "\(parts[1])/\(parts[0])" : "1/\(parts[0])"
+        return try scaled(by: reciprocal)
     }
     /// Exact Euclidean norm when its rational or radical form is supported.
     public func magnitude() throws -> String {

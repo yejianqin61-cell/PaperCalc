@@ -1,7 +1,7 @@
 import MathEditorCore
 
 public struct VectorCalculatorModel: Sendable {
-    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", scale = "c × A", magnitude = "|A|", dot = "A · B", cross = "A × B" }
+    public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", scale = "c × A", magnitude = "|A|", normalize = "A 的单位向量", dot = "A · B", cross = "A × B" }
     public enum Vector: Sendable { case a, b }
     public struct Cell: Equatable, Sendable { public let vector: Vector; public let index: Int }
     public private(set) var dimension = 3
@@ -46,7 +46,7 @@ public struct VectorCalculatorModel: Sendable {
                 return
             }
         }
-        let inputs: [(Vector, [String])] = operation == .scale || operation == .magnitude ? [(.a, a)] : [(.a, a), (.b, b)]
+        let inputs: [(Vector, [String])] = operation == .scale || operation == .magnitude || operation == .normalize ? [(.a, a)] : [(.a, a), (.b, b)]
         for (vector, items) in inputs {
             for (index, input) in items.enumerated() {
                 do { _ = try LinearSystemSolver.normalizedCoefficient(input) }
@@ -61,15 +61,17 @@ public struct VectorCalculatorModel: Sendable {
             let first = try ExactVector(a)
             if operation == .scale { result = "(" + (try first.scaled(by: scalar)).values.joined(separator: ", ") + ")"; return }
             if operation == .magnitude { result = try first.magnitude(); return }
+            if operation == .normalize { result = "(" + (try first.normalized()).values.joined(separator: ", ") + ")"; return }
             let second = try ExactVector(b)
             switch operation {
             case .add: result = "(" + (try first.adding(second)).values.joined(separator: ", ") + ")"
             case .subtract: result = "(" + (try first.subtracting(second)).values.joined(separator: ", ") + ")"
             case .dot: result = try first.dot(second)
             case .cross: result = "(" + (try first.cross(second)).values.joined(separator: ", ") + ")"
-            case .scale, .magnitude: return
+            case .scale, .magnitude, .normalize: return
             }
-        } catch ExactCalculation.Failure.unsupported { self.error = "向量模长的根式超出精确支持范围" }
+        } catch ExactVector.Failure.zeroMagnitude { self.error = "零向量没有单位方向" }
+        catch ExactCalculation.Failure.unsupported { self.error = operation == .normalize ? "仅支持模长为有理数的单位向量" : "向量模长的根式超出精确支持范围" }
         catch { self.error = "计算超出支持范围" }
     }
 }

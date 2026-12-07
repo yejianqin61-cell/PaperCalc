@@ -3,6 +3,13 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactVectorTests: XCTestCase {
+    func testRationalUnitVectorAndUnsupportedDirections() throws {
+        XCTAssertEqual(try ExactVector(["3", "4"]).normalized().values, ["3/5", "4/5"])
+        XCTAssertEqual(try ExactVector(["3/10", "-2/5"]).normalized().values, ["3/5", "-4/5"])
+        XCTAssertEqual(try ExactVector(["-9", "0", "0"]).normalized().values, ["-1", "0", "0"])
+        XCTAssertThrowsError(try ExactVector(["0", "0"]).normalized()) { XCTAssertEqual($0 as? ExactVector.Failure, .zeroMagnitude) }
+        XCTAssertThrowsError(try ExactVector(["1", "1"]).normalized()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
+    }
     func testIndependentScaledPythagoreanReferences() throws {
         struct References: Decodable {
             struct Case: Decodable { let components: [String]; let norm: String }
@@ -16,6 +23,8 @@ final class ExactVectorTests: XCTestCase {
         XCTAssertEqual(references.cases.count, 128)
         for item in references.cases {
             XCTAssertEqual(try ExactVector(item.components).magnitude(), item.norm, "\(item.components)")
+            let unit = try ExactVector(item.components).normalized()
+            XCTAssertEqual(try unit.dot(unit), "1", "\(item.components)")
         }
     }
     func testCancelledSingleComponentMagnitudeStops() async throws {
