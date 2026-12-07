@@ -16,6 +16,19 @@ final class ExponentialLogIdentitySimplifierTests: XCTestCase {
             XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([exp([ln([polynomial])])])), expected)
         }
     }
+    func testPositiveDomainLogarithmIdentities() throws {
+        let reciprocal = FormulaNode.fraction([.number("1")], [x])
+        let square = FormulaNode.power([x], [.number("2")])
+        XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([x]), .operatorSymbol("+"), ln([reciprocal])])), "0；x > 0")
+        XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([reciprocal]), .operatorSymbol("+"), ln([x])])), "0；x > 0")
+        XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([x]), .operatorSymbol("+"), ln([x])])), "(2)×ln(x)；x > 0")
+        XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([square]), .operatorSymbol("-"), .number("2"), .operatorSymbol("*"), ln([x])])), "0；x > 0")
+        XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([exp([.number("2"), .operatorSymbol("*"), ln([x])])])), "x^2；x > 0")
+        XCTAssertThrowsError(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([square]), .operatorSymbol("-"), .number("3"), ln([x])])))
+        XCTAssertThrowsError(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([x]), .operatorSymbol("+"), ln([x], close: .ghost)])))
+        XCTAssertThrowsError(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([x]), .operatorSymbol("+"), .log(base: [.number("10")], argument: [x])])))
+        XCTAssertThrowsError(try ExponentialLogIdentitySimplifier.simplify(snapshot([exp([.number("2"), ln([reciprocal])])])))
+    }
     func testGloballyValidRealIdentities() throws {
         let positive = exp([x]), negative = exp([.operatorSymbol("-"), x])
         XCTAssertEqual(try ExponentialLogIdentitySimplifier.simplify(snapshot([ln([positive])])), "x")

@@ -22,6 +22,16 @@ public enum ExponentialLogIdentitySimplifier {
         try CalculusInputLimits.check(snapshot)
         let nodes = snapshot.expression
         if nodes.count == 1 {
+            if case let .power(base, exponent) = nodes[0], base == [.variable("e")] {
+                let logNode: FormulaNode?
+                if exponent.count == 2, exponent[0] == .number("2") { logNode = exponent[1] }
+                else if exponent.count == 3, exponent[0] == .number("2"), exponent[1] == .operatorSymbol("*") { logNode = exponent[2] }
+                else { logNode = nil }
+                if let logNode, naturalLogArgument(logNode) == [.variable("x")] {
+                    try Task<Never, Never>.checkCancellation()
+                    return "x^2；x > 0"
+                }
+            }
             if let sign = logOfExponent(nodes[0]) { return sign == 1 ? "x" : "-x" }
             if case let .power(base, exponent) = nodes[0], base == [.variable("e")], exponent.count == 1,
                let argument = naturalLogArgument(exponent[0]), argument.count == 1 {
@@ -36,6 +46,23 @@ public enum ExponentialLogIdentitySimplifier {
                 let result = degree == 1 ? "x" : "x^\(degree)"
                 return degree.isMultiple(of: 2) ? "\(result)；x ≠ 0" : "\(result)；x > 0"
             }
+        }
+        if nodes.count == 3, nodes[1] == .operatorSymbol("+") {
+            let x: [FormulaNode] = [.variable("x")]
+            let reciprocal: [FormulaNode] = [.fraction([.number("1")], x)]
+            if let first = naturalLogArgument(nodes[0]), let second = naturalLogArgument(nodes[2]) {
+                if first == x && second == x { return "(2)×ln(x)；x > 0" }
+                if (first == x && second == reciprocal) || (second == x && first == reciprocal) {
+                    return "0；x > 0"
+                }
+            }
+        }
+        if (nodes.count == 4 || nodes.count == 5), nodes[1] == .operatorSymbol("-"),
+           naturalLogArgument(nodes[0]) == [.power([.variable("x")], [.number("2")])],
+           nodes[2] == .number("2") {
+            let logNode = nodes.count == 4 ? nodes[3] : nodes[4]
+            if (nodes.count == 4 || nodes[3] == .operatorSymbol("*")),
+               naturalLogArgument(logNode) == [.variable("x")] { return "0；x > 0" }
         }
         if nodes.count == 3, nodes[1] == .operatorSymbol("+"),
            let first = logOfExponent(nodes[0]), let second = logOfExponent(nodes[2]), first == -second {
