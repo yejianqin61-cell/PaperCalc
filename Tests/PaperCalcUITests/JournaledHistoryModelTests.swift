@@ -43,6 +43,57 @@ final class JournaledHistoryModelTests: XCTestCase {
         }
     }
 
+    func testRetryableConfigurationRestoresExistingAnswer() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = root.appendingPathComponent("history.json")
+        let journal = root.appendingPathComponent("pending.json")
+        try CalculationHistoryStore(fileURL: history).append(entry("5"))
+        try FileManager.default.linkItem(at: history, to: journal)
+        let store = RetryableLocalHistoryStore(historyURL: history, journalURL: journal)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
+            XCTAssertFalse(model.retryPendingHistorySaves())
+        }
+        try FileManager.default.removeItem(at: journal)
+        await MainActor.run {
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertFalse(model.hasDurableHistoryRecoveryFailure)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "5")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["5"])
+    }
+
+    func testRetryableConfigurationPersistsSessionPendingEntry() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = root.appendingPathComponent("history.json")
+        let journal = root.appendingPathComponent("pending.json")
+        try CalculationHistoryStore(fileURL: history).append(entry("5"))
+        try FileManager.default.linkItem(at: history, to: journal)
+        let store = RetryableLocalHistoryStore(historyURL: history, journalURL: journal)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
+        }
+        try FileManager.default.removeItem(at: journal)
+        await MainActor.run {
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertNil(model.historyError)
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "3")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["3", "5"])
+    }
+
     func testStartupRecoversStagedRecordAndAnswer() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -8,6 +8,11 @@ public protocol CalculationHistoryAccess: Sendable {
     func delete(id: UUID) throws
 }
 
+public protocol RecoverableHistoryAccess: CalculationHistoryAccess {
+    func recover() throws
+    func hasRecordedDeletion(id: UUID) throws -> Bool
+}
+
 /// Explicit failure when history cannot be configured; never falls back to a
 /// different destination or claims that a write succeeded.
 public struct UnavailableHistoryStore: CalculationHistoryAccess {

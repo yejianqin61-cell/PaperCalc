@@ -13,14 +13,10 @@ struct PaperCalcPrototypeApp: App {
             return UnavailableHistoryStore()
         }
         let folder = support.appendingPathComponent("PaperCalc", isDirectory: true)
-        do {
-            return try JournaledHistoryStore.local(
-                historyURL: folder.appendingPathComponent("history.json"),
-                journalURL: folder.appendingPathComponent("pending-history.json")
-            )
-        } catch {
-            return UnavailableHistoryStore()
-        }
+        return RetryableLocalHistoryStore(
+            historyURL: folder.appendingPathComponent("history.json"),
+            journalURL: folder.appendingPathComponent("pending-history.json")
+        )
     }
 
     var body: some Scene {

@@ -3,7 +3,7 @@ import Foundation
 /// History access coordinated with a separate pending journal. The journal and
 /// destination must use distinct files, and callers must route every write and
 /// delete through this store (or a coordinator using the same journal).
-public final class JournaledHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
+public final class JournaledHistoryStore: RecoverableHistoryAccess, @unchecked Sendable {
     public enum ConfigurationFailure: Error, Equatable { case nonFileURL, overlappingPaths }
     private let journal: PendingHistoryJournal
     private let destination: any CalculationHistoryAccess

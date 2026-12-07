@@ -506,7 +506,7 @@ public final class CalculatorScreenModel {
             catch { self.variableMessage = "变量读取失败" }
         }
         if let historyStore {
-            if let journaled = historyStore as? JournaledHistoryStore {
+            if let journaled = historyStore as? any RecoverableHistoryAccess {
                 do { try journaled.recover() }
                 catch { self.hasDurableHistoryRecoveryFailure = true; updateHistoryError(nil) }
             }
@@ -1352,7 +1352,7 @@ public final class CalculatorScreenModel {
     private func flushPendingHistory() -> Bool {
         guard let historyStore else { return pendingHistory.isEmpty }
         if pendingHistory.isEmpty, hasDurableHistoryRecoveryFailure,
-           let journaled = historyStore as? JournaledHistoryStore {
+           let journaled = historyStore as? any RecoverableHistoryAccess {
             do {
                 try journaled.recover()
                 try refreshLastAnswer(from: journaled)
@@ -1370,7 +1370,7 @@ public final class CalculatorScreenModel {
                 lastAnswerApproximation = pending.approximation
                 pendingHistory.removeFirst()
             } catch {
-                if historyStore is JournaledHistoryStore { hasDurableHistoryRecoveryFailure = true }
+                if historyStore is any RecoverableHistoryAccess { hasDurableHistoryRecoveryFailure = true }
                 updateHistoryError(nil)
                 return false
             }
@@ -1528,7 +1528,7 @@ public final class CalculatorScreenModel {
             return true
         }
         catch {
-            if let journaled = historyStore as? JournaledHistoryStore {
+            if let journaled = historyStore as? any RecoverableHistoryAccess {
                 hasDurableHistoryRecoveryFailure = true
                 if (try? journaled.hasRecordedDeletion(id: id)) == true {
                     pendingHistory.removeAll { $0.entry.id == id }
