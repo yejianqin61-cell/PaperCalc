@@ -64,5 +64,23 @@ final class HistorySyncOfflineRetryIntegrationTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(first.snapshot().first(where: { $0.id == oldID })).entry)
         _ = try await runnerB.synchronize()
         XCTAssertEqual(try first.snapshot(), try second.snapshot())
+        await MainActor.run {
+            let revision = modelA.historyRevision
+            XCTAssertTrue(modelA.refreshExternalHistory())
+            XCTAssertEqual(modelA.historyRevision, revision + 1)
+            modelA.sendKey("AC")
+            modelA.sendKey("ANS")
+            XCTAssertEqual(modelA.calculationPreview, "7")
+        }
+        try Data("invalid archive".utf8).write(to: root.appendingPathComponent("a.json"))
+        await MainActor.run {
+            let revision = modelA.historyRevision
+            XCTAssertFalse(modelA.refreshExternalHistory())
+            XCTAssertEqual(modelA.historyRevision, revision)
+            XCTAssertNotNil(modelA.historyError)
+            modelA.sendKey("AC")
+            modelA.sendKey("ANS")
+            XCTAssertEqual(modelA.calculationPreview, "7")
+        }
     }
 }

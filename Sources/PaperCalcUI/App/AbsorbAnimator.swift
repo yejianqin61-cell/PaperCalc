@@ -1545,6 +1545,24 @@ public final class CalculatorScreenModel {
         } catch { variableMessage = "变量存储或读取失败" }
     }
 
+    /// Call after another component changes the history store. This does not
+    /// start synchronization or flush pending local saves.
+    @discardableResult
+    public func refreshExternalHistory() -> Bool {
+        guard let historyStore else { return false }
+        do {
+            try refreshLastAnswer(from: historyStore)
+            historyRevision &+= 1
+            updateHistoryError(nil)
+            onStateChange?()
+            return true
+        } catch {
+            updateHistoryError("历史读取失败")
+            onStateChange?()
+            return false
+        }
+    }
+
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
         guard let historyStore else { return [] }
         do { let entries = try historyStore.search(query); updateHistoryError(nil); return entries }
