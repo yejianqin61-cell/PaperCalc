@@ -691,6 +691,8 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
         XCTAssertTrue(reciprocalBtn.exists)
         reciprocalBtn.tap()
         Thread.sleep(forTimeInterval: 0.45)
+        XCTAssertTrue(reciprocalBtn.isSelected)
+        XCTAssertFalse(app.buttons["func-quadratic"].isSelected)
         XCTAssertTrue(diag.label.contains("fn=reciprocal"))
         XCTAssertTrue(diag.label.contains("segments=2|f(-1)=-1.00,f(0)=nan,f(1)=1.00"))
         saveShot("a2-07-dark-mode-reciprocal.png")

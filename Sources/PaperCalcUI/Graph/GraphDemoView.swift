@@ -120,6 +120,7 @@ private struct GraphDemoContentView: View {
                     magnifyBaseViewport = nil
                     model.showingEditorPolynomial = true
                 }
+                .accessibilityAddTraits(model.showingEditorPolynomial ? .isSelected : [])
                 .accessibilityIdentifier("func-editor-polynomial")
             }
             ForEach(DemoFunction.allCases) { fn in
@@ -148,6 +149,7 @@ private struct GraphDemoContentView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("func-\(fn.rawValue)")
             }
         }
