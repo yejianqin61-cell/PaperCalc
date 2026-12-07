@@ -2,6 +2,28 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testCubicNumeratorOverPositiveQuadraticAntiderivative() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let cube = FormulaNode.power([x], [.number("3")])
+        for constant in [1, 2, 4, 81] {
+            let factor = constant.isMultiple(of: 2) ? String(constant / 2) : "\(constant)/2"
+            let expected = "(1/2)×x^2 - (\(factor))×ln(x^2 + \(constant)) + C"
+            for denominator: [FormulaNode] in [[.number(String(constant)), .operatorSymbol("+"), square], [square, .operatorSymbol("+"), .number(String(constant))]] {
+                for expression: [FormulaNode] in [[.fraction([cube], denominator)], [cube, .operatorSymbol("/"), .paren(denominator, close: .real)]] {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        for constant in ["0", "82"] {
+            let snapshot = EditorSnapshot(expression: [.fraction([cube], [.number(constant), .operatorSymbol("+"), square])], cursor: Cursor())
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(snapshot))
+        }
+        let minus = EditorSnapshot(expression: [.fraction([cube], [.number("1"), .operatorSymbol("-"), square])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(minus))
+    }
     func testQuadraticNumeratorOverPositiveQuadraticAntiderivative() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for root in 1...9 {

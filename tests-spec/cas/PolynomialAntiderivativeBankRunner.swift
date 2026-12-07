@@ -46,6 +46,12 @@ private enum PolynomialAntiderivativeBankRunner {
                 let square = FormulaNode.power([.variable("x")], [.number("2")])
                 let denominator: [FormulaNode] = [.number(String(request.value * request.value)), .operatorSymbol("+"), square]
                 expression = [.fraction([square], denominator)]
+            } else if request.kind == "quadraticCubic" {
+                let x = FormulaNode.variable("x")
+                let square = FormulaNode.power([x], [.number("2")])
+                let cube = FormulaNode.power([x], [.number("3")])
+                let denominator: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("+"), square]
+                expression = [.fraction([cube], denominator)]
             } else {
                 let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
                 if request.kind == "exp" {

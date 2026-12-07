@@ -48,6 +48,11 @@ public enum PolynomialAntiderivative {
                     if quadraticNumerator == [.variable("x")], (1...81).contains(value) {
                         return "(1/2)×ln(x^2 + \(value)) + C"
                     }
+                    let cube = FormulaNode.power([.variable("x")], [.number("3")])
+                    if quadraticNumerator == [cube], (1...81).contains(value) {
+                        let factor = value.isMultiple(of: 2) ? String(value / 2) : "\(value)/2"
+                        return "(1/2)×x^2 - (\(factor))×ln(x^2 + \(value)) + C"
+                    }
                     if quadraticNumerator == [square],
                        let root = (1...9).first(where: { $0 * $0 == value }) {
                         if root == 1 { return "x - atan(x) + C" }
