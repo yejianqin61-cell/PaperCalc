@@ -13,10 +13,23 @@
 | `meta.json` | 分类计数、判题规则、用例 SHA256 |
 | `m2_cases.json` | M2 方程与函数图像参考用例（9 条），字段沿用 CAS 题库约定 |
 | `verify_cas.py` | 独立重算 300 题与 9 条 M2 用例，写两份校验报告 |
+| `verify_symengine_polynomial_expansion_bank.py` | 在化简题中筛选有理系数多项式展开子集并实测桥接库；范围外跳过 |
+| `symengine-polynomial-expansion-bank-report.json` | 上述展开子集的一次实测结果；不是 80 题通用化简报告 |
 | `verification_report.json` | CAS 题库最近一次校验结果 |
 | `m2_verification_report.json` | M2 用例最近一次校验结果，含 9 条错误 mutation 的拒绝记录 |
 
 ## 分类与覆盖
+
+运行多项式展开子集时，可在桥接库构建后执行：
+
+```sh
+python3 tests-spec/cas/verify_symengine_polynomial_expansion_bank.py \
+  --bridge "$PAPERCALC_CAS_DIR/bridge/libPaperCalcSymEngine.so" \
+  --symengine-revision 2f6f98537d0575b08f46a40b8065d145a23bc890 \
+  --output "$PAPERCALC_CAS_DIR/polynomial-expansion-report.json"
+```
+
+脚本检查原始表达式是次数不超过 16 的有理系数多项式，并排除请求因式分解的参考形式；不覆盖约分、根式、三角恒等式、通用化简或 App 输入。传入的修订号仅为调用方声明，不从二进制验证。
 
 | 分类 | 条数 | 覆盖 |
 |---|---:|---|
