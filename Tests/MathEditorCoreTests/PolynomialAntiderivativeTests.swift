@@ -14,6 +14,10 @@ final class PolynomialAntiderivativeTests: XCTestCase {
             let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
             XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), radians)
             XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), degrees)
+            let reverse = expression.count == 2 ? [expression[1], expression[0]] : [expression[2], .operatorSymbol("*"), expression[0]]
+            let reversedSnapshot = EditorSnapshot(expression: reverse, cursor: Cursor())
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(reversedSnapshot), radians)
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(reversedSnapshot, degrees: true), degrees)
         }
         XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [fn("cos", 1), fn("cos", 6)], cursor: Cursor())))
     }
@@ -29,6 +33,10 @@ final class PolynomialAntiderivativeTests: XCTestCase {
             let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
             XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), radians)
             XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), degrees)
+            let reverse = expression.count == 2 ? [expression[1], expression[0]] : [expression[2], .operatorSymbol("*"), expression[0]]
+            let reversedSnapshot = EditorSnapshot(expression: reverse, cursor: Cursor())
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(reversedSnapshot), radians)
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(reversedSnapshot, degrees: true), degrees)
         }
         XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [fn("sin", 6), fn("cos", 1)], cursor: Cursor())))
     }
@@ -500,7 +508,7 @@ final class PolynomialAntiderivativeTests: XCTestCase {
         XCTAssertEqual(try integrate([sin, .operatorSymbol("-"), .operatorSymbol("-"), cos]), "(-cos(x)) - (-(sin(x))) + C")
         XCTAssertThrowsError(try integrate([sin, .operatorSymbol("+"), .fraction([.number("1")], [x])]))
         XCTAssertThrowsError(try integrate([sin, .operatorSymbol("+")]))
-        XCTAssertThrowsError(try integrate([cos, .operatorSymbol("*"), sin]))
+        XCTAssertThrowsError(try integrate([cos, .operatorSymbol("*"), .function("sin", [x, .operatorSymbol("+"), .number("1")], close: .ghost)]))
     }
     func testLinearHyperbolicAntiderivativesIgnoreAngleMode() throws {
         let x = FormulaNode.variable("x")

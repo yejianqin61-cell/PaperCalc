@@ -53,8 +53,9 @@ public enum PolynomialAntiderivative {
                 }
             }
             if (trigProduct.count == 2 || (trigProduct.count == 3 && trigProduct[1] == .operatorSymbol("*"))),
-               let last = trigProduct.last, let a = trigCoefficient(trigProduct[0], function: "sin"),
-               let b = trigCoefficient(last, function: "cos") {
+               let last = trigProduct.last,
+               let a = trigCoefficient(trigProduct[0], function: "sin") ?? trigCoefficient(last, function: "sin"),
+               let b = trigCoefficient(trigProduct[0], function: "cos") ?? trigCoefficient(last, function: "cos") {
                 func cosineTerm(_ frequency: Int) -> String {
                     let factor = degrees ? "180/(\(2 * frequency)×π)" : "1/\(2 * frequency)"
                     let angle = degrees ? "(\(frequency)×x)°" : "\(frequency)×x"

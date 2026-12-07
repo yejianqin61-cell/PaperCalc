@@ -32,10 +32,12 @@ private enum PolynomialAntiderivativeBankRunner {
                 let name = request.kind == "sinSinProduct" ? "sin" : "cos"
                 let x = FormulaNode.variable("x")
                 expression = [.function(name, [.number(String(a)), .operatorSymbol("*"), x], close: .real), .operatorSymbol("*"), .function(name, [.number(String(b)), .operatorSymbol("*"), x], close: .real)]
-            } else if request.kind == "sinCosProduct" {
+            } else if request.kind == "sinCosProduct" || request.kind == "cosSinProduct" {
                 let a = request.value / 10, b = request.value % 10
                 let x = FormulaNode.variable("x")
-                expression = [.function("sin", [.number(String(a)), .operatorSymbol("*"), x], close: .real), .operatorSymbol("*"), .function("cos", [.number(String(b)), .operatorSymbol("*"), x], close: .real)]
+                let sine = FormulaNode.function("sin", [.number(String(a)), .operatorSymbol("*"), x], close: .real)
+                let cosine = FormulaNode.function("cos", [.number(String(b)), .operatorSymbol("*"), x], close: .real)
+                expression = request.kind == "sinCosProduct" ? [sine, .operatorSymbol("*"), cosine] : [cosine, .operatorSymbol("*"), sine]
             } else if request.kind == "differenceSquaresReciprocal" {
                 let square = FormulaNode.power([.variable("x")], [.number("2")])
                 expression = [.fraction([.number("1")], [square, .operatorSymbol("-"), .number(String(request.value * request.value))])]
