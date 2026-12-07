@@ -66,7 +66,7 @@ final class AsyncLogarithmTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(80))
         await MainActor.run { XCTAssertNil(model.calculationResult); XCTAssertNil(model.calculationPreview) }
         await MainActor.run { for key in ["AC", "ln", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(90))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { model.setDisplayPrecision(20); XCTAssertEqual(model.calculationResult, "≈0.69314718055994530942") }
     }
 
