@@ -4,6 +4,28 @@ import UIKit
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testDiagnosticLocationUpdatesFormulaAccessibility() {
+        let app = XCUIApplication()
+        app.launch()
+        let one = app.buttons["key-1"]
+        XCTAssertTrue(one.waitForExistence(timeout: 15))
+        one.tap()
+        app.buttons["key-▭/▭"].tap()
+        app.buttons["key-0"].tap()
+        let diagnostic = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        let zeroDenominator = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "分母不能为零"), object: diagnostic)
+        XCTAssertEqual(XCTWaiter.wait(for: [zeroDenominator], timeout: 5), .completed)
+        let locate = app.buttons["diagnostic-locate"]
+        XCTAssertEqual(locate.label, "定位到算式提示位置")
+        locate.tap()
+        let editor = app.descendants(matching: .any)["math-editor-view"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let cursorMoved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "分母，第1个插入位置"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [cursorMoved], timeout: 5), .completed, "Unexpected cursor location: \(editor.value ?? "nil")")
+    }
+
+    @MainActor
     func testKeyboardAccessibilitySelectionAndPinState() {
         let app = XCUIApplication()
         app.launch()

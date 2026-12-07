@@ -618,8 +618,10 @@ public struct CalculatorScreen: View {
             if let diagnostic = model.diagnostics.first {
                 Text(diagnostic.message).font(.caption).foregroundStyle(diagnostic.blocksCalculation ? .red : .orange)
                     .accessibilityIdentifier("calculation-diagnostic")
-                Button("定位") { model.locateFirstDiagnostic() }
+                Button("定位") { model.locateFirstDiagnostic(); focusEditor() }
                     .font(.caption)
+                    .accessibilityLabel("定位到算式提示位置")
+                    .accessibilityHint("将光标移动到提示所在位置")
                     .accessibilityIdentifier("diagnostic-locate")
             }
             if model.diagnostics.first?.blocksCalculation == true {
