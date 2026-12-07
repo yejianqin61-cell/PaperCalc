@@ -39,9 +39,43 @@ def _rational_literal(text: str) -> str:
     return "Rational(%d,%d)" % (frac.numerator, frac.denominator)
 
 
+
+def _expand_percent(expr: str) -> str:
+    """Expand each postfix percentage while preserving the preceding operand."""
+    while "%" in expr:
+        end = expr.index("%")
+        if end == 0:
+            raise ValueError("percentage has no operand")
+        if expr[end - 1] == ")":
+            depth = 1
+            start = end - 2
+            while start >= 0 and depth:
+                if expr[start] == ")":
+                    depth += 1
+                elif expr[start] == "(":
+                    depth -= 1
+                start -= 1
+            if depth:
+                raise ValueError("unbalanced percentage operand")
+            start += 1
+            name = re.search(r"[A-Za-z_][A-Za-z_0-9]*$", expr[:start])
+            if name:
+                start = name.start()
+        else:
+            operand = re.search(
+                r"(?:[A-Za-z_][A-Za-z_0-9]*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)$",
+                expr[:end],
+            )
+            if operand is None:
+                raise ValueError("percentage has no operand")
+            start = operand.start()
+        expr = expr[:start] + "(" + expr[start:end] + "/100)" + expr[end + 1:]
+    return expr
+
+
 def to_python(expr: str) -> str:
     """Expression -> Python source evaluable with the mpmath namespace."""
-    text = expr.replace("^", "**").replace("%", "/100")
+    text = _expand_percent(expr).replace("^", "**")
     text = re.sub(r"(\d+)!", r"factorial(\1)", text)
     text = text.replace("nPr(", "perm(").replace("nCr(", "comb(")
     return _NUM_ALL.sub(lambda m: _mp_literal(m.group(0)), text)
@@ -49,7 +83,7 @@ def to_python(expr: str) -> str:
 
 def to_sympy(expr: str) -> str:
     """Expression -> sympy source; decimals become exact Rationals."""
-    text = expr.replace("^", "**").replace("%", "/100")
+    text = _expand_percent(expr).replace("^", "**")
     text = re.sub(r"(\d+)!", r"factorial(\1)", text)
     text = text.replace("nPr(", "perm(").replace("nCr(", "comb(")
     return _NUM_NONINT.sub(lambda m: _rational_literal(m.group(0)), text)

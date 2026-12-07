@@ -1,0 +1,204 @@
+import XCTest
+@testable import MathEditorCore
+
+final class DerivativeExplanationTests: XCTestCase {
+    func testScaledPowerExplanationAndBounds() throws {
+        let x = FormulaNode.variable("x"), square = FormulaNode.power([.variable("x")], [.number("2")])
+        let body: [FormulaNode] = [.operatorSymbol("-"), .number("2"), square, .operatorSymbol("+"), .number("3")]
+        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+        XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "-4*x")).count, 4)
+        XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "4*x"))
+        for invalid: [FormulaNode] in [[.number("2"), square, .operatorSymbol("+"), x], [.number("100"), square], [.number("2"), .power([x], [.number("17")])]] {
+            let input = EditorSnapshot(expression: [.derivative(variable: "x", body: invalid)], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "-4*x"))
+        }
+    }
+    func testPowerPlusConstantExplanationRequiresMatchingResult() throws {
+        let x = FormulaNode.variable("x")
+        let body: [FormulaNode] = [.power([x], [.number("3")]), .operatorSymbol("-"), .number("2")]
+        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+        let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "3*x**2"))
+        XCTAssertEqual(steps.count, 3)
+        XCTAssertTrue(steps[2].contains("常数 2"))
+        XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "3*x"))
+        for invalid: [FormulaNode] in [[.power([x], [.number("0")]), .operatorSymbol("+"), .number("1")], [.power([x], [.number("17")]), .operatorSymbol("+"), .number("1")], [.power([x], [.number("3")]), .operatorSymbol("+"), x]] {
+            let input = EditorSnapshot(expression: [.derivative(variable: "x", body: invalid)], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "3*x**2"))
+        }
+    }
+    func testTwoDigitPowerExplanation() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for (body, result) in [
+            ([FormulaNode.number("12"), square, .operatorSymbol("+"), .number("34")], "24*x"),
+            ([FormulaNode.operatorSymbol("-"), .number("99"), square], "-198*x"),
+            ([square, .operatorSymbol("-"), .number("99")], "2*x")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
+        }
+    }
+    func testNegativePowerExplanation() throws {
+        let power = FormulaNode.power([.variable("x")], [.number("3")])
+        for suffix: [FormulaNode] in [[], [.operatorSymbol("+"), .number("2")], [.operatorSymbol("-"), .number("2")]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.operatorSymbol("-"), power] + suffix)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "-3*x**2"))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "3*x**2"))
+        }
+    }
+    func testTwoDigitLinearExplanations() throws {
+        let examples: [([FormulaNode], String)] = [
+            ([.number("12"), .variable("x"), .operatorSymbol("+"), .number("34")], "12"),
+            ([.number("99"), .operatorSymbol("-"), .number("23"), .variable("x")], "-23"),
+            ([.operatorSymbol("-"), .number("99"), .variable("x")], "-99")
+        ]
+        for (body, result) in examples {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
+        }
+    }
+    func testConstantFirstLinearExplanation() throws {
+        let examples: [([FormulaNode], String)] = [
+            ([.number("3"), .operatorSymbol("-"), .number("2"), .variable("x")], "-2"),
+            ([.operatorSymbol("-"), .number("4"), .operatorSymbol("+"), .variable("x")], "1"),
+            ([.number("1"), .operatorSymbol("+"), .number("0"), .operatorSymbol("*"), .variable("x")], "0")
+        ]
+        for (body, expected) in examples {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: expected)).count, 3)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
+        }
+    }
+    func testImplicitLinearCoefficients() throws {
+        let x = FormulaNode.variable("x")
+        for (body, expected) in [
+            ([FormulaNode.operatorSymbol("-"), x], "-1"),
+            ([x, .operatorSymbol("+"), .number("3")], "1"),
+            ([FormulaNode.operatorSymbol("-"), x, .operatorSymbol("-"), .number("2")], "-1")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: expected))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0"))
+        }
+    }
+    func testScaledVariableExplanationRequiresMatchingResult() throws {
+        for (body, result) in [
+            ([FormulaNode.number("2"), .variable("x")], "2"),
+            ([FormulaNode.operatorSymbol("-"), .number("3"), .operatorSymbol("*"), .variable("x")], "-3"),
+            ([FormulaNode.number("0"), .variable("x")], "0")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+            XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: result)).count, 2)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "wrong"))
+        }
+    }
+    func testLinearCombinationStepsAndRejection() throws {
+        let body: [FormulaNode] = [.operatorSymbol("-"), .number("2"), .variable("x"), .operatorSymbol("+"), .number("3")]
+        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
+        let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "-2"))
+        XCTAssertEqual(steps.count, 3)
+        XCTAssertTrue(steps[1].contains("−") || steps[1].contains("-2"))
+        XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "2"))
+        for rejected: [FormulaNode] in [[.number("2"), .variable("x"), .operatorSymbol("+"), .variable("x")], [.number("2"), .variable("x"), .operatorSymbol("/"), .number("3")], [.number("100"), .variable("x"), .operatorSymbol("+"), .number("3")]] {
+            let input = EditorSnapshot(expression: [.derivative(variable: "x", body: rejected)], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "2"))
+        }
+    }
+    func testPositiveQuadraticRootExplanationAndBounds() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for constant in 1...9 {
+            let radicand: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(constant))]
+            for index: [FormulaNode]? in [nil, [.number("2")]] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
+                let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "x/sqrt(\(constant) + x**2)"))
+                XCTAssertEqual(steps.count, 4)
+                XCTAssertTrue(steps[0].contains("> 0"))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+        for radicand: [FormulaNode] in [[square], [square, .operatorSymbol("+"), .number("0")], [square, .operatorSymbol("-"), .number("1")]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: nil, radicand: radicand)])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "x/sqrt(1 + x**2)"))
+        }
+        let cube = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: [.number("3")], radicand: [square, .operatorSymbol("+"), .number("1")])])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: cube, kernelResult: "x/sqrt(1 + x**2)"))
+    }
+    func testPositiveQuadraticLogExplanationRequiresDomainAndMatchingResult() throws {
+        let x = FormulaNode.variable("x"), square = FormulaNode.power([.variable("x")], [.number("2")])
+        for constant in 1...9 {
+            let argument: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(constant))]
+            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "2*x/(\(constant) + x**2)"))
+                XCTAssertEqual(steps.count, 4)
+                XCTAssertTrue(steps[0].contains("> 0"))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+        for argument: [FormulaNode] in [[x], [square], [square, .operatorSymbol("+"), .number("0")], [square, .operatorSymbol("-"), .number("1")]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.log(base: nil, argument: argument)])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "2*x/(1 + x**2)"))
+        }
+    }
+    func testExponentialExplanationRequiresMatchingKernelResult() {
+        for (base, expected) in [(FormulaNode.variable("e"), "exp(x)"), (FormulaNode.number("10"), "10**x*log(10)")] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([base], [.variable("x")])])], cursor: Cursor())
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: expected)?.count, 2)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+        }
+        let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([.variable("e")], [.power([.variable("x")], [.number("2")])])])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*x*exp(x**2)"))
+    }
+    func testTrigonometricExplanationRespectsAngleUnit() throws {
+        for (name, radians, degrees) in [
+            ("sin", "cos(x)", "(1/180)*pi*cos((1/180)*x*pi)"),
+            ("cos", "-sin(x)", "(-1/180)*pi*sin((1/180)*x*pi)")
+        ] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: false)?.count, 2)
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: true)?.count, 3)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: true))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: false))
+        }
+        let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
+    }
+    func testSignedConstantExplanationRequiresMatchingResult() throws {
+        for sign in ["+", "-"] {
+            for node: FormulaNode in [.number("3"), .number("0.5"), .variable("e"), .variable("pi")] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.operatorSymbol(sign), node])], cursor: Cursor())
+                XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "0")).count, 2)
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+    }
+    func testVariableAndConstantsRequireMatchingKernelResults() throws {
+        for node: FormulaNode in [.number("5"), .number("0.5"), .variable("e"), .variable("pi"), .variable("π")] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+            XCTAssertEqual(DerivativeExplanation.steps(for: snapshot, kernelResult: "0")?.count, 2)
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+        }
+        let x = EditorSnapshot(expression: [.derivative(variable: "x", body: [.variable("x")])], cursor: Cursor())
+        XCTAssertEqual(DerivativeExplanation.steps(for: x, kernelResult: "1")?.count, 2)
+        XCTAssertNil(DerivativeExplanation.steps(for: x, kernelResult: "0"))
+        let invalid = EditorSnapshot(expression: [.derivative(variable: "x", body: [.number("1..2")])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: invalid, kernelResult: "0"))
+    }
+    private func power(_ n: String) -> EditorSnapshot {
+        EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([.variable("x")], [.number(n)])])], cursor: Cursor())
+    }
+
+    func testPowerStepsRequireMatchingKernelResult() throws {
+        let steps = try XCTUnwrap(DerivativeExplanation.steps(for: power("3"), kernelResult: "3*x**2"))
+        XCTAssertEqual(steps.count, 3)
+        XCTAssertTrue(steps[0].contains("幂函数求导公式"))
+        XCTAssertTrue(steps[1].contains("n = 3"))
+        XCTAssertTrue(steps[2].contains("3x^(2)"))
+        XCTAssertNil(DerivativeExplanation.steps(for: power("3"), kernelResult: "3*x"))
+        XCTAssertNil(DerivativeExplanation.steps(for: power("0"), kernelResult: "0"))
+        XCTAssertNil(DerivativeExplanation.steps(for: power("17"), kernelResult: "17*x**16"))
+        let other = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.variable("x")], close: .real)])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: other, kernelResult: "cos(x)"))
+    }
+}

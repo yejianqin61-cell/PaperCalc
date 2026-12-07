@@ -114,7 +114,7 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
             return [
                 [Self.k("∫ₐᵇ", .structKey), Self.k("∫", .structKey), Self.k("Σ", .structKey), Self.k("d/dx", .structKey), Self.k("lim", .lock), Self.k("∞", .fn)],
                 [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("t", .variable), Self.k("θ", .variable), Self.k("dx", .fn)],
-                Self.emptyRow("calc", 2),
+                [Self.k("方程＝", .op)] + (1..<6).map { KeyDef(id: "calc-empty-2-\($0)", label: "", category: .empty) },
                 Self.emptyRow("calc", 3)
             ]
         case .matrixStats:

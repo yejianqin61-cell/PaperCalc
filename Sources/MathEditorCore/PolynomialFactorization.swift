@@ -1,0 +1,51 @@
+/// Extracts one bounded rational linear factor from a polynomial of degree 2...16.
+public enum PolynomialFactorization {
+    private static func operand(_ text: String) -> FormulaNode {
+        let negative = text.hasPrefix("-")
+        let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+        let value: FormulaNode = parts.count == 1 ? .number(String(parts[0])) :
+            .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), value] : [value], close: .real)
+    }
+
+    private static func calculate(_ left: String, _ operation: String, _ right: String) throws -> String {
+        try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(left), .operatorSymbol(operation), operand(right)], cursor: Cursor()))
+    }
+
+    public static func factor(_ snapshot: EditorSnapshot) throws -> String {
+        let coefficients = try PolynomialIntegral.coefficients(for: snapshot)
+        guard (3...17).contains(coefficients.count), coefficients.last != "0" else { throw ExactCalculation.Failure.unsupported }
+        let degree = coefficients.count - 1
+        func gcd(_ a: Int, _ b: Int) -> Int {
+            var a = a, b = b
+            while b != 0 { (a, b) = (b, a % b) }
+            return a
+        }
+        let integers = ([0] + (1...16).flatMap({ [$0, -$0] })).map { ($0, 1) }
+        let fractions = (2...8).flatMap { denominator in
+            (1...16).filter { gcd($0, denominator) == 1 }.flatMap { [($0, denominator), (-$0, denominator)] }
+        }
+        for (numerator, denominator) in integers + fractions {
+            try Task<Never, Never>.checkCancellation()
+            let magnitude = denominator == 1 ? String(abs(numerator)) : "\(abs(numerator))/\(denominator)"
+            let r = (numerator < 0 ? "-" : "") + magnitude
+            var quotient = Array(repeating: "0", count: degree)
+            quotient[degree - 1] = coefficients[degree]
+            for index in stride(from: degree - 1, through: 1, by: -1) {
+                try Task<Never, Never>.checkCancellation()
+                quotient[index - 1] = try calculate(coefficients[index], "+", calculate(quotient[index], "*", r))
+            }
+            let remainder = try calculate(coefficients[0], "+", calculate(quotient[0], "*", r))
+            if remainder == "0" {
+                let displayed = denominator == 1 ? magnitude : "(\(magnitude))"
+                let first = numerator == 0 ? "x" : numerator > 0 ? "x - \(displayed)" : "x + \(displayed)"
+                let terms = stride(from: degree - 1, through: 1, by: -1).compactMap { power -> String? in
+                    guard quotient[power] != "0" else { return nil }
+                    return "(\(quotient[power]))×x" + (power == 1 ? "" : "^\(power)")
+                } + ["(\(quotient[0]))"]
+                return "(\(first))×(\(terms.joined(separator: " + ")))"
+            }
+        }
+        throw ExactCalculation.Failure.unsupported
+    }
+}

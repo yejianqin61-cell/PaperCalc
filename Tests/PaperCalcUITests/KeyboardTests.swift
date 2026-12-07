@@ -2,6 +2,15 @@ import XCTest
 import PaperCalcUI
 
 final class KeyboardTests: XCTestCase {
+    func testCalculusPageOffersExplicitEquationRelation() {
+        let key = KeyboardPage.calculus.pageRows[2][0]
+        XCTAssertEqual(key.label, "方程＝")
+        XCTAssertEqual(KeyMap.editorKey(for: key.label), "=")
+        var emitted: [String] = []
+        var state = KeyboardInteractionState(selectedPage: .calculus)
+        state.activateKey(key) { emitted.append($0) }
+        XCTAssertEqual(emitted, ["方程＝"])
+    }
 
     // Case 1: Basic page has 4 rows x 6 cols, row 0 is ▭/▭ xⁿ x² 7 8 9
     func testCase1_BasicPageLayoutMatchesSpec() {

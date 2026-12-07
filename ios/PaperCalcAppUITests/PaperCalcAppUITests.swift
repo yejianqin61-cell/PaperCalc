@@ -2,6 +2,406 @@ import XCTest
 
 final class PaperCalcAppUITests: XCTestCase {
 
+    @MainActor
+    func testVectorDotProductFromToolsMenu() {
+        let app = XCUIApplication()
+        app.launch()
+        let tools = app.buttons["advanced-tools-open"]
+        XCTAssertTrue(tools.waitForExistence(timeout: 15))
+        tools.tap()
+        let open = app.buttons["vector-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.waitForExistence(timeout: 5))
+            XCTAssertTrue(element.isHittable)
+        }
+        for (name, values) in [("A", ["1", "2", "3"]), ("B", ["4", "5", "6"])] {
+            for (index, value) in values.enumerated() {
+                let field = app.textFields["vector-\(name)-\(index)"]
+                reveal(field)
+                field.tap()
+                field.typeText(value)
+            }
+        }
+        let calculate = app.buttons["vector-calculate"]
+        reveal(calculate)
+        calculate.tap()
+        let result = app.staticTexts["vector-result"]
+        reveal(result)
+        XCTAssertEqual(result.label, "32")
+    }
+
+    @MainActor
+    func testNaturalLogEquationIntervalSearch() {
+        let app = XCUIApplication()
+        app.launch()
+        let functions = app.buttons["tab-函数"]
+        XCTAssertTrue(functions.waitForExistence(timeout: 15))
+        functions.tap()
+        let log = app.buttons["key-log"]
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        log.press(forDuration: 1)
+        let ln = app.buttons["variant-ln"]
+        XCTAssertTrue(ln.waitForExistence(timeout: 5))
+        ln.tap()
+        app.buttons["tab-微积分"].tap()
+        app.buttons["key-x"].tap()
+        app.buttons["key-→"].tap()
+        app.buttons["tab-微积分"].tap()
+        app.buttons["key-方程＝"].tap()
+        app.buttons["key-1"].tap()
+        let open = app.buttons["numeric-equation-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let lower = app.textFields["numeric-equation-lower"]
+        let upper = app.textFields["numeric-equation-upper"]
+        XCTAssertTrue(lower.waitForExistence(timeout: 5))
+        lower.tap(); lower.typeText("1")
+        upper.tap(); upper.typeText("4")
+        let solve = app.buttons["numeric-equation-solve"]
+        if !solve.isHittable { app.swipeUp() }
+        XCTAssertTrue(solve.isHittable)
+        solve.tap()
+        let result = app.staticTexts["numeric-equation-result"]
+        if !result.isHittable { app.swipeUp() }
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.label.hasPrefix("x ≈ "))
+        if let value = Double(result.label.dropFirst(4)) {
+            XCTAssertEqual(value, 2.718281828459045, accuracy: 1e-10)
+        } else { XCTFail("unexpected result: \(result.label)") }
+    }
+
+    @MainActor
+    func testLinearSystemInputsAndPrecisionPersistence() {
+        let app = XCUIApplication()
+        app.launch()
+        let precision = app.buttons["calculation-precision"]
+        XCTAssertTrue(precision.waitForExistence(timeout: 15))
+        precision.tap()
+        app.buttons["15 位"].tap()
+        let open = app.buttons["linear-system-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.waitForExistence(timeout: 5))
+            XCTAssertTrue(element.isHittable)
+        }
+        for (row, values) in [["3", "0", "1"], ["0", "6", "1"]].enumerated() {
+            for (column, value) in values.enumerated() {
+                let field = app.textFields["linear-system-\(row)-\(column)"]
+                reveal(field)
+                field.tap()
+                field.typeText(value)
+            }
+        }
+        let solve = app.buttons["linear-system-solve"]
+        reveal(solve)
+        solve.tap()
+        let result = app.staticTexts["linear-system-result"]
+        reveal(result)
+        XCTAssertEqual(result.label, "x = 1/3，y = 1/6")
+        let format = app.buttons["linear-system-format-toggle"]
+        reveal(format)
+        format.tap()
+        XCTAssertEqual(result.label, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
+
+        app.buttons["完成"].tap()
+        precision.tap()
+        app.buttons["30 位"].tap()
+        open.tap()
+        reveal(result)
+        XCTAssertEqual(result.label, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
+        reveal(format)
+        format.tap()
+        XCTAssertEqual(result.label, "x = 1/3，y = 1/6")
+    }
+
+    @MainActor
+    func testInverseHyperbolicSineLongPressAndResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        let sine = app.buttons["key-sin"]
+        XCTAssertTrue(sine.waitForExistence(timeout: 5))
+        sine.press(forDuration: 1.0)
+        let inverse = app.buttons["variant-sinh⁻¹"]
+        XCTAssertTrue(inverse.waitForExistence(timeout: 5))
+        inverse.tap()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 5))
+        app.buttons["key-1"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈0.881373587")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈0.881373587")
+    }
+
+    @MainActor
+    func testHyperbolicSineLongPressAndResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        let sine = app.buttons["key-sin"]
+        XCTAssertTrue(sine.waitForExistence(timeout: 5))
+        sine.press(forDuration: 1.0)
+        let hyperbolic = app.buttons["variant-sinh"]
+        XCTAssertTrue(hyperbolic.waitForExistence(timeout: 5))
+        hyperbolic.tap()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 5))
+        app.buttons["key-1"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈1.175201194")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈1.175201194")
+    }
+
+    @MainActor
+    func testInverseSineLongPressAndResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        let sine = app.buttons["key-sin"]
+        XCTAssertTrue(sine.waitForExistence(timeout: 5))
+        sine.press(forDuration: 1.0)
+        let inverse = app.buttons["variant-sin⁻¹"]
+        XCTAssertTrue(inverse.waitForExistence(timeout: 5))
+        inverse.tap()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 5))
+        app.buttons["key-1"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈90")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈90")
+    }
+
+    @MainActor
+    func testTangentPoleKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        for key in ["tan", "9", "0", "="] {
+            let button = app.buttons["key-\(key)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "超出实数定义域")
+    }
+
+    @MainActor
+    func testSineAngleModeKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        for key in ["sin", "9", "0"] {
+            let button = app.buttons["key-\(key)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈1")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈1")
+    }
+
+    @MainActor
+    func testArbitraryBaseLogarithmKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        for key in ["logₐ", "2", "→", "8"] {
+            let button = app.buttons["key-\(key)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈3")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈3")
+    }
+
+    @MainActor
+    func testCommonLogarithmKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
+        app.buttons["tab-函数"].tap()
+        XCTAssertTrue(app.buttons["key-log"].waitForExistence(timeout: 5))
+        app.buttons["key-log"].tap()
+        app.buttons["key-1"].tap()
+        app.buttons["key-0"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "≈1")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "≈1")
+    }
+
+    @MainActor
+    func testLargeFactorialKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-4"].waitForExistence(timeout: 15))
+        for key in ["4", "0", "n!"] { app.buttons["key-\(key)"].tap() }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        let expected = "815915283247897734345611269596115894272000000000"
+        XCTAssertEqual(preview.label, expected)
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, expected)
+        XCTAssertTrue(app.scrollViews["calculation-result-scroll"].exists)
+    }
+
+    @MainActor
+    func testAbsoluteValueKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-|x|"].waitForExistence(timeout: 15))
+        for key in ["|x|", "(−)", "3", "|x|"] {
+            app.buttons["key-\(key)"].tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "3")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "3")
+    }
+
+    @MainActor
+    func testFactorialKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-5"].waitForExistence(timeout: 15))
+        app.buttons["key-5"].tap()
+        app.buttons["key-n!"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "120")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "120")
+    }
+
+    @MainActor
+    func testReciprocalKeyboardInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-4"].waitForExistence(timeout: 15))
+        app.buttons["key-4"].tap()
+        app.buttons["key-x⁻¹"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "1/4")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "1/4")
+    }
+
+    @MainActor
+    func testPercentageFractionInput() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-5"].waitForExistence(timeout: 15))
+        for key in ["5", "0", "%", "▭/▭", "2"] {
+            app.buttons["key-\(key)"].tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "1/4")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "1/4")
+    }
+
+    @MainActor
+    func testPercentageCalculation() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-2"].waitForExistence(timeout: 15))
+        for key in ["2", "0", "0", "×", "1", "5", "%"] {
+            app.buttons["key-\(key)"].tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "30")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "30")
+    }
+
+    @MainActor
+    func testFractionSquareRootPreviewAndDecimalResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-√"].waitForExistence(timeout: 15))
+        for key in ["√", "2", "▭/▭", "3"] {
+            app.buttons["key-\(key)"].tap()
+        }
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "√(2/3)")
+        app.buttons["key-="].tap()
+        app.buttons["calculation-format-toggle"].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "0.8164965809")
+    }
+
+    @MainActor
+    func testSquareRootPreviewAndDecimalResult() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-√"].waitForExistence(timeout: 15))
+        app.buttons["key-√"].tap()
+        app.buttons["key-2"].tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "√2")
+        app.buttons["key-="].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "√2")
+        app.buttons["calculation-format-toggle"].tap()
+        XCTAssertEqual(app.staticTexts["calculation-result"].label, "1.414213562")
+    }
+
+    @MainActor
+    func testEqualsDisplaysExactFraction() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 15))
+
+        for label in ["1", "▭/▭", "2", "→", "+", "1", "▭/▭", "3"] {
+            app.buttons["key-\(label)"].tap()
+        }
+
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "5/6")
+        app.buttons["key-="].tap()
+
+        let result = app.staticTexts["calculation-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "5/6")
+
+        let format = app.buttons["calculation-format-toggle"]
+        format.tap()
+        XCTAssertEqual(result.label, "0.8333333333")
+        app.buttons["calculation-precision"].tap()
+        app.buttons["30 位"].tap()
+        XCTAssertEqual(result.label, "0.833333333333333333333333333333")
+        format.tap()
+        XCTAssertEqual(result.label, "5/6")
+
+        app.buttons["key-AC"].tap()
+        XCTAssertFalse(result.exists)
+    }
+
     func testAppDisplaysLibBFPowerResult() {
         let app = XCUIApplication()
         app.launch()
@@ -393,6 +793,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     saveShot("p3-03-sin-longpress-variants.png")
     variantButton("sin⁻¹").tap()
     XCTAssertTrue(app.buttons["key-7"].waitForExistence(timeout: 5), "Selecting variant should dismiss menu and return to 基础")
+    tapKey("key-AC")
 
     tapKey("tab-函数")
     let keyLog = app.buttons["key-log"]

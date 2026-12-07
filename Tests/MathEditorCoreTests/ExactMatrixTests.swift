@@ -1,0 +1,94 @@
+import XCTest
+@testable import MathEditorCore
+
+final class ExactMatrixTests: XCTestCase {
+    func testIntegerPowersAndBounds() throws {
+        let matrix = try ExactMatrix(rows: [["1", "1"], ["0", "1"]])
+        XCTAssertEqual(try matrix.raised(to: 3).rows, [["1", "3"], ["0", "1"]])
+        XCTAssertEqual(try matrix.raised(to: -2).rows, [["1", "-2"], ["0", "1"]])
+        let zero = try ExactMatrix(rows: [["0", "0"], ["0", "0"]])
+        XCTAssertEqual(try zero.raised(to: 0).rows, [["1", "0"], ["0", "1"]])
+        XCTAssertThrowsError(try zero.raised(to: -1)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .singular) }
+        XCTAssertThrowsError(try matrix.raised(to: 11)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .invalidExponent) }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).raised(to: 0)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix) }
+    }
+    func testRectangularRankAndIndependentTwoByTwoReferences() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "0", "0"], ["0", "0", "0"]]).rank(), 0)
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "1", "2"], ["0", "2", "4"]]).rank(), 1)
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "1", "2"], ["0", "2", "5"]]).rank(), 2)
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2", "1"], ["1", "2"], ["-1", "-2"]]).rank(), 1)
+        let identity = (0..<6).map { i in (0..<6).map { j in i == j ? "1" : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: identity).rank(), 6)
+        for a in -1...1 { for b in -1...1 { for c in -1...1 { for d in -1...1 {
+            let expected = a * d - b * c != 0 ? 2 : ([a, b, c, d].allSatisfy { $0 == 0 } ? 0 : 1)
+            let matrix = try ExactMatrix(rows: [[String(a), String(b)], [String(c), String(d)]])
+            XCTAssertEqual(try matrix.rank(), expected, "\(a),\(b),\(c),\(d)")
+        } } } }
+    }
+    func testExactInversePivotingAndSingularity() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2"]]).inverted().rows, [["2"]])
+        let matrix = try ExactMatrix(rows: [["0", "2"], ["3", "4"]])
+        let inverse = try matrix.inverted()
+        XCTAssertEqual(inverse.rows, [["-2/3", "1/3"], ["1/2", "0"]])
+        XCTAssertEqual(try inverse.multiplied(by: matrix).rows, [["1", "0"], ["0", "1"]])
+        let identity = (0..<6).map { i in (0..<6).map { j in i == j ? "1" : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: identity).inverted().rows, identity)
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"], ["2", "4"]]).inverted()) { XCTAssertEqual($0 as? ExactMatrix.Failure, .singular) }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).inverted()) { XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix) }
+    }
+    func testDeterminantsWithPivotingSingularityAndFractions() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["-2/3"]]).determinant(), "-2/3")
+        XCTAssertEqual(try ExactMatrix(rows: [["0", "2"], ["3", "4"]]).determinant(), "-6")
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2", "1/3"], ["3/4", "2/5"]]).determinant(), "-1/20")
+        XCTAssertEqual(try ExactMatrix(rows: [["1", "2", "3"], ["2", "4", "6"], ["1", "0", "1"]]).determinant(), "0")
+        XCTAssertEqual(try ExactMatrix(rows: [["2", "1", "3"], ["0", "-1", "4"], ["5", "2", "0"]]).determinant(), "19")
+        let diagonal = (0..<6).map { i in (0..<6).map { j in i == j ? String(i + 1) : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: diagonal).determinant(), "720")
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).determinant()) { XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix) }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["9223372036854775807", "0"], ["0", "2"]]).determinant())
+    }
+
+    func testTwoByTwoDeterminantsAgainstDirectFormula() throws {
+        for a in -2...2 { for b in -2...2 { for c in -2...2 { for d in -2...2 {
+            let matrix = try ExactMatrix(rows: [[String(a), String(b)], [String(c), String(d)]])
+            XCTAssertEqual(try matrix.determinant(), String(a * d - b * c), "\(a),\(b),\(c),\(d)")
+        } } } }
+    }
+    func testRectangularMultiplicationAndExactAddition() throws {
+        let a = try ExactMatrix(rows: [["1/2", "2", "-1"], [".25", "0", "3"]])
+        let b = try ExactMatrix(rows: [["2", "1"], ["-1", "1/2"], ["3", "0"]])
+        XCTAssertEqual(try a.multiplied(by: b).rows, [["-4", "3/2"], ["19/2", "1/4"]])
+        XCTAssertEqual(try a.adding(a).rows, [["1", "4", "-2"], ["1/2", "0", "6"]])
+        XCTAssertEqual(try a.subtracting(a).rows, [["0", "0", "0"], ["0", "0", "0"]])
+        XCTAssertEqual(try a.scaled(by: "-1/2").rows, [["-1/4", "-1", "1/2"], ["-1/8", "0", "-3/2"]])
+        XCTAssertEqual(try a.scaled(by: "0").rows, [["0", "0", "0"], ["0", "0", "0"]])
+        XCTAssertThrowsError(try a.scaled(by: "1/0"))
+        XCTAssertEqual(try a.transposed().rows, [["1/2", "1/4"], ["2", "0"], ["-1", "3"]])
+        XCTAssertEqual(try a.transposed().transposed(), a)
+    }
+
+    func testSixBySixIdentityAndDimensionFailures() throws {
+        let rows = (0..<6).map { i in (0..<6).map { j in String(i * 6 + j - 10) } }
+        let identity = (0..<6).map { i in (0..<6).map { j in i == j ? "1" : "0" } }
+        let a = try ExactMatrix(rows: rows)
+        let unit = try ExactMatrix(rows: identity)
+        XCTAssertEqual(try a.multiplied(by: unit), a)
+        XCTAssertEqual(try unit.multiplied(by: a), a)
+        let column = try ExactMatrix(rows: [["1"], ["2"]])
+        XCTAssertThrowsError(try a.adding(column)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .incompatibleDimensions) }
+        XCTAssertThrowsError(try a.subtracting(column)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .incompatibleDimensions) }
+        XCTAssertThrowsError(try a.multiplied(by: column)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .incompatibleDimensions) }
+        for invalid: [[String]] in [[], [[]], [["1"], ["1", "2"]], Array(repeating: ["0"], count: 7), [Array(repeating: "0", count: 7)]] {
+            XCTAssertThrowsError(try ExactMatrix(rows: invalid)) { XCTAssertEqual($0 as? ExactMatrix.Failure, .invalidDimensions) }
+        }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1/0"]]))
+        XCTAssertThrowsError(try ExactMatrix(rows: [["x"]]))
+    }
+
+    func testOverflowDoesNotReturnAnApproximation() throws {
+        let a = try ExactMatrix(rows: [["9223372036854775807"]])
+        XCTAssertThrowsError(try a.adding(a))
+        XCTAssertThrowsError(try a.multiplied(by: a))
+        XCTAssertEqual(a.rows, [["9223372036854775807"]])
+    }
+}

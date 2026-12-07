@@ -1,0 +1,148 @@
+import XCTest
+@testable import MathEditorCore
+
+final class ExactUnitConversionTests: XCTestCase {
+    func testLargeTemperatureConversionAvoidsKelvinIntermediate() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("5000000000000000000", from: .celsius, to: .fahrenheit), "9000000000000000032")
+        XCTAssertEqual(try ExactUnitConversion.convert("9000000000000000032", from: .fahrenheit, to: .celsius), "5000000000000000000")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-273.16", from: .celsius, to: .fahrenheit)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+        }
+    }
+    func testNonTemperatureUnitAnchors() throws {
+        let anchors: [(ExactUnitConversion.Unit, ExactUnitConversion.Unit, String)] = [
+            (.centimetre, .metre, "1/100"), (.kilometre, .metre, "1000"),
+            (.inch, .metre, "127/5000"), (.foot, .metre, "381/1250"),
+            (.yard, .metre, "1143/1250"), (.mile, .metre, "201168/125"),
+            (.gram, .kilogram, "1/1000"), (.milligram, .kilogram, "1/1000000"),
+            (.pound, .kilogram, "45359237/100000000"), (.ounce, .kilogram, "45359237/1600000000"),
+            (.minute, .second, "60"), (.hour, .second, "3600"),
+            (.squareCentimetre, .squareMetre, "1/10000"), (.squareKilometre, .squareMetre, "1000000"),
+            (.hectare, .squareMetre, "10000"), (.acre, .squareMetre, "316160658/78125"),
+            (.squareFoot, .squareMetre, "145161/1562500"),
+            (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000")
+        ]
+        for (unit, base, expected) in anchors {
+            XCTAssertEqual(try ExactUnitConversion.convert("1", from: unit, to: base), expected, "\(unit)")
+            XCTAssertEqual(try ExactUnitConversion.convert(expected, from: base, to: unit), "1", "\(unit)")
+        }
+        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 5)
+    }
+    func testDirectScaleAvoidsCanonicalOverflow() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("-10000000000000000", from: .mile, to: .kilometre), "-16093440000000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("16093440000000000", from: .kilometre, to: .mile), "10000000000000000")
+        for from in ExactUnitConversion.Unit.allCases where from.category != .temperature {
+            for to in ExactUnitConversion.Unit.allCases where to.category == from.category {
+                let converted = try ExactUnitConversion.convert("1", from: from, to: to)
+                XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "1", "\(from) → \(to)")
+            }
+        }
+    }
+    func testImperialMassReferences() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .pound, to: .gram), "45359237/100000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .pound, to: .ounce), "16")
+        XCTAssertEqual(try ExactUnitConversion.convert("8", from: .ounce, to: .pound), "1/2")
+        XCTAssertEqual(try ExactUnitConversion.convert("45359237/100000", from: .gram, to: .pound), "1")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .pound, to: .inch)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testSameUnitAvoidsIntermediateOverflow() throws {
+        let large = "9223372036854775807"
+        for unit in ExactUnitConversion.Unit.allCases where unit.category != .temperature {
+            XCTAssertEqual(try ExactUnitConversion.convert(large, from: unit, to: unit), large)
+            XCTAssertEqual(try ExactUnitConversion.convert("2/4", from: unit, to: unit), "1/2")
+            XCTAssertThrowsError(try ExactUnitConversion.convert("1/0", from: unit, to: unit))
+        }
+        for (unit, input): (ExactUnitConversion.Unit, String) in [(.kelvin, "-1"), (.celsius, "-273.16"), (.fahrenheit, "-459.68")] {
+            XCTAssertThrowsError(try ExactUnitConversion.convert(input, from: unit, to: unit)) {
+                XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+            }
+        }
+        for unit: ExactUnitConversion.Unit in [.kelvin, .celsius, .fahrenheit] {
+            XCTAssertEqual(try ExactUnitConversion.convert(large, from: unit, to: unit), large)
+        }
+        XCTAssertEqual(try ExactUnitConversion.convert("-273.15", from: .celsius, to: .celsius), "-5463/20")
+        XCTAssertEqual(try ExactUnitConversion.convert("-459.67", from: .fahrenheit, to: .fahrenheit), "-45967/100")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-9223372036854775807", from: .fahrenheit, to: .fahrenheit)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+        }
+    }
+    func testImperialLengthReferencesAndRoundTrips() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .inch, to: .centimetre), "127/50")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .foot, to: .inch), "12")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .yard, to: .foot), "3")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .mile, to: .foot), "5280")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .mile, to: .metre), "201168/125")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .foot, to: .inch), "6")
+        let units: [ExactUnitConversion.Unit] = [.metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile]
+        for from in units { for to in units {
+            let converted = try ExactUnitConversion.convert("7/3", from: from, to: to)
+            XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "7/3")
+        } }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .inch, to: .squareMetre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testAreaVolumeAndDimensionalBoundaries() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .hectare, to: .squareMetre), "10000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .acre, to: .squareFoot), "43560")
+        XCTAssertEqual(try ExactUnitConversion.convert("43560", from: .squareFoot, to: .acre), "1")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .squareMetre, to: .squareCentimetre), "10000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .squareKilometre, to: .squareMetre), "500000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .cubicMetre, to: .litre), "1000")
+        XCTAssertEqual(try ExactUnitConversion.convert("250", from: .millilitre, to: .litre), "1/4")
+        for group: [ExactUnitConversion.Unit] in [[.squareMetre, .squareCentimetre, .squareKilometre], [.cubicMetre, .litre, .millilitre]] {
+            for from in group { for to in group {
+                let converted = try ExactUnitConversion.convert("7/3", from: from, to: to)
+                XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "7/3")
+            } }
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .squareMetre, to: .metre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .litre, to: .squareMetre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+    }
+    func testMassTimeAndRoundTrips() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilogram, to: .milligram), "500000")
+        XCTAssertEqual(try ExactUnitConversion.convert("250", from: .milligram, to: .gram), "1/4")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .hour, to: .second), "1800")
+        XCTAssertEqual(try ExactUnitConversion.convert("90", from: .second, to: .minute), "3/2")
+        for group: [ExactUnitConversion.Unit] in [[.kilogram, .gram, .milligram], [.hour, .minute, .second]] {
+            for from in group { for to in group {
+                let converted = try ExactUnitConversion.convert("7/3", from: from, to: to)
+                XCTAssertEqual(try ExactUnitConversion.convert(converted, from: to, to: from), "7/3")
+            } }
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .gram, to: .second)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+    }
+    func testLengthAndTemperatureReferences() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilometre, to: .centimetre), "50000")
+        XCTAssertEqual(try ExactUnitConversion.convert("125", from: .centimetre, to: .metre), "5/4")
+        XCTAssertEqual(try ExactUnitConversion.convert("0", from: .celsius, to: .fahrenheit), "32")
+        XCTAssertEqual(try ExactUnitConversion.convert("100", from: .celsius, to: .fahrenheit), "212")
+        XCTAssertEqual(try ExactUnitConversion.convert("-40", from: .fahrenheit, to: .celsius), "-40")
+        XCTAssertEqual(try ExactUnitConversion.convert("-273.15", from: .celsius, to: .kelvin), "0")
+        XCTAssertEqual(try ExactUnitConversion.convert("0", from: .kelvin, to: .fahrenheit), "-45967/100")
+        for input in ["-100", "0", "1/2", "100"] {
+            let f = try ExactUnitConversion.convert(input, from: .celsius, to: .fahrenheit)
+            XCTAssertEqual(try ExactUnitConversion.convert(f, from: .fahrenheit, to: .celsius), try LinearSystemSolver.normalizedCoefficient(input))
+        }
+    }
+    func testRejectsInvalidUnitsAndImpossibleTemperatures() {
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .metre, to: .celsius)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-273.16", from: .celsius, to: .kelvin)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero) }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-1/100", from: .kelvin, to: .kelvin)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero) }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1/0", from: .metre, to: .centimetre))
+        XCTAssertThrowsError(try ExactUnitConversion.convert("9223372036854775807", from: .kilometre, to: .metre))
+        for unit: ExactUnitConversion.Unit in [.celsius, .fahrenheit, .kelvin] {
+            for destination: ExactUnitConversion.Unit in [.celsius, .fahrenheit, .kelvin] {
+                XCTAssertThrowsError(try ExactUnitConversion.convert("-9223372036854775807", from: unit, to: destination)) {
+                    XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+                }
+            }
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("-2731500000000000001/10000000000000000", from: .celsius, to: .fahrenheit)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .belowAbsoluteZero)
+        }
+    }
+}

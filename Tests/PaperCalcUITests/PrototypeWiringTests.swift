@@ -3,6 +3,749 @@ import MathEditorCore
 import PaperCalcUI
 
 final class PrototypeWiringTests: XCTestCase {
+    func testDedicatedNegativeSignKeyboardMapping() async {
+        await MainActor.run {
+            XCTAssertEqual(KeyMap.editorKey(for: "(−)"), "neg")
+            XCTAssertTrue(KeyMap.isSupportedByEditorCore("neg"))
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "×10ⁿ", "(−)", "2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "3/100")
+        }
+    }
+
+    func testLargeCombinatorialFractionAndOuterOperation() async {
+        await MainActor.run {
+            var calls = 0
+            let fractional = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in
+                calls += 1
+                XCTAssertEqual(n, 100)
+                XCTAssertEqual(r, 50)
+                XCTAssertTrue(combination)
+                return "100891344545564193334812497256"
+            })
+            for key in ["1", "0", "0", "nCr", "1", "0", "0", "▭/▭", "2"] { fractional.sendKey(key) }
+            XCTAssertEqual(fractional.calculationPreview, "100891344545564193334812497256")
+            XCTAssertGreaterThan(calls, 0)
+            calls = 0
+            let outer = CalculatorScreenModel(enableAnimation: false, combinatorial: { _, _, _ in
+                calls += 1
+                return "100891344545564193334812497256"
+            })
+            for key in ["1", "0", "0", "nCr", "5", "0"] { outer.sendKey(key) }
+            calls = 0
+            for key in ["+", "1"] { outer.sendKey(key) }
+            XCTAssertEqual(calls, 0)
+            XCTAssertNil(outer.calculationPreview)
+        }
+    }
+
+    func testLargeCombinatorialStructuredOperands() async {
+        await MainActor.run {
+            var calls: [(Int, Int, Bool)] = []
+            let model = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in
+                calls.append((n, r, combination))
+                return n == 100 && r == 50 && combination ? "100891344545564193334812497256" : "other"
+            })
+            for key in ["(", "5", "0", "+", "5", "0", ")", "nCr", "(", "2", "5", "+", "2", "5", ")"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "100891344545564193334812497256")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "100891344545564193334812497256")
+            XCTAssertTrue(calls.contains { $0.0 == 100 && $0.1 == 50 && $0.2 })
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, combinatorial: { _, _, _ in
+                XCTFail("invalid operands must not reach backend")
+                return ""
+            })
+            for key in ["1", "0", "0", "nCr", "(", "1", "0", "1", ")", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testModuloKeyboardResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["7", "mod", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1")
+        }
+    }
+
+    func testLargeCombinatorialPreviewAndResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, combinatorial: { n, r, combination in
+                XCTAssertEqual(n, 100)
+                XCTAssertEqual(r, 50)
+                XCTAssertTrue(combination)
+                return "100891344545564193334812497256"
+            })
+            for key in ["1", "0", "0", "nCr", "5", "0"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "100891344545564193334812497256")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "100891344545564193334812497256")
+        }
+    }
+
+    func testCombinatorialKeyboardOperations() async {
+        await MainActor.run {
+            for (keys, result) in [(["5", "nCr", "2", "="], "10"), (["5", "nPr", "2", "="], "20")] {
+                let model = CalculatorScreenModel(enableAnimation: false)
+                for key in keys { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, result)
+            }
+        }
+    }
+
+    func testScientificNotationKeyboardAndResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", ".", "2", "×10ⁿ", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1200")
+            let negative = CalculatorScreenModel(enableAnimation: false)
+            for key in ["3", "×10ⁿ", "−", "2", "="] { negative.sendKey(key) }
+            XCTAssertEqual(negative.calculationResult, "3/100")
+        }
+    }
+
+
+    func testExponentialKeysAndExactIntegerPower() async {
+        await MainActor.run {
+            let natural = CalculatorScreenModel(enableAnimation: false, exponential: { base10, numerator, denominator in
+                XCTAssertFalse(base10)
+                XCTAssertEqual([numerator, denominator], ["1", "1"])
+                return "2.718281828459045235360287471352662497757"
+            })
+            for key in ["eˣ", "1", "="] { natural.sendKey(key) }
+            XCTAssertEqual(natural.calculationResult, "≈2.718281828")
+            let integer = CalculatorScreenModel(enableAnimation: false, exponential: { _, _, _ in
+                XCTFail("integer power should remain exact")
+                return ""
+            })
+            for key in ["10ˣ", "2", "="] { integer.sendKey(key) }
+            XCTAssertEqual(integer.calculationResult, "100")
+            let fractional = CalculatorScreenModel(enableAnimation: false, exponential: { base10, numerator, denominator in
+                XCTAssertTrue(base10)
+                XCTAssertEqual([numerator, denominator], ["1", "2"])
+                return "3.162277660168379331998893544432718533720"
+            })
+            for key in ["10ˣ", ".", "5", "="] { fractional.sendKey(key) }
+            XCTAssertEqual(fractional.calculationResult, "≈3.16227766")
+        }
+    }
+
+    func testNegativeAndIncompleteExponential() async {
+        await MainActor.run {
+            let negative = CalculatorScreenModel(enableAnimation: false, exponential: { base10, numerator, denominator in
+                XCTAssertFalse(base10)
+                XCTAssertEqual([numerator, denominator], ["-1", "1"])
+                return "0.3678794411714423215955237701614608674458"
+            })
+            for key in ["eˣ", "−", "1", "="] { negative.sendKey(key) }
+            XCTAssertEqual(negative.calculationResult, "≈0.3678794412")
+            let incomplete = CalculatorScreenModel(enableAnimation: false, exponential: { _, _, _ in
+                XCTFail("incomplete exponent must not reach backend")
+                return ""
+            })
+            for key in ["eˣ", "="] { incomplete.sendKey(key) }
+            XCTAssertNotNil(incomplete.calculationResult)
+        }
+    }
+
+    func testInverseHyperbolicFractionAndEndpoint() async {
+        await MainActor.run {
+            let fractional = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["atanh", "1", "2"])
+                return "0.5493061443340548456976226184612628523237"
+            })
+            for key in ["tanh⁻¹", ".", "5", "="] { fractional.sendKey(key) }
+            XCTAssertEqual(fractional.calculationResult, "≈0.5493061443")
+
+            let endpoint = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["acosh", "1", "1"])
+                return "0"
+            })
+            for key in ["cosh⁻¹", "1", "="] { endpoint.sendKey(key) }
+            XCTAssertEqual(endpoint.calculationResult, "≈0")
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, hyperbolic: { _, _, _ in
+                XCTFail("domain endpoint must not reach backend")
+                return ""
+            })
+            for key in ["tanh⁻¹", "−", "1", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testInverseHyperbolicVariantsAndDomains() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["asinh", "1", "1"])
+                return "0.8813735870195430252326093249797923090282"
+            })
+            for key in ["sinh⁻¹", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈0.881373587")
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.calculationResult, "≈0.881373587")
+
+            for keys in [["cosh⁻¹", "0", "="], ["tanh⁻¹", "1", "="]] {
+                let invalid = CalculatorScreenModel(enableAnimation: false, hyperbolic: { _, _, _ in
+                    XCTFail("invalid argument must not reach backend")
+                    return ""
+                })
+                for key in keys { invalid.sendKey(key) }
+                XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+            }
+        }
+    }
+
+    func testHyperbolicVariantsAndLargeScientificResult() async {
+        await MainActor.run {
+            for (name, expected) in [("cosh", "1"), ("tanh", "0")] {
+                let model = CalculatorScreenModel(enableAnimation: false, hyperbolic: { function, numerator, denominator in
+                    XCTAssertEqual([function, numerator, denominator], [name, "0", "1"])
+                    return expected
+                })
+                for key in [name, "0", "="] { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, "≈" + expected)
+            }
+
+            let large = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual(name, "cosh")
+                XCTAssertEqual(denominator, "1")
+                if numerator != "1000" { return "1" }
+                return "9.850355570085234969444396761216615626585e433"
+            })
+            for key in ["cosh", "1", "0", "0", "0", "="] { large.sendKey(key) }
+            XCTAssertEqual(large.calculationResult, "≈9.85035557e+433")
+        }
+    }
+
+    func testHyperbolicVariantsIgnoreAngleMode() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, hyperbolic: { name, numerator, denominator in
+                XCTAssertEqual([name, numerator, denominator], ["sinh", "1", "1"])
+                return "1.175201193643801456882381850595600815156"
+            })
+            for key in ["sinh", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈1.175201194")
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.calculationResult, "≈1.175201194")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "≈1.1752011936438014568823818506")
+        }
+    }
+
+    func testApproximateResultFormatsExtremeExponentsAndRounding() async {
+        await MainActor.run {
+            let values = [
+                ("1.234567890123456789e+200", "≈1.23456789e+200"),
+                ("-9.9999999996e+200", "≈-1e+201"),
+                ("1.234567890500000000001e-200", "≈1.234567891e-200")
+            ]
+            for (source, expected) in values {
+                let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, _, _, _ in source })
+                for key in ["sin", "1", "="] { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, expected)
+            }
+        }
+    }
+
+    func testInverseTrigonometricVariantsAndBoundaryInputs() async {
+        await MainActor.run {
+            let cases = [
+                ("sin⁻¹", "asin", "0"),
+                ("cos⁻¹", "acos", "90"),
+                ("tan⁻¹", "atan", "0")
+            ]
+            for (key, name, expected) in cases {
+                let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { function, numerator, denominator, degrees in
+                    XCTAssertEqual([function, numerator, denominator], [name, "0", "1"])
+                    XCTAssertTrue(degrees)
+                    return expected
+                })
+                for input in [key, "0", "="] { model.sendKey(input) }
+                XCTAssertEqual(model.calculationResult, "≈" + expected)
+            }
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, _, _, _ in
+                XCTFail("out-of-domain argument must not reach backend")
+                return ""
+            })
+            for key in ["sin⁻¹", "−", "2", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testInverseTrigonometricVariantAndModeSwitch() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in
+                XCTAssertEqual([name, numerator, denominator], ["asin", "1", "1"])
+                return degrees ? "90.00000000000000000000000000000000000000"
+                               : "1.570796326794896619231321691639751442099"
+            })
+            for key in ["sin⁻¹", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈90")
+            model.toggleAngleUnit()
+            XCTAssertNil(model.calculationResult)
+            XCTAssertEqual(model.calculationPreview, "≈1.570796327")
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, _, _, _ in
+                XCTFail("invalid inverse trigonometric argument")
+                return ""
+            })
+            for key in ["cos⁻¹", "2", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testTangentRejectsPositiveNegativeAndFractionalPoleInputs() async {
+        await MainActor.run {
+            let cases = [
+                ["tan", "2", "7", "0", "="],
+                ["tan", "−", "9", "0", "="],
+                ["tan", "1", "8", "0", "▭/▭", "2", "="]
+            ]
+            for keys in cases {
+                let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { _, numerator, denominator, degrees in
+                    if degrees, denominator == "1", let angle = Int64(numerator) {
+                        XCTAssertNotEqual(angle % 180, 90)
+                        XCTAssertNotEqual(angle % 180, -90)
+                    }
+                    return "0"
+                })
+                for key in keys { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            }
+        }
+    }
+
+    func testTangentPoleAndModeSwitch() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in
+                XCTAssertEqual(name, "tan")
+                XCTAssertEqual(denominator, "1")
+                if numerator == "9" { return "0.1583844403245363" }
+                XCTAssertEqual(numerator, "90")
+                XCTAssertFalse(degrees)
+                return "-1.995200412208242"
+            })
+            for key in ["tan", "9", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            model.toggleAngleUnit()
+            XCTAssertNil(model.calculationResult)
+            XCTAssertEqual(model.calculationPreview, "≈-1.995200412")
+        }
+    }
+
+    func testCosineModeChangesAndUnrelatedResultsStaySubmitted() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, number, denominator, degrees in
+                XCTAssertEqual(name, "cos")
+                XCTAssertEqual(denominator, "1")
+                if number == "9" { return "0.9876883405951377" }
+                XCTAssertEqual(number, "90")
+                return degrees ? "0" : "-0.4480736161291701"
+            })
+            for key in ["cos", "9", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "≈0")
+            model.angleUnit = .rad
+            XCTAssertNil(model.calculationResult)
+            XCTAssertEqual(model.calculationPreview, "≈-0.4480736161")
+            for key in ["AC", "2", "="] { model.sendKey(key) }
+            model.toggleAngleUnit()
+            XCTAssertEqual(model.calculationResult, "2")
+        }
+    }
+
+    func testTrigonometricModeRefreshesPreviewAndClearsOldSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, trigonometric: { name, numerator, denominator, degrees in
+                XCTAssertEqual([name, numerator, denominator], ["sin", "1", "1"])
+                return degrees ? "0.01745240643728351281941897851631619247225"
+                               : "0.8414709848078965066525023216302989996226"
+            })
+            for key in ["sin", "1"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈0.01745240644")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "≈0.01745240644")
+            model.toggleAngleUnit()
+            XCTAssertNil(model.calculationResult)
+            XCTAssertEqual(model.calculationPreview, "≈0.8414709848")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "≈0.8414709848")
+        }
+    }
+
+    func testArbitraryBaseLogarithmPreviewAndDomain() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: {
+                numerator, denominator, baseNumerator, baseDenominator in
+                XCTAssertEqual([numerator, denominator, baseNumerator, baseDenominator], ["8", "1", "2", "1"])
+                return "3.000000000000000000000000000000000000000"
+            })
+            for key in ["logₐ", "2", "→", "8"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈3")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "≈3")
+
+            let invalid = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: { _, _, _, _ in
+                XCTFail("invalid base must not reach backend")
+                return ""
+            })
+            for key in ["logₐ", "1", "→", "8", "="] { invalid.sendKey(key) }
+            XCTAssertEqual(invalid.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testArbitraryBaseLogarithmFractionAndIncompleteCells() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: {
+                numerator, denominator, baseNumerator, baseDenominator in
+                XCTAssertEqual([numerator, denominator, baseNumerator, baseDenominator], ["8", "1", "1", "2"])
+                return "-3.000000000000000000000000000000000000000"
+            })
+            for key in ["logₐ", "1", "▭/▭", "2", "→", "→", "8"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈-3")
+
+            let incomplete = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: { _, _, _, _ in
+                XCTFail("incomplete input must not reach backend")
+                return ""
+            })
+            for key in ["logₐ", "2", "→", "="] { incomplete.sendKey(key) }
+            XCTAssertEqual(incomplete.calculationResult, "请补齐算式")
+        }
+    }
+
+    func testArbitraryLogarithmRejectsInvalidInputs() async {
+        await MainActor.run {
+            let invalidInputs = [
+                ["logₐ", "0", "→", "8", "="],
+                ["logₐ", "−", "2", "→", "8", "="],
+                ["logₐ", "2", "→", "0", "="]
+            ]
+            for keys in invalidInputs {
+                let model = CalculatorScreenModel(enableAnimation: false, arbitraryLogarithm: { _, _, _, _ in
+                    XCTFail("invalid input must not reach backend")
+                    return ""
+                })
+                for key in keys { model.sendKey(key) }
+                XCTAssertEqual(model.calculationResult, "超出实数定义域")
+            }
+        }
+    }
+
+    func testLogarithmUsesCurrentSnapshotAndPrecision() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
+                XCTAssertEqual(numerator, "2")
+                XCTAssertEqual(denominator, "1")
+                XCTAssertFalse(base10)
+                return "0.6931471805599453094172321214581765680755"
+            })
+            for key in ["ln", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈0.6931471806")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "≈0.6931471806")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "≈0.693147180559945309417232121458")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
+    func testLogarithmFractionAndNegativeResult() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
+                XCTAssertEqual(numerator, "1")
+                XCTAssertFalse(base10)
+                if denominator == "1" { return "0" }
+                XCTAssertEqual(denominator, "2")
+                return "-0.6931471805599453094172321214581765680755"
+            })
+            for key in ["ln", "1", "▭/▭", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "≈-0.6931471806")
+            model.sendKey("=")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "≈-0.693147180559945309417232121458")
+        }
+    }
+
+    func testCommonLogarithmAndScientificNotationRounding() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, base10 in
+                XCTAssertEqual(denominator, "1")
+                XCTAssertTrue(base10)
+                if numerator == "1" { return "0" }
+                XCTAssertEqual(numerator, "10")
+                return "1.234567890123456789e-18"
+            })
+            for key in ["log", "1", "0"] { model.sendKey(key) }
+            let preview = model.calculationPreview ?? ""
+            XCTAssertTrue(preview.hasPrefix("≈"))
+            XCTAssertEqual(
+                Decimal(string: String(preview.dropFirst()), locale: Locale(identifier: "en_US_POSIX")),
+                Decimal(string: "1.234567890e-18", locale: Locale(identifier: "en_US_POSIX"))
+            )
+        }
+    }
+
+    func testLogarithmPropagatesIncompleteAndDivisionErrors() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { numerator, denominator, _ in
+                XCTAssertNotEqual(numerator, "0")
+                XCTAssertNotEqual(denominator, "0")
+                return "0"
+            })
+            model.sendKey("ln")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "请补齐算式")
+            for key in ["1", "▭/▭", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+        }
+    }
+
+    func testLogarithmRejectsNonPositiveArgument() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, logarithm: { _, _, _ in
+                XCTFail("domain errors must not reach the backend")
+                return ""
+            })
+            for key in ["ln", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testLargeFactorialUsesBackendAndClearsWhenEdited() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, factorial: { number in
+                XCTAssertEqual(number, 21)
+                return "51090942171709440000"
+            })
+            for key in ["2", "1", "n!"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "51090942171709440000")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "51090942171709440000")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+            XCTAssertNil(model.calculationPreview)
+        }
+    }
+
+    func testAbsoluteValueKeyboardPreviewsAndSubmits() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["|x|", "−", "3", "|x|"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "3")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "3")
+        }
+    }
+
+    func testFactorialKeyPreviewsAndSubmits() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["5", "n!"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "120")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "120")
+        }
+    }
+
+    func testReciprocalKeyPreviewsAndHandlesZero() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["4", "x⁻¹"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "1/4")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "1/4")
+            for key in ["AC", "0", "x⁻¹", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+        }
+    }
+
+    func testFractionAbsorptionAnimationCoversTheWholePercentage() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["5", "0", "%"] { model.sendKey(key) }
+            let before = model.snapshot
+            model.sendKey("▭/▭")
+            let transition = AbsorbTransition.detect(before: before, after: model.snapshot)
+            XCTAssertEqual(transition?.absorbedRange, 0..<2)
+            XCTAssertEqual(transition?.absorbedDisplayText, "50%")
+        }
+    }
+
+    func testPercentageAbsorptionUsesTheCompleteOperand() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["5", "0", "%", "▭/▭", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "1/4")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "1/4")
+        }
+    }
+
+    func testPercentageKeyPreviewsAndSubmits() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "0", "0", "×", "1", "5", "%"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "30")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "30")
+        }
+    }
+
+    func testSquareRootOfFractionUsesExactOperands() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(
+                enableAnimation: false,
+                squareRootFraction: { numerator, denominator in
+                    XCTAssertEqual(numerator, "2")
+                    XCTAssertEqual(denominator, "3")
+                    return "0.8164965809277260327324280249019637973220"
+                }
+            )
+            for key in ["√", "2", "▭/▭", "3"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "√(2/3)")
+            model.sendKey("=")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.8164965809")
+        }
+    }
+
+    func testSquareRootOfIntegerExpressionAndBackendFailure() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, squareRoot: { value in
+                XCTAssertEqual(value, "2")
+                return "1.414213562373095048801688724209698078570"
+            })
+            for key in ["√", "1", "+", "1"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "√2")
+            model.sendKey("=")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1.414213562")
+
+            let failing = CalculatorScreenModel(enableAnimation: false, squareRoot: { _ in
+                throw NSError(domain: "test", code: 1)
+            })
+            for key in ["√", "2"] { failing.sendKey(key) }
+            let expression = failing.snapshot.expression
+            failing.sendKey("=")
+            XCTAssertEqual(failing.calculationResult, "无法计算")
+            XCTAssertEqual(failing.snapshot.expression, expression)
+        }
+    }
+
+    func testSquareRootPreviewAndResultSwitching() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, squareRoot: { _ in
+                "1.414213562373095048801688724209698078570"
+            })
+            model.sendKey("√")
+            model.sendKey("2")
+            XCTAssertEqual(model.calculationPreview, "√2")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "√2")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1.414213562")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "1.41421356237309504880168872421")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
+    func testUnsupportedNumericCalculationShowsFeedbackWithoutChangingFormula() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["√", "2"] { model.sendKey(key) }
+            let expression = model.snapshot.expression
+            model.sendKey("=")
+            XCTAssertEqual(model.snapshot.expression, expression)
+            XCTAssertEqual(model.calculationResult, "暂不支持此算式")
+        }
+    }
+
+    func testScientificInputsUseTheSamePreviewAndSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["0", ".", "1", "+", ".", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationPreview, "3/10")
+            model.sendKey("=")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.3")
+
+            model.sendKey("AC")
+            for key in ["2", "xⁿ", "−", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "1/8")
+
+            model.sendKey("AC")
+            for key in ["√", "−", "4", "="] { model.sendKey(key) }
+            XCTAssertNil(model.calculationPreview)
+            XCTAssertEqual(model.calculationResult, "超出实数定义域")
+        }
+    }
+
+    func testDisplayPrecisionUpdatesSubmittedDecimal() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭", "3", "="] { model.sendKey(key) }
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.3333333333")
+            model.setDisplayPrecision(30)
+            XCTAssertEqual(model.calculationResult, "0.333333333333333333333333333333")
+            XCTAssertEqual(model.calculationPreview, "1/3")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1/3")
+        }
+    }
+
+    func testPreviewAndDecimalToggleFollowTheCurrentExpression() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭"] { model.sendKey(key) }
+            XCTAssertNil(model.calculationPreview)
+            model.sendKey("2")
+            XCTAssertEqual(model.calculationPreview, "1/2")
+
+            model.sendKey("=")
+            XCTAssertTrue(model.canToggleCalculationFormat)
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "0.5")
+            model.toggleCalculationFormat()
+            XCTAssertEqual(model.calculationResult, "1/2")
+
+            model.sendKey("⌫")
+            XCTAssertNil(model.calculationPreview)
+            XCTAssertNil(model.calculationResult)
+            XCTAssertFalse(model.canToggleCalculationFormat)
+        }
+    }
+
+    func testEqualsSubmitsExactFractionAndClearsResultAfterEditing() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭", "2", "→", "+", "1", "▭/▭", "3", "="] {
+                model.sendKey(key)
+            }
+            XCTAssertEqual(model.calculationResult, "5/6")
+            model.sendKey("←")
+            XCTAssertEqual(model.calculationResult, "5/6")
+            model.sendKey("AC")
+            XCTAssertNil(model.calculationResult)
+        }
+    }
+
+    func testEqualsStillEntersTheSummationIndexRelation() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["Σ", "k", "=", "1"] {
+                model.sendKey(key)
+            }
+            XCTAssertEqual(model.snapshot.expression, [
+                .sum(lower: [.variable("k"), .operatorSymbol("="), .number("1")], upper: [], body: [])
+            ])
+            XCTAssertNil(model.calculationResult)
+        }
+    }
 
     func testP302BackspaceKeyReachesEditorAndUnwrapsEmptyDenominator() async {
         let snapshot = await MainActor.run {

@@ -1,0 +1,618 @@
+{
+  "schema": "papercalc.symengine-solve-check/1",
+  "symengine_revision_reported": "unverified-local-build",
+  "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
+  "sympy_version": "1.14.0",
+  "total": 60,
+  "passed": 41,
+  "failed": 5,
+  "skipped": 14,
+  "results": [
+    {
+      "id": "CAS-SOL-001",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-1"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.159488
+    },
+    {
+      "id": "CAS-SOL-002",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.025508
+    },
+    {
+      "id": "CAS-SOL-003",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-1/2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.027621
+    },
+    {
+      "id": "CAS-SOL-004",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-3/2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.021062
+    },
+    {
+      "id": "CAS-SOL-005",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-2/3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.014211
+    },
+    {
+      "id": "CAS-SOL-006",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-5/3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.021852
+    },
+    {
+      "id": "CAS-SOL-007",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-1/4"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.042754
+    },
+    {
+      "id": "CAS-SOL-008",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-3/4"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.016535
+    },
+    {
+      "id": "CAS-SOL-009",
+      "degree": 1,
+      "status": 0,
+      "actual": [
+        "-2/5"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.015473
+    },
+    {
+      "id": "CAS-SOL-010",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "1",
+        "2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.046519
+    },
+    {
+      "id": "CAS-SOL-011",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "1",
+        "3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.031777
+    },
+    {
+      "id": "CAS-SOL-012",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "2",
+        "3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.029393
+    },
+    {
+      "id": "CAS-SOL-013",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "2",
+        "5"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.028953
+    },
+    {
+      "id": "CAS-SOL-014",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "3",
+        "4"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.027622
+    },
+    {
+      "id": "CAS-SOL-015",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "3",
+        "5"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.027942
+    },
+    {
+      "id": "CAS-SOL-016",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "4",
+        "5"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.028072
+    },
+    {
+      "id": "CAS-SOL-017",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "1",
+        "4"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.02684
+    },
+    {
+      "id": "CAS-SOL-018",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "2",
+        "7"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.041993
+    },
+    {
+      "id": "CAS-SOL-019",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "3",
+        "7"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.02663
+    },
+    {
+      "id": "CAS-SOL-020",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "4",
+        "7"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.029994
+    },
+    {
+      "id": "CAS-SOL-021",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "5",
+        "6"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.025328
+    },
+    {
+      "id": "CAS-SOL-022",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "1",
+        "6"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.0531
+    },
+    {
+      "id": "CAS-SOL-023",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "2",
+        "9"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.031818
+    },
+    {
+      "id": "CAS-SOL-024",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(2)",
+        "-sqrt(2)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.087461
+    },
+    {
+      "id": "CAS-SOL-025",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(3)",
+        "-sqrt(3)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.058547
+    },
+    {
+      "id": "CAS-SOL-026",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "2",
+        "-2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.029294
+    },
+    {
+      "id": "CAS-SOL-027",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(5)",
+        "-sqrt(5)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.033009
+    },
+    {
+      "id": "CAS-SOL-028",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(6)",
+        "-sqrt(6)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.039168
+    },
+    {
+      "id": "CAS-SOL-029",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(7)",
+        "-sqrt(7)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.04049
+    },
+    {
+      "id": "CAS-SOL-030",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(8)",
+        "-sqrt(8)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.035994
+    },
+    {
+      "id": "CAS-SOL-031",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "3",
+        "-3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.029354
+    },
+    {
+      "id": "CAS-SOL-032",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "sqrt(10)",
+        "-sqrt(10)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.030706
+    },
+    {
+      "id": "CAS-SOL-033",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "1",
+        "-5/2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.045418
+    },
+    {
+      "id": "CAS-SOL-034",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "1",
+        "2/3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.042934
+    },
+    {
+      "id": "CAS-SOL-035",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "3/2",
+        "1/2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.032469
+    },
+    {
+      "id": "CAS-SOL-036",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "-1/2 + (-1/2)*sqrt(5)",
+        "-1/2 + (1/2)*sqrt(5)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.06013
+    },
+    {
+      "id": "CAS-SOL-037",
+      "degree": 2,
+      "status": 0,
+      "actual": [
+        "3/2 + (1/2)*sqrt(3)",
+        "3/2 + (-1/2)*sqrt(3)"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.063004
+    },
+    {
+      "id": "CAS-SOL-038",
+      "degree": 3,
+      "status": 1,
+      "actual": [],
+      "outcome": "failed",
+      "reason": "bridge status 1",
+      "elapsed_ms": 0.113379
+    },
+    {
+      "id": "CAS-SOL-039",
+      "degree": 3,
+      "status": 1,
+      "actual": [],
+      "outcome": "failed",
+      "reason": "bridge status 1",
+      "elapsed_ms": 0.133449
+    },
+    {
+      "id": "CAS-SOL-040",
+      "degree": 3,
+      "status": 1,
+      "actual": [],
+      "outcome": "failed",
+      "reason": "bridge status 1",
+      "elapsed_ms": 0.075312
+    },
+    {
+      "id": "CAS-SOL-041",
+      "degree": 3,
+      "status": 1,
+      "actual": [],
+      "outcome": "failed",
+      "reason": "bridge status 1",
+      "elapsed_ms": 0.205767
+    },
+    {
+      "id": "CAS-SOL-042",
+      "degree": 3,
+      "status": 1,
+      "actual": [],
+      "outcome": "failed",
+      "reason": "bridge status 1",
+      "elapsed_ms": 0.094421
+    },
+    {
+      "id": "CAS-SOL-043",
+      "degree": 4,
+      "status": 0,
+      "actual": [
+        "1",
+        "2",
+        "-2",
+        "-1"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.051688
+    },
+    {
+      "id": "CAS-SOL-044",
+      "degree": 4,
+      "status": 0,
+      "actual": [
+        "2",
+        "3",
+        "-3",
+        "-2"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.047351
+    },
+    {
+      "id": "CAS-SOL-045",
+      "degree": 4,
+      "status": 0,
+      "actual": [
+        "3",
+        "4",
+        "-4",
+        "-3"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.050315
+    },
+    {
+      "id": "CAS-SOL-046",
+      "degree": 4,
+      "status": 0,
+      "actual": [
+        "1",
+        "4",
+        "-4",
+        "-1"
+      ],
+      "outcome": "passed",
+      "reason": null,
+      "elapsed_ms": 0.049124
+    },
+    {
+      "id": "CAS-SOL-047",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-048",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-049",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-050",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-051",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-052",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-053",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-054",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-055",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-056",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-057",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-058",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-059",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    },
+    {
+      "id": "CAS-SOL-060",
+      "outcome": "skipped",
+      "reason": "not a polynomial"
+    }
+  ]
+}

@@ -6,14 +6,102 @@ import SwiftMath
 public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
     @State private var revision: Int = 0
+    @State private var isShowingHistory = false
+    @State private var isShowingLinearSystem = false
+    @State private var isShowingMatrix = false
+    @State private var matrixModel = MatrixCalculatorModel()
+    @State private var isShowingVector = false
+    @State private var vectorModel = VectorCalculatorModel()
+    @State private var isShowingStatistics = false
+    @State private var statisticsModel = StatisticsModel()
+    @State private var isShowingUnitConversion = false
+    @State private var unitConversionModel = UnitConversionModel()
+    @State private var isShowingBinomial = false
+    @State private var isShowingExpansion = false
+    @State private var expansionSnapshot: EditorSnapshot?
+    @State private var expansionDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingFactorization = false
+    @State private var factorizationSnapshot: EditorSnapshot?
+    @State private var factorizationDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingPolynomialLimit = false
+    @State private var limitSnapshot: EditorSnapshot?
+    @State private var limitDisplaySnapshot: EditorSnapshot?
+    @State private var limitDegrees = true
+    @State private var isShowingSeries = false
+    @State private var seriesSnapshot: EditorSnapshot?
+    @State private var seriesDisplaySnapshot: EditorSnapshot?
+    @State private var seriesDegrees = true
+    @State private var isShowingAntiderivative = false
+    @State private var antiderivativeSnapshot: EditorSnapshot?
+    @State private var antiderivativeDisplaySnapshot: EditorSnapshot?
+    @State private var antiderivativeDegrees = true
+    private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
+    @State private var binomialModel = BinomialModel()
+    @State private var isShowingComplex = false
+    @State private var complexModel = ComplexCalculatorModel()
+    @State private var isShowingNumericEquation = false
+    @State private var numericLowerDraft = ""
+    @State private var numericUpperDraft = ""
+    @State private var linearSystemModel = LinearSystemModel()
+    @State private var historyQuery = ""
+    @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var isShowingGraphDemo: Bool
+    @State private var graphHistoryPolynomial: PolynomialGraph?
+    @State private var graphHistoryFormula: String?
+    @State private var pinnedGraphPolynomial: PolynomialGraph?
+    @State private var pinnedGraphFormula: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var labelHolder = MathLabelHolder()
     @State private var cachedBeforeRect: CGRect = .zero
 
-    public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false) {
-        self._model = State(initialValue: CalculatorScreenModel(enableAnimation: enableAnimation))
+    public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false,
+                squareRoot: ((String) throws -> String)? = nil,
+                squareRootFraction: ((String, String) throws -> String)? = nil,
+                asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousNthRoot: (@Sendable (String, String, Int64) async throws -> String)? = nil,
+                asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
+                asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousExpansion: (@Sendable (String) async throws -> String)? = nil,
+                asynchronousEquationSolver: (@Sendable (String, String) async throws -> [String])? = nil,
+                asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
+                factorial: ((Int) throws -> String)? = nil,
+                asynchronousFactorial: (@Sendable (Int) async throws -> String)? = nil,
+                asynchronousCombinatorial: (@Sendable (Int, Int, Bool) async throws -> String)? = nil,
+                asynchronousTrigonometric: (@Sendable (String, String, String, Bool) async throws -> String)? = nil,
+                asynchronousHyperbolic: (@Sendable (String, String, String) async throws -> String)? = nil,
+                asynchronousExponential: (@Sendable (Bool, String, String) async throws -> String)? = nil,
+                asynchronousRationalPower: (@Sendable (String, String, String, String) async throws -> String)? = nil,
+                asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)? = nil,
+                asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
+                asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
+                historyStore: CalculationHistoryStore? = nil,
+                variableStore: CalculationVariableStore? = nil,
+                combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
+                logarithm: ((String, String, Bool) throws -> String)? = nil,
+                arbitraryLogarithm: ((String, String, String, String) throws -> String)? = nil,
+                trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
+                hyperbolic: ((String, String, String) throws -> String)? = nil,
+                exponential: ((Bool, String, String) throws -> String)? = nil) {
+        self.asynchronousExpansion = asynchronousExpansion
+        self._model = State(initialValue: CalculatorScreenModel(
+            enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
+            asynchronousSquareRoot: asynchronousSquareRoot, asynchronousNthRoot: asynchronousNthRoot,
+            asynchronousRatioDecimal: asynchronousRatioDecimal,
+            asynchronousExactIntegerProgram: asynchronousExactIntegerProgram,
+            asynchronousDifferentiation: asynchronousDifferentiation,
+            asynchronousEquationSolver: asynchronousEquationSolver,
+            asynchronousApproximateProgram: asynchronousApproximateProgram,
+            factorial: factorial, asynchronousFactorial: asynchronousFactorial,
+            asynchronousCombinatorial: asynchronousCombinatorial, asynchronousTrigonometric: asynchronousTrigonometric,
+            asynchronousHyperbolic: asynchronousHyperbolic, asynchronousExponential: asynchronousExponential,
+            asynchronousRationalPower: asynchronousRationalPower, asynchronousIntegerPower: asynchronousIntegerPower,
+            asynchronousLogarithm: asynchronousLogarithm, asynchronousArbitraryLogarithm: asynchronousArbitraryLogarithm,
+            historyStore: historyStore, variableStore: variableStore, precisionDefaults: .standard,
+            combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
+            trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
+        ))
         self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
     }
 
@@ -32,6 +120,100 @@ public struct CalculatorScreen: View {
                 previewRow
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
+
+                if let result = model.calculationResult {
+                    HStack(spacing: 10) {
+                        Spacer()
+                        if result.count > 32 {
+                            ScrollView(.horizontal) {
+                                Text(result)
+                                    .font(.title3)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .foregroundStyle(SemanticColors.ink)
+                                    .accessibilityIdentifier("calculation-result")
+                            }
+                            .accessibilityIdentifier("calculation-result-scroll")
+                        } else {
+                            Text(result)
+                                .font(.title3)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                                .foregroundStyle(SemanticColors.ink)
+                                .accessibilityIdentifier("calculation-result")
+                        }
+                        if model.canToggleCalculationFormat {
+                            Button(model.isShowingDecimal ? "精确值" : "小数") {
+                                model.toggleCalculationFormat()
+                            }
+                            .accessibilityIdentifier("calculation-format-toggle")
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+
+                if model.hasDerivativeResult {
+                    if let steps = model.derivativeExplanation {
+                        DisclosureGroup("求导详解") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                                    Text("\(index + 1). \(step)")
+                                        .font(.caption)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
+                            .accessibilityIdentifier("derivative-explanation-steps")
+                        }
+                        .font(.caption)
+                        .padding(.horizontal, 16)
+                        .accessibilityIdentifier("derivative-explanation")
+                    } else {
+                        Text("此题暂不支持详解")
+                            .font(.caption)
+                            .foregroundStyle(SemanticColors.inkSecondary)
+                            .accessibilityIdentifier("derivative-explanation-unavailable")
+                    }
+                }
+
+                if let steps = model.equationExplanation {
+                    DisclosureGroup("解方程详解") {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                                Text("\(index + 1). \(step)")
+                                    .font(.caption)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        .accessibilityIdentifier("equation-explanation-steps")
+                    }
+                    .font(.caption)
+                    .padding(.horizontal, 16)
+                    .accessibilityIdentifier("equation-explanation")
+                }
+
+                if (try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
+                    (try? NumericLogEquation.compile(model.snapshot)) != nil {
+                    Button("区间数值求解") { isShowingNumericEquation = true }
+                        .font(.caption)
+                        .accessibilityIdentifier("numeric-equation-open")
+                }
+
+                if model.isUsingHistoricalVariables {
+                    Text("使用历史变量值；编辑公式后使用当前变量")
+                        .font(.caption).foregroundStyle(SemanticColors.inkSecondary)
+                        .accessibilityIdentifier("history-variable-context")
+                }
+                if let message = model.variableMessage {
+                    Text(message).font(.caption).foregroundStyle(SemanticColors.inkSecondary)
+                        .accessibilityIdentifier("variable-message")
+                }
+                if let error = model.answerError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                        .accessibilityIdentifier("answer-error")
+                }
+                if let error = model.historyError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                        .accessibilityIdentifier("history-error")
+                }
 
                 Spacer(minLength: 4)
 
@@ -53,6 +235,81 @@ public struct CalculatorScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(SemanticColors.screenBg.ignoresSafeArea())
         }
+        .sheet(isPresented: $isShowingHistory) {
+            NavigationStack {
+                List {
+                    if let error = model.historyError { Text(error).foregroundStyle(.red) }
+                    if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
+                    ForEach(historyEntries) { entry in
+                        Button {
+                            model.restoreHistory(entry)
+                            isShowingHistory = false
+                            revision &+= 1
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(entry.formulaText).lineLimit(2)
+                                Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                        }
+                    }
+                }
+                .navigationTitle("历史")
+                .searchable(text: $historyQuery, prompt: "搜索公式或结果")
+                .onChange(of: historyQuery) { query in historyEntries = model.historySearch(query) }
+                .toolbar { Button("完成") { isShowingHistory = false } }
+            }
+        }
+        .sheet(isPresented: $isShowingLinearSystem) {
+            LinearSystemView(model: $linearSystemModel) { precision in
+                model.setDisplayPrecision(precision)
+                revision &+= 1
+            }
+        }
+        .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
+        .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
+        .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
+        .sheet(isPresented: $isShowingExpansion) {
+            if let snapshot = expansionSnapshot, let displaySnapshot = expansionDisplaySnapshot, let asynchronousExpansion {
+                PolynomialExpansionView(snapshot: snapshot, displaySnapshot: displaySnapshot, expand: asynchronousExpansion)
+            }
+        }
+        .sheet(isPresented: $isShowingFactorization) {
+            if let snapshot = factorizationSnapshot, let displaySnapshot = factorizationDisplaySnapshot {
+                QuadraticFactorizationView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
+        .sheet(isPresented: $isShowingPolynomialLimit) {
+            if let snapshot = limitSnapshot, let displaySnapshot = limitDisplaySnapshot {
+                PolynomialFiniteLimitView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: limitDegrees)
+            }
+        }
+        .sheet(isPresented: $isShowingSeries) {
+            if let snapshot = seriesSnapshot, let displaySnapshot = seriesDisplaySnapshot {
+                MaclaurinSeriesView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: seriesDegrees)
+            }
+        }
+        .sheet(isPresented: $isShowingAntiderivative) {
+            if let snapshot = antiderivativeSnapshot, let displaySnapshot = antiderivativeDisplaySnapshot {
+                PolynomialAntiderivativeView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: antiderivativeDegrees)
+            }
+        }
+        .sheet(isPresented: $isShowingBinomial) {
+            BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
+        }
+        .sheet(isPresented: $isShowingComplex) { ComplexCalculatorView(model: $complexModel) }
+        .sheet(isPresented: $isShowingUnitConversion) {
+            UnitConversionView(model: $unitConversionModel) { precision in
+                model.setDisplayPrecision(precision)
+                revision &+= 1
+            }
+        }
+        .sheet(isPresented: $isShowingNumericEquation) {
+            if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
+                NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
+            } else if let equation = try? NumericLogEquation.compile(model.snapshot) {
+                NumericLogEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
+            }
+        }
         .onAppear {
             model.onStateChange = {
                 revision &+= 1
@@ -60,14 +317,20 @@ public struct CalculatorScreen: View {
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet {
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+                pinnedGraphPolynomial = polynomial
+                pinnedGraphFormula = formula
+            }) {
                 isShowingGraphDemo = false
             }
             .preferredColorScheme(colorScheme == .dark ? .dark : nil)
         }
         #elseif canImport(Charts)
         .sheet(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet {
+            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+                pinnedGraphPolynomial = polynomial
+                pinnedGraphFormula = formula
+            }) {
                 isShowingGraphDemo = false
             }
             .frame(minWidth: 420, minHeight: 560)
@@ -81,7 +344,66 @@ public struct CalculatorScreen: View {
                 model.toggleAngleUnit()
             }
 
+            Button("方程组") {
+                linearSystemModel.setDisplayPrecision(model.displayPrecision)
+                isShowingLinearSystem = true
+            }
+                .font(.system(size: 12))
+                .accessibilityIdentifier("linear-system-open")
+
+            Menu {
+                Button("矩阵") { isShowingMatrix = true }
+                    .accessibilityIdentifier("matrix-open")
+                Button("向量") { isShowingVector = true }
+                    .accessibilityIdentifier("vector-open")
+                Button("统计") { isShowingStatistics = true }
+                    .accessibilityIdentifier("statistics-open")
+                Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
+                    .accessibilityIdentifier("unit-open")
+                Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
+                    .accessibilityIdentifier("binomial-open")
+                if asynchronousExpansion != nil {
+                    Button("多项式展开") {
+                        expansionSnapshot = model.graphSnapshot
+                        expansionDisplaySnapshot = model.snapshot
+                        isShowingExpansion = true
+                    }
+                        .accessibilityIdentifier("expansion-open")
+                }
+                Button("因式分解") {
+                    factorizationSnapshot = model.graphSnapshot
+                    factorizationDisplaySnapshot = model.snapshot
+                    isShowingFactorization = true
+                }.accessibilityIdentifier("factorization-open")
+                Button("有限点极限") {
+                    limitSnapshot = model.graphSnapshot
+                    limitDisplaySnapshot = model.snapshot
+                    limitDegrees = model.angleUnit == .deg
+                    isShowingPolynomialLimit = true
+                }.accessibilityIdentifier("polynomial-limit-open")
+                Button("零点级数") {
+                    seriesSnapshot = model.graphSnapshot
+                    seriesDisplaySnapshot = model.snapshot
+                    seriesDegrees = model.angleUnit == .deg
+                    isShowingSeries = true
+                }.accessibilityIdentifier("series-open")
+                Button("不定积分") {
+                    antiderivativeSnapshot = model.graphSnapshot
+                    antiderivativeDisplaySnapshot = model.snapshot
+                    antiderivativeDegrees = model.angleUnit == .deg
+                    isShowingAntiderivative = true
+                }.accessibilityIdentifier("antiderivative-open")
+                Button("复数") { isShowingComplex = true }
+                    .accessibilityIdentifier("complex-open")
+            } label: {
+                Text("工具").font(.system(size: 12))
+            }
+            .accessibilityIdentifier("advanced-tools-open")
+
             Button {
+                let comparison = model.latestGraphComparison()
+                graphHistoryPolynomial = pinnedGraphPolynomial ?? comparison?.polynomial
+                graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
                 isShowingGraphDemo = true
             } label: {
                 Text("图像验证")
@@ -97,11 +419,35 @@ public struct CalculatorScreen: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("open-graph-demo-button")
 
+            Menu {
+                ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { precision in
+                    Button("\(precision) 位") {
+                        model.setDisplayPrecision(precision)
+                    }
+                }
+            } label: {
+                Text("\(model.displayPrecision) 位")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(SemanticColors.accent)
+            }
+            .accessibilityLabel("显示精度")
+            .accessibilityValue("\(model.displayPrecision) 位有效数字")
+            .accessibilityIdentifier("calculation-precision")
+
             Spacer()
 
-            Text("↶  ↷  历史")
-                .font(.system(size: 12))
-                .foregroundStyle(SemanticColors.inkSecondary)
+            Button("↶") { model.sendKey("↶") }
+                .accessibilityLabel("撤销")
+            Button("↷") { model.sendKey("↷") }
+                .accessibilityLabel("重做")
+            Button("历史") {
+                historyQuery = ""
+                historyEntries = model.historySearch("")
+                isShowingHistory = true
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(SemanticColors.inkSecondary)
+            .accessibilityIdentifier("history-open")
         }
     }
 
@@ -135,10 +481,28 @@ public struct CalculatorScreen: View {
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("trackpad-diagnostic")
             Spacer()
-            Text(previewHint(for: model.snapshot))
-                .font(.system(size: 14))
-                .foregroundStyle(SemanticColors.inkSecondary)
-                .accessibilityIdentifier("formula-preview")
+            if let diagnostic = model.diagnostics.first {
+                Text(diagnostic.message).font(.caption).foregroundStyle(.red)
+                    .accessibilityIdentifier("calculation-diagnostic")
+                Button("定位") { model.locateFirstDiagnostic() }
+                    .font(.caption)
+                    .accessibilityIdentifier("diagnostic-locate")
+            } else if model.isCalculationLoading {
+                ProgressView().controlSize(.small).accessibilityLabel("正在计算")
+                Button("取消") { model.cancelCalculation() }
+                    .font(.system(size: 14))
+                    .accessibilityIdentifier("calculation-cancel")
+            } else if model.calculationResult == nil, let preview = model.calculationPreview {
+                Text(preview)
+                    .font(.system(size: 14))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .accessibilityIdentifier("calculation-preview")
+            } else {
+                Text(previewHint(for: model.snapshot))
+                    .font(.system(size: 14))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .accessibilityIdentifier("formula-preview")
+            }
         }
         .frame(height: 22)
     }
@@ -146,17 +510,19 @@ public struct CalculatorScreen: View {
     private func capturePreAbsorbRectIfNeeded() {
         guard let label = labelHolder.label else { return }
         let snap = model.snapshot
-        guard snap.cursor.position > 0 else { return }
+        var previewEditor = model.editor
+        previewEditor.input("fraction")
+        guard let transition = AbsorbTransition.detect(before: snap, after: previewEditor.snapshot) else {
+            cachedBeforeRect = .zero
+            return
+        }
         let converted = SnapshotToMathList.convert(snap)
-        let start = max(0, snap.cursor.position - 1)
-        if let r = CellOverlayModel.atomSliceRect(
-            inCellPath: snap.cursor.path,
-            atomRange: start..<snap.cursor.position,
+        cachedBeforeRect = CellOverlayModel.atomSliceRect(
+            inCellPath: transition.parentCellPath,
+            atomRange: transition.absorbedRange,
             converted: converted,
             in: label
-        ) {
-            cachedBeforeRect = r
-        }
+        ) ?? .zero
     }
 
     private func displayedSnapshotAndOverlay() -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {

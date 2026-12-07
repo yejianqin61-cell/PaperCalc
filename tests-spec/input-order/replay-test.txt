@@ -1,0 +1,24 @@
+warning: /home/agent/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/agent/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /home/agent/.cache/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'papercalc': failed loading cached manifest for 'papercalc': Error Domain=NSCocoaErrorDomain Code=4 "The file doesn’t exist."
+warning: 'papercalc': failed storing manifest for 'papercalc' in cache: Error Domain=NSCocoaErrorDomain Code=4 "The file doesn’t exist."
+warning: 'papercalc': failed closing manifest db cache: Error Domain=NSCocoaErrorDomain Code=4 "The file doesn’t exist."
+warning: 'swiftmath': failed loading cached manifest for 'swiftmath': Error Domain=NSCocoaErrorDomain Code=4 "The file doesn’t exist."
+warning: 'swiftmath': failed storing manifest for 'swiftmath' in cache: Error Domain=NSCocoaErrorDomain Code=4 "The file doesn’t exist."
+warning: 'swiftmath': failed closing manifest db cache: Error Domain=NSCocoaErrorDomain Code=4 "The file doesn’t exist."
+[0/1] Planning build
+Building for debugging...
+[0/2] Write swift-version--657B898843D15E09.txt
+Build complete! (0.50s)
+Test Suite 'Selected tests' started at 2026-12-06 12:02:00.284
+Test Suite 'InputOrderReplayManifestTests' started at 2026-12-06 12:02:00.285
+Test Case 'InputOrderReplayManifestTests.testWritesPerCaseReplayManifest' started at 2026-12-06 12:02:00.285
+Test Case 'InputOrderReplayManifestTests.testWritesPerCaseReplayManifest' passed (0.007 seconds)
+Test Suite 'InputOrderReplayManifestTests' passed at 2026-12-06 12:02:00.292
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.007 (0.007) seconds
+Test Suite 'Selected tests' passed at 2026-12-06 12:02:00.293
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.007 (0.007) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.0.3 (18c42c19cac3faf)
+✔ Test run with 0 tests passed after 0.001 seconds.

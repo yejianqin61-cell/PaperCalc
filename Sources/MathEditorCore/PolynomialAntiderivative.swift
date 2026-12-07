@@ -1,0 +1,184 @@
+/// Exact antiderivatives of bounded polynomials and selected linear functions.
+public enum PolynomialAntiderivative {
+    private static func operand(_ text: String) -> FormulaNode {
+        let negative = text.hasPrefix("-")
+        let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+        let number: FormulaNode = parts.count == 1 ? .number(String(parts[0])) :
+            .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), number] : [number], close: .real)
+    }
+
+    private static func linearText(scale: String, offset: String) -> String {
+        let negative = scale.hasPrefix("-")
+        let magnitude = negative ? String(scale.dropFirst()) : scale
+        let variable = magnitude == "1" ? "x" : "(\(magnitude))×x"
+        let prefix = (negative ? "-" : "") + variable
+        guard offset != "0" else { return prefix }
+        return prefix + (offset.hasPrefix("-") ? " - " + String(offset.dropFirst()) : " + " + offset)
+    }
+
+    public static func integrate(_ snapshot: EditorSnapshot, degrees: Bool = false) throws -> String {
+        try CalculusInputLimits.check(snapshot)
+        // Split only top-level additive operators; nested expressions remain intact.
+        // Polynomial-only input retains its existing canonical polynomial formatting.
+        func containsSpecialTerm(_ node: FormulaNode) -> Bool {
+            if case .function = node { return true }
+            if case let .power(base, _) = node, base == [.variable("e")] { return true }
+            if case let .paren(nodes, _) = node { return nodes.contains(where: containsSpecialTerm) }
+            if case let .fraction(numerator, _) = node { return numerator.contains(where: containsSpecialTerm) }
+            return false
+        }
+        let hasSpecialTerm = snapshot.expression.contains(where: containsSpecialTerm)
+        if hasSpecialTerm {
+            if snapshot.expression.count == 1, case let .paren(nodes, _) = snapshot.expression[0] {
+                return try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees)
+            }
+            var pieces: [([FormulaNode], Bool)] = []
+            var current: [FormulaNode] = []
+            var negative = false
+            for node in snapshot.expression {
+                var binary = false
+                if case let .operatorSymbol(op) = node, op == "+" || op == "-", let previous = current.last {
+                    if case .operatorSymbol = previous {} else { binary = true }
+                    if binary {
+                        pieces.append((current, negative))
+                        current = []
+                        negative = op == "-"
+                    }
+                }
+                if !binary { current.append(node) }
+            }
+            if !pieces.isEmpty {
+                guard !current.isEmpty else { throw ExactCalculation.Failure.unsupported }
+                pieces.append((current, negative))
+                var result = ""
+                for (nodes, subtract) in pieces {
+                    try Task<Never, Never>.checkCancellation()
+                    let primitive = try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees)
+                    let body = String(primitive.dropLast(4))
+                    result += result.isEmpty ? (subtract ? "-(\(body))" : "(\(body))") : (subtract ? " - (\(body))" : " + (\(body))")
+                }
+                return result + " + C"
+            }
+            if snapshot.expression.count > 1, case let .operatorSymbol(sign) = snapshot.expression[0], sign == "+" || sign == "-" {
+                let primitive = try integrate(EditorSnapshot(expression: Array(snapshot.expression.dropFirst()), cursor: Cursor()), degrees: degrees)
+                return (sign == "-" ? "-(\(primitive.dropLast(4)))" : String(primitive.dropLast(4))) + " + C"
+            }
+            let nodes = snapshot.expression
+            if nodes.count == 1, case let .fraction(numerator, denominator) = nodes[0] {
+                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: denominator, cursor: Cursor()))
+                guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                let reciprocal = try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor()))
+                let primitive = try integrate(EditorSnapshot(expression: numerator, cursor: Cursor()), degrees: degrees)
+                return "(\(reciprocal))×(\(primitive.dropLast(4))) + C"
+            }
+            let implicit = nodes.count == 2
+            let explicit = nodes.count == 3 && nodes[1] == .operatorSymbol("*")
+            if (implicit || explicit), let last = nodes.last, containsSpecialTerm(last) {
+                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [nodes[0]], cursor: Cursor()))
+                guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                let primitive = try integrate(EditorSnapshot(expression: [last], cursor: Cursor()), degrees: degrees)
+                return "(\(coefficients[0]))×(\(primitive.dropLast(4))) + C"
+            }
+            let divide = nodes.count == 3 && nodes[1] == .operatorSymbol("/")
+            if (implicit || explicit || divide), containsSpecialTerm(nodes[0]), let last = nodes.last {
+                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [last], cursor: Cursor()))
+                guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                let factor = divide ? try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor())) : coefficients[0]
+                let primitive = try integrate(EditorSnapshot(expression: [nodes[0]], cursor: Cursor()), degrees: degrees)
+                return "(\(factor))×(\(primitive.dropLast(4))) + C"
+            }
+            if nodes.count > 3 {
+                var index = 0
+                var operation = "*"
+                var factor = "1"
+                var special: FormulaNode?
+                while index < nodes.count {
+                    try Task<Never, Never>.checkCancellation()
+                    var sign = false
+                    while index < nodes.count, case let .operatorSymbol(op) = nodes[index], op == "+" || op == "-" {
+                        if op == "-" { sign.toggle() }
+                        index += 1
+                    }
+                    guard index < nodes.count else { throw ExactCalculation.Failure.incomplete }
+                    let node = nodes[index]
+                    if case .operatorSymbol = node { throw ExactCalculation.Failure.unsupported }
+                    if containsSpecialTerm(node) {
+                        guard special == nil, operation == "*" else { throw ExactCalculation.Failure.unsupported }
+                        special = node
+                        if sign { factor = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(factor), .operatorSymbol("*"), operand("-1")], cursor: Cursor())) }
+                    } else {
+                        let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [node], cursor: Cursor()))
+                        guard parts.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                        let value = sign ? try ExactCalculation.evaluate(EditorSnapshot(expression: [operand("-1"), .operatorSymbol("*"), operand(parts[0])], cursor: Cursor())) : parts[0]
+                        factor = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(factor), .operatorSymbol(operation), operand(value)], cursor: Cursor()))
+                    }
+                    index += 1
+                    operation = "*"
+                    if index < nodes.count, case let .operatorSymbol(op) = nodes[index] {
+                        guard op == "*" || op == "/" else { throw ExactCalculation.Failure.unsupported }
+                        operation = op
+                        index += 1
+                        guard index < nodes.count else { throw ExactCalculation.Failure.incomplete }
+                    }
+                }
+                guard let special else { throw ExactCalculation.Failure.unsupported }
+                let primitive = try integrate(EditorSnapshot(expression: [special], cursor: Cursor()), degrees: degrees)
+                return "(\(factor))×(\(primitive.dropLast(4))) + C"
+            }
+        }
+        if snapshot.expression.count == 1,
+           case let .function(name, argument, _) = snapshot.expression[0], ["sin", "cos", "sinh", "cosh"].contains(name) {
+            let hyperbolic = name == "sinh" || name == "cosh"
+            let useDegrees = degrees && !hyperbolic
+            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
+            let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
+            if scale == "0" {
+                if offset == "0" { return name == "sin" || name == "sinh" ? "0 + C" : "x + C" }
+                let constant = useDegrees ? "(\(offset))°" : offset
+                return "(\(name)(\(constant)))×x + C"
+            }
+            let expression: [FormulaNode] = [.number(useDegrees ? "180" : "1"), .operatorSymbol("/"), operand(scale)]
+            let factor = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
+            let negative = factor.hasPrefix("-") != (name == "sin")
+            let magnitude = factor.hasPrefix("-") ? String(factor.dropFirst()) : factor
+            let phase = linearText(scale: scale, offset: offset)
+            let angle = useDegrees ? "(\(phase))°" : phase
+            let inverseName = name == "sin" ? "cos" : name == "cos" ? "sin" : name == "sinh" ? "cosh" : "sinh"
+            let function = inverseName + "(\(angle))"
+            let prefix: String
+            if useDegrees { prefix = "(\(magnitude)/π)×" }
+            else { prefix = magnitude == "1" ? "" : "(\(magnitude))×" }
+            return (negative ? "-" : "") + prefix + function + " + C"
+        }
+        if snapshot.expression.count == 1,
+           case let .power(base, exponent) = snapshot.expression[0], base == [.variable("e")] {
+            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+            guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
+            let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
+            if scale == "0" { return offset == "0" ? "x + C" : "(e^(\(offset)))×x + C" }
+            let expression: [FormulaNode] = [.number("1"), .operatorSymbol("/"), operand(scale)]
+            let factor = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
+            let body = "e^(\(linearText(scale: scale, offset: offset)))"
+            if factor == "1" { return body + " + C" }
+            if factor == "-1" { return "-" + body + " + C" }
+            return "(\(factor))×" + body + " + C"
+        }
+        let coefficients = try PolynomialIntegral.coefficients(for: snapshot)
+        var terms: [String] = []
+        for (index, coefficient) in coefficients.enumerated() where coefficient != "0" {
+            try Task<Never, Never>.checkCancellation()
+            let degree = index + 1
+            let expression: [FormulaNode] = [operand(coefficient), .operatorSymbol("/"), .number(String(degree))]
+            let integrated = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
+            let negative = integrated.hasPrefix("-")
+            let magnitude = negative ? String(integrated.dropFirst()) : integrated
+            let variable = degree == 1 ? "x" : "x^\(degree)"
+            let body = magnitude == "1" ? variable : "(\(magnitude))×\(variable)"
+            if terms.isEmpty { terms.append((negative ? "-" : "") + body) }
+            else { terms.append((negative ? " - " : " + ") + body) }
+        }
+        return (terms.isEmpty ? "0" : terms.joined()) + " + C"
+    }
+}

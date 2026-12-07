@@ -1,0 +1,202 @@
+/// Verified, deliberately narrow explanations for basic derivatives.
+public enum DerivativeExplanation {
+    private static func scaledPowerSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        var nodes = body[...]
+        var sign = 1
+        if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        var magnitude = 1
+        if let first = nodes.first, case let .number(coefficientText) = first {
+            guard (1...2).contains(coefficientText.utf8.count), coefficientText.utf8.allSatisfy({ (48...57).contains($0) }), let parsed = Int(coefficientText) else { return nil }
+            magnitude = parsed
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        } else if sign != -1 { return nil }
+        guard let powerNode = nodes.first, case let .power(base, exponent) = powerNode,
+              base == [.variable("x")], exponent.count == 1, case let .number(powerText) = exponent[0],
+              !powerText.isEmpty, powerText.utf8.count <= 2, powerText.utf8.allSatisfy({ (48...57).contains($0) }),
+              let power = Int(powerText), (1...16).contains(power) else { return nil }
+        nodes = nodes.dropFirst()
+        var constant: Int?
+        if !nodes.isEmpty {
+            guard nodes.count == 2, let operation = nodes.first,
+                  operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
+                  case let .number(text) = nodes.last, (1...2).contains(text.utf8.count),
+                  text.utf8.allSatisfy({ (48...57).contains($0) }), let parsed = Int(text) else { return nil }
+            constant = parsed
+        }
+        let coefficient = sign * magnitude
+        let derivativeCoefficient = coefficient * power
+        let expected: String
+        if derivativeCoefficient == 0 { expected = "0" }
+        else if power == 1 { expected = String(derivativeCoefficient) }
+        else if power == 2 { expected = "\(derivativeCoefficient)*x" }
+        else { expected = "\(derivativeCoefficient)*x**\(power - 1)" }
+        guard kernelResult == expected else { return nil }
+        let final: String
+        if derivativeCoefficient == 0 || power == 1 { final = String(derivativeCoefficient) }
+        else if power == 2 { final = "\(derivativeCoefficient)x" }
+        else { final = "\(derivativeCoefficient)x^(\(power - 1))" }
+        var steps = ["应用常数倍法则：(a·f(x))′ = a·f′(x)。",
+                     "应用幂法则：(x^\(power))′ = \(power)·x^(\(power)−1)。"]
+        if let constant { steps.append("常数 \(constant) 的导数为 0。") }
+        steps.append("代入并化简，整个表达式的导数为 \(final)。")
+        return steps
+    }
+
+    private static func powerPlusConstantSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        guard body.count == 3, case let .power(base, exponent) = body[0],
+              base == [.variable("x")], exponent.count == 1,
+              case let .number(powerText) = exponent[0], !powerText.isEmpty,
+              powerText.utf8.count <= 2, powerText.utf8.allSatisfy({ (48...57).contains($0) }),
+              let power = Int(powerText), (1...16).contains(power),
+              body[1] == .operatorSymbol("+") || body[1] == .operatorSymbol("-"),
+              case let .number(constantText) = body[2], (1...2).contains(constantText.utf8.count),
+              constantText.utf8.allSatisfy({ (48...57).contains($0) }), let constant = Int(constantText) else { return nil }
+        let expected = power == 1 ? "1" : power == 2 ? "2*x" : "\(power)*x**\(power - 1)"
+        guard kernelResult == expected else { return nil }
+        let result = power == 1 ? "1" : power == 2 ? "2x" : "\(power)x^(\(power - 1))"
+        return ["应用加减法求导法则：各项分别求导。",
+                "幂函数求导得到 (x^\(power))′ = \(result)。",
+                "常数 \(constant) 的导数为 0，所以整个表达式的导数为 \(result)。"]
+    }
+
+    private static func linearSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        var nodes = body[...]
+        var sign = 1
+        if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        var magnitude = 1
+        if let first = nodes.first, case let .number(text) = first {
+            guard (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text) else { return nil }
+            magnitude = value
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        }
+        guard nodes.first == .variable("x") else { return nil }
+        nodes = nodes.dropFirst()
+        let coefficient = sign * magnitude
+        guard kernelResult == String(coefficient) else { return nil }
+        if nodes.isEmpty {
+            return ["应用常数倍法则：(a·f(x))′ = a·f′(x)。",
+                    "自变量的导数为 1，所以 (\(coefficient)x)′ = \(coefficient)·1 = \(coefficient)。"]
+        }
+        guard nodes.count == 2, let operation = nodes.first,
+              operation == .operatorSymbol("+") || operation == .operatorSymbol("-"),
+              case let .number(constantText) = nodes.last, (1...2).contains(constantText.utf8.count), constantText.utf8.allSatisfy({ (48...57).contains($0) }),
+              let constant = Int(constantText) else { return nil }
+        let symbol = operation == .operatorSymbol("+") ? "+" : "−"
+        return ["应用加减法求导法则：各项分别求导。",
+                "常数倍法则给出 (\(coefficient)x)′ = \(coefficient)；常数 \(constant) 的导数为 0。",
+                "所以 (\(coefficient)x \(symbol) \(constant))′ = \(coefficient) \(symbol) 0 = \(coefficient)。"]
+    }
+
+    private static func constantFirstLinearSteps(_ body: [FormulaNode], kernelResult: String) -> [String]? {
+        var nodes = body[...]
+        var constantSign = 1
+        if nodes.first == .operatorSymbol("-") { constantSign = -1; nodes = nodes.dropFirst() }
+        guard let first = nodes.first, case let .number(text) = first,
+              (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }), let constant = Int(text) else { return nil }
+        nodes = nodes.dropFirst()
+        guard let operation = nodes.first, operation == .operatorSymbol("+") || operation == .operatorSymbol("-") else { return nil }
+        nodes = nodes.dropFirst()
+        var magnitude = 1
+        if let first = nodes.first, case let .number(text) = first {
+            guard (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }), let value = Int(text) else { return nil }
+            magnitude = value
+            nodes = nodes.dropFirst()
+            if nodes.first == .operatorSymbol("*") { nodes = nodes.dropFirst() }
+        }
+        guard nodes.count == 1, nodes.first == .variable("x") else { return nil }
+        let coefficient = operation == .operatorSymbol("-") ? -magnitude : magnitude
+        guard kernelResult == String(coefficient) else { return nil }
+        return ["应用加减法求导法则：各项分别求导。",
+                "常数 \(constantSign * constant) 的导数为 0，(\(coefficient)x)′ = \(coefficient)。",
+                "因此整个表达式的导数为 \(coefficient)。"]
+    }
+
+    public static func steps(for snapshot: EditorSnapshot, kernelResult: String, degrees: Bool = true) -> [String]? {
+        guard snapshot.expression.count == 1,
+              case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
+              !body.isEmpty, (try? SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)) != nil else { return nil }
+        if body.count == 2, body[0] == .operatorSymbol("-") || body[0] == .operatorSymbol("+") {
+            switch body[1] {
+            case .number, .variable("e"), .variable("pi"), .variable("π"):
+                guard kernelResult == "0" else { return nil }
+                return ["带正负号的常数不随 x 变化。", "常数的导数为 0。"]
+            default: break
+            }
+        }
+        if body.count > 1 {
+            return scaledPowerSteps(body, kernelResult: kernelResult) ?? powerPlusConstantSteps(body, kernelResult: kernelResult) ?? linearSteps(body, kernelResult: kernelResult) ?? constantFirstLinearSteps(body, kernelResult: kernelResult)
+        }
+        let logArgument: [FormulaNode]?
+        switch body[0] {
+        case let .log(base, argument) where base == nil: logArgument = argument
+        case let .function("ln", argument, _): logArgument = argument
+        default: logArgument = nil
+        }
+        if let argument = logArgument, argument.count == 3,
+           case let .power(base, exponent) = argument[0],
+           base == [.variable("x")], exponent == [.number("2")],
+           argument[1] == .operatorSymbol("+"), case let .number(text) = argument[2],
+           text.utf8.count == 1, let constant = Int(text), (1...9).contains(constant),
+           kernelResult == "2*x/(\(constant) + x**2)" {
+            return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，对数有定义。",
+                    "令 u = x² + \(constant)，则 u′ = 2x。",
+                    "应用链式法则：(ln u)′ = u′/u。",
+                    "代入得到导数：2x/(x² + \(constant))。"]
+        }
+        if case let .radical(index, radicand) = body[0],
+           (index == nil || index == [.number("2")]), radicand.count == 3,
+           case let .power(base, exponent) = radicand[0],
+           base == [.variable("x")], exponent == [.number("2")],
+           radicand[1] == .operatorSymbol("+"), case let .number(text) = radicand[2],
+           text.utf8.count == 1, let constant = Int(text), (1...9).contains(constant),
+           kernelResult == "x/sqrt(\(constant) + x**2)" {
+            return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，根式处处可导。",
+                    "令 u = x² + \(constant)，则 u′ = 2x。",
+                    "应用链式法则：(√u)′ = u′/(2√u)。",
+                    "代入并约分得到导数：x/√(x² + \(constant))。"]
+        }
+        switch body[0] {
+        case .variable("x"):
+            guard kernelResult == "1" else { return nil }
+            return ["自变量对自身求导：dx/dx = 1。", "因此导数为 1。"]
+        case .number, .variable("e"), .variable("pi"), .variable("π"):
+            guard kernelResult == "0" else { return nil }
+            return ["被求导的量不随 x 变化，是常数。", "常数的导数为 0。"]
+        case let .power(base, exponent) where exponent == [.variable("x")] && base == [.variable("e")]:
+            guard kernelResult == "exp(x)" else { return nil }
+            return ["自然指数函数的求导公式：(eˣ)′ = eˣ。", "因此导数为 eˣ。"]
+        case let .power(base, exponent) where exponent == [.variable("x")] && base == [.number("10")]:
+            guard kernelResult == "10**x*log(10)" else { return nil }
+            return ["正底数指数函数的求导公式：(aˣ)′ = aˣ·ln(a)。",
+                    "代入 a = 10，导数为 10ˣ·ln(10)。"]
+        case let .function(name, argument, _) where (name == "sin" || name == "cos") && argument == [.variable("x")]:
+            let sine = name == "sin"
+            if degrees {
+                let expected = sine ? "(1/180)*pi*cos((1/180)*x*pi)" : "(-1/180)*pi*sin((1/180)*x*pi)"
+                guard kernelResult == expected else { return nil }
+                let outer = sine ? "cos" : "−sin"
+                return ["角度制先换算为弧度：u = πx/180。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        "因为 u′ = π/180，导数为 \(outer)(πx/180)·π/180。"]
+            }
+            let expected = sine ? "cos(x)" : "-sin(x)"
+            guard kernelResult == expected else { return nil }
+            return ["弧度制下使用三角函数求导公式。",
+                    sine ? "sin(x) 的导数为 cos(x)。" : "cos(x) 的导数为 −sin(x)。"]
+        default: break
+        }
+        guard case let .power(base, exponent) = body[0],
+              base == [.variable("x")], exponent.count == 1,
+              case let .number(text) = exponent[0], !text.isEmpty,
+              text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
+              let power = Int(text), (1...16).contains(power) else { return nil }
+        let expected = power == 1 ? "1" : power == 2 ? "2*x" : "\(power)*x**\(power - 1)"
+        guard kernelResult == expected else { return nil }
+        let final = power == 1 ? "1" : power == 2 ? "2x" : "\(power)x^(\(power - 1))"
+        return ["使用幂函数求导公式：(xⁿ)′ = n·xⁿ⁻¹。",
+                "代入 n = \(power)：(x^\(power))′ = \(power)·x^(\(power)−1)。",
+                "化简得到：\(final)。"]
+    }
+}

@@ -1,115 +1,43 @@
 {
   "schema": "papercalc.input-order-coverage-report/0",
   "baseline": {
-    "subset_generated_from_commit": "c6b2c03"
+    "subset_generated_from_commit": "5fb0eca"
   },
   "inputs": {
     "cases": "tests-spec/input-order/cases.json",
-    "cases_sha256": "95947ac7e288044d20531350e235e1b530b04bb6289880b45e5dedf03973212b",
-    "coverage_sha256": "3c8a191b30c91c5687cbf2dc0d91358921a5a27bcd264854fa3a90e92a8659ad",
-    "subset_sha256": "32736eb9289b5c27257875bfa81733e6d11a219d2157c02ef43200bd2d54602d",
+    "cases_sha256": "6fdaf848d1c327fb599aeed98ad75b4e11bdf39bd68f34e7d8da804bdb4b8c3d",
+    "coverage_sha256": "82ea513ee7461d568b4e953f458af1e32cf1e274a7ffc862a6f52e51ba6c0fca",
+    "subset_sha256": "81834c999c544d14394eb15bbe0ab19ccfe69b732cb6789d3efe508fc470ff64",
     "replay": "tests-spec/input-order/replay-results.json",
-    "replay_sha256": "0f846ea7d87b2f47893263312ed47432eff69808fca19516178ff701c27e4010"
+    "replay_sha256": "a02c9dbc1f5e54f1064620761dc80de3af41b3e06fd84b39d21f3c533bfe2813"
   },
   "totals": {
     "cases": 81,
     "rules": 19,
-    "runnable": 27,
-    "executed": 27,
-    "passed": 27,
+    "runnable": 81,
+    "executed": 81,
+    "passed": 81,
     "failed": 0,
-    "not_run": 54,
+    "not_run": 0,
     "runnable_not_executed": 0,
-    "rules_passed": 3,
-    "rules_partial": 4,
-    "rules_not_run": 12,
+    "rules_passed": 19,
+    "rules_partial": 0,
+    "rules_not_run": 0,
     "rules_failed": 0
   },
   "test_run": {
-    "swift_test_command": "docker run --rm -v \"${PWD}:/workspace\" -w /workspace swift:6.0 bash -lc 'swift build && swift test'",
+    "swift_test_command": "PAPERCALC_REPLAY_MANIFEST=tests-spec/input-order/replay-results.json swift test --filter InputOrderReplayManifestTests",
     "wrapper_command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/report-input-order-cases.ps1",
     "subset_command": "python -I tests-spec/input-order/report_executable_subset.py",
     "report_command": "python -I tests-spec/input-order/report_rule_coverage.py",
     "exit_code": 0,
     "available": true,
-    "path": ".build/input-order-replay.log",
-    "executed_tests": 19,
+    "path": "tests-spec/input-order/replay-test.txt",
+    "executed_tests": 1,
     "failed_tests": 0,
     "test_cases": [
       {
         "name": "InputOrderReplayManifestTests.testWritesPerCaseReplayManifest",
-        "status": "passed"
-      },
-      {
-        "name": "KeyboardTests.testCase1_BasicPageLayoutMatchesSpec",
-        "status": "passed"
-      },
-      {
-        "name": "KeyboardTests.testCase2_AllPagesPersistentSixthRow",
-        "status": "passed"
-      },
-      {
-        "name": "KeyboardTests.testCase3_NoShiftOrAlphaKeysExist",
-        "status": "passed"
-      },
-      {
-        "name": "KeyboardTests.testCase4_TappingEqualsEmitsOnce",
-        "status": "passed"
-      },
-      {
-        "name": "KeyboardTests.testCase5_SinLongPressVariantsMatchPRD",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testConsecutiveDigitsAndDecimalFormOneNumberToken",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testFractionWithoutPrecedingTermHasEmptyNumeratorAndCursorThere",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testFunctionCreatesGhostCloseThenExplicitCloseConsumesIt",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testGeneratedExecutableInputOrderCases",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testNestedFunctionsCloseOneGhostAtATime",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testThreeFractionXPlusOneLeavesCursorAtDenominatorEnd",
-        "status": "passed"
-      },
-      {
-        "name": "MathEditorCoreTests.testUnmatchedCloseLeavesEditorUnchanged",
-        "status": "passed"
-      },
-      {
-        "name": "PrototypeWiringTests.testCase1_ThreeThenFractionAbsorbsIntoNumerator",
-        "status": "passed"
-      },
-      {
-        "name": "PrototypeWiringTests.testCase2_ContinueWithXPlusOneFillsDenominator",
-        "status": "passed"
-      },
-      {
-        "name": "PrototypeWiringTests.testCase3_KeyPressedDuring150msAbsorbAnimationQueuesWithoutLoss",
-        "status": "passed"
-      },
-      {
-        "name": "PrototypeWiringTests.testFractionAbsorptionInsideParenthesisContentCell",
-        "status": "passed"
-      },
-      {
-        "name": "PrototypeWiringTests.testLeftAndRightCursorKeysNavigateAcrossFraction",
-        "status": "passed"
-      },
-      {
-        "name": "PrototypeWiringTests.testParenthesisInputAndWholeGroupAbsorption",
         "status": "passed"
       }
     ]
@@ -125,6 +53,7 @@
       "/",
       "0",
       "1",
+      "10",
       "2",
       "3",
       "4",
@@ -135,94 +64,99 @@
       "9",
       "=",
       "a",
+      "abs",
+      "ac",
+      "acos",
+      "acosh",
+      "asin",
+      "asinh",
+      "atan",
+      "atanh",
       "b",
+      "backspace",
       "c",
       "cos",
+      "cosh",
+      "derivative",
+      "e",
+      "exp_10",
+      "exp_e",
       "fraction",
+      "integral",
       "k",
       "left",
       "ln",
       "log",
+      "log_a",
+      "mod",
       "n",
+      "nCr",
+      "nPr",
+      "neg",
+      "nthroot",
+      "pow",
+      "reciprocal",
+      "redo",
       "right",
       "sin",
+      "sinh",
+      "sq",
+      "sqrt",
+      "sum",
       "tan",
+      "tanh",
+      "times10pow",
+      "undo",
       "x",
       "y"
     ],
     "swift_multi_char_keys": [
+      "10",
+      "abs",
+      "ac",
+      "acos",
+      "acosh",
+      "asin",
+      "asinh",
+      "atan",
+      "atanh",
+      "backspace",
       "cos",
+      "cosh",
+      "derivative",
+      "exp_10",
+      "exp_e",
       "fraction",
+      "integral",
       "left",
       "ln",
       "log",
+      "log_a",
+      "mod",
+      "nCr",
+      "nPr",
+      "neg",
+      "nthroot",
+      "pow",
+      "reciprocal",
+      "redo",
       "right",
       "sin",
-      "tan"
+      "sinh",
+      "sq",
+      "sqrt",
+      "sum",
+      "tan",
+      "tanh",
+      "times10pow",
+      "undo"
     ],
     "missing_from_swift": [],
     "missing_from_supported": [],
     "single_char_close_present": true
   },
-  "blocked_reason_counts": {
-    "keys": 51,
-    "selection": 5,
-    "settings": 2
-  },
-  "unsupported_keys": [
-    {
-      "key": "pow",
-      "cases": 14
-    },
-    {
-      "key": "backspace",
-      "cases": 8
-    },
-    {
-      "key": "sqrt",
-      "cases": 6
-    },
-    {
-      "key": "sq",
-      "cases": 5
-    },
-    {
-      "key": "undo",
-      "cases": 5
-    },
-    {
-      "key": "integral",
-      "cases": 4
-    },
-    {
-      "key": "derivative",
-      "cases": 3
-    },
-    {
-      "key": "log_a",
-      "cases": 3
-    },
-    {
-      "key": "nthroot",
-      "cases": 3
-    },
-    {
-      "key": "sum",
-      "cases": 3
-    },
-    {
-      "key": "abs",
-      "cases": 1
-    },
-    {
-      "key": "e",
-      "cases": 1
-    },
-    {
-      "key": "redo",
-      "cases": 1
-    }
-  ],
+  "blocked_reason_counts": {},
+  "unsupported_keys": [],
   "derived_cases": [
     {
       "id": "IO-046",
@@ -231,27 +165,27 @@
     },
     {
       "id": "IO-051",
-      "status": "not_run",
+      "status": "pass",
       "prd_ref": "§5.1 补充-01 选区包裹"
     },
     {
       "id": "IO-053",
-      "status": "not_run",
+      "status": "pass",
       "prd_ref": "§5.1 补充-01 选区包裹"
     },
     {
       "id": "IO-067",
-      "status": "not_run",
+      "status": "pass",
       "prd_ref": "§5.1 补充-04 删除"
     },
     {
       "id": "IO-068",
-      "status": "not_run",
+      "status": "pass",
       "prd_ref": "§5.1 补充-04 删除"
     },
     {
       "id": "IO-069",
-      "status": "not_run",
+      "status": "pass",
       "prd_ref": "§5.1 补充-04 删除"
     }
   ],
@@ -297,13 +231,11 @@
         "IO-015"
       ],
       "total": 7,
-      "passed": 0,
+      "passed": 7,
       "failed": 0,
-      "not_run": 7,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 7
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-04 平方 x²",
@@ -311,13 +243,11 @@
         "IO-009"
       ],
       "total": 1,
-      "passed": 0,
+      "passed": 1,
       "failed": 0,
-      "not_run": 1,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 1
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-05 根号 √",
@@ -327,13 +257,11 @@
         "IO-021"
       ],
       "total": 3,
-      "passed": 0,
+      "passed": 3,
       "failed": 0,
-      "not_run": 3,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 3
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-06 n 次根",
@@ -343,13 +271,11 @@
         "IO-020"
       ],
       "total": 3,
-      "passed": 0,
+      "passed": 3,
       "failed": 0,
-      "not_run": 3,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 3
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-07 对数 logₐb",
@@ -360,13 +286,11 @@
         "IO-025"
       ],
       "total": 4,
-      "passed": 0,
+      "passed": 4,
       "failed": 0,
-      "not_run": 4,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 4
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-08 定积分",
@@ -376,13 +300,11 @@
         "IO-029"
       ],
       "total": 3,
-      "passed": 0,
+      "passed": 3,
       "failed": 0,
-      "not_run": 3,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 3
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-09 不定积分",
@@ -390,13 +312,11 @@
         "IO-028"
       ],
       "total": 1,
-      "passed": 0,
+      "passed": 1,
       "failed": 0,
-      "not_run": 1,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 1
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-10 求和 Σ",
@@ -406,13 +326,11 @@
         "IO-032"
       ],
       "total": 3,
-      "passed": 0,
+      "passed": 3,
       "failed": 0,
-      "not_run": 3,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 3
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-11 导数 d/dx",
@@ -422,13 +340,11 @@
         "IO-035"
       ],
       "total": 3,
-      "passed": 0,
+      "passed": 3,
       "failed": 0,
-      "not_run": 3,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 3
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-12 函数 sin 等",
@@ -442,13 +358,11 @@
         "IO-049"
       ],
       "total": 7,
-      "passed": 6,
+      "passed": 7,
       "failed": 0,
-      "not_run": 1,
-      "status": "部分验证",
-      "blocked_reasons": {
-        "keys": 1
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 表-13 绝对值、括号",
@@ -462,13 +376,11 @@
         "IO-048"
       ],
       "total": 7,
-      "passed": 5,
+      "passed": 7,
       "failed": 0,
-      "not_run": 2,
-      "status": "部分验证",
-      "blocked_reasons": {
-        "keys": 2
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 补充-01 选区包裹",
@@ -480,14 +392,11 @@
         "IO-054"
       ],
       "total": 5,
-      "passed": 0,
+      "passed": 5,
       "failed": 0,
-      "not_run": 5,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 2,
-        "selection": 5
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 补充-02 前项判定",
@@ -502,13 +411,11 @@
         "IO-059"
       ],
       "total": 8,
-      "passed": 3,
+      "passed": 8,
       "failed": 0,
-      "not_run": 5,
-      "status": "部分验证",
-      "blocked_reasons": {
-        "keys": 5
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 补充-03 跳出格子",
@@ -521,14 +428,11 @@
         "IO-063"
       ],
       "total": 6,
-      "passed": 2,
+      "passed": 6,
       "failed": 0,
-      "not_run": 4,
-      "status": "部分验证",
-      "blocked_reasons": {
-        "keys": 4,
-        "settings": 2
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 补充-04 删除",
@@ -543,13 +447,11 @@
         "IO-071"
       ],
       "total": 8,
-      "passed": 0,
+      "passed": 8,
       "failed": 0,
-      "not_run": 8,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 8
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     },
     {
       "rule": "§5.1 补充-05 光标移动",
@@ -577,13 +479,11 @@
         "IO-081"
       ],
       "total": 5,
-      "passed": 0,
+      "passed": 5,
       "failed": 0,
-      "not_run": 5,
-      "status": "未执行",
-      "blocked_reasons": {
-        "keys": 5
-      }
+      "not_run": 0,
+      "status": "已通过",
+      "blocked_reasons": {}
     }
   ],
   "cases": [
@@ -671,11 +571,9 @@
         "§5.1 表-03 幂 xⁿ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-009",
@@ -684,11 +582,9 @@
         "§5.1 表-04 平方 x²"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-010",
@@ -698,11 +594,9 @@
         "§5.1 补充-03 跳出格子"
       ],
       "confidence": "prd-conflict-resolved",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-011",
@@ -711,11 +605,9 @@
         "§5.1 表-03 幂 xⁿ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-012",
@@ -725,11 +617,9 @@
         "§5.1 补充-03 跳出格子"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-013",
@@ -738,11 +628,9 @@
         "§5.1 表-03 幂 xⁿ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-014",
@@ -752,11 +640,9 @@
         "§5.1 补充-02 前项判定"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-015",
@@ -765,11 +651,9 @@
         "§5.1 表-03 幂 xⁿ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-016",
@@ -778,11 +662,9 @@
         "§5.1 表-05 根号 √"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-017",
@@ -791,11 +673,9 @@
         "§5.1 表-05 根号 √"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-018",
@@ -804,11 +684,9 @@
         "§5.1 表-06 n 次根"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-019",
@@ -817,11 +695,9 @@
         "§5.1 表-06 n 次根"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-020",
@@ -830,11 +706,9 @@
         "§5.1 表-06 n 次根"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-021",
@@ -843,11 +717,9 @@
         "§5.1 表-05 根号 √"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-022",
@@ -856,11 +728,9 @@
         "§5.1 表-07 对数 logₐb"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-023",
@@ -869,11 +739,9 @@
         "§5.1 表-07 对数 logₐb"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-024",
@@ -882,11 +750,9 @@
         "§5.1 表-07 对数 logₐb"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-025",
@@ -895,11 +761,9 @@
         "§5.1 表-07 对数 logₐb"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-026",
@@ -908,11 +772,9 @@
         "§5.1 表-08 定积分"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-027",
@@ -921,11 +783,9 @@
         "§5.1 表-08 定积分"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-028",
@@ -934,11 +794,9 @@
         "§5.1 表-09 不定积分"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-029",
@@ -947,11 +805,9 @@
         "§5.1 表-08 定积分"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-030",
@@ -960,11 +816,9 @@
         "§5.1 表-10 求和 Σ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-031",
@@ -973,11 +827,9 @@
         "§5.1 表-10 求和 Σ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-032",
@@ -986,11 +838,9 @@
         "§5.1 表-10 求和 Σ"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-033",
@@ -999,11 +849,9 @@
         "§5.1 表-11 导数 d/dx"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-034",
@@ -1012,11 +860,9 @@
         "§5.1 表-11 导数 d/dx"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-035",
@@ -1025,11 +871,9 @@
         "§5.1 表-11 导数 d/dx"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-036",
@@ -1160,11 +1004,9 @@
         "§5.1 表-13 绝对值、括号"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-048",
@@ -1174,11 +1016,9 @@
         "§5.1 补充-02 前项判定"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-049",
@@ -1187,11 +1027,9 @@
         "§5.1 表-12 函数 sin 等"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-050",
@@ -1200,11 +1038,9 @@
         "§5.1 补充-01 选区包裹"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "selection"
-      ],
-      "note": "选区"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-051",
@@ -1213,12 +1049,9 @@
         "§5.1 补充-01 选区包裹"
       ],
       "confidence": "derived",
-      "status": "not_run",
-      "blocked": [
-        "keys",
-        "selection"
-      ],
-      "note": "按键、选区"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-052",
@@ -1227,12 +1060,9 @@
         "§5.1 补充-01 选区包裹"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys",
-        "selection"
-      ],
-      "note": "按键、选区"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-053",
@@ -1241,11 +1071,9 @@
         "§5.1 补充-01 选区包裹"
       ],
       "confidence": "derived",
-      "status": "not_run",
-      "blocked": [
-        "selection"
-      ],
-      "note": "选区"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-054",
@@ -1254,11 +1082,9 @@
         "§5.1 补充-01 选区包裹"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "selection"
-      ],
-      "note": "选区"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-055",
@@ -1278,11 +1104,9 @@
         "§5.1 补充-02 前项判定"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-057",
@@ -1291,11 +1115,9 @@
         "§5.1 补充-02 前项判定"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-058",
@@ -1304,11 +1126,9 @@
         "§5.1 补充-02 前项判定"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-059",
@@ -1350,12 +1170,9 @@
         "§5.1 补充-03 跳出格子"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys",
-        "settings"
-      ],
-      "note": "按键、设置"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-063",
@@ -1364,12 +1181,9 @@
         "§5.1 补充-03 跳出格子"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys",
-        "settings"
-      ],
-      "note": "按键、设置"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-064",
@@ -1378,11 +1192,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-065",
@@ -1391,11 +1203,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-066",
@@ -1404,11 +1214,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-067",
@@ -1417,11 +1225,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "derived",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-068",
@@ -1430,11 +1236,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "derived",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-069",
@@ -1443,11 +1247,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "derived",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-070",
@@ -1456,11 +1258,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-071",
@@ -1469,11 +1269,9 @@
         "§5.1 补充-04 删除"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-072",
@@ -1537,11 +1335,9 @@
         "§5.1 补充-06 撤销/重做"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-078",
@@ -1550,11 +1346,9 @@
         "§5.1 补充-06 撤销/重做"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-079",
@@ -1563,11 +1357,9 @@
         "§5.1 补充-06 撤销/重做"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-080",
@@ -1576,11 +1368,9 @@
         "§5.1 补充-06 撤销/重做"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     },
     {
       "id": "IO-081",
@@ -1589,11 +1379,9 @@
         "§5.1 补充-06 撤销/重做"
       ],
       "confidence": "prd-explicit",
-      "status": "not_run",
-      "blocked": [
-        "keys"
-      ],
-      "note": "按键"
+      "status": "pass",
+      "blocked": [],
+      "note": "manifest 回放通过"
     }
   ],
   "consistency": {

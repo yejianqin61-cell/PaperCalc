@@ -1,0 +1,120 @@
+import XCTest
+@testable import MathEditorCore
+
+final class PolynomialAntiderivativeTests: XCTestCase {
+    func testRationalFactorChains() throws {
+        let x = FormulaNode.variable("x")
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([.number("2"), .operatorSymbol("*"), sin, .operatorSymbol("/"), .number("3")]), "(2/3)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("/"), .operatorSymbol("-"), .number("2"), .operatorSymbol("*"), .number("3")]), "(-3/2)×(-cos(x)) + C")
+        XCTAssertThrowsError(try integrate([.number("2"), .operatorSymbol("/"), sin, .operatorSymbol("*"), .number("3")]))
+        XCTAssertThrowsError(try integrate([.number("0"), .operatorSymbol("*"), sin, .operatorSymbol("/"), .number("0")]))
+        XCTAssertThrowsError(try integrate([.number("2"), .operatorSymbol("*"), sin, .operatorSymbol("*"), x]))
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("*"), .number("2"), .operatorSymbol("/")]))
+    }
+    func testRationalMultiplesOfAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        let group = FormulaNode.paren([sin, .operatorSymbol("+"), x], close: .real)
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([.number("2"), sin]), "(2)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([.fraction([.number("1")], [.number("2")]), .operatorSymbol("*"), sin]), "(1/2)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([.operatorSymbol("-"), .number("2"), group]), "-((2)×((-cos(x)) + ((1/2)×x^2))) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("*"), .number("2")]), "(2)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("/"), .number("2")]), "(1/2)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([.fraction([sin, .operatorSymbol("+"), x], [.fraction([.number("2")], [.number("3")])])]), "(3/2)×((-cos(x)) + ((1/2)×x^2)) + C")
+        XCTAssertThrowsError(try integrate([x, sin]))
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("/"), .number("0")]))
+        XCTAssertThrowsError(try integrate([.fraction([sin], [x])]))
+        XCTAssertThrowsError(try integrate([.number("0"), .function("sin", [.power([x], [.number("2")])], close: .ghost)]))
+        XCTAssertThrowsError(try integrate([.fraction([.number("1")], [.number("0")]), sin]))
+    }
+    func testParenthesizedAdditiveAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        let group = FormulaNode.paren([sin, .operatorSymbol("+"), x], close: .real)
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([group]), "(-cos(x)) + ((1/2)×x^2) + C")
+        XCTAssertEqual(try integrate([.operatorSymbol("-"), group]), "-((-cos(x)) + ((1/2)×x^2)) + C")
+        XCTAssertEqual(try integrate([x, .operatorSymbol("-"), group]), "((1/2)×x^2) - ((-cos(x)) + ((1/2)×x^2)) + C")
+        XCTAssertThrowsError(try integrate([.paren([sin, .operatorSymbol("+"), .fraction([.number("1")], [x])], close: .real)]))
+    }
+    func testAdditiveAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        let cos = FormulaNode.function("cos", [x], close: .ghost)
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("+"), x]), "(-cos(x)) + ((1/2)×x^2) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("-"), cos]), "(-cos(x)) - (sin(x)) + C")
+        XCTAssertEqual(try integrate([.operatorSymbol("-"), sin, .operatorSymbol("+"), cos]), "(-(-cos(x))) + (sin(x)) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("-"), .operatorSymbol("-"), cos]), "(-cos(x)) - (-(sin(x))) + C")
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("+"), .fraction([.number("1")], [x])]))
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("+")]))
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("*"), cos]))
+    }
+    func testLinearHyperbolicAntiderivativesIgnoreAngleMode() throws {
+        let x = FormulaNode.variable("x")
+        func integrate(_ name: String, _ argument: [FormulaNode], degrees: Bool) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.function(name, argument, close: .ghost)], cursor: Cursor()), degrees: degrees)
+        }
+        for degrees in [false, true] {
+            XCTAssertEqual(try integrate("sinh", [x], degrees: degrees), "cosh(x) + C")
+            XCTAssertEqual(try integrate("cosh", [.number("2"), x, .operatorSymbol("+"), .number("1")], degrees: degrees), "(1/2)×sinh((2)×x + 1) + C")
+            XCTAssertEqual(try integrate("sinh", [.operatorSymbol("-"), x], degrees: degrees), "-cosh(-x) + C")
+            XCTAssertEqual(try integrate("sinh", [.number("0")], degrees: degrees), "0 + C")
+            XCTAssertEqual(try integrate("cosh", [.number("0")], degrees: degrees), "x + C")
+            XCTAssertEqual(try integrate("sinh", [.number("30")], degrees: degrees), "(sinh(30))×x + C")
+            XCTAssertThrowsError(try integrate("cosh", [.power([x], [.number("2")])], degrees: degrees))
+        }
+    }
+    func testLinearTrigonometricAntiderivativesAndAngleModes() throws {
+        let x = FormulaNode.variable("x")
+        func integrate(_ name: String, _ argument: [FormulaNode], degrees: Bool = false) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.function(name, argument, close: .ghost)], cursor: Cursor()), degrees: degrees)
+        }
+        XCTAssertEqual(try integrate("sin", [x]), "-cos(x) + C")
+        XCTAssertEqual(try integrate("cos", [.number("2"), x, .operatorSymbol("+"), .number("1")]), "(1/2)×sin((2)×x + 1) + C")
+        XCTAssertEqual(try integrate("sin", [.operatorSymbol("-"), x]), "cos(-x) + C")
+        XCTAssertEqual(try integrate("sin", [x], degrees: true), "-(180/π)×cos((x)°) + C")
+        XCTAssertEqual(try integrate("cos", [.number("2"), x], degrees: true), "(90/π)×sin(((2)×x)°) + C")
+        XCTAssertEqual(try integrate("sin", [.number("0")]), "0 + C")
+        XCTAssertEqual(try integrate("cos", [.number("0")]), "x + C")
+        XCTAssertEqual(try integrate("sin", [.number("30")], degrees: true), "(sin((30)°))×x + C")
+        XCTAssertThrowsError(try integrate("sin", [.power([x], [.number("2")])]))
+    }
+    func testLinearExponentialAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        func integrate(_ exponent: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.power([.variable("e")], exponent)], cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([x]), "e^(x) + C")
+        XCTAssertEqual(try integrate([.operatorSymbol("-"), x]), "-e^(-x) + C")
+        XCTAssertEqual(try integrate([.number("2"), x, .operatorSymbol("+"), .number("1")]), "(1/2)×e^((2)×x + 1) + C")
+        XCTAssertEqual(try integrate([.fraction([x], [.number("2")])]), "(2)×e^((1/2)×x) + C")
+        XCTAssertEqual(try integrate([.number("0")]), "x + C")
+        XCTAssertEqual(try integrate([.operatorSymbol("-"), .number("1")]), "(e^(-1))×x + C")
+        XCTAssertThrowsError(try integrate([.power([x], [.number("2")])]))
+    }
+    func testExactPolynomialAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([.number("0")]), "0 + C")
+        XCTAssertEqual(try integrate([.number("1")]), "x + C")
+        XCTAssertEqual(try integrate([.power([x], [.number("2")])]), "(1/3)×x^3 + C")
+        XCTAssertEqual(try integrate([.number("3"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1")]), "x - x^2 + x^3 + C")
+        XCTAssertEqual(try integrate([.power([x], [.number("16")])]), "(1/17)×x^17 + C")
+        XCTAssertThrowsError(try integrate([.fraction([.number("1")], [x])]))
+        XCTAssertThrowsError(try integrate([.fraction([x], [.number("0")])]))
+    }
+}

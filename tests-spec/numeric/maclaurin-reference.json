@@ -1,0 +1,3085 @@
+{
+  "schema": "papercalc.maclaurin-reference/1",
+  "cases": [
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 - (2)×x + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (2)×x + (2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + (4/45)×x^6 - (8/315)×x^7 + (2/315)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + (4/45)×x^6 - (8/315)×x^7 + (2/315)×x^8 - (4/2835)×x^9 + (4/14175)×x^10 - (8/155925)×x^11 + (4/467775)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + (4/45)×x^6 - (8/315)×x^7 + (2/315)×x^8 - (4/2835)×x^9 + (4/14175)×x^10 - (8/155925)×x^11 + (4/467775)×x^12 - (8/6081075)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + (4/45)×x^6 - (8/315)×x^7 + (2/315)×x^8 - (4/2835)×x^9 + (4/14175)×x^10 - (8/155925)×x^11 + (4/467775)×x^12 - (8/6081075)×x^13 + (8/42567525)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + (4/45)×x^6 - (8/315)×x^7 + (2/315)×x^8 - (4/2835)×x^9 + (4/14175)×x^10 - (8/155925)×x^11 + (4/467775)×x^12 - (8/6081075)×x^13 + (8/42567525)×x^14 - (16/638512875)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (2)×x + (2)×x^2 - (4/3)×x^3 + (2/3)×x^4 - (4/15)×x^5 + (4/45)×x^6 - (8/315)×x^7 + (2/315)×x^8 - (4/2835)×x^9 + (4/14175)×x^10 - (8/155925)×x^11 + (4/467775)×x^12 - (8/6081075)×x^13 + (8/42567525)×x^14 - (16/638512875)×x^15 + (2/638512875)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 - x + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - x + (1/2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + (1/720)×x^6 - (1/5040)×x^7 + (1/40320)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + (1/720)×x^6 - (1/5040)×x^7 + (1/40320)×x^8 - (1/362880)×x^9 + (1/3628800)×x^10 - (1/39916800)×x^11 + (1/479001600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + (1/720)×x^6 - (1/5040)×x^7 + (1/40320)×x^8 - (1/362880)×x^9 + (1/3628800)×x^10 - (1/39916800)×x^11 + (1/479001600)×x^12 - (1/6227020800)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + (1/720)×x^6 - (1/5040)×x^7 + (1/40320)×x^8 - (1/362880)×x^9 + (1/3628800)×x^10 - (1/39916800)×x^11 + (1/479001600)×x^12 - (1/6227020800)×x^13 + (1/87178291200)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + (1/720)×x^6 - (1/5040)×x^7 + (1/40320)×x^8 - (1/362880)×x^9 + (1/3628800)×x^10 - (1/39916800)×x^11 + (1/479001600)×x^12 - (1/6227020800)×x^13 + (1/87178291200)×x^14 - (1/1307674368000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - x + (1/2)×x^2 - (1/6)×x^3 + (1/24)×x^4 - (1/120)×x^5 + (1/720)×x^6 - (1/5040)×x^7 + (1/40320)×x^8 - (1/362880)×x^9 + (1/3628800)×x^10 - (1/39916800)×x^11 + (1/479001600)×x^12 - (1/6227020800)×x^13 + (1/87178291200)×x^14 - (1/1307674368000)×x^15 + (1/20922789888000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "1 - (1/2)×x + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + (1/46080)×x^6 - (1/645120)×x^7 + (1/10321920)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + (1/46080)×x^6 - (1/645120)×x^7 + (1/10321920)×x^8 - (1/185794560)×x^9 + (1/3715891200)×x^10 - (1/81749606400)×x^11 + (1/1961990553600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + (1/46080)×x^6 - (1/645120)×x^7 + (1/10321920)×x^8 - (1/185794560)×x^9 + (1/3715891200)×x^10 - (1/81749606400)×x^11 + (1/1961990553600)×x^12 - (1/51011754393600)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + (1/46080)×x^6 - (1/645120)×x^7 + (1/10321920)×x^8 - (1/185794560)×x^9 + (1/3715891200)×x^10 - (1/81749606400)×x^11 + (1/1961990553600)×x^12 - (1/51011754393600)×x^13 + (1/1428329123020800)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + (1/46080)×x^6 - (1/645120)×x^7 + (1/10321920)×x^8 - (1/185794560)×x^9 + (1/3715891200)×x^10 - (1/81749606400)×x^11 + (1/1961990553600)×x^12 - (1/51011754393600)×x^13 + (1/1428329123020800)×x^14 - (1/42849873690624000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "1 - (1/2)×x + (1/8)×x^2 - (1/48)×x^3 + (1/384)×x^4 - (1/3840)×x^5 + (1/46080)×x^6 - (1/645120)×x^7 + (1/10321920)×x^8 - (1/185794560)×x^9 + (1/3715891200)×x^10 - (1/81749606400)×x^11 + (1/1961990553600)×x^12 - (1/51011754393600)×x^13 + (1/1428329123020800)×x^14 - (1/42849873690624000)×x^15 + (1/1371195958099968000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 + O(x^17)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "1 + (1/2)×x + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + (1/46080)×x^6 + (1/645120)×x^7 + (1/10321920)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + (1/46080)×x^6 + (1/645120)×x^7 + (1/10321920)×x^8 + (1/185794560)×x^9 + (1/3715891200)×x^10 + (1/81749606400)×x^11 + (1/1961990553600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + (1/46080)×x^6 + (1/645120)×x^7 + (1/10321920)×x^8 + (1/185794560)×x^9 + (1/3715891200)×x^10 + (1/81749606400)×x^11 + (1/1961990553600)×x^12 + (1/51011754393600)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + (1/46080)×x^6 + (1/645120)×x^7 + (1/10321920)×x^8 + (1/185794560)×x^9 + (1/3715891200)×x^10 + (1/81749606400)×x^11 + (1/1961990553600)×x^12 + (1/51011754393600)×x^13 + (1/1428329123020800)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + (1/46080)×x^6 + (1/645120)×x^7 + (1/10321920)×x^8 + (1/185794560)×x^9 + (1/3715891200)×x^10 + (1/81749606400)×x^11 + (1/1961990553600)×x^12 + (1/51011754393600)×x^13 + (1/1428329123020800)×x^14 + (1/42849873690624000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "1 + (1/2)×x + (1/8)×x^2 + (1/48)×x^3 + (1/384)×x^4 + (1/3840)×x^5 + (1/46080)×x^6 + (1/645120)×x^7 + (1/10321920)×x^8 + (1/185794560)×x^9 + (1/3715891200)×x^10 + (1/81749606400)×x^11 + (1/1961990553600)×x^12 + (1/51011754393600)×x^13 + (1/1428329123020800)×x^14 + (1/42849873690624000)×x^15 + (1/1371195958099968000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + x + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 + x + (1/2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + (1/720)×x^6 + (1/5040)×x^7 + (1/40320)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + (1/720)×x^6 + (1/5040)×x^7 + (1/40320)×x^8 + (1/362880)×x^9 + (1/3628800)×x^10 + (1/39916800)×x^11 + (1/479001600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + (1/720)×x^6 + (1/5040)×x^7 + (1/40320)×x^8 + (1/362880)×x^9 + (1/3628800)×x^10 + (1/39916800)×x^11 + (1/479001600)×x^12 + (1/6227020800)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + (1/720)×x^6 + (1/5040)×x^7 + (1/40320)×x^8 + (1/362880)×x^9 + (1/3628800)×x^10 + (1/39916800)×x^11 + (1/479001600)×x^12 + (1/6227020800)×x^13 + (1/87178291200)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + (1/720)×x^6 + (1/5040)×x^7 + (1/40320)×x^8 + (1/362880)×x^9 + (1/3628800)×x^10 + (1/39916800)×x^11 + (1/479001600)×x^12 + (1/6227020800)×x^13 + (1/87178291200)×x^14 + (1/1307674368000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 + x + (1/2)×x^2 + (1/6)×x^3 + (1/24)×x^4 + (1/120)×x^5 + (1/720)×x^6 + (1/5040)×x^7 + (1/40320)×x^8 + (1/362880)×x^9 + (1/3628800)×x^10 + (1/39916800)×x^11 + (1/479001600)×x^12 + (1/6227020800)×x^13 + (1/87178291200)×x^14 + (1/1307674368000)×x^15 + (1/20922789888000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + (2)×x + O(x^2)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 + (2)×x + (2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + (4/45)×x^6 + (8/315)×x^7 + (2/315)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + (4/45)×x^6 + (8/315)×x^7 + (2/315)×x^8 + (4/2835)×x^9 + (4/14175)×x^10 + (8/155925)×x^11 + (4/467775)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + (4/45)×x^6 + (8/315)×x^7 + (2/315)×x^8 + (4/2835)×x^9 + (4/14175)×x^10 + (8/155925)×x^11 + (4/467775)×x^12 + (8/6081075)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + (4/45)×x^6 + (8/315)×x^7 + (2/315)×x^8 + (4/2835)×x^9 + (4/14175)×x^10 + (8/155925)×x^11 + (4/467775)×x^12 + (8/6081075)×x^13 + (8/42567525)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + (4/45)×x^6 + (8/315)×x^7 + (2/315)×x^8 + (4/2835)×x^9 + (4/14175)×x^10 + (8/155925)×x^11 + (4/467775)×x^12 + (8/6081075)×x^13 + (8/42567525)×x^14 + (16/638512875)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "exp",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + (2/3)×x^4 + (4/15)×x^5 + (4/45)×x^6 + (8/315)×x^7 + (2/315)×x^8 + (4/2835)×x^9 + (4/14175)×x^10 + (8/155925)×x^11 + (4/467775)×x^12 + (8/6081075)×x^13 + (8/42567525)×x^14 + (16/638512875)×x^15 + (2/638512875)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "-(2)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "-(2)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "-(2)×x + (4/3)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + (8/315)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + (8/315)×x^7 - (4/2835)×x^9 + (8/155925)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + (8/315)×x^7 - (4/2835)×x^9 + (8/155925)×x^11 - (8/6081075)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + (8/315)×x^7 - (4/2835)×x^9 + (8/155925)×x^11 - (8/6081075)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + (8/315)×x^7 - (4/2835)×x^9 + (8/155925)×x^11 - (8/6081075)×x^13 + (16/638512875)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "-(2)×x + (4/3)×x^3 - (4/15)×x^5 + (8/315)×x^7 - (4/2835)×x^9 + (8/155925)×x^11 - (8/6081075)×x^13 + (16/638512875)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "-x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "-x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "-x + (1/6)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + (1/5040)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + (1/5040)×x^7 - (1/362880)×x^9 + (1/39916800)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + (1/5040)×x^7 - (1/362880)×x^9 + (1/39916800)×x^11 - (1/6227020800)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + (1/5040)×x^7 - (1/362880)×x^9 + (1/39916800)×x^11 - (1/6227020800)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + (1/5040)×x^7 - (1/362880)×x^9 + (1/39916800)×x^11 - (1/6227020800)×x^13 + (1/1307674368000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "-x + (1/6)×x^3 - (1/120)×x^5 + (1/5040)×x^7 - (1/362880)×x^9 + (1/39916800)×x^11 - (1/6227020800)×x^13 + (1/1307674368000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "-(1/2)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "-(1/2)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "-(1/2)×x + (1/48)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + (1/645120)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + (1/645120)×x^7 - (1/185794560)×x^9 + (1/81749606400)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + (1/645120)×x^7 - (1/185794560)×x^9 + (1/81749606400)×x^11 - (1/51011754393600)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + (1/645120)×x^7 - (1/185794560)×x^9 + (1/81749606400)×x^11 - (1/51011754393600)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + (1/645120)×x^7 - (1/185794560)×x^9 + (1/81749606400)×x^11 - (1/51011754393600)×x^13 + (1/42849873690624000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "-(1/2)×x + (1/48)×x^3 - (1/3840)×x^5 + (1/645120)×x^7 - (1/185794560)×x^9 + (1/81749606400)×x^11 - (1/51011754393600)×x^13 + (1/42849873690624000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 1,
+      "expected": "0 + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 2,
+      "expected": "0 + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 3,
+      "expected": "0 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 5,
+      "expected": "0 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 8,
+      "expected": "0 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 12,
+      "expected": "0 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 13,
+      "expected": "0 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 14,
+      "expected": "0 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 15,
+      "expected": "0 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 16,
+      "expected": "0 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "(1/2)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "(1/2)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "(1/2)×x - (1/48)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 - (1/645120)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 - (1/645120)×x^7 + (1/185794560)×x^9 - (1/81749606400)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 - (1/645120)×x^7 + (1/185794560)×x^9 - (1/81749606400)×x^11 + (1/51011754393600)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 - (1/645120)×x^7 + (1/185794560)×x^9 - (1/81749606400)×x^11 + (1/51011754393600)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 - (1/645120)×x^7 + (1/185794560)×x^9 - (1/81749606400)×x^11 + (1/51011754393600)×x^13 - (1/42849873690624000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "(1/2)×x - (1/48)×x^3 + (1/3840)×x^5 - (1/645120)×x^7 + (1/185794560)×x^9 - (1/81749606400)×x^11 + (1/51011754393600)×x^13 - (1/42849873690624000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "x - (1/6)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 - (1/5040)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 - (1/5040)×x^7 + (1/362880)×x^9 - (1/39916800)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 - (1/5040)×x^7 + (1/362880)×x^9 - (1/39916800)×x^11 + (1/6227020800)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 - (1/5040)×x^7 + (1/362880)×x^9 - (1/39916800)×x^11 + (1/6227020800)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 - (1/5040)×x^7 + (1/362880)×x^9 - (1/39916800)×x^11 + (1/6227020800)×x^13 - (1/1307674368000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "x - (1/6)×x^3 + (1/120)×x^5 - (1/5040)×x^7 + (1/362880)×x^9 - (1/39916800)×x^11 + (1/6227020800)×x^13 - (1/1307674368000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "(2)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "(2)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "(2)×x - (4/3)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 - (8/315)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 - (8/315)×x^7 + (4/2835)×x^9 - (8/155925)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 - (8/315)×x^7 + (4/2835)×x^9 - (8/155925)×x^11 + (8/6081075)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 - (8/315)×x^7 + (4/2835)×x^9 - (8/155925)×x^11 + (8/6081075)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 - (8/315)×x^7 + (4/2835)×x^9 - (8/155925)×x^11 + (8/6081075)×x^13 - (16/638512875)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "(2)×x - (4/3)×x^3 + (4/15)×x^5 - (8/315)×x^7 + (4/2835)×x^9 - (8/155925)×x^11 + (8/6081075)×x^13 - (16/638512875)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 - (8/42567525)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 - (8/42567525)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 - (8/42567525)×x^14 + (2/638512875)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (1/2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (1/2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 - (1/87178291200)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 - (1/87178291200)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 - (1/87178291200)×x^14 + (1/20922789888000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "1 - (1/8)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "1 - (1/8)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 - (1/1428329123020800)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 - (1/1428329123020800)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 - (1/1428329123020800)×x^14 + (1/1371195958099968000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "1 - (1/8)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "1 - (1/8)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 - (1/1428329123020800)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 - (1/1428329123020800)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "1 - (1/8)×x^2 + (1/384)×x^4 - (1/46080)×x^6 + (1/10321920)×x^8 - (1/3715891200)×x^10 + (1/1961990553600)×x^12 - (1/1428329123020800)×x^14 + (1/1371195958099968000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (1/2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (1/2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 - (1/87178291200)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 - (1/87178291200)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (1/2)×x^2 + (1/24)×x^4 - (1/720)×x^6 + (1/40320)×x^8 - (1/3628800)×x^10 + (1/479001600)×x^12 - (1/87178291200)×x^14 + (1/20922789888000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 - (8/42567525)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 - (8/42567525)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (2)×x^2 + (2/3)×x^4 - (4/45)×x^6 + (2/315)×x^8 - (4/14175)×x^10 + (4/467775)×x^12 - (8/42567525)×x^14 + (2/638512875)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "-(2×π/180)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "-(2×π/180)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + (8/315×(π/180)^7)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + (8/315×(π/180)^7)×x^7 - (4/2835×(π/180)^9)×x^9 + (8/155925×(π/180)^11)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + (8/315×(π/180)^7)×x^7 - (4/2835×(π/180)^9)×x^9 + (8/155925×(π/180)^11)×x^11 - (8/6081075×(π/180)^13)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + (8/315×(π/180)^7)×x^7 - (4/2835×(π/180)^9)×x^9 + (8/155925×(π/180)^11)×x^11 - (8/6081075×(π/180)^13)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + (8/315×(π/180)^7)×x^7 - (4/2835×(π/180)^9)×x^9 + (8/155925×(π/180)^11)×x^11 - (8/6081075×(π/180)^13)×x^13 + (16/638512875×(π/180)^15)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "-(2×π/180)×x + (4/3×(π/180)^3)×x^3 - (4/15×(π/180)^5)×x^5 + (8/315×(π/180)^7)×x^7 - (4/2835×(π/180)^9)×x^9 + (8/155925×(π/180)^11)×x^11 - (8/6081075×(π/180)^13)×x^13 + (16/638512875×(π/180)^15)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "-(π/180)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "-(π/180)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + ((π/180)^7/5040)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + ((π/180)^7/5040)×x^7 - ((π/180)^9/362880)×x^9 + ((π/180)^11/39916800)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + ((π/180)^7/5040)×x^7 - ((π/180)^9/362880)×x^9 + ((π/180)^11/39916800)×x^11 - ((π/180)^13/6227020800)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + ((π/180)^7/5040)×x^7 - ((π/180)^9/362880)×x^9 + ((π/180)^11/39916800)×x^11 - ((π/180)^13/6227020800)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + ((π/180)^7/5040)×x^7 - ((π/180)^9/362880)×x^9 + ((π/180)^11/39916800)×x^11 - ((π/180)^13/6227020800)×x^13 + ((π/180)^15/1307674368000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "-(π/180)×x + ((π/180)^3/6)×x^3 - ((π/180)^5/120)×x^5 + ((π/180)^7/5040)×x^7 - ((π/180)^9/362880)×x^9 + ((π/180)^11/39916800)×x^11 - ((π/180)^13/6227020800)×x^13 + ((π/180)^15/1307674368000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "-(π/180/2)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "-(π/180/2)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + ((π/180)^7/645120)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + ((π/180)^7/645120)×x^7 - ((π/180)^9/185794560)×x^9 + ((π/180)^11/81749606400)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + ((π/180)^7/645120)×x^7 - ((π/180)^9/185794560)×x^9 + ((π/180)^11/81749606400)×x^11 - ((π/180)^13/51011754393600)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + ((π/180)^7/645120)×x^7 - ((π/180)^9/185794560)×x^9 + ((π/180)^11/81749606400)×x^11 - ((π/180)^13/51011754393600)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + ((π/180)^7/645120)×x^7 - ((π/180)^9/185794560)×x^9 + ((π/180)^11/81749606400)×x^11 - ((π/180)^13/51011754393600)×x^13 + ((π/180)^15/42849873690624000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "-(π/180/2)×x + ((π/180)^3/48)×x^3 - ((π/180)^5/3840)×x^5 + ((π/180)^7/645120)×x^7 - ((π/180)^9/185794560)×x^9 + ((π/180)^11/81749606400)×x^11 - ((π/180)^13/51011754393600)×x^13 + ((π/180)^15/42849873690624000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 1,
+      "expected": "0 + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 2,
+      "expected": "0 + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 3,
+      "expected": "0 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 5,
+      "expected": "0 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 8,
+      "expected": "0 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 12,
+      "expected": "0 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 13,
+      "expected": "0 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 14,
+      "expected": "0 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 15,
+      "expected": "0 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 16,
+      "expected": "0 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "(π/180/2)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "(π/180/2)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 - ((π/180)^7/645120)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 - ((π/180)^7/645120)×x^7 + ((π/180)^9/185794560)×x^9 - ((π/180)^11/81749606400)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 - ((π/180)^7/645120)×x^7 + ((π/180)^9/185794560)×x^9 - ((π/180)^11/81749606400)×x^11 + ((π/180)^13/51011754393600)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 - ((π/180)^7/645120)×x^7 + ((π/180)^9/185794560)×x^9 - ((π/180)^11/81749606400)×x^11 + ((π/180)^13/51011754393600)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 - ((π/180)^7/645120)×x^7 + ((π/180)^9/185794560)×x^9 - ((π/180)^11/81749606400)×x^11 + ((π/180)^13/51011754393600)×x^13 - ((π/180)^15/42849873690624000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "(π/180/2)×x - ((π/180)^3/48)×x^3 + ((π/180)^5/3840)×x^5 - ((π/180)^7/645120)×x^7 + ((π/180)^9/185794560)×x^9 - ((π/180)^11/81749606400)×x^11 + ((π/180)^13/51011754393600)×x^13 - ((π/180)^15/42849873690624000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "(π/180)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "(π/180)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 - ((π/180)^7/5040)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 - ((π/180)^7/5040)×x^7 + ((π/180)^9/362880)×x^9 - ((π/180)^11/39916800)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 - ((π/180)^7/5040)×x^7 + ((π/180)^9/362880)×x^9 - ((π/180)^11/39916800)×x^11 + ((π/180)^13/6227020800)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 - ((π/180)^7/5040)×x^7 + ((π/180)^9/362880)×x^9 - ((π/180)^11/39916800)×x^11 + ((π/180)^13/6227020800)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 - ((π/180)^7/5040)×x^7 + ((π/180)^9/362880)×x^9 - ((π/180)^11/39916800)×x^11 + ((π/180)^13/6227020800)×x^13 - ((π/180)^15/1307674368000)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "(π/180)×x - ((π/180)^3/6)×x^3 + ((π/180)^5/120)×x^5 - ((π/180)^7/5040)×x^7 + ((π/180)^9/362880)×x^9 - ((π/180)^11/39916800)×x^11 + ((π/180)^13/6227020800)×x^13 - ((π/180)^15/1307674368000)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "0 + O(x^1)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "(2×π/180)×x + O(x^2)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "(2×π/180)×x + O(x^3)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + O(x^4)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 + O(x^6)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 - (8/315×(π/180)^7)×x^7 + O(x^9)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 - (8/315×(π/180)^7)×x^7 + (4/2835×(π/180)^9)×x^9 - (8/155925×(π/180)^11)×x^11 + O(x^13)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 - (8/315×(π/180)^7)×x^7 + (4/2835×(π/180)^9)×x^9 - (8/155925×(π/180)^11)×x^11 + (8/6081075×(π/180)^13)×x^13 + O(x^14)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 - (8/315×(π/180)^7)×x^7 + (4/2835×(π/180)^9)×x^9 - (8/155925×(π/180)^11)×x^11 + (8/6081075×(π/180)^13)×x^13 + O(x^15)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 - (8/315×(π/180)^7)×x^7 + (4/2835×(π/180)^9)×x^9 - (8/155925×(π/180)^11)×x^11 + (8/6081075×(π/180)^13)×x^13 - (16/638512875×(π/180)^15)×x^15 + O(x^16)"
+    },
+    {
+      "kind": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + (4/15×(π/180)^5)×x^5 - (8/315×(π/180)^7)×x^7 + (4/2835×(π/180)^9)×x^9 - (8/155925×(π/180)^11)×x^11 + (8/6081075×(π/180)^13)×x^13 - (16/638512875×(π/180)^15)×x^15 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (2×(π/180)^2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (2×(π/180)^2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 - (8/42567525×(π/180)^14)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 - (8/42567525×(π/180)^14)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 - (8/42567525×(π/180)^14)×x^14 + (2/638512875×(π/180)^16)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - ((π/180)^2/2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - ((π/180)^2/2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 - ((π/180)^14/87178291200)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 - ((π/180)^14/87178291200)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 - ((π/180)^14/87178291200)×x^14 + ((π/180)^16/20922789888000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "1 - ((π/180)^2/8)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "1 - ((π/180)^2/8)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 - ((π/180)^14/1428329123020800)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 - ((π/180)^14/1428329123020800)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": -1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 - ((π/180)^14/1428329123020800)×x^14 + ((π/180)^16/1371195958099968000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 0,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 2,
+      "expected": "1 - ((π/180)^2/8)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 3,
+      "expected": "1 - ((π/180)^2/8)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 5,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 8,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 12,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 13,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 14,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 - ((π/180)^14/1428329123020800)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 15,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 - ((π/180)^14/1428329123020800)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 2,
+      "order": 16,
+      "expected": "1 - ((π/180)^2/8)×x^2 + ((π/180)^4/384)×x^4 - ((π/180)^6/46080)×x^6 + ((π/180)^8/10321920)×x^8 - ((π/180)^10/3715891200)×x^10 + ((π/180)^12/1961990553600)×x^12 - ((π/180)^14/1428329123020800)×x^14 + ((π/180)^16/1371195958099968000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - ((π/180)^2/2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - ((π/180)^2/2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 - ((π/180)^14/87178291200)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 - ((π/180)^14/87178291200)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 1,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - ((π/180)^2/2)×x^2 + ((π/180)^4/24)×x^4 - ((π/180)^6/720)×x^6 + ((π/180)^8/40320)×x^8 - ((π/180)^10/3628800)×x^10 + ((π/180)^12/479001600)×x^12 - ((π/180)^14/87178291200)×x^14 + ((π/180)^16/20922789888000)×x^16 + O(x^17)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 0,
+      "expected": "1 + O(x^1)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 1,
+      "expected": "1 + O(x^2)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 2,
+      "expected": "1 - (2×(π/180)^2)×x^2 + O(x^3)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 3,
+      "expected": "1 - (2×(π/180)^2)×x^2 + O(x^4)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 5,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 + O(x^6)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 8,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 + O(x^9)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 12,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 + O(x^13)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 13,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 + O(x^14)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 14,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 - (8/42567525×(π/180)^14)×x^14 + O(x^15)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 15,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 - (8/42567525×(π/180)^14)×x^14 + O(x^16)"
+    },
+    {
+      "kind": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 1,
+      "order": 16,
+      "expected": "1 - (2×(π/180)^2)×x^2 + (2/3×(π/180)^4)×x^4 - (4/45×(π/180)^6)×x^6 + (2/315×(π/180)^8)×x^8 - (4/14175×(π/180)^10)×x^10 + (4/467775×(π/180)^12)×x^12 - (8/42567525×(π/180)^14)×x^14 + (2/638512875×(π/180)^16)×x^16 + O(x^17)"
+    }
+  ]
+}

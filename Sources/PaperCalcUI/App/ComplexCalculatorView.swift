@@ -1,0 +1,43 @@
+#if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
+import SwiftUI
+
+struct ComplexCalculatorView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var model: ComplexCalculatorModel
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("运算") {
+                    Picker("操作", selection: Binding(get: { model.operation }, set: { model.setOperation($0) })) {
+                        ForEach(ComplexCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    Text(model.operation == .squareRoot ? "输入实数，计算主平方根；支持部分有理数根式。" : model.operation == .complexSquareRoot ? "输入复数 A，支持主平方根实部和虚部均为有理数的情况。" : "输入实部和虚部，支持整数、小数或分数。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if model.operation == .squareRoot {
+                    Section("实数被开方数") { field(.realA, label: "被开方数") }
+                } else if model.operation == .complexSquareRoot {
+                    Section("复数 A") { field(.realA, label: "A 的实部"); field(.imaginaryA, label: "A 的虚部") }
+                } else {
+                    Section("复数 A") { field(.realA, label: "A 的实部"); field(.imaginaryA, label: "A 的虚部") }
+                    Section("复数 B") { field(.realB, label: "B 的实部"); field(.imaginaryB, label: "B 的虚部") }
+                }
+                Section {
+                    Button("计算") { model.calculate() }.accessibilityIdentifier("complex-calculate")
+                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("complex-error") }
+                }
+                if let result = model.result {
+                    Section("精确结果") { Text(result).textSelection(.enabled).accessibilityIdentifier("complex-result") }
+                }
+            }.navigationTitle("复数").toolbar { Button("完成") { dismiss() } }
+        }
+    }
+    private func field(_ field: ComplexCalculatorModel.Field, label: String) -> some View {
+        VStack(alignment: .leading) {
+            TextField(label, text: Binding(get: { model.value(field) }, set: { model.setValue($0, field: field) }))
+                .textFieldStyle(.roundedBorder).accessibilityIdentifier("complex-\(field.rawValue)")
+            if model.invalidField == field { Text("请检查此项").font(.caption).foregroundStyle(.red) }
+        }
+    }
+}
+#endif

@@ -25,6 +25,6 @@
     "display_digits": 30,
     "engine_internal_digits": 40
   },
-  "cases_sha256": "b07c9747c11345e4604c6bb48233efe378e575893099fbba1851e928ff44e064",
+  "cases_sha256": "90a806c36b41aad46afd9cd858063886755f0ca3719200df66dcae0ae8557619",
   "generated_by": "gen_numeric_cases.py"
 }

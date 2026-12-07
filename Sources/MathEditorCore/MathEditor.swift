@@ -63,7 +63,7 @@ private struct EditorSelection: Equatable {
     var range: Range<Int>
 }
 
-/// IR boundary draft only; evaluation and operator semantics are intentionally deferred.
+/// Structural IR. Calculation applies operator semantics when evaluating a snapshot.
 public indirect enum MathIR: Codable, Equatable, Sendable {
     case literal(String)
     case symbol(String)
@@ -82,7 +82,7 @@ public extension FormulaNode {
             .fraction(MathIR.cell(numerator), MathIR.cell(denominator))
         case let .function(name, argument, _): .call(name, [MathIR.cell(argument)])
         case let .power(base, exponent): .call("power", [MathIR.cell(base), MathIR.cell(exponent)])
-        case let .radical(index, radicand): .call("radical", [index.map(MathIR.cell) ?? .hole, MathIR.cell(radicand)])
+        case let .radical(index, radicand): .call("radical", [index.map(MathIR.cell) ?? .literal("2"), MathIR.cell(radicand)])
         case let .log(base, argument): .call("log", [base.map(MathIR.cell) ?? .hole, MathIR.cell(argument)])
         case let .integral(lower, upper, body, variable): .call("integral", [MathIR.cell(lower), MathIR.cell(upper), MathIR.cell(body), .symbol(variable)])
         case let .sum(lower, upper, body): .call("sum", [MathIR.cell(lower), MathIR.cell(upper), MathIR.cell(body)])
@@ -129,6 +129,29 @@ public struct MathEditor {
         redoHistory.removeAll()
     }
 
+    /// Replaces the formula as one undoable edit and places the cursor at the end.
+    public mutating func replaceExpression(_ nodes: [FormulaNode]) {
+        let before = snapshot
+        expression = nodes
+        cursor = Cursor(position: nodes.count)
+        selection = nil
+        guard snapshot != before else { return }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+    }
+
+    /// Inserts a structured operand at the cursor as one undoable edit.
+    public mutating func insertOperand(_ node: FormulaNode) {
+        let before = snapshot
+        selection = nil
+        insert(node)
+        guard snapshot != before else { return }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+    }
+
     public mutating func undo() {
         guard let previous = undoHistory.popLast() else { return }
         redoHistory.append(snapshot)
@@ -149,6 +172,9 @@ public struct MathEditor {
 
     private mutating func applyInput(_ key: String) {
         guard !key.isEmpty else { return }
+        if key == ".", let list = cell(at: cursor.path), cursor.position > 0,
+           cursor.position <= list.count, case let .number(previous) = list[cursor.position - 1],
+           previous.contains(".") { return }
         if key == "ac" {
             expression = []
             cursor = Cursor()
@@ -160,15 +186,42 @@ public struct MathEditor {
         if key == "left" { moveCursorLeft(); return }
         if key == "right" { moveCursorRight(); return }
         if key == "backspace" { deleteBackward(); return }
+        if key == "neg" { insert(.operatorSymbol("-")); return }
         if key == "fraction" { insertFraction(selection: selected); return }
-        if key == "pow" || key == "sq" { insertPower(square: key == "sq", selection: selected); return }
+        if key == "nPr" || key == "nCr" || key == "mod" {
+            insert(.operatorSymbol(key))
+            return
+        }
+        if key == "times10pow" {
+            insert(.operatorSymbol("*"))
+            insertStructured(.power([.number("10")], []), active: .exponent)
+            return
+        }
+        if key == "exp_e" || key == "exp_10" {
+            let base: FormulaNode = key == "exp_e" ? .variable("e") : .number("10")
+            insertStructured(.power([base], []), active: .exponent)
+            return
+        }
+        if key == "pow" || key == "sq" || key == "reciprocal" {
+            let exponent: [FormulaNode]?
+            switch key {
+            case "sq": exponent = [.number("2")]
+            case "reciprocal": exponent = [.operatorSymbol("-"), .number("1")]
+            default: exponent = nil
+            }
+            insertPower(exponent: exponent, selection: selected)
+            return
+        }
         if key == "sqrt" || key == "nthroot" { insertRadical(indexed: key == "nthroot", selection: selected); return }
         if key == "log_a" || key == "ln" { insertLog(hasBase: key == "log_a"); return }
         if key == "integral" { insertStructured(.integral(lower: [], upper: [], body: [], variable: "x"), active: .lower); return }
         if key == "sum" { insertStructured(.sum(lower: [], upper: [], body: []), active: .lower); return }
         if key == "derivative" { insertStructured(.derivative(variable: "x", body: []), active: .body); return }
-        if key == "abs" { insertAbs(); return }
-        if ["sin", "cos", "tan", "log", "ln"].contains(key) { insertFunction(key); return }
+        if key == "abs" {
+            if !replaceGhostClose(absoluteOnly: true) { insertAbs() }
+            return
+        }
+        if ["sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log", "ln"].contains(key) { insertFunction(key); return }
         if key == "(" { insertParen(selection: selected); return }
         if key == ")" { _ = replaceGhostClose(); return }
         if settings.operatorAutoExit, cursor.path.count > 0, ["+", "-", "*", "/"].contains(key) {
@@ -182,6 +235,15 @@ public struct MathEditor {
         else if key.allSatisfy({ $0.isLetter }) { node = .variable(key) }
         else { node = .operatorSymbol(key) }
         insert(node)
+    }
+
+    public var isEditingSummationLowerBound: Bool {
+        for (depth, step) in cursor.path.enumerated() where step.slot == .lower {
+            guard let parent = cell(at: Array(cursor.path.prefix(depth))),
+                  parent.indices.contains(step.atom) else { continue }
+            if case .sum = parent[step.atom] { return true }
+        }
+        return false
     }
 
     public var snapshot: EditorSnapshot { EditorSnapshot(expression: expression, cursor: cursor) }
@@ -211,10 +273,12 @@ public struct MathEditor {
     public func cursorByStepping(from origin: Cursor, delta: Int) -> Cursor {
         var copy = self
         guard copy.moveCursor(to: origin) else { return cursor }
-        if delta < 0 {
-            for _ in 0..<(-delta) { copy.moveCursorLeft() }
-        } else if delta > 0 {
-            for _ in 0..<delta { copy.moveCursorRight() }
+        var remaining = delta.magnitude
+        while remaining > 0 {
+            let previous = copy.cursor
+            if delta < 0 { copy.moveCursorLeft() } else { copy.moveCursorRight() }
+            if copy.cursor == previous { break }
+            remaining -= 1
         }
         return copy.cursor
     }
@@ -230,13 +294,13 @@ public struct MathEditor {
         let path = cursor.path
         let offset = cursor.position
         var numerator: [FormulaNode] = []
-        if let source = cell(at: path), offset > 0,
+        if let source = cell(at: path),
            path.last?.slot != .numerator,
-           isCompletePrecedingAtom(source[offset - 1]) {
-            numerator = [source[offset - 1]]
-            let remaining = Array(source[..<(offset - 1)]) + Array(source[offset...])
+           let range = precedingOperandRange(in: source, before: offset) {
+            numerator = Array(source[range])
+            let remaining = Array(source[..<range.lowerBound]) + Array(source[offset...])
             if path.isEmpty { expression = remaining } else { replaceCell(at: path, with: remaining) }
-            cursor.position = offset - 1
+            cursor.position = range.lowerBound
         }
         let atom = cursor.position
         insert(.fraction(numerator, []))
@@ -258,27 +322,26 @@ public struct MathEditor {
         cursor.position = 0
     }
 
-    private mutating func insertPower(square: Bool, selection: EditorSelection?) {
+    private mutating func insertPower(exponent: [FormulaNode]?, selection: EditorSelection?) {
         if let selected = selectedNodes(selection) {
             let atom = selected.atom
-            insert(.power(selected.nodes, square ? [.number("2")] : []))
-            if square { return }
+            insert(.power(selected.nodes, exponent ?? []))
+            if exponent != nil { return }
             cursor.path.append(CursorPath(atom: atom, slot: .exponent))
             cursor.position = 0
             return
         }
         var base: [FormulaNode] = []
-        if let list = cell(at: cursor.path), cursor.position > 0,
-           isCompletePrecedingAtom(list[cursor.position - 1]) {
-            let start = cursor.position - 1
-            base = [list[start]]
-            let rest = Array(list[..<start]) + Array(list[cursor.position...])
+        if let list = cell(at: cursor.path),
+           let range = precedingOperandRange(in: list, before: cursor.position) {
+            base = Array(list[range])
+            let rest = Array(list[..<range.lowerBound]) + Array(list[cursor.position...])
             if cursor.path.isEmpty { expression = rest } else { replaceCell(at: cursor.path, with: rest) }
-            cursor.position = start
+            cursor.position = range.lowerBound
         }
         let atom = cursor.position
-        insert(.power(base, square ? [.number("2")] : []))
-        if square { return }
+        insert(.power(base, exponent ?? []))
+        if exponent != nil { return }
         cursor.path.append(CursorPath(atom: atom, slot: .exponent))
         cursor.position = 0
     }
@@ -435,15 +498,15 @@ public struct MathEditor {
         }
     }
 
-    private mutating func replaceGhostClose() -> Bool {
+    private mutating func replaceGhostClose(absoluteOnly: Bool = false) -> Bool {
         for depth in cursor.path.indices.reversed() {
             let ownerPath = Array(cursor.path.prefix(depth))
             let owner = cursor.path[depth]
             guard var siblings = cell(at: ownerPath), siblings.indices.contains(owner.atom) else { continue }
             switch siblings[owner.atom] {
-            case let .function(name, argument, .ghost):
+            case let .function(name, argument, .ghost) where !absoluteOnly:
                 siblings[owner.atom] = .function(name, argument, close: .real)
-            case let .paren(content, .ghost):
+            case let .paren(content, .ghost) where !absoluteOnly:
                 siblings[owner.atom] = .paren(content, close: .real)
             case let .abs(content, .ghost):
                 siblings[owner.atom] = .abs(content, close: .real)
@@ -458,9 +521,38 @@ public struct MathEditor {
         return false
     }
 
+    private func precedingOperandRange(in nodes: [FormulaNode], before offset: Int) -> Range<Int>? {
+        guard offset > 0, offset <= nodes.count else { return nil }
+        var start = offset - 1
+        while nodes[start] == .operatorSymbol("%") || nodes[start] == .operatorSymbol("!") {
+            guard start > 0 else { return nil }
+            start -= 1
+        }
+        guard isCompletePrecedingAtom(nodes[start]) else { return nil }
+        return start..<offset
+    }
+
     private func isCompletePrecedingAtom(_ node: FormulaNode) -> Bool {
         func complete(_ nodes: [FormulaNode]) -> Bool {
-            !nodes.isEmpty && nodes.allSatisfy(isCompletePrecedingAtom)
+            guard !nodes.isEmpty else { return false }
+            var expectsOperand = true
+            for node in nodes {
+                if case let .operatorSymbol(symbol) = node {
+                    switch symbol {
+                    case "+", "-": expectsOperand = true
+                    case "*", "/", "mod", "nPr", "nCr":
+                        guard !expectsOperand else { return false }
+                        expectsOperand = true
+                    case "%", "!":
+                        guard !expectsOperand else { return false }
+                    default: return false
+                    }
+                } else {
+                    guard isCompletePrecedingAtom(node) else { return false }
+                    expectsOperand = false
+                }
+            }
+            return !expectsOperand
         }
         switch node {
         case .number, .variable, .function, .paren, .abs:
@@ -473,8 +565,11 @@ public struct MathEditor {
             return complete(radicand) && (index == nil || complete(index!))
         case let .log(base, argument):
             return complete(argument) && (base == nil || complete(base!))
-        case let .integral(lower, upper, body, _), let .sum(lower, upper, body):
+        case let .integral(lower, upper, body, _):
             return complete(lower) && complete(upper) && complete(body)
+        case let .sum(lower, upper, body):
+            guard lower.count >= 3, case .variable = lower[0], lower[1] == .operatorSymbol("=") else { return false }
+            return complete(Array(lower.dropFirst(2))) && complete(upper) && complete(body)
         case let .derivative(_, body):
             return complete(body)
         }
@@ -602,8 +697,8 @@ public struct MathEditor {
         let path = cursor.path
         let list = cell(at: path) ?? []
         guard cursor.position > 0, cursor.position <= list.count,
-              case let .number(previous) = list[cursor.position - 1],
-              text != "." || !previous.contains(".") else { return false }
+              case let .number(previous) = list[cursor.position - 1] else { return false }
+        if text == "." && previous.contains(".") { return true }
         var changed = list
         changed[cursor.position - 1] = .number(previous + text)
         if path.isEmpty { expression = changed } else { replaceCell(at: path, with: changed) }

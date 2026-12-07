@@ -2,6 +2,308 @@
 @testable import MathEditorCore
 
 final class MathEditorCoreTests: XCTestCase {
+    func testFractionAbsorbsDelimitedAtomsRegardlessOfGhostClosure() {
+        let nodes: [FormulaNode] = [
+            .function("sin", [.number("3")], close: .ghost),
+            .function("sin", [], close: .ghost),
+            .function("sin", [.number("3")], close: .real),
+            .paren([.number("3")], close: .ghost),
+            .paren([], close: .ghost),
+            .paren([.number("3")], close: .real),
+            .abs([.number("3")], close: .ghost),
+            .abs([], close: .ghost),
+            .abs([.number("3")], close: .real)
+        ]
+        for node in nodes {
+            var editor = MathEditor()
+            editor.replaceExpression([node])
+            editor.input("fraction")
+            XCTAssertEqual(editor.expression, [.fraction([node], [])], "\(node)")
+            XCTAssertEqual(editor.cursor.path.last?.slot, .denominator)
+            editor.undo()
+            XCTAssertEqual(editor.expression, [node])
+        }
+    }
+
+    func testFractionAbsorbsCompleteCompoundCells() {
+        let one: FormulaNode = .number("1")
+        let x: FormulaNode = .variable("x")
+        let cases: [(FormulaNode, Bool)] = [
+            (.power([x], [.operatorSymbol("-"), one]), true),
+            (.radical(index: nil, radicand: [one, .operatorSymbol("+"), one]), true),
+            (.derivative(variable: "x", body: [x, .operatorSymbol("+"), one]), true),
+            (.sum(lower: [.variable("k"), .operatorSymbol("="), one], upper: [.number("5")], body: [.variable("k"), .operatorSymbol("+"), one]), true),
+            (.fraction([one, .operatorSymbol("+")], [one]), false),
+            (.power([x], [.operatorSymbol("*"), one]), false),
+            (.derivative(variable: "x", body: [x, .operatorSymbol("unknown"), one]), false),
+            (.radical(index: nil, radicand: [.operatorSymbol("!"), one]), false)
+        ]
+        for (node, complete) in cases {
+            var editor = MathEditor()
+            editor.replaceExpression([node])
+            editor.input("fraction")
+            XCTAssertEqual(editor.expression, complete ? [.fraction([node], [])] : [node, .fraction([], [])], "\(node)")
+            XCTAssertEqual(editor.cursor.path.last?.slot, complete ? .denominator : .numerator)
+        }
+    }
+
+    func testFractionAbsorbsOnlyCompleteStructuredOperands() {
+        let cases: [(FormulaNode, Bool)] = [
+            (.radical(index: nil, radicand: [.number("4")]), true),
+            (.radical(index: [.number("3")], radicand: [.number("8")]), true),
+            (.radical(index: [], radicand: [.number("8")]), false),
+            (.radical(index: nil, radicand: []), false),
+            (.log(base: nil, argument: [.number("2")]), true),
+            (.log(base: [.number("2")], argument: [.number("8")]), true),
+            (.log(base: [], argument: [.number("8")]), false),
+            (.log(base: nil, argument: []), false),
+            (.derivative(variable: "x", body: [.variable("x")]), true),
+            (.derivative(variable: "x", body: []), false),
+            (.integral(lower: [.number("0")], upper: [.number("1")], body: [.variable("x")], variable: "x"), true),
+            (.integral(lower: [], upper: [.number("1")], body: [.variable("x")], variable: "x"), false),
+            (.sum(lower: [.variable("k"), .operatorSymbol("="), .number("1")], upper: [.number("5")], body: [.variable("k")]), true),
+            (.sum(lower: [.variable("k"), .operatorSymbol("=")], upper: [.number("5")], body: [.variable("k")]), false)
+        ]
+        for (node, complete) in cases {
+            var editor = MathEditor()
+            editor.replaceExpression([node])
+            editor.input("fraction")
+            if complete {
+                XCTAssertEqual(editor.expression, [.fraction([node], [])], "\(node)")
+                XCTAssertEqual(editor.cursor.path.last?.slot, .denominator)
+            } else {
+                XCTAssertEqual(editor.expression, [node, .fraction([], [])], "\(node)")
+                XCTAssertEqual(editor.cursor.path.last?.slot, .numerator)
+            }
+        }
+    }
+
+    func testPiMultipleCoefficientsAcrossFractions() throws {
+        func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+        for numerator in 1...30 {
+            for denominator in 1...20 {
+                let nodes: [FormulaNode] = [.fraction([.number(String(numerator)), .variable("pi")], [.number(String(denominator))])]
+                let coefficient = try ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+                let divisor = gcd(numerator, denominator)
+                let n = numerator / divisor, d = denominator / divisor
+                XCTAssertEqual(coefficient.exact, d == 1 ? String(n) : "\(n)/\(d)")
+            }
+        }
+        let nodes: [FormulaNode] = [.fraction([.variable("pi"), .operatorSymbol("+"), .variable("pi")], [.number("4")])]
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: EditorSnapshot(expression: nodes, cursor: Cursor())).piMultipleExact, "π/2")
+    }
+
+    func testPiMultipleWithPostfixCoefficient() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "pi"] { editor.input(key) }
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: editor.snapshot).piMultipleExact, "π/2")
+        var factorial = MathEditor()
+        for key in ["3", "!", "pi"] { factorial.input(key) }
+        XCTAssertEqual(try ExactCalculation.piMultiple(for: factorial.snapshot).piMultipleExact, "6π")
+    }
+
+    func testExactPiMultiplesAndRejectNonlinearExpressions() throws {
+        func value(_ keys: [String]) throws -> ExactCalculation.Value {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            return try ExactCalculation.piMultiple(for: editor.snapshot)
+        }
+        XCTAssertEqual(try value(["pi"]).piMultipleExact, "π")
+        XCTAssertEqual(try value(["2", "pi"]).piMultipleExact, "2π")
+        XCTAssertEqual(try value(["pi", "/", "2"]).piMultipleExact, "π/2")
+        XCTAssertEqual(try value(["-", "3", "pi", "/", "6"]).piMultipleExact, "-π/2")
+        XCTAssertEqual(try value(["pi", "+", "pi"]).piMultipleExact, "2π")
+        XCTAssertEqual(try value(["pi", "-", "pi"]).piMultipleExact, "0")
+        for keys in [["pi", "+", "1"], ["pi", "pi"], ["1", "/", "pi"], ["e", "pi"]] {
+            XCTAssertThrowsError(try value(keys))
+        }
+    }
+
+    func testDedicatedNegativeSignStaysInCellWithOperatorAutoExit() throws {
+        var exponent = MathEditor()
+        exponent.settings.operatorAutoExit = true
+        for key in ["3", "times10pow", "neg", "2"] { exponent.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(exponent.snapshot), "3/100")
+        XCTAssertEqual(exponent.expression, [.number("3"), .operatorSymbol("*"), .power([.number("10")], [.operatorSymbol("-"), .number("2")])])
+        exponent.input("undo")
+        exponent.input("undo")
+        XCTAssertEqual(exponent.cursor, Cursor(path: [CursorPath(atom: 2, slot: .exponent)], position: 0))
+        exponent.input("redo")
+        exponent.input("redo")
+        XCTAssertEqual(try ExactCalculation.evaluate(exponent.snapshot), "3/100")
+
+        var fraction = MathEditor()
+        fraction.settings.operatorAutoExit = true
+        for key in ["3", "fraction", "neg", "2"] { fraction.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(fraction.snapshot), "-3/2")
+
+        var subtraction = MathEditor()
+        subtraction.settings.operatorAutoExit = true
+        for key in ["3", "times10pow", "2", "-", "1"] { subtraction.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(subtraction.snapshot), "299")
+    }
+
+    func testModuloIntegerLimitsAndUndo() throws {
+        let minimum: [FormulaNode] = [.number("0"), .operatorSymbol("-"), .number("9223372036854775807"), .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: [.paren(minimum, close: .real), .operatorSymbol("mod"), .operatorSymbol("-"), .number("1")], cursor: Cursor())
+        XCTAssertEqual(try ExactCalculation.evaluate(snapshot), "0")
+        let maxRemainder = EditorSnapshot(expression: [.operatorSymbol("-"), .number("1"), .operatorSymbol("mod"), .paren(minimum, close: .real)], cursor: Cursor())
+        XCTAssertEqual(try ExactCalculation.evaluate(maxRemainder), "9223372036854775807")
+        var editor = MathEditor()
+        for key in ["7", "mod"] { editor.input(key) }
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("7")])
+        editor.input("redo")
+        XCTAssertEqual(editor.expression, [.number("7"), .operatorSymbol("mod")])
+    }
+
+    func testIntegerModuloAndPrecedence() throws {
+        func value(_ keys: [String]) throws -> String {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            return try ExactCalculation.evaluate(editor.snapshot)
+        }
+        for (keys, expected) in [(["7", "mod", "3"], "1"), (["-", "7", "mod", "3"], "2"),
+                                 (["7", "mod", "-", "3"], "1"), (["-", "7", "mod", "-", "3"], "2"),
+                                 (["2", "+", "7", "mod", "3", "*", "4"], "6"),
+                                 (["7", "mod", "3", "mod", "2"], "1")] {
+            XCTAssertEqual(try value(keys), expected)
+        }
+        XCTAssertThrowsError(try value(["7", "mod", "0"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero) }
+        XCTAssertThrowsError(try value(["1", ".", "5", "mod", "1"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined) }
+        XCTAssertThrowsError(try value(["7", "mod"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .incomplete) }
+        var nested = MathEditor()
+        for key in ["fraction", "7", "mod", "3", "right", "2"] { nested.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(nested.snapshot), "1/2")
+    }
+
+    func testCombinatorialOperationsAndBounds() throws {
+        func evaluate(_ keys: [String]) throws -> String {
+            var editor = MathEditor()
+            for key in keys { editor.input(key) }
+            return try ExactCalculation.evaluate(editor.snapshot)
+        }
+        XCTAssertEqual(try evaluate(["5", "nCr", "2"]), "10")
+        XCTAssertEqual(try evaluate(["5", "nPr", "2"]), "20")
+        XCTAssertEqual(try evaluate(["6", "6", "nCr", "3", "3"]), "7219428434016265740")
+        XCTAssertEqual(try evaluate(["1", "0", "0", "0", "nCr", "2"]), "499500")
+        XCTAssertEqual(try evaluate(["0", "nCr", "0"]), "1")
+        XCTAssertEqual(try evaluate(["2", "+", "5", "nCr", "2", "*", "3"]), "32")
+        for keys in [["2", "nCr", "3"], ["-", "1", "nPr", "0"], ["2", ".", "5", "nCr", "1"]] {
+            XCTAssertThrowsError(try evaluate(keys)) { XCTAssertEqual($0 as? ExactCalculation.Failure, .undefined) }
+        }
+        XCTAssertThrowsError(try evaluate(["6", "7", "nCr", "3", "3"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange) }
+        XCTAssertThrowsError(try evaluate(["5", "nCr"])) { XCTAssertEqual($0 as? ExactCalculation.Failure, .incomplete) }
+    }
+
+    func testScientificNotationIsOneUndoableStructuredInput() throws {
+        var editor = MathEditor()
+        for key in ["1", ".", "2", "times10pow", "3"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [.number("1.2"), .operatorSymbol("*"), .power([.number("10")], [.number("3")])])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1200")
+        editor.input("undo")
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("1.2")])
+        editor.input("redo")
+        XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 2, slot: .exponent)], position: 0))
+    }
+
+    func testScientificNotationWorksInFractionAndWithNegativeExponent() throws {
+        var editor = MathEditor()
+        for key in ["3", "times10pow", "-", "2"] { editor.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "3/100")
+        var nested = MathEditor()
+        for key in ["fraction", "1", "right", "2", "times10pow", "2"] { nested.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(nested.snapshot), "1/200")
+    }
+
+    func testFactorialOperandCanBeAbsorbedIntoFraction() throws {
+        var editor = MathEditor()
+        for key in ["5", "!", "fraction", "2"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .fraction([.number("5"), .operatorSymbol("!")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "60")
+    }
+
+    func testReciprocalWrapsThePreviousOperandAndPreservesUndo() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "reciprocal"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .power([.number("50"), .operatorSymbol("%")], [.operatorSymbol("-"), .number("1")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "2")
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("50"), .operatorSymbol("%")])
+        editor.input("redo")
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "2")
+    }
+
+    func testReciprocalAcceptsFractionAndSelection() throws {
+        var fraction = MathEditor()
+        for key in ["3", "fraction", "4", "right", "reciprocal"] { fraction.input(key) }
+        XCTAssertEqual(try ExactCalculation.evaluate(fraction.snapshot), "4/3")
+
+        var selection = MathEditor()
+        for key in ["1", "+", "2"] { selection.input(key) }
+        XCTAssertTrue(selection.select(range: 0..<3, in: []))
+        selection.input("reciprocal")
+        XCTAssertEqual(try ExactCalculation.evaluate(selection.snapshot), "1/3")
+        selection.input("undo")
+        XCTAssertEqual(selection.expression, [.number("1"), .operatorSymbol("+"), .number("2")])
+    }
+
+    func testReciprocalWithoutOperandHasEmptyBase() {
+        var editor = MathEditor()
+        editor.input("reciprocal")
+        XCTAssertEqual(editor.expression, [.power([], [.operatorSymbol("-"), .number("1")])])
+    }
+
+    func testPercentageIsAbsorbedWithItsOperandIntoFractionAndPower() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "fraction", "2"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .fraction([.number("50"), .operatorSymbol("%")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/4")
+        editor.input("undo")
+        editor.input("undo")
+        XCTAssertEqual(editor.expression, [.number("50"), .operatorSymbol("%")])
+
+        editor.input("sq")
+        XCTAssertEqual(editor.expression, [
+            .power([.number("50"), .operatorSymbol("%")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/4")
+    }
+
+    func testFractionContainingPercentageCanBeAbsorbedAgain() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "fraction", "2", "right", "fraction", "4"] {
+            editor.input(key)
+        }
+        XCTAssertEqual(editor.expression, [
+            .fraction([
+                .fraction([.number("50"), .operatorSymbol("%")], [.number("2")])
+            ], [.number("4")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/16")
+    }
+
+    func testRepeatedPercentageAndMissingOperandBeforeFraction() throws {
+        var editor = MathEditor()
+        for key in ["5", "0", "%", "%", "fraction", "2"] { editor.input(key) }
+        XCTAssertEqual(editor.expression, [
+            .fraction([.number("50"), .operatorSymbol("%"), .operatorSymbol("%")], [.number("2")])
+        ])
+        XCTAssertEqual(try ExactCalculation.evaluate(editor.snapshot), "1/400")
+
+        var missing = MathEditor()
+        for key in ["%", "fraction"] { missing.input(key) }
+        XCTAssertEqual(missing.expression, [.operatorSymbol("%"), .fraction([], [])])
+        XCTAssertEqual(missing.cursor, Cursor(path: [CursorPath(atom: 1, slot: .numerator)], position: 0))
+    }
+
     func testUndoRedoRestoresFormulaAndCursor() {
         var editor = MathEditor()
         let initial = editor.snapshot
@@ -218,6 +520,67 @@ final class MathEditorCoreTests: XCTestCase {
         XCTAssertEqual(editor.cursor, Cursor(path: [CursorPath(atom: 0, slot: .denominator)], position: 0))
     }
 
+    func testCursorSteppingStopsAtBoundariesForExtremeDeltas() {
+        var editor = MathEditor()
+        ["1", "+", "fraction", "2", "right", "3"].forEach { editor.input($0) }
+        let before = editor.snapshot
+        let left = editor.cursorByStepping(from: before.cursor, delta: Int.min)
+        XCTAssertEqual(left, Cursor(path: [], position: 0))
+        let right = editor.cursorByStepping(from: left, delta: Int.max)
+        XCTAssertEqual(right, Cursor(path: [], position: editor.expression.count))
+        XCTAssertEqual(editor.cursorByStepping(from: left, delta: 0), left)
+        XCTAssertEqual(editor.cursorByStepping(from: Cursor(position: 999), delta: 1), before.cursor)
+        XCTAssertEqual(editor.snapshot, before)
+    }
+
+    func testRepeatedDecimalPointDoesNotChangeNumberOrUndoHistory() {
+        var editor = MathEditor()
+        ["1", ".", "2"].forEach { editor.input($0) }
+        let before = editor.snapshot
+        editor.input(".")
+        XCTAssertEqual(editor.snapshot, before)
+        editor.undo()
+        XCTAssertEqual(editor.expression, [.number("1.")])
+        editor.redo()
+        XCTAssertEqual(editor.snapshot, before)
+        ["+", "3", ".", "4"].forEach { editor.input($0) }
+        XCTAssertEqual(editor.expression, [.number("1.2"), .operatorSymbol("+"), .number("3.4")])
+        XCTAssertEqual(try? ExactCalculation.evaluate(editor.snapshot), "23/5")
+    }
+
+    func testRepeatedDecimalPointInFractionCell() {
+        var editor = MathEditor()
+        ["fraction", ".", "5"].forEach { editor.input($0) }
+        let before = editor.snapshot
+        editor.input(".")
+        XCTAssertEqual(editor.snapshot, before)
+        editor.input("2")
+        XCTAssertEqual(editor.expression, [.fraction([.number(".52")], [])])
+    }
+
+    func testRepeatedDecimalPointKeepsSelectionForWrapping() {
+        var editor = MathEditor()
+        ["1", "+", "2", ".", "3"].forEach { editor.input($0) }
+        XCTAssertTrue(editor.select(range: 0..<3))
+        let selected = editor.snapshot
+        editor.input(".")
+        XCTAssertEqual(editor.snapshot, selected)
+        editor.input("fraction")
+        XCTAssertEqual(editor.expression, [.fraction([.number("1"), .operatorSymbol("+"), .number("2.3")], [])])
+        editor.undo()
+        XCTAssertEqual(editor.expression, [.number("1"), .operatorSymbol("+"), .number("2.3")])
+    }
+
+    func testRepeatedDecimalPointKeepsNestedSelectionForWrapping() {
+        var editor = MathEditor()
+        ["fraction", "1", "+", "2", ".", "3"].forEach { editor.input($0) }
+        let path = [CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertTrue(editor.select(range: 0..<3, in: path))
+        editor.input(".")
+        editor.input("fraction")
+        XCTAssertEqual(editor.expression, [.fraction([.fraction([.number("1"), .operatorSymbol("+"), .number("2.3")], [])], [])])
+    }
+
     func testFunctionCreatesGhostCloseThenExplicitCloseConsumesIt() {
         var editor = MathEditor()
         editor.input("sin")
@@ -281,7 +644,7 @@ final class MathEditorCoreTests: XCTestCase {
         let kind = try XCTUnwrap(object["kind"] as? String)
         switch kind {
         case "number": return .number(try XCTUnwrap(object["text"] as? String))
-        case "variable": return .variable(try XCTUnwrap(object["name"] as? String))
+        case "variable", "constant": return .variable(try XCTUnwrap(object["name"] as? String))
         case "operator": return .operatorSymbol(try XCTUnwrap(object["text"] as? String))
         case "fraction":
             let numerator = try XCTUnwrap(object["numerator"] as? [String: Any])["items"] as? [[String: Any]] ?? []
@@ -296,6 +659,27 @@ final class MathEditorCoreTests: XCTestCase {
             let index = indexObject?["items"] as? [[String: Any]]
             let radicand = try XCTUnwrap(object["radicand"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .radical(index: try index?.map(parseNode), radicand: try radicand.map(parseNode))
+        case "log":
+            let base = try (object["base"] as? [String: Any]).map(parseCell)
+            return .log(base: base, argument: try parseCell(object["argument"]))
+        case "integral":
+            return .integral(
+                lower: try parseCell(object["lower"]),
+                upper: try parseCell(object["upper"]),
+                body: try parseCell(object["body"]),
+                variable: try XCTUnwrap(object["variable"] as? String)
+            )
+        case "sum":
+            return .sum(
+                lower: try parseCell(object["lower"]),
+                upper: try parseCell(object["upper"]),
+                body: try parseCell(object["body"])
+            )
+        case "derivative":
+            return .derivative(
+                variable: try XCTUnwrap(object["variable"] as? String),
+                body: try parseCell(object["body"])
+            )
         case "abs":
             let content = try XCTUnwrap(object["content"] as? [String: Any])["items"] as? [[String: Any]] ?? []
             return .abs(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
@@ -307,6 +691,11 @@ final class MathEditorCoreTests: XCTestCase {
             return .paren(try content.map(parseNode), close: try XCTUnwrap(CloseState(rawValue: object["close"] as? String ?? "")))
         default: throw NSError(domain: "InputOrderCase", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unsupported fixture node: \(kind)"])
         }
+    }
+
+    private func parseCell(_ data: Any?) throws -> [FormulaNode] {
+        let cell = try XCTUnwrap(data as? [String: Any])
+        return try XCTUnwrap(cell["items"] as? [[String: Any]]).map(parseNode)
     }
 }
 
@@ -350,6 +739,23 @@ extension MathEditorCoreTests {
         XCTAssertEqual(editor.expression, [.number("3"), .operatorSymbol("+")])
         editor.input("redo")
         XCTAssertEqual(editor.expression, fullExpression)
+    }
+
+    func testEditingNestedFractionNumeratorPreservesOtherCellsAcrossUndoRedo() {
+        var editor = MathEditor()
+        let original: [FormulaNode] = [.fraction([.fraction([.number("1")], [.number("2")])], [.number("3")])]
+        editor.replaceExpression(original)
+        let path = [CursorPath(atom: 0, slot: .numerator), CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertTrue(editor.moveCursor(to: Cursor(path: path, position: 1)))
+        let before = editor.snapshot
+        editor.input("4")
+        let edited = editor.snapshot
+        XCTAssertEqual(edited.expression, [.fraction([.fraction([.number("14")], [.number("2")])], [.number("3")])])
+        XCTAssertEqual(edited.cursor.path, path)
+        editor.undo()
+        XCTAssertEqual(editor.snapshot, before)
+        editor.redo()
+        XCTAssertEqual(editor.snapshot, edited)
     }
 
     func testP305FractionBoundaryNavigationFromPlacedCursorFollowsWritingOrder() {

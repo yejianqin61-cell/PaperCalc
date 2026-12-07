@@ -1,0 +1,230 @@
+/// Exact one-variable summary for a bounded data set.
+public enum ExactStatistics {
+    public enum Failure: Error, Equatable { case invalidCount, mismatchedCount }
+    public struct Result: Equatable, Sendable {
+        public let count: Int
+        public let mean: String
+        public let minimum: String
+        public let maximum: String
+        /// Maximum minus minimum; nil if the exact result exceeds the supported range.
+        public let range: String?
+        public let median: String
+        public let populationVariance: String
+        /// Undefined for a single observation.
+        public let sampleVariance: String?
+        /// nil means the exact root exceeds the supported radical range.
+        public let populationStandardDeviation: String?
+        /// nil means one observation or an unsupported exact root.
+        public let sampleStandardDeviation: String?
+    }
+    public struct PairedResult: Equatable, Sendable {
+        public let count: Int
+        public let meanX: String
+        public let meanY: String
+        public let populationCovariance: String
+        public let sampleCovariance: String?
+        /// Least-squares y = slope*x + intercept; nil when x has no variation.
+        public let slope: String?
+        public let intercept: String?
+        /// R² is undefined when either variable has no variation.
+        public let determination: String?
+        /// True if R² could not be represented within the exact arithmetic range.
+        public let determinationOutOfRange: Bool
+        /// Signed Pearson correlation, when its exact root is supported.
+        public let correlation: String?
+        public let correlationOutOfRange: Bool
+    }
+    private static func operand(_ value: String) -> FormulaNode {
+        let negative = value.hasPrefix("-")
+        let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        return .paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+    }
+    private static func calculate(_ a: String, _ op: String, _ b: String) throws -> String {
+        try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(op), operand(b)], cursor: Cursor()))
+    }
+    private static func standardDeviation(_ variance: String) throws -> String? {
+        try Task<Never, Never>.checkCancellation()
+        do { return try ExactComplex.principalSquareRootText(ofReal: variance) }
+        catch ExactCalculation.Failure.unsupported { return nil }
+        catch ExactCalculation.Failure.outOfRange { return nil }
+    }
+    private struct OrderedValue {
+        let text: String
+        let numerator: Int64
+        let denominator: Int64
+    }
+    private static func orderedValue(_ text: String) throws -> OrderedValue {
+        let parts = text.split(separator: "/", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count), let numerator = Int64(parts[0]),
+              let denominator = parts.count == 2 ? Int64(parts[1]) : 1, denominator > 0 else {
+            throw ExactCalculation.Failure.outOfRange
+        }
+        return OrderedValue(text: text, numerator: numerator, denominator: denominator)
+    }
+    private static func mean(_ values: [String]) throws -> String {
+        try Task<Never, Never>.checkCancellation()
+        if values.dropFirst().allSatisfy({ $0 == values[0] }) { return values[0] }
+        do {
+            var total = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                total = try calculate(total, "+", value)
+            }
+            return try calculate(total, "/", String(values.count))
+        } catch ExactCalculation.Failure.outOfRange {
+            do {
+                let anchor = values[0]
+                var offsets = "0"
+                for value in values {
+                    try Task<Never, Never>.checkCancellation()
+                    offsets = try calculate(offsets, "+", calculate(value, "-", anchor))
+                }
+                return try calculate(anchor, "+", calculate(offsets, "/", String(values.count)))
+            } catch ExactCalculation.Failure.outOfRange {
+                var total = "0"
+                let positive = values.filter { !$0.hasPrefix("-") }
+                let negative = values.filter { $0.hasPrefix("-") }
+                var p = 0, n = 0
+                while p < positive.count || n < negative.count {
+                    try Task<Never, Never>.checkCancellation()
+                    let useNegative = n < negative.count && (p == positive.count || !total.hasPrefix("-") && total != "0")
+                    let value: String
+                    if useNegative { value = negative[n]; n += 1 }
+                    else { value = positive[p]; p += 1 }
+                    total = try calculate(total, "+", calculate(value, "/", String(values.count)))
+                }
+                return total
+            }
+        }
+    }
+    public static func summarize(_ inputs: [String]) throws -> Result {
+        guard (1...100).contains(inputs.count) else { throw Failure.invalidCount }
+        let values = try inputs.map(LinearSystemSolver.normalizedCoefficient)
+        try Task<Never, Never>.checkCancellation()
+        if values.dropFirst().allSatisfy({ $0 == values[0] }) {
+            let value = values[0]
+            let sample: String? = values.count > 1 ? "0" : nil
+            return Result(count: values.count, mean: value, minimum: value, maximum: value, range: "0", median: value,
+                          populationVariance: "0", sampleVariance: sample,
+                          populationStandardDeviation: "0", sampleStandardDeviation: sample)
+        }
+        let mean = try mean(values)
+        var population: String
+        let sample: String?
+        do {
+            var squaredDeviations = "0"
+            for value in values {
+                try Task<Never, Never>.checkCancellation()
+                let delta = try calculate(value, "-", mean)
+                squaredDeviations = try calculate(squaredDeviations, "+", calculate(delta, "*", delta))
+            }
+            population = try calculate(squaredDeviations, "/", String(values.count))
+            sample = values.count > 1 ? try calculate(squaredDeviations, "/", String(values.count - 1)) : nil
+        } catch ExactCalculation.Failure.outOfRange {
+            func variance(divisor: Int) throws -> String {
+                var total = "0"
+                for value in values {
+                    try Task<Never, Never>.checkCancellation()
+                    let delta = try calculate(value, "-", mean)
+                    let contribution: String
+                    do {
+                        contribution = try calculate(calculate(delta, "*", delta), "/", String(divisor))
+                    } catch ExactCalculation.Failure.outOfRange {
+                        contribution = try calculate(calculate(delta, "/", String(divisor)), "*", delta)
+                    }
+                    total = try calculate(total, "+", contribution)
+                }
+                return total
+            }
+            population = try variance(divisor: values.count)
+            sample = values.count > 1 ? try variance(divisor: values.count - 1) : nil
+        }
+        let populationDeviation = try standardDeviation(population)
+        let sampleDeviation = try sample.flatMap { try standardDeviation($0) }
+        let ordered = try values.map(orderedValue).sorted { a, b in
+            // Signed full-width products avoid overflow and preserve exact order.
+            let left = a.numerator.multipliedFullWidth(by: b.denominator)
+            let right = b.numerator.multipliedFullWidth(by: a.denominator)
+            return left.high == right.high ? left.low < right.low : left.high < right.high
+        }
+        let middle = ordered.count / 2
+        let median: String
+        if ordered.count.isMultiple(of: 2) {
+            let lower = ordered[middle - 1].text, upper = ordered[middle].text
+            do { median = try calculate(calculate(lower, "+", upper), "/", "2") }
+            catch ExactCalculation.Failure.outOfRange {
+                median = try calculate(lower, "+", calculate(calculate(upper, "-", lower), "/", "2"))
+            }
+        } else { median = ordered[middle].text }
+        let range: String?
+        do { range = try calculate(ordered[ordered.count - 1].text, "-", ordered[0].text) }
+        catch ExactCalculation.Failure.outOfRange { range = nil }
+        return Result(count: values.count, mean: mean, minimum: ordered[0].text, maximum: ordered[ordered.count - 1].text, range: range,
+                      median: median, populationVariance: population, sampleVariance: sample,
+                      populationStandardDeviation: populationDeviation, sampleStandardDeviation: sampleDeviation)
+    }
+    public static func summarizePairs(x: [String], y: [String]) throws -> PairedResult {
+        guard x.count == y.count else { throw Failure.mismatchedCount }
+        guard (1...100).contains(x.count) else { throw Failure.invalidCount }
+        let xs = try x.map(LinearSystemSolver.normalizedCoefficient)
+        let ys = try y.map(LinearSystemSolver.normalizedCoefficient)
+        let meanX = try mean(xs)
+        let meanY = try mean(ys)
+        if xs.dropFirst().allSatisfy({ $0 == xs[0] }) {
+            try Task<Never, Never>.checkCancellation()
+            return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
+                                populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
+                                slope: nil, intercept: nil, determination: nil, determinationOutOfRange: false,
+                                correlation: nil, correlationOutOfRange: false)
+        }
+        if ys.dropFirst().allSatisfy({ $0 == ys[0] }) {
+            try Task<Never, Never>.checkCancellation()
+            return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
+                                populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
+                                slope: "0", intercept: meanY,
+                                determination: nil, determinationOutOfRange: false,
+                                correlation: nil, correlationOutOfRange: false)
+        }
+        var sxx = "0", sxy = "0", syy: String? = "0"
+        for (a, b) in zip(xs, ys) {
+            try Task<Never, Never>.checkCancellation()
+            let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
+            sxx = try calculate(sxx, "+", calculate(dx, "*", dx))
+            sxy = try calculate(sxy, "+", calculate(dx, "*", dy))
+            if let current = syy {
+                do { syy = try calculate(current, "+", calculate(dy, "*", dy)) }
+                catch ExactCalculation.Failure.outOfRange { syy = nil }
+            }
+        }
+        let population = try calculate(sxy, "/", String(xs.count))
+        let sample = xs.count > 1 ? try calculate(sxy, "/", String(xs.count - 1)) : nil
+        let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)
+        let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
+        var determination: String?
+        var determinationOutOfRange = false
+        if sxx != "0" {
+            if let syy {
+                if syy != "0" {
+                    do { determination = try calculate(calculate(sxy, "/", sxx), "*", calculate(sxy, "/", syy)) }
+                    catch ExactCalculation.Failure.outOfRange { determinationOutOfRange = true }
+                }
+            } else if sxy == "0" {
+                // Overflow of the nonnegative sum proves y varies. Zero covariance
+                // therefore determines both R² and correlation without that sum.
+                determination = "0"
+            } else { determinationOutOfRange = true }
+        }
+        var correlation: String?
+        var correlationOutOfRange = determinationOutOfRange
+        if let determination {
+            if let magnitude = try standardDeviation(determination) {
+                correlation = sxy.hasPrefix("-") && magnitude != "0" ? "-" + magnitude : magnitude
+            } else { correlationOutOfRange = true }
+        }
+        return PairedResult(count: xs.count, meanX: meanX, meanY: meanY, populationCovariance: population,
+                            sampleCovariance: sample, slope: slope, intercept: intercept, determination: determination,
+                            determinationOutOfRange: determinationOutOfRange, correlation: correlation,
+                            correlationOutOfRange: correlationOutOfRange)
+    }
+}

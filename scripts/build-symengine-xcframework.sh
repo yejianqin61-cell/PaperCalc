@@ -12,6 +12,7 @@ mkdir -p "$build_root" "$install_root"
 if [ ! -d "$source_dir/.git" ]; then
   git clone --filter=blob:none https://github.com/symengine/symengine.git "$source_dir"
 fi
+bash "$repo_root/scripts/require-clean-source.sh" "$source_dir"
 git -C "$source_dir" fetch --depth 1 origin "$symengine_revision"
 git -C "$source_dir" checkout --detach "$symengine_revision"
 
@@ -45,12 +46,14 @@ MODULE
 }
 
 build_symengine macos
-build_symengine iphonesimulator \
-  -DCMAKE_SYSTEM_NAME=iOS \
-  -DCMAKE_OSX_SYSROOT=iphonesimulator \
-  -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
-  -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+for sdk in iphonesimulator iphoneos; do
+  build_symengine "$sdk" \
+    -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_OSX_SYSROOT="$sdk" \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+done
 
 rm -rf "$output"
 xcodebuild -create-xcframework \
@@ -58,4 +61,6 @@ xcodebuild -create-xcframework \
   -headers "$install_root/macos/include" \
   -library "$install_root/iphonesimulator/lib/libsymengine.a" \
   -headers "$install_root/iphonesimulator/include" \
+  -library "$install_root/iphoneos/lib/libsymengine.a" \
+  -headers "$install_root/iphoneos/include" \
   -output "$output"
