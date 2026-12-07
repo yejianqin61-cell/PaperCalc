@@ -58,9 +58,9 @@ public struct EditorSettings: Equatable, Sendable {
     }
 }
 
-private struct EditorSelection: Equatable {
-    var path: [CursorPath]
-    var range: Range<Int>
+public struct EditorSelection: Equatable, Sendable {
+    public let path: [CursorPath]
+    public let range: Range<Int>
 }
 
 /// Structural IR. Calculation applies operator semantics when evaluating a snapshot.
@@ -107,7 +107,7 @@ public struct MathEditor {
     public private(set) var expression: [FormulaNode] = []
     public private(set) var cursor = Cursor()
     public var settings = EditorSettings()
-    private var selection: EditorSelection?
+    public private(set) var selection: EditorSelection?
     private var undoHistory: [EditorSnapshot] = []
     private var redoHistory: [EditorSnapshot] = []
 
@@ -259,6 +259,19 @@ public struct MathEditor {
         selection = EditorSelection(path: path, range: range)
         cursor.path = path
         cursor.position = range.upperBound
+        return true
+    }
+
+    /// Select whole atoms within one cell, retaining the focus endpoint as the cursor.
+    @discardableResult
+    public mutating func select(from anchor: Cursor, to focus: Cursor) -> Bool {
+        guard anchor.path == focus.path, let list = cell(at: anchor.path),
+              (0...list.count).contains(anchor.position),
+              (0...list.count).contains(focus.position) else { return false }
+        let lower = min(anchor.position, focus.position)
+        let upper = max(anchor.position, focus.position)
+        selection = lower == upper ? nil : EditorSelection(path: anchor.path, range: lower..<upper)
+        cursor = focus
         return true
     }
 

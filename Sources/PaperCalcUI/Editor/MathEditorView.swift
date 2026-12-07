@@ -15,6 +15,7 @@ import UIKit
 @MainActor
 struct MathUILabelRepresentable: UIViewRepresentable {
     let snapshot: EditorSnapshot
+    let selection: EditorSelection?
     let fontSize: CGFloat
     let formulaOpacity: Double
     let holder: MathLabelHolder
@@ -39,7 +40,7 @@ struct MathUILabelRepresentable: UIViewRepresentable {
         label.textColor = SemanticColors.mtColor("ink")
         let converted = SnapshotToMathList.convert(snapshot)
         CellOverlayModel.synchronizeDisplayLayout(in: label, for: converted.mathList)
-        let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
+        let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, selection: selection, in: label)
         label.setNeedsDisplay()
         DispatchQueue.main.async {
             onOverlayResolved(overlay)
@@ -52,6 +53,7 @@ import AppKit
 @MainActor
 struct MathUILabelRepresentable: NSViewRepresentable {
     let snapshot: EditorSnapshot
+    let selection: EditorSelection?
     let fontSize: CGFloat
     let formulaOpacity: Double
     let holder: MathLabelHolder
@@ -74,7 +76,7 @@ struct MathUILabelRepresentable: NSViewRepresentable {
         label.textColor = SemanticColors.mtColor("ink")
         let converted = SnapshotToMathList.convert(snapshot)
         CellOverlayModel.synchronizeDisplayLayout(in: label, for: converted.mathList)
-        let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, in: label)
+        let overlay = CellOverlayModel.resolve(converted: converted, snapshot: snapshot, selection: selection, in: label)
         label.needsDisplay = true
         DispatchQueue.main.async {
             onOverlayResolved(overlay)
@@ -85,6 +87,7 @@ struct MathUILabelRepresentable: NSViewRepresentable {
 
 public struct MathEditorView: View {
     public let snapshot: EditorSnapshot
+    public let selection: EditorSelection?
     public let fontSize: CGFloat
     public let formulaOpacity: Double
     public let absorbOverlay: AbsorbVisualOverlay?
@@ -99,6 +102,7 @@ public struct MathEditorView: View {
 
     public init(
         snapshot: EditorSnapshot,
+        selection: EditorSelection? = nil,
         fontSize: CGFloat = 34,
         formulaOpacity: Double = 1.0,
         absorbOverlay: AbsorbVisualOverlay? = nil,
@@ -106,6 +110,7 @@ public struct MathEditorView: View {
         onSelectCursor: ((Cursor) -> Void)? = nil
     ) {
         self.snapshot = snapshot
+        self.selection = selection
         self.fontSize = fontSize
         self.formulaOpacity = formulaOpacity
         self.absorbOverlay = absorbOverlay
@@ -120,6 +125,7 @@ public struct MathEditorView: View {
                 ZStack(alignment: .topLeading) {
                     MathUILabelRepresentable(
                         snapshot: snapshot,
+                        selection: selection,
                         fontSize: fontSize,
                         formulaOpacity: formulaOpacity,
                         holder: labelHolder ?? internalHolder

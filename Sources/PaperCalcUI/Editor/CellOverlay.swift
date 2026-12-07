@@ -41,11 +41,13 @@ public struct CellOverlayModel: Equatable, Sendable {
     public let cells: [ResolvedCell]
     public let cursorRect: CGRect
     public let formulaBounds: CGRect
+    public let selectionRect: CGRect?
 
-    public init(cells: [ResolvedCell] = [], cursorRect: CGRect = .zero, formulaBounds: CGRect = .zero) {
+    public init(cells: [ResolvedCell] = [], cursorRect: CGRect = .zero, formulaBounds: CGRect = .zero, selectionRect: CGRect? = nil) {
         self.cells = cells
         self.cursorRect = cursorRect
         self.formulaBounds = formulaBounds
+        self.selectionRect = selectionRect
     }
 
     public func cell(at path: [CursorPath]) -> ResolvedCell? {
@@ -124,6 +126,7 @@ public struct CellOverlayModel: Equatable, Sendable {
     public static func resolve(
         converted: ConvertedFormula,
         snapshot: EditorSnapshot,
+        selection: EditorSelection? = nil,
         in label: MTMathUILabel
     ) -> CellOverlayModel {
         synchronizeDisplayLayout(in: label, for: converted.mathList)
@@ -173,7 +176,8 @@ public struct CellOverlayModel: Equatable, Sendable {
         return CellOverlayModel(
             cells: resolvedCells,
             cursorRect: cursorRect,
-            formulaBounds: rootDisplay.rect(in: label)
+            formulaBounds: rootDisplay.rect(in: label),
+            selectionRect: selection.flatMap { atomSliceRect(inCellPath: $0.path, atomRange: $0.range, converted: converted, in: label) }
         )
     }
 
@@ -819,6 +823,9 @@ public struct CellOverlay: View {
 
     public var body: some View {
         Canvas { context, _ in
+            if let rect = model.selectionRect {
+                context.fill(Path(roundedRect: rect.insetBy(dx: -1, dy: -1), cornerRadius: 3), with: .color(SemanticColors.accent.opacity(0.25)))
+            }
             for cell in model.cells {
                 let rounded = Path(roundedRect: cell.rect, cornerRadius: 5)
                 if cell.drawsActiveBackground {

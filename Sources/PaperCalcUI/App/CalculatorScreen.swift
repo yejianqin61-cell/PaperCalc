@@ -490,6 +490,7 @@ public struct CalculatorScreen: View {
         let displayed = displayedSnapshotAndOverlay()
         return MathEditorView(
             snapshot: displayed.snapshot,
+            selection: displayed.snapshot == model.snapshot ? model.editor.selection : nil,
             fontSize: 34,
             formulaOpacity: displayed.opacity,
             absorbOverlay: displayed.overlay,

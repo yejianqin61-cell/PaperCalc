@@ -46,11 +46,28 @@ final class HardwareKeyboardMappingTests: XCTestCase {
             XCTAssertEqual(model.calculationPreview, "12")
             let before = model.snapshot
             XCTAssertFalse(model.sendHardwareKey(.character("c"), modifiers: .command))
-            XCTAssertFalse(model.sendHardwareKey(.left, modifiers: .shift))
-            XCTAssertFalse(model.sendHardwareKey(.right, modifiers: .shift))
             XCTAssertEqual(model.snapshot, before)
             XCTAssertTrue(model.sendHardwareKey(.backspace))
             XCTAssertEqual(model.calculationPreview, "1")
+        }
+    }
+
+    func testShiftArrowsSelectReverseAndDeleteAtoms() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2"] { model.sendKey(key) }
+            XCTAssertTrue(model.sendHardwareKey(.left, modifiers: .shift))
+            XCTAssertEqual(model.editor.selection?.range, 2..<3)
+            XCTAssertTrue(model.sendHardwareKey(.left, modifiers: .shift))
+            XCTAssertEqual(model.editor.selection?.range, 1..<3)
+            XCTAssertTrue(model.sendHardwareKey(.right, modifiers: .shift))
+            XCTAssertEqual(model.editor.selection?.range, 2..<3)
+            XCTAssertTrue(model.sendHardwareKey(.right, modifiers: .shift))
+            XCTAssertNil(model.editor.selection)
+            XCTAssertTrue(model.sendHardwareKey(.left, modifiers: .shift))
+            XCTAssertTrue(model.sendHardwareKey(.backspace))
+            XCTAssertNil(model.editor.selection)
+            XCTAssertEqual(model.editor.expression.count, 2)
         }
     }
 }

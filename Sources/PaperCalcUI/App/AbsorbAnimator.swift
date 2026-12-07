@@ -637,8 +637,9 @@ public final class CalculatorScreenModel {
     @discardableResult
     public func moveCursor(to cursor: Cursor) -> Bool {
         let before = editor.snapshot
+        let hadSelection = editor.selection != nil
         let moved = editor.moveCursor(to: cursor)
-        if moved && editor.snapshot != before {
+        if moved && (editor.snapshot != before || hadSelection) {
             onStateChange?()
         }
         return moved
@@ -677,6 +678,18 @@ public final class CalculatorScreenModel {
     /// Returns false for keys that should remain available to the host system.
     @discardableResult
     public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = []) -> Bool {
+        if modifiers == [.shift], key == .left || key == .right {
+            var anchor = editor.cursor
+            if let selection = editor.selection, selection.path == editor.cursor.path {
+                anchor.position = editor.cursor.position == selection.range.lowerBound
+                    ? selection.range.upperBound : selection.range.lowerBound
+            }
+            var focus = editor.cursor
+            focus.position += key == .left ? -1 : 1
+            guard editor.select(from: anchor, to: focus) else { return true }
+            onStateChange?()
+            return true
+        }
         guard let label = HardwareKeyboardMapping.label(for: key, modifiers: modifiers) else { return false }
         sendKey(label)
         return true
