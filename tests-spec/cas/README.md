@@ -18,6 +18,7 @@
 | `PolynomialAntiderivativeBankRunner.swift`、`verify_polynomial_antiderivative_bank.py` | 通过项目不定积分接口验证单项式及线性函数子集 |
 | `polynomial-antiderivative-bank-report.json` | 先前 11 条单项式子集的一次实测结果 |
 | `function-antiderivative-bank-report.json` | 单项式和线性函数共 32 条的一次实测结果，其余题目跳过 |
+| `reciprocal-antiderivative-bank-report.json` | 加入单独的 1/x 后 33 条的一次实测结果，其余题目跳过 |
 | `verification_report.json` | CAS 题库最近一次校验结果 |
 | `m2_verification_report.json` | M2 用例最近一次校验结果，含 9 条错误 mutation 的拒绝记录 |
 
@@ -44,7 +45,7 @@ python3 tests-spec/cas/verify_polynomial_antiderivative_bank.py \
   --output /tmp/papercalc-antiderivative-report.json
 ```
 
-脚本选择原题 `x^0` 至 `x^10` 及有界线性参数的 `exp`、`sin`、`cos`、`sinh`、`cosh`，以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与题目比较；它不验证通用积分或界面输入。
+脚本选择原题 `x^0` 至 `x^10`、单独的 `1/x` 及有界线性参数的 `exp`、`sin`、`cos`、`sinh`、`cosh`，以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与题目比较。`1/x` 按非零实数检查；它不验证通用积分或界面输入。
 
 | 分类 | 条数 | 覆盖 |
 |---|---:|---|

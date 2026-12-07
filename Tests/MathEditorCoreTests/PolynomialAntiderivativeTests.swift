@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalAntiderivativeAndSupportedBoundary() throws {
+        let x = FormulaNode.variable("x")
+        let cases: [[FormulaNode]] = [[.number("1"), .operatorSymbol("/"), x], [.fraction([.number("1")], [x])]]
+        for expression in cases {
+            for degrees in [false, true] {
+                XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "ln(|x|) + C")
+            }
+        }
+        for expression: [FormulaNode] in [[.number("2"), .operatorSymbol("/"), x], [.fraction([.number("1")], [x, .operatorSymbol("+"), .number("1")])], [.fraction([.number("1")], [.number("0")])]] {
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
+        }
+    }
     func testCancelledHighDegreeTermsInArgumentsAndConstants() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
@@ -130,7 +142,7 @@ final class PolynomialAntiderivativeTests: XCTestCase {
         XCTAssertEqual(try integrate([.power([x], [.number("2")])]), "(1/3)×x^3 + C")
         XCTAssertEqual(try integrate([.number("3"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("2"), x, .operatorSymbol("+"), .number("1")]), "x - x^2 + x^3 + C")
         XCTAssertEqual(try integrate([.power([x], [.number("16")])]), "(1/17)×x^17 + C")
-        XCTAssertThrowsError(try integrate([.fraction([.number("1")], [x])]))
+        XCTAssertEqual(try integrate([.fraction([.number("1")], [x])]), "ln(|x|) + C")
         XCTAssertThrowsError(try integrate([.fraction([x], [.number("0")])]))
     }
 }
