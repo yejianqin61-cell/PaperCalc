@@ -68,6 +68,38 @@ final class JournaledHistoryModelTests: XCTestCase {
         }
     }
 
+    func testExternalRefreshPreservesPendingHistoryUntilRetry() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let disk = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let destination = SwitchableHistoryStore(base: disk)
+        let journal = PendingHistoryJournal(fileURL: root.appendingPathComponent("pending.json"))
+        let store = JournaledHistoryStore(journal: journal, destination: destination)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        try disk.append(entry("7"))
+        await MainActor.run {
+            for key in ["3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertTrue(model.refreshExternalHistory())
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertNotNil(model.pendingHistoryNotice)
+            XCTAssertNotNil(model.historyError)
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+        destination.setFailing(false)
+        await MainActor.run {
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertNil(model.pendingHistoryNotice)
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "3")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["3", "7"])
+    }
+
     func testRetryableConfigurationRestoresExistingAnswer() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
