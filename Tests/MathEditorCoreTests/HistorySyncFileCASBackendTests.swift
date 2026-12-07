@@ -28,6 +28,22 @@ final class HistorySyncFileCASBackendTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target)
         let aliasedBackend = try HistorySyncFileCASBackend(fileURL: alias)
         do {
+            _ = try await aliasedBackend.read()
+            XCTFail("expected symbolic link rejection on read")
+        } catch HistorySyncFileLock.Failure.symbolicLink { }
+        let transport = try HistorySyncCASTransport(backend: aliasedBackend)
+        do {
+            _ = try await transport.exchange([original])
+            XCTFail("expected symbolic link rejection for no-op sync")
+        } catch HistorySyncFileLock.Failure.symbolicLink { }
+        let dangling = directory.appendingPathComponent("dangling.json")
+        try FileManager.default.createSymbolicLink(at: dangling, withDestinationURL: directory.appendingPathComponent("absent.json"))
+        do {
+            _ = try await HistorySyncFileCASBackend(fileURL: dangling).read()
+            XCTFail("expected dangling symbolic link rejection")
+        } catch HistorySyncFileLock.Failure.symbolicLink { }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("absent.json").path))
+        do {
             _ = try await aliasedBackend.compareAndSwap(expectedRevision: revision, records: [record(2)])
             XCTFail("expected symbolic link rejection")
         } catch HistorySyncFileLock.Failure.symbolicLink { }

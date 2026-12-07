@@ -10,16 +10,20 @@ import Glibc
 enum HistorySyncFileLock {
     enum Failure: Error, Equatable { case overlappingPaths, symbolicLink }
 
-    static func withLock<T>(for fileURL: URL, _ body: () throws -> T) throws -> T {
-        try Task<Never, Never>.checkCancellation()
-        // Atomic replacement through a file symlink can replace the link itself,
-        // while a direct path would coordinate through a different lock.
+    /// Caller keeps containing directories under its control; this is a
+    /// preflight and cannot prevent concurrent non-cooperating replacement.
+    static func validateDataPath(_ fileURL: URL) throws {
         var metadata = stat()
         if lstat(fileURL.path, &metadata) == 0 {
             guard (metadata.st_mode & mode_t(S_IFMT)) != mode_t(S_IFLNK) else { throw Failure.symbolicLink }
         } else if errno != ENOENT {
             throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
         }
+    }
+
+    static func withLock<T>(for fileURL: URL, _ body: () throws -> T) throws -> T {
+        try Task<Never, Never>.checkCancellation()
+        try validateDataPath(fileURL)
         let lockURL = fileURL.deletingLastPathComponent().appendingPathComponent(fileURL.lastPathComponent + ".sync-lock")
         guard try HistorySyncPathValidation.areDistinct([fileURL, lockURL]) else { throw Failure.overlappingPaths }
         try FileManager.default.createDirectory(at: lockURL.deletingLastPathComponent(), withIntermediateDirectories: true)

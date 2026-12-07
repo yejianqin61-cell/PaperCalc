@@ -17,6 +17,7 @@ public final class HistorySyncFileCASBackend: HistorySyncCASBackend, @unchecked 
 
     public func read() async throws -> HistorySyncCASSnapshot {
         try Task<Never, Never>.checkCancellation()
+        try HistorySyncFileLock.validateDataPath(fileURL)
         return try readUnlocked()
     }
 
