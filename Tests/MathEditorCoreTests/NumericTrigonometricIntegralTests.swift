@@ -6,6 +6,8 @@ final class NumericTrigonometricIntegralTests: XCTestCase {
         let x = FormulaNode.variable("x")
         let cases: [([FormulaNode], String, String, String, Bool, Double)] = [
             ([x, .operatorSymbol("/"), .number("2")], "sin", "0", "2", false, 0.9193953882637206),
+            ([.fraction([x], [.number("2")])], "sin", "0", "2", false, 0.9193953882637206),
+            ([.fraction([.number("2"), .operatorSymbol("*"), x], [.number("4")]), .operatorSymbol("+"), .number("1"), .operatorSymbol("/"), .number("2")], "sin", "0", "2", false, 1.6136907204453395),
             ([x, .operatorSymbol("/"), .number("2"), .operatorSymbol("+"), .number("1"), .operatorSymbol("/"), .number("2")], "sin", "0", "2", false, 1.6136907204453395),
             ([.operatorSymbol("-"), .number("2"), x, .operatorSymbol("/"), .number("4")], "cos", "0", "2", false, 1.682941969615793),
             ([x, .operatorSymbol("/"), .number("2")], "sin", "0", "180", true, 114.59155902616465)
@@ -15,7 +17,7 @@ final class NumericTrigonometricIntegralTests: XCTestCase {
             XCTAssertTrue(NumericTrigonometricIntegral.supports(input))
             XCTAssertEqual(try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: degrees))), expected, accuracy: 1e-9)
         }
-        for argument: [FormulaNode] in [[x, .operatorSymbol("/"), .number("0")], [x, .operatorSymbol("/")], [x, .operatorSymbol("/"), .number("17")], [x, .operatorSymbol("/"), x]] {
+        for argument: [FormulaNode] in [[x, .operatorSymbol("/"), .number("0")], [x, .operatorSymbol("/")], [x, .operatorSymbol("/"), .number("17")], [x, .operatorSymbol("/"), x], [.fraction([x], [x])], [.fraction([x], [.number("0")])], [.fraction([x, .operatorSymbol("+"), .number("1")], [.number("2")])]] {
             let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("2")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
             XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
         }
@@ -37,7 +39,6 @@ final class NumericTrigonometricIntegralTests: XCTestCase {
         }
         let invalid: [[FormulaNode]] = [
             [.fraction([.number("1")], [.number("0")])],
-            [.fraction([.variable("x")], [.number("2")])],
             [.variable("x"), .operatorSymbol("+"), .fraction([.number("1")], [])],
             [.fraction([.number("20001")], [.number("2")])]
         ]

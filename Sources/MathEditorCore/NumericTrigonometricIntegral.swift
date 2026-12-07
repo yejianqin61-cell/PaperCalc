@@ -10,6 +10,17 @@ public enum NumericTrigonometricIntegral {
         var nodes = argument[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        // A fraction cell can hold the same bounded linear term as x / n.
+        if let first = nodes.first, case let .fraction(top, bottom) = first, bottom.count == 1 {
+            let isVariable = top == [.variable("x")]
+            let startsWithNumber: Bool
+            if let node = top.first, case .number = node { startsWithNumber = true } else { startsWithNumber = false }
+            let isScaledVariable = startsWithNumber && top.count == 2 && top[1] == .variable("x")
+            let isExplicitProduct = startsWithNumber && top.count == 3 && top[1] == .operatorSymbol("*") && top[2] == .variable("x")
+            if isVariable || isScaledVariable || isExplicitProduct {
+                nodes = (top + [.operatorSymbol("/"), bottom[0]] + nodes.dropFirst())[...]
+            }
+        }
         func phaseMagnitude(_ node: FormulaNode) -> Double? {
             func validNumber(_ node: FormulaNode) -> Bool {
                 guard case let .number(text) = node, !text.isEmpty, text.utf8.count <= 128 else { return false }
