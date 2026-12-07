@@ -52,6 +52,23 @@ final class HardwareKeyboardMappingTests: XCTestCase {
         }
     }
 
+    func testTextFieldFocusLeavesHardwareKeysUnconsumed() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2"] { model.sendKey(key) }
+            let before = model.snapshot
+            for key in [HardwareKeyboardKey.character("7"), .backspace, .left, .right, .enter] {
+                XCTAssertFalse(model.sendHardwareKey(key, isTextInputFocused: true))
+            }
+            XCTAssertFalse(model.sendHardwareKey(.left, modifiers: .shift, isTextInputFocused: true))
+            XCTAssertFalse(model.sendHardwareKey(.character("z"), modifiers: .command, isTextInputFocused: true))
+            XCTAssertEqual(model.snapshot, before)
+            XCTAssertNil(model.editor.selection)
+            XCTAssertTrue(model.sendHardwareKey(.backspace))
+            XCTAssertNotEqual(model.snapshot, before)
+        }
+    }
+
     func testShiftArrowsSelectReverseAndDeleteAtoms() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

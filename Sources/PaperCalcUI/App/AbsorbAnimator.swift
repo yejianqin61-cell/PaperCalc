@@ -713,7 +713,8 @@ public final class CalculatorScreenModel {
 
     /// Returns false for keys that should remain available to the host system.
     @discardableResult
-    public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = []) -> Bool {
+    public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = [], isTextInputFocused: Bool = false) -> Bool {
+        guard !isTextInputFocused else { return false }
         if modifiers == [.shift], key == .left || key == .right {
             if animator.isAnimating {
                 animator.enqueue(key == .left ? Self.queuedShiftLeft : Self.queuedShiftRight)

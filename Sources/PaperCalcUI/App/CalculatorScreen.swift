@@ -50,6 +50,7 @@ public struct CalculatorScreen: View {
     @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var showHistorySidebar = false
     @State private var loadedHistoryRevision: UInt64 = 0
+    @FocusState private var historySearchFocused: Bool
     @State private var isShowingGraphDemo: Bool
     @State private var graphHistoryPolynomial: PolynomialGraph?
     @State private var graphHistoryFormula: String?
@@ -237,6 +238,7 @@ public struct CalculatorScreen: View {
                         model.handleTrackpad(event, in: labelHolder.label)
                     },
                     onKey: { keyLabel in
+                        focusEditor()
                         model.reduceMotion = reduceMotion
                         if keyLabel == "▭/▭" {
                             capturePreAbsorbRectIfNeeded()
@@ -270,7 +272,7 @@ public struct CalculatorScreen: View {
             if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
             if press.modifiers.contains(.control) { modifiers.insert(.control) }
             if press.modifiers.contains(.option) { modifiers.insert(.option) }
-            guard model.sendHardwareKey(key, modifiers: modifiers) else { return .ignored }
+            guard model.sendHardwareKey(key, modifiers: modifiers, isTextInputFocused: historySearchFocused) else { return .ignored }
             revision &+= 1
             return .handled
         }
@@ -502,6 +504,7 @@ public struct CalculatorScreen: View {
                 loadedHistoryRevision = model.historyRevision
                 if isWide {
                     showHistorySidebar.toggle()
+                    if !showHistorySidebar { focusEditor() }
                 } else {
                     showHistorySidebar = false
                     isShowingHistory = true
@@ -518,13 +521,14 @@ public struct CalculatorScreen: View {
             HStack {
                 Text("历史").font(.headline)
                 Spacer()
-                Button("关闭") { showHistorySidebar = false }
+                Button("关闭") { showHistorySidebar = false; focusEditor() }
                     .accessibilityIdentifier("history-sidebar-close")
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
             TextField("搜索公式或结果", text: $historyQuery)
                 .textFieldStyle(.roundedBorder)
+                .focused($historySearchFocused)
                 .padding(.horizontal, 12)
                 .accessibilityIdentifier("history-sidebar-search")
             if let error = model.historyError {
@@ -535,6 +539,7 @@ public struct CalculatorScreen: View {
                 ForEach(historyEntries) { entry in
                     Button {
                         model.restoreHistory(entry)
+                        focusEditor()
                         revision &+= 1
                     } label: {
                         VStack(alignment: .leading) {
@@ -571,9 +576,11 @@ public struct CalculatorScreen: View {
             absorbOverlay: displayed.overlay,
             labelHolder: labelHolder,
             onSelectCursor: { cursor in
+                focusEditor()
                 _ = model.moveCursor(to: cursor)
             },
             onSelectRange: { anchor, focus in
+                focusEditor()
                 _ = model.select(from: anchor, to: focus)
             },
             onAccessibilityMove: { delta in
@@ -585,6 +592,13 @@ public struct CalculatorScreen: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
         )
+    }
+
+    private func focusEditor() {
+        historySearchFocused = false
+        #if os(macOS)
+        hardwareKeyboardFocused = true
+        #endif
     }
 
     private var previewRow: some View {
