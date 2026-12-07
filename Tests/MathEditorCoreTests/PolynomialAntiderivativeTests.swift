@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testDifferenceOfSquaresReciprocal() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for a in 1...9 {
+            let body: [FormulaNode] = [square, .operatorSymbol("-"), .number(String(a * a))]
+            for expression: [FormulaNode] in [[.fraction([.number("1")], body)], [.number("1"), .operatorSymbol("/"), .paren(body, close: .ghost)]] {
+                for degrees in [false, true] {
+                    XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "(1/\(2 * a))×(ln(|x - \(a)|) - ln(|x + \(a)|)) + C")
+                }
+            }
+        }
+        let body: [FormulaNode] = [square, .operatorSymbol("-"), .number("2")]
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], body)], cursor: Cursor())))
+    }
     func testSquaredPositiveQuadraticReciprocal() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

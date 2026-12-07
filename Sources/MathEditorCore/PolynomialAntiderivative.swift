@@ -29,6 +29,18 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let differenceNodes = snapshot.expression
+            let differenceBody: [FormulaNode]?
+            if differenceNodes.count == 1, case let .fraction(top, bottom) = differenceNodes[0], top == [.number("1")] { differenceBody = bottom }
+            else if differenceNodes.count == 3, differenceNodes[0] == .number("1"), differenceNodes[1] == .operatorSymbol("/"),
+                    case let .paren(content, _) = differenceNodes[2] { differenceBody = content }
+            else { differenceBody = nil }
+            if let body = differenceBody, body.count == 3,
+               body[0] == .power([.variable("x")], [.number("2")]), body[1] == .operatorSymbol("-"),
+               case let .number(text) = body[2], let value = Int(text), text == String(value),
+               let a = (1...9).first(where: { $0 * $0 == value }) {
+                return "(1/\(2 * a))×(ln(|x - \(a)|) - ln(|x + \(a)|)) + C"
+            }
             let rationalNodes = snapshot.expression
             let squaredDenominator: FormulaNode?
             if rationalNodes.count == 1, case let .fraction(top, bottom) = rationalNodes[0],
