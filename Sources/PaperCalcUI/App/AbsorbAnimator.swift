@@ -1377,6 +1377,7 @@ public final class CalculatorScreenModel {
 
     private func flushPendingHistory() -> Bool {
         guard let historyStore else { return pendingHistory.isEmpty }
+        var savedAny = false
         if pendingHistory.isEmpty, hasDurableHistoryRecoveryFailure,
            let journaled = historyStore as? any RecoverableHistoryAccess {
             do {
@@ -1399,6 +1400,7 @@ public final class CalculatorScreenModel {
                 lastAnswer = pending.answer
                 lastAnswerApproximation = pending.approximation
                 pendingHistory.removeFirst()
+                savedAny = true
             } catch {
                 if let journaled = historyStore as? any RecoverableHistoryAccess {
                     try? refreshLastAnswer(from: journaled)
@@ -1408,6 +1410,10 @@ public final class CalculatorScreenModel {
                 updateHistoryError(nil)
                 return false
             }
+        }
+        if savedAny {
+            do { try refreshLastAnswer(from: historyStore) }
+            catch { updateHistoryError("历史读取失败"); return true }
         }
         updateHistoryError(nil)
         return true

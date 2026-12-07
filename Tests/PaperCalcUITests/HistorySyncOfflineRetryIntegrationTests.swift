@@ -24,7 +24,78 @@ private actor FaultInjectingHistoryTransport: HistorySyncTransport {
     }
 }
 
+private final class FailingReplicaWrites: CalculationHistoryAccess, @unchecked Sendable {
+    enum Failure: Error { case unavailable }
+    private let lock = NSLock()
+    private var failing = true
+    private var failReads = false
+    private let failReadsAfterWrite: Bool
+    private let replica: HistorySyncReplicaStore
+    init(_ replica: HistorySyncReplicaStore, failReadsAfterWrite: Bool = false) {
+        self.replica = replica
+        self.failReadsAfterWrite = failReadsAfterWrite
+    }
+    func allowWrites() { lock.withLock { failing = false } }
+    func load() throws -> [CalculationHistoryEntry] {
+        if lock.withLock({ failReads }) { throw Failure.unavailable }
+        return try replica.load()
+    }
+    func search(_ query: String) throws -> [CalculationHistoryEntry] { try replica.search(query) }
+    func delete(id: UUID) throws { try replica.delete(id: id) }
+    func append(_ entry: CalculationHistoryEntry) throws {
+        if lock.withLock({ failing }) { throw Failure.unavailable }
+        try replica.append(entry)
+        if failReadsAfterWrite { lock.withLock { failReads = true } }
+    }
+}
+
 final class HistorySyncOfflineRetryIntegrationTests: XCTestCase {
+    func testReadFailureAfterSuccessfulSaveKeepsSavedAnswerAndReportsError() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("history.json"), deviceID: UUID())
+        let store = FailingReplicaWrites(replica, failReadsAfterWrite: true)
+        store.allowWrites()
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertEqual(model.historyError, "历史读取失败")
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "3")
+        }
+        XCTAssertEqual(try replica.load().map(\.result), ["3"])
+    }
+
+    func testRetryKeepsAnswerConsistentWithNewerMergedHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("history.json"), deviceID: UUID())
+        let store = FailingReplicaWrites(replica)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+        }
+        let external = CalculationHistoryEntry(createdAt: Date(timeIntervalSince1970: 4_000_000_000), snapshot: EditorSnapshot(expression: [.number("7")], cursor: Cursor()), formulaText: "7", result: "7", angleUnit: "DEG", displayPrecision: 10)
+        try replica.append(external)
+        store.allowWrites()
+        await MainActor.run {
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+        let reopened = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: replica) }
+        await MainActor.run {
+            reopened.sendKey("ANS")
+            XCTAssertEqual(reopened.calculationPreview, "7")
+        }
+        XCTAssertEqual(try replica.load().map(\.result), ["7", "3"])
+    }
+
     func testOfflineDeleteAndAddConvergeAfterRetriesAndLostAcknowledgement() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
