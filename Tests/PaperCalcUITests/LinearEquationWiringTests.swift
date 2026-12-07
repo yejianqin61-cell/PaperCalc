@@ -9,7 +9,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["eˣ", "x", "→", "方程＝", "eˣ", "2", "→", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2", "snapshot: \(model.snapshot)") }
     }
 
@@ -18,7 +18,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["2", "xⁿ", "x", "→", "方程＝", "3", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "暂不支持此算式" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "暂不支持此算式")
         }
@@ -28,7 +28,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["2", "xⁿ", "x", "→", "方程＝", "8", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "x = 3" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3", "snapshot: \(model.snapshot)") }
     }
 
@@ -37,7 +37,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["|x|", "x", "|x|", "方程＝", "(−)", "1", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "无实数解" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解", "snapshot: \(model.snapshot)") }
     }
     func testAbsoluteEquationFromKeyboard() async throws {
@@ -45,7 +45,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["|x|", "x", "−", "2", "|x|", "方程＝", "5", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "x = -3, 7" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = -3, 7", "snapshot: \(model.snapshot)") }
     }
 
@@ -54,7 +54,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["√", "x", "→", "方程＝", "(−)", "2", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "无实数解" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解", "snapshot: \(model.snapshot)") }
     }
     func testSquareRootEquationFromKeyboard() async throws {
@@ -62,7 +62,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["√", "x", "+", "1", "→", "方程＝", "2", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "x = 3" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3", "snapshot: \(model.snapshot)") }
     }
 
@@ -74,7 +74,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["▭/▭", "x", "−", "1", "→", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "x = 1" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1", "snapshot: \(model.snapshot)") }
         let saved = try history.load()
         XCTAssertEqual(saved.count, 1)
@@ -85,7 +85,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["0", "▭/▭", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "无穷多解（x ≠ 2）" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解（x ≠ 2）", "snapshot: \(model.snapshot)") }
     }
     func testLinearRationalWithParenthesizedNumeratorFromKeyboard() async throws {
@@ -93,7 +93,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["(", "x", "−", "1", ")", "▭/▭", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "x = 1" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1", "snapshot: \(model.snapshot)") }
     }
     func testLinearRationalExcludedRootFromKeyboard() async throws {
@@ -101,7 +101,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["▭/▭", "x", "−", "1", "→", "x", "−", "1", "→", "方程＝", "0", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "无实数解" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解") }
     }
     func testLinearRationalEquationThroughCalculatorModel() async throws {
@@ -111,7 +111,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "(x-1)/(x-2)=0", result: "", angleUnit: "DEG", displayPrecision: 10)
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1") }
     }
 
@@ -122,7 +122,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["0", ".", "5", "x", "=", "1", "0", "0", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 200" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 200") }
     }
     func testWholeSideParenthesesThroughEditor() async throws {
@@ -132,7 +132,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["(", "2", "x", "+", "1", ")", "=", "5", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2") }
     }
     func testWrappedScaledParenthesesThroughEditor() async throws {
@@ -142,7 +142,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["(", "2", "(", "x", "+", "1", ")", ")", "=", "6", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2") }
     }
     func testNestedConstantDivisionThroughEditor() async throws {
@@ -152,7 +152,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["x", "+", "(", "x", "/", "2", ")", "=", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2") }
     }
     func testConstantDenominatorEquationThroughEditor() async throws {
@@ -162,7 +162,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["x", "/", "2", "=", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 6" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 6") }
     }
     func testNestedScaledGroupThroughEditor() async throws {
@@ -172,7 +172,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["x", "+", "(", "2", "(", "x", "+", "1", ")", ")", "=", "8", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2") }
     }
     func testScaledParenthesesThroughEditor() async throws {
@@ -182,7 +182,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["2", "(", "x", "+", "1", ")", "=", "6", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 2")
             XCTAssertTrue(model.equationExplanation?.first?.contains("展开") == true)
@@ -198,7 +198,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.number("9"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("36"), x, .operatorSymbol("+"), .number("20"), .operatorSymbol("="), .number("0")], cursor: Cursor())
         let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "9x²-36x+20=0", result: "", angleUnit: "DEG", displayPrecision: 10)
         await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2/3, 10/3" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 2/3, 10/3")
             model.toggleCalculationFormat()
@@ -218,7 +218,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.number("9"), .power([x], [.number("2")]), .operatorSymbol("="), .number("1")], cursor: Cursor())
         let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "9x²=1", result: "", angleUnit: "DEG", displayPrecision: 10)
         await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = -1/3, 1/3" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = -1/3, 1/3")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -245,7 +245,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.number("9"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("6"), x, .operatorSymbol("+"), .number("1"), .operatorSymbol("="), .number("0")], cursor: Cursor())
         let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "9x²-6x+1=0", result: "", angleUnit: "DEG", displayPrecision: 10)
         await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1/3" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 1/3")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -266,7 +266,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["x", "x²", "=", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = -sqrt(2), sqrt(2)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = -sqrt(2), sqrt(2)")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -288,7 +288,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["x", "x²", "=", "4", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = -2, 2" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = -2, 2")
             XCTAssertTrue(model.equationExplanation?.contains { $0.contains("Δ = b² − 4ac = 16") } == true)
@@ -303,7 +303,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["9", "9", "9", "9", "x", "=", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1/9999" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 1/9999")
             XCTAssertNotNil(model.equationExplanation)
@@ -314,7 +314,7 @@ final class LinearEquationWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((5*x)+(10)-(20))" ? ["2"] : [] })
         }
         await MainActor.run { for key in ["0", ".", "5", "x", "+", "1", "=", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 2")
             XCTAssertTrue(model.equationExplanation?.first?.contains("乘以 10") == true)
@@ -326,7 +326,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["1/3"] }, historyStore: history) }
         await MainActor.run { for key in ["3", "x", "=", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1/3" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 1/3")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -383,7 +383,7 @@ final class LinearEquationWiringTests: XCTestCase {
             model.sendKey("AC")
             for key in ["3", "方程＝", "1", "+", "2", "x", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1"); XCTAssertEqual(model.equationExplanation?.count, 4) }
     }
     func testLeftConstantFirstThroughEditor() async throws {
@@ -391,7 +391,7 @@ final class LinearEquationWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in expression == "((2*x)+(3)-(7))" ? ["2"] : [] })
         }
         await MainActor.run { for key in ["3", "+", "2", "x", "=", "7", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2"); XCTAssertEqual(model.equationExplanation?.count, 3) }
     }
     func testRightConstantFirstThroughEditor() async throws {
@@ -401,7 +401,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["2", "x", "+", "1", "=", "3", "−", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2/3" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2/3"); XCTAssertEqual(model.equationExplanation?.count, 3) }
     }
     func testLateEquationResultCannotReplaceNewFormula() async throws {
@@ -419,7 +419,7 @@ final class LinearEquationWiringTests: XCTestCase {
         await fulfillment(of: [started], timeout: 2)
         await MainActor.run { for key in ["AC", "3"] { model.sendKey(key) } }
         await fulfillment(of: [returned], timeout: 2)
-        try await Task.sleep(for: .milliseconds(30))
+        await waitForCalculationState { model.calculationPreview == "3" }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "3"); XCTAssertNil(model.calculationResult); XCTAssertNil(model.equationExplanation) }
     }
 
@@ -437,7 +437,7 @@ final class LinearEquationWiringTests: XCTestCase {
         }
         await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { model.sendKey(key) } }
         await fulfillment(of: [returned], timeout: 2)
-        try await Task.sleep(for: .milliseconds(30))
+        await waitForCalculationState { model.calculationResult == "计算超时" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); XCTAssertNil(model.equationExplanation) }
         XCTAssertTrue(try history.load().isEmpty)
     }
@@ -452,7 +452,7 @@ final class LinearEquationWiringTests: XCTestCase {
         let entry = try XCTUnwrap(history.load().first)
         XCTAssertEqual(entry.result, "x = 1/2")
         await MainActor.run { model.sendKey("AC"); model.restoreHistory(entry); model.sendKey("=") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1/2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1/2"); XCTAssertEqual(model.equationExplanation?.count, 3) }
     }
     func testVariablesOnBothSidesThroughEditor() async throws {
@@ -462,14 +462,14 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["2", "x", "+", "1", "=", "x", "+", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2"); XCTAssertEqual(model.equationExplanation?.count, 3) }
     }
 
     func testEqualCoefficientsClassifiedWithoutSolver() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in XCTFail("equal coefficients must not reach solver"); return [] }) }
         await MainActor.run { for key in ["x", "+", "1", "=", "x", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "无穷多解" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解"); XCTAssertEqual(model.equationExplanation?.count, 3); XCTAssertFalse(model.canToggleCalculationFormat) }
     }
     func testTwoDigitDecimalEquationThroughEditor() async throws {
@@ -477,7 +477,7 @@ final class LinearEquationWiringTests: XCTestCase {
             return expression == "((1250*x)+(0)-(2500))" ? ["2"] : []
         }) }
         await MainActor.run { for key in ["1", "2", ".", "5", "0", "x", "=", "2", "5", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 2" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 2")
             XCTAssertTrue(model.equationExplanation?.first?.contains("乘以 100") == true)
@@ -489,7 +489,7 @@ final class LinearEquationWiringTests: XCTestCase {
             return ["4"]
         }) }
         await MainActor.run { for key in ["0", ".", "2", "5", "x", "+", "1", "=", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 4" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 4")
             XCTAssertTrue(model.equationExplanation?.first?.contains("乘以 100") == true)
@@ -498,20 +498,20 @@ final class LinearEquationWiringTests: XCTestCase {
     func testTwoDigitEquationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["-2"] }) }
         await MainActor.run { for key in ["1", "2", "x", "+", "3", "4", "=", "1", "0", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = -2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = -2"); XCTAssertEqual(model.equationExplanation?.count, 3) }
     }
     func testZeroCoefficientShowsCorrectClassificationAndSteps() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in XCTFail("zero coefficient must not reach polynomial solver"); return [] }) }
         await MainActor.run { for key in ["0", "x", "+", "2", "=", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "无穷多解" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "无穷多解")
             XCTAssertEqual(model.equationExplanation?.count, 3)
             model.sendKey("AC")
             for key in ["0", "x", "+", "2", "=", "3", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "无解" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无解"); XCTAssertEqual(model.equationExplanation?.count, 3) }
     }
     func testImplicitCoefficientThroughEditor() async throws {
@@ -519,7 +519,7 @@ final class LinearEquationWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["3"] })
         }
         await MainActor.run { for key in ["x", "=", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 3" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3"); XCTAssertEqual(model.equationExplanation?.count, 3); XCTAssertFalse(model.canToggleCalculationFormat) }
     }
     func testEquationInputSolutionAndExplanation() async throws {
@@ -531,7 +531,7 @@ final class LinearEquationWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "x = 1/2" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 1/2")
             XCTAssertEqual(model.equationExplanation?.count, 3)
@@ -543,7 +543,7 @@ final class LinearEquationWiringTests: XCTestCase {
     func testWrongKernelRootIsRejected() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { _, _ in ["2"] }) }
         await MainActor.run { for key in ["2", "x", "+", "3", "=", "4", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "暂不支持此算式" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "暂不支持此算式"); XCTAssertNil(model.equationExplanation) }
     }
 }

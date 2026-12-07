@@ -12,7 +12,7 @@ final class FiniteSumWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(5200))
+        await waitForCalculationState { model.calculationResult == "6π" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "6π")
             XCTAssertFalse(model.canToggleCalculationFormat)
@@ -28,14 +28,14 @@ final class FiniteSumWiringTests: XCTestCase {
             }, historyStore: history)
         }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π"] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationPreview == "6π" }
         await MainActor.run {
             XCTAssertEqual(model.calculationPreview, "6π")
             XCTAssertNil(model.calculationResult)
         }
         XCTAssertTrue(try history.load().isEmpty)
         await MainActor.run { model.sendKey("=") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "6π" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "6π")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -57,7 +57,7 @@ final class FiniteSumWiringTests: XCTestCase {
             }, variableStore: variables)
         }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult == "6π" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "6π")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -74,7 +74,7 @@ final class FiniteSumWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in throw ExactCalculation.Failure.outOfRange })
         }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { failure.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { failure.calculationResult == "6π" }
         await MainActor.run {
             XCTAssertEqual(failure.calculationResult, "6π")
             XCTAssertFalse(failure.canToggleCalculationFormat)
@@ -101,7 +101,7 @@ final class FiniteSumWiringTests: XCTestCase {
         let history = CalculationHistoryStore(fileURL: folder.appendingPathComponent("history.json"))
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "π", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "6π" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "6π") }
         XCTAssertEqual(try history.load().first?.result, "6π")
         let reopened = await MainActor.run {
@@ -116,7 +116,7 @@ final class FiniteSumWiringTests: XCTestCase {
         }
         XCTAssertEqual(try ExactCalculation.piMultiple(for: snapshot).piMultipleExact, "6π")
         await MainActor.run { for key in ["*", "2", "="] { reopened.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { reopened.calculationResult == "12π" }
         await MainActor.run { XCTAssertEqual(reopened.calculationResult, "12π") }
         XCTAssertEqual(try history.load().first?.result, "12π")
     }
@@ -126,7 +126,7 @@ final class FiniteSumWiringTests: XCTestCase {
         let history = CalculationHistoryStore(fileURL: folder.appendingPathComponent("history.json"))
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "√", "k", "x²", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "6" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "6") }
         XCTAssertEqual(try history.load().first?.result, "6")
     }
@@ -136,7 +136,7 @@ final class FiniteSumWiringTests: XCTestCase {
         let history = CalculationHistoryStore(fileURL: folder.appendingPathComponent("history.json"))
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "k", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "6" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "6") }
         XCTAssertEqual(try history.load().first?.result, "6")
     }
@@ -144,7 +144,7 @@ final class FiniteSumWiringTests: XCTestCase {
     func testRationalSumCanToggleDisplay() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run { for key in ["Σ", "k", "=", "1", "→", "3", "→", "1", "▭/▭", "k", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "11/6" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "11/6")
             XCTAssertTrue(model.canToggleCalculationFormat)

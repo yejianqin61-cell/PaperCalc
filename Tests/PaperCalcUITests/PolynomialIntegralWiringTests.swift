@@ -5,7 +5,7 @@ final class PolynomialIntegralWiringTests: XCTestCase {
     func testEditorIntegral() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run { for key in ["∫", "0", "→", "1", "→", "x", "x²", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "1/3" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "1/3")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -21,7 +21,7 @@ final class PolynomialIntegralWiringTests: XCTestCase {
     func testIntegralCompletedBeforeSubmissionCanToggle() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run { for key in ["∫", "0", "→", "1", "→", "x", "x²"] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationPreview == "1/3" }
         await MainActor.run {
             XCTAssertEqual(model.calculationPreview, "1/3")
             model.sendKey("=")

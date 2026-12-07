@@ -137,7 +137,7 @@ final class AnswerWiringTests: XCTestCase {
             }, historyStore: store)
         }
         await MainActor.run { for key in ["ANS", "+", "1", "="] { reopened.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { reopened.calculationResult == "≈2.23456789" }
         await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.23456789") }
     }
 
@@ -153,7 +153,7 @@ final class AnswerWiringTests: XCTestCase {
             }, historyStore: store)
         }
         await MainActor.run { for key in ["ANS", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "≈0.99998766" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.99998766") }
     }
 

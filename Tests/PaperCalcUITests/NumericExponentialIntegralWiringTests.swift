@@ -42,13 +42,13 @@ final class NumericExponentialIntegralWiringTests: XCTestCase {
             }, historyStore: store)
         }
         await MainActor.run { for key in ["ANS", "+", "1", "="] { reopened.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { reopened.calculationResult == "≈2.718281828" }
         await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.718281828") }
     }
     func testExponentialIntegralFromEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run { for key in ["∫", "0", "→", "1", "→", "eˣ", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult == "≈1.718281828" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.718281828") }
     }
 }

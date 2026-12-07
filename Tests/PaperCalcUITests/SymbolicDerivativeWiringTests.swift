@@ -9,7 +9,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "180/(pi*(1 + x**2))" })
         }
         await MainActor.run { for key in ["d/dx", "tan⁻¹", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "180/(pi*(1 + x**2))" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "180/(pi*(1 + x**2))")
             XCTAssertTrue(model.derivativeExplanation?.last?.contains("角度制") == true)
@@ -20,7 +20,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "1 - tanh(x)**2" })
         }
         await MainActor.run { for key in ["d/dx", "tanh", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "1 - tanh(x)**2" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "1 - tanh(x)**2")
             XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("双曲恒等式") }) == true)
@@ -33,7 +33,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "sin", "x", "xⁿ", "1", "0", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(1/18)*x**9*pi*cos((1/180)*x**10*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(1/18)*x**9*pi*cos((1/180)*x**10*pi)")
             XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("幂法则") }) == true)
@@ -46,7 +46,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "sin", "x", "xⁿ", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(1/60)*x**2*pi*cos((1/180)*x**3*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(1/60)*x**2*pi*cos((1/180)*x**3*pi)")
             XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("幂法则") }) == true)
@@ -59,7 +59,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "sin", "x", "x²", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(1/90)*x*pi*cos((1/180)*x**2*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(1/90)*x*pi*cos((1/180)*x**2*pi)")
             XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("幂法则") }) == true)
@@ -72,7 +72,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "cos", "(−)", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(-1/180)*pi*sin((1/180)*x*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(-1/180)*pi*sin((1/180)*x*pi)")
             XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("奇函数") }) == true)
@@ -85,7 +85,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "sin", "(−)", "2", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(-1/90)*pi*cos((1/90)*x*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(-1/90)*pi*cos((1/90)*x*pi)")
             XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("偶函数") }) == true)
@@ -98,7 +98,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "sin", "2", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(1/90)*pi*cos((1/90)*x*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(1/90)*pi*cos((1/90)*x*pi)")
             XCTAssertEqual(model.derivativeExplanation?.count, 3)
@@ -112,7 +112,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "2", "xⁿ", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2**x*log(2)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "2**x*log(2)")
             XCTAssertEqual(model.derivativeExplanation?.count, 2)
@@ -146,13 +146,13 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
     func testTwoDigitPowerExplanationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "24*x" }) }
         await MainActor.run { for key in ["d/dx", "1", "2", "x", "x²", "+", "3", "4", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "24*x" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "24*x"); XCTAssertEqual(model.derivativeExplanation?.count, 4) }
     }
     func testNegativePowerExplanationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "-2*x" }) }
         await MainActor.run { for key in ["d/dx", "-", "x", "x²", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "-2*x" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "-2*x"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
     func testScaledPowerExplanationThroughEditor() async throws {
@@ -160,7 +160,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "((2*(x^2))+3)" ? "4*x" : "unexpected" })
         }
         await MainActor.run { for key in ["d/dx", "2", "x", "x²", "+", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "4*x" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "4*x"); XCTAssertEqual(model.derivativeExplanation?.count, 4) }
     }
     func testPowerPlusConstantExplanationThroughEditor() async throws {
@@ -168,25 +168,25 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "((x^2)+3)" ? "2*x" : "unexpected" })
         }
         await MainActor.run { for key in ["d/dx", "x", "x²", "+", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2*x" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2*x"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
     func testTwoDigitLinearExplanationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "12" }) }
         await MainActor.run { for key in ["d/dx", "1", "2", "x", "+", "3", "4", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "12" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "12"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
     func testConstantFirstLinearExplanationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "-2" }) }
         await MainActor.run { for key in ["d/dx", "3", "-", "2", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "-2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "-2"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
     func testSignedConstantExplanationThroughEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "0" }) }
         await MainActor.run { for key in ["d/dx", "-", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "0" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "0"); XCTAssertEqual(model.derivativeExplanation?.count, 2) }
     }
     func testImplicitLinearExplanationThroughEditor() async throws {
@@ -194,7 +194,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "1" })
         }
         await MainActor.run { for key in ["d/dx", "x", "+", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "1" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "1"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
     func testScaledVariableExplanationThroughEditor() async throws {
@@ -202,7 +202,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "(2*x)" ? "2" : "unexpected" })
         }
         await MainActor.run { for key in ["d/dx", "2", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2"); XCTAssertEqual(model.derivativeExplanation?.count, 2) }
     }
     func testLinearExplanationThroughEditor() async throws {
@@ -210,7 +210,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { expression, _ in expression == "((2*x)+3)" ? "2" : "unexpected" })
         }
         await MainActor.run { for key in ["d/dx", "2", "x", "+", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2"); XCTAssertEqual(model.derivativeExplanation?.count, 3) }
     }
     func testTrigonometricExplanationUpdatesWithAngleMode() async throws {
@@ -270,7 +270,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "logₐ", "2", "→", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2*x/(log(2)*(1 + x**2))" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2*x/(log(2)*(1 + x**2))") }
     }
     func testPositiveRootDerivativeUsesEditorInput() async throws {
@@ -280,7 +280,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "√", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "x/sqrt(1 + x**2)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "x/sqrt(1 + x**2)"); XCTAssertEqual(model.derivativeExplanation?.count, 4) }
     }
     func testPositiveDenominatorDerivativeUsesEditorInput() async throws {
@@ -290,7 +290,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "x", "▭/▭", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "-2*x**2/(1 + x**2)**2 + (1 + x**2)**(-1)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "-2*x**2/(1 + x**2)**2 + (1 + x**2)**(-1)") }
     }
     func testPositiveLogDerivativeUsesEditorInput() async throws {
@@ -300,7 +300,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "ln", "x", "x²", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2*x/(1 + x**2)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2*x/(1 + x**2)"); XCTAssertEqual(model.derivativeExplanation?.count, 4) }
     }
     func testPiCoefficientDerivativeUsesEditorInput() async throws {
@@ -310,7 +310,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "π", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "pi" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "pi") }
     }
     func testInverseTangentDerivativeUsesOutputAngleUnit() async throws {
@@ -322,13 +322,13 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "tan⁻¹", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "180/(pi*(1 + x**2))" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "180/(pi*(1 + x**2))")
             model.toggleAngleUnit()
             model.sendKey("=")
         }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(1 + x**2)**(-1)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "(1 + x**2)**(-1)") }
     }
 
@@ -339,7 +339,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "eˣ", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "exp(x)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "exp(x)"); XCTAssertEqual(model.derivativeExplanation?.count, 2) }
     }
     func testAngleSwitchRejectsLateDegreeDerivative() async throws {
@@ -360,7 +360,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
         await fulfillment(of: [started], timeout: 2)
         await MainActor.run { model.toggleAngleUnit(); model.sendKey("=") }
         await fulfillment(of: [returned], timeout: 2)
-        try await Task.sleep(for: .milliseconds(30))
+        await waitForCalculationState { model.calculationResult == "cos(x)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "cos(x)") }
     }
     func testTrigonometricDerivativeRecalculatesWhenAngleModeChanges() async throws {
@@ -372,13 +372,13 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["d/dx", "sin", "x", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "(1/180)*pi*cos((1/180)*x*pi)" }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "(1/180)*pi*cos((1/180)*x*pi)")
             model.toggleAngleUnit()
             model.sendKey("=")
         }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "cos(x)" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "cos(x)") }
     }
     func testEditorDerivativeSchedulesAndCommitsResult() async throws {
@@ -392,7 +392,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
             }, historyStore: history)
         }
         await MainActor.run { for key in ["d/dx", "x", "x²", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "2*x" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "2*x") }
         let entry = try XCTUnwrap(history.load().first)
         XCTAssertEqual(entry.result, "2*x")
@@ -439,7 +439,7 @@ final class SymbolicDerivativeWiringTests: XCTestCase {
         await fulfillment(of: [started], timeout: 2)
         await MainActor.run { for key in ["AC", "3"] { model.sendKey(key) } }
         await fulfillment(of: [returned], timeout: 2)
-        try await Task.sleep(for: .milliseconds(30))
+        await waitForCalculationState { model.calculationPreview == "3" }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "3"); XCTAssertNil(model.calculationResult) }
     }
 }

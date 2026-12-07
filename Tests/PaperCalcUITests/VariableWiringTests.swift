@@ -199,7 +199,7 @@ final class VariableWiringTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)), historyStore: history, variableStore: variables)
         }
         await MainActor.run { for key in ["A", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "51090942171709440001" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
         let entry = try XCTUnwrap(history.load().first)
         XCTAssertEqual(entry.formulaText, "A+1")
@@ -305,7 +305,7 @@ final class VariableWiringTests: XCTestCase {
         await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) } }
         try await Task.sleep(for: .milliseconds(80))
         await MainActor.run { for key in ["STO→", "A", "AC", "A", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "≈2.23456789" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈2.23456789") }
         XCTAssertEqual(try variables.load()["A"], "≈" + raw)
         XCTAssertEqual(try history.load().first?.variableBindings?["A"], "≈" + raw)
@@ -315,7 +315,7 @@ final class VariableWiringTests: XCTestCase {
             }, variableStore: variables)
         }
         await MainActor.run { for key in ["RCL", "A", "+", "1", "="] { reopened.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { reopened.calculationResult == "≈2.23456789" }
         await MainActor.run { XCTAssertEqual(reopened.calculationResult, "≈2.23456789") }
     }
 
@@ -333,13 +333,13 @@ final class VariableWiringTests: XCTestCase {
             }, variableStore: variables)
         }
         await MainActor.run { model.restoreHistory(entry) }
-        try await Task.sleep(for: .milliseconds(60))
+        await waitForCalculationState { model.calculationPreview == "≈1.25" }
         await MainActor.run {
             XCTAssertEqual(model.calculationPreview, "≈1.25")
             XCTAssertTrue(model.isUsingHistoricalVariables)
             for key in ["+", "1"] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(60))
+        await waitForCalculationState { model.calculationPreview == "≈3.5" }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈3.5"); XCTAssertFalse(model.isUsingHistoricalVariables) }
         XCTAssertEqual(try variables.load()["A"], "≈2.5")
     }
