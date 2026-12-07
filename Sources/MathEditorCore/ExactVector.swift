@@ -76,7 +76,7 @@ public struct ExactVector: Equatable, Sendable {
             return value.hasPrefix("-") ? String(value.dropFirst()) : value
         }
         do { return try ExactComplex.principalSquareRootText(ofReal: dot(self)) }
-        catch ExactCalculation.Failure.outOfRange {
+        catch let failure as ExactCalculation.Failure where failure == .outOfRange || failure == .unsupported {
             let components: [(numerator: Int64, denominator: Int64)] = values.compactMap { value in
                 let parts = value.split(separator: "/")
                 guard (1...2).contains(parts.count), let numerator = Int64(parts[0]),
@@ -104,7 +104,7 @@ public struct ExactVector: Equatable, Sendable {
                 return value
             }
             let factor = numerators.reduce(UInt64(0)) { gcd($0, $1.magnitude) }
-            guard (factor > 1 || denominator > 1), factor <= UInt64(Int64.max) else { throw ExactCalculation.Failure.outOfRange }
+            guard (factor > 1 || denominator > 1), factor <= UInt64(Int64.max) else { throw failure }
             try Task<Never, Never>.checkCancellation()
             let reduced = try ExactVector(numerators.map { String($0 / Int64(factor)) })
             let root = try ExactComplex.principalSquareRootText(ofReal: reduced.dot(reduced))

@@ -19,6 +19,7 @@
 | `generate_paired_statistics_cases.py`、`paired-statistics-reference.json` | 用标准库精确分数生成 48 组配对统计参考题 |
 | `generate_geometric_cases.py`、`geometric-reference.json` | 用标准库精确分数和逐项求和生成 36 组几何分布参考题 |
 | `generate_unit_vector_cases.py`、`unit-vector-reference.json` | 对 128 组已有模长参考校验平方和，并用精确分数生成单位分量 |
+| `generate_radical_unit_vector_cases.py`、`radical-unit-vector-reference.json` | 用 SymPy 校验长度和方向，生成 144 组单位向量分量 |
 
 分数倍三角积分参考题单独使用 mpmath 70 位精度，以原函数与数值积分两种方法互相核对（均使用 mpmath，并非两个独立库）。可执行：
 
@@ -27,6 +28,7 @@ python3 -I tests-spec/numeric/generate_fractional_trig_integral_cases.py --check
 python3 -I tests-spec/numeric/generate_paired_statistics_cases.py --check tests-spec/numeric/paired-statistics-reference.json
 python3 -I tests-spec/numeric/generate_geometric_cases.py --check tests-spec/numeric/geometric-reference.json
 python3 -I tests-spec/numeric/generate_unit_vector_cases.py --check tests-spec/numeric/unit-vector-reference.json
+python3 -I tests-spec/numeric/generate_radical_unit_vector_cases.py --check tests-spec/numeric/radical-unit-vector-reference.json
 ```
 
 ## 分类与条数

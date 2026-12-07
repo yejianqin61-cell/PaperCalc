@@ -52,6 +52,11 @@ jobs:
           python -I tests-spec/numeric/generate_unit_vector_cases.py \
             --check tests-spec/numeric/unit-vector-reference.json
 
+      - name: Verify radical unit vector references
+        run: |
+          python -I tests-spec/numeric/generate_radical_unit_vector_cases.py \
+            --check tests-spec/numeric/radical-unit-vector-reference.json
+
       - name: Verify numeric references and percentage precedence
         run: |
           python -I tests-spec/numeric/test_numeric_ref.py
