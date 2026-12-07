@@ -1,0 +1,329 @@
+{
+  "schema": "papercalc.geometric-reference/1",
+  "cases": [
+    {
+      "probability": "1/2",
+      "trials": 1,
+      "point": "1/2",
+      "cumulative": "1/2",
+      "at_least": "1",
+      "mean": "2",
+      "variance": "2"
+    },
+    {
+      "probability": "1/2",
+      "trials": 2,
+      "point": "1/4",
+      "cumulative": "3/4",
+      "at_least": "1/2",
+      "mean": "2",
+      "variance": "2"
+    },
+    {
+      "probability": "1/2",
+      "trials": 3,
+      "point": "1/8",
+      "cumulative": "7/8",
+      "at_least": "1/4",
+      "mean": "2",
+      "variance": "2"
+    },
+    {
+      "probability": "1/2",
+      "trials": 5,
+      "point": "1/32",
+      "cumulative": "31/32",
+      "at_least": "1/16",
+      "mean": "2",
+      "variance": "2"
+    },
+    {
+      "probability": "1/2",
+      "trials": 8,
+      "point": "1/256",
+      "cumulative": "255/256",
+      "at_least": "1/128",
+      "mean": "2",
+      "variance": "2"
+    },
+    {
+      "probability": "1/2",
+      "trials": 12,
+      "point": "1/4096",
+      "cumulative": "4095/4096",
+      "at_least": "1/2048",
+      "mean": "2",
+      "variance": "2"
+    },
+    {
+      "probability": "1/3",
+      "trials": 1,
+      "point": "1/3",
+      "cumulative": "1/3",
+      "at_least": "1",
+      "mean": "3",
+      "variance": "6"
+    },
+    {
+      "probability": "1/3",
+      "trials": 2,
+      "point": "2/9",
+      "cumulative": "5/9",
+      "at_least": "2/3",
+      "mean": "3",
+      "variance": "6"
+    },
+    {
+      "probability": "1/3",
+      "trials": 3,
+      "point": "4/27",
+      "cumulative": "19/27",
+      "at_least": "4/9",
+      "mean": "3",
+      "variance": "6"
+    },
+    {
+      "probability": "1/3",
+      "trials": 5,
+      "point": "16/243",
+      "cumulative": "211/243",
+      "at_least": "16/81",
+      "mean": "3",
+      "variance": "6"
+    },
+    {
+      "probability": "1/3",
+      "trials": 8,
+      "point": "128/6561",
+      "cumulative": "6305/6561",
+      "at_least": "128/2187",
+      "mean": "3",
+      "variance": "6"
+    },
+    {
+      "probability": "1/3",
+      "trials": 12,
+      "point": "2048/531441",
+      "cumulative": "527345/531441",
+      "at_least": "2048/177147",
+      "mean": "3",
+      "variance": "6"
+    },
+    {
+      "probability": "1/4",
+      "trials": 1,
+      "point": "1/4",
+      "cumulative": "1/4",
+      "at_least": "1",
+      "mean": "4",
+      "variance": "12"
+    },
+    {
+      "probability": "1/4",
+      "trials": 2,
+      "point": "3/16",
+      "cumulative": "7/16",
+      "at_least": "3/4",
+      "mean": "4",
+      "variance": "12"
+    },
+    {
+      "probability": "1/4",
+      "trials": 3,
+      "point": "9/64",
+      "cumulative": "37/64",
+      "at_least": "9/16",
+      "mean": "4",
+      "variance": "12"
+    },
+    {
+      "probability": "1/4",
+      "trials": 5,
+      "point": "81/1024",
+      "cumulative": "781/1024",
+      "at_least": "81/256",
+      "mean": "4",
+      "variance": "12"
+    },
+    {
+      "probability": "1/4",
+      "trials": 8,
+      "point": "2187/65536",
+      "cumulative": "58975/65536",
+      "at_least": "2187/16384",
+      "mean": "4",
+      "variance": "12"
+    },
+    {
+      "probability": "1/4",
+      "trials": 12,
+      "point": "177147/16777216",
+      "cumulative": "16245775/16777216",
+      "at_least": "177147/4194304",
+      "mean": "4",
+      "variance": "12"
+    },
+    {
+      "probability": "1/5",
+      "trials": 1,
+      "point": "1/5",
+      "cumulative": "1/5",
+      "at_least": "1",
+      "mean": "5",
+      "variance": "20"
+    },
+    {
+      "probability": "1/5",
+      "trials": 2,
+      "point": "4/25",
+      "cumulative": "9/25",
+      "at_least": "4/5",
+      "mean": "5",
+      "variance": "20"
+    },
+    {
+      "probability": "1/5",
+      "trials": 3,
+      "point": "16/125",
+      "cumulative": "61/125",
+      "at_least": "16/25",
+      "mean": "5",
+      "variance": "20"
+    },
+    {
+      "probability": "1/5",
+      "trials": 5,
+      "point": "256/3125",
+      "cumulative": "2101/3125",
+      "at_least": "256/625",
+      "mean": "5",
+      "variance": "20"
+    },
+    {
+      "probability": "1/5",
+      "trials": 8,
+      "point": "16384/390625",
+      "cumulative": "325089/390625",
+      "at_least": "16384/78125",
+      "mean": "5",
+      "variance": "20"
+    },
+    {
+      "probability": "1/5",
+      "trials": 12,
+      "point": "4194304/244140625",
+      "cumulative": "227363409/244140625",
+      "at_least": "4194304/48828125",
+      "mean": "5",
+      "variance": "20"
+    },
+    {
+      "probability": "3/4",
+      "trials": 1,
+      "point": "3/4",
+      "cumulative": "3/4",
+      "at_least": "1",
+      "mean": "4/3",
+      "variance": "4/9"
+    },
+    {
+      "probability": "3/4",
+      "trials": 2,
+      "point": "3/16",
+      "cumulative": "15/16",
+      "at_least": "1/4",
+      "mean": "4/3",
+      "variance": "4/9"
+    },
+    {
+      "probability": "3/4",
+      "trials": 3,
+      "point": "3/64",
+      "cumulative": "63/64",
+      "at_least": "1/16",
+      "mean": "4/3",
+      "variance": "4/9"
+    },
+    {
+      "probability": "3/4",
+      "trials": 5,
+      "point": "3/1024",
+      "cumulative": "1023/1024",
+      "at_least": "1/256",
+      "mean": "4/3",
+      "variance": "4/9"
+    },
+    {
+      "probability": "3/4",
+      "trials": 8,
+      "point": "3/65536",
+      "cumulative": "65535/65536",
+      "at_least": "1/16384",
+      "mean": "4/3",
+      "variance": "4/9"
+    },
+    {
+      "probability": "3/4",
+      "trials": 12,
+      "point": "3/16777216",
+      "cumulative": "16777215/16777216",
+      "at_least": "1/4194304",
+      "mean": "4/3",
+      "variance": "4/9"
+    },
+    {
+      "probability": "1",
+      "trials": 1,
+      "point": "1",
+      "cumulative": "1",
+      "at_least": "1",
+      "mean": "1",
+      "variance": "0"
+    },
+    {
+      "probability": "1",
+      "trials": 2,
+      "point": "0",
+      "cumulative": "1",
+      "at_least": "0",
+      "mean": "1",
+      "variance": "0"
+    },
+    {
+      "probability": "1",
+      "trials": 3,
+      "point": "0",
+      "cumulative": "1",
+      "at_least": "0",
+      "mean": "1",
+      "variance": "0"
+    },
+    {
+      "probability": "1",
+      "trials": 5,
+      "point": "0",
+      "cumulative": "1",
+      "at_least": "0",
+      "mean": "1",
+      "variance": "0"
+    },
+    {
+      "probability": "1",
+      "trials": 8,
+      "point": "0",
+      "cumulative": "1",
+      "at_least": "0",
+      "mean": "1",
+      "variance": "0"
+    },
+    {
+      "probability": "1",
+      "trials": 12,
+      "point": "0",
+      "cumulative": "1",
+      "at_least": "0",
+      "mean": "1",
+      "variance": "0"
+    }
+  ]
+}

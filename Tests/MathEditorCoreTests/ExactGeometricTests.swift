@@ -1,7 +1,27 @@
+import Foundation
 import XCTest
 @testable import MathEditorCore
 
 final class ExactGeometricTests: XCTestCase {
+    private struct Reference: Decodable {
+        struct Case: Decodable { let probability, point, cumulative, at_least, mean, variance: String; let trials: Int }
+        let schema: String
+        let cases: [Case]
+    }
+    func testAgainstIndependentExactReferences() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/geometric-reference.json"))
+        let reference = try JSONDecoder().decode(Reference.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.geometric-reference/1")
+        XCTAssertEqual(reference.cases.count, 36)
+        for (index, item) in reference.cases.enumerated() {
+            XCTAssertEqual(try ExactGeometric.probability(trials: item.trials, probability: item.probability), item.point, "case \(index)")
+            XCTAssertEqual(try ExactGeometric.cumulativeProbability(trials: item.trials, probability: item.probability), item.cumulative, "case \(index)")
+            XCTAssertEqual(try ExactGeometric.atLeastProbability(trials: item.trials, probability: item.probability), item.at_least, "case \(index)")
+            XCTAssertEqual(try ExactGeometric.expectedValue(probability: item.probability), item.mean, "case \(index)")
+            XCTAssertEqual(try ExactGeometric.variance(probability: item.probability), item.variance, "case \(index)")
+        }
+    }
     func testExactProbabilitiesAndMoments() throws {
         XCTAssertEqual(try ExactGeometric.probability(trials: 3, probability: "1/3"), "4/27")
         XCTAssertEqual(try ExactGeometric.cumulativeProbability(trials: 3, probability: "1/3"), "19/27")
