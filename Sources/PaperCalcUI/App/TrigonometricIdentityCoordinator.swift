@@ -13,7 +13,10 @@ public final class TrigonometricIdentityCoordinator {
     public func start(_ snapshot: EditorSnapshot) {
         scheduler.start {
             do { return try TrigonometricIdentitySimplifier.simplify(snapshot) }
-            catch ExactCalculation.Failure.unsupported { return try ExponentialLogIdentitySimplifier.simplify(snapshot) }
+            catch ExactCalculation.Failure.unsupported {
+                do { return try ExponentialLogIdentitySimplifier.simplify(snapshot) }
+                catch ExactCalculation.Failure.unsupported { return try RadicalIdentitySimplifier.simplify(snapshot) }
+            }
         }
     }
     public func cancel() { scheduler.cancel() }

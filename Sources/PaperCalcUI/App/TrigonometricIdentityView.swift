@@ -13,7 +13,7 @@ struct TrigonometricIdentityView: View {
         NavigationStack {
             Form {
                 Section("恒等式化简") {
-                    Text("支持部分三角、指数和对数恒等式；对数结果保留原定义域。")
+                    Text("支持部分三角、指数、对数及根式恒等式；结果保留原定义域。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待化简公式")
