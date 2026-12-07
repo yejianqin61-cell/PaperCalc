@@ -1,4 +1,4 @@
-/// Extracts one bounded rational linear factor from a polynomial of degree 2...16.
+/// Factors bounded polynomials using rational roots or a restricted quartic identity.
 public enum PolynomialFactorization {
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -17,6 +17,18 @@ public enum PolynomialFactorization {
         while coefficients.count > 1 && coefficients.last == "0" { coefficients.removeLast() }
         guard (3...17).contains(coefficients.count), coefficients.last != "0" else { throw ExactCalculation.Failure.unsupported }
         let degree = coefficients.count - 1
+        // x⁴ + 4k⁴ = (x² − 2kx + 2k²)(x² + 2kx + 2k²).
+        // Use a small integer bound to keep candidate arithmetic exact and predictable.
+        if degree == 4, coefficients[4] == "1", coefficients[1...3].allSatisfy({ $0 == "0" }),
+           let constant = Int(coefficients[0]), constant > 0 {
+            for k in 1...16 {
+                try Task<Never, Never>.checkCancellation()
+                if constant == 4 * k * k * k * k {
+                    let linear = 2 * k, constantTerm = 2 * k * k
+                    return "(x^2 - (\(linear))×x + \(constantTerm))×(x^2 + (\(linear))×x + \(constantTerm))"
+                }
+            }
+        }
         func gcd(_ a: Int, _ b: Int) -> Int {
             var a = a, b = b
             while b != 0 { (a, b) = (b, a % b) }

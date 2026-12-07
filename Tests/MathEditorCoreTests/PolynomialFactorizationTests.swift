@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFactorizationTests: XCTestCase {
+    func testBoundedSophieGermainIdentity() throws {
+        let x = FormulaNode.variable("x")
+        let fourth = FormulaNode.power([x], [.number("4")])
+        func input(_ nodes: [FormulaNode]) -> EditorSnapshot { EditorSnapshot(expression: nodes, cursor: Cursor()) }
+        XCTAssertEqual(try PolynomialFactorization.factor(input([fourth, .operatorSymbol("+"), .number("4")])), "(x^2 - (2)×x + 2)×(x^2 + (2)×x + 2)")
+        XCTAssertEqual(try PolynomialFactorization.factor(input([fourth, .operatorSymbol("+"), .number("64")])), "(x^2 - (4)×x + 8)×(x^2 + (4)×x + 8)")
+        XCTAssertThrowsError(try PolynomialFactorization.factor(input([fourth, .operatorSymbol("+"), .number("5")])))
+        XCTAssertThrowsError(try PolynomialFactorization.factor(input([fourth, .operatorSymbol("+"), .number("334084")]))) // 4×17⁴, outside bound
+        let undefined = FormulaNode.fraction([.number("1")], [.number("0")])
+        XCTAssertThrowsError(try PolynomialFactorization.factor(input([fourth, .operatorSymbol("+"), .number("4"), .operatorSymbol("+"), .number("0"), .operatorSymbol("*"), undefined])))
+    }
     func testCandidateOverflowDoesNotHideLaterRoot() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

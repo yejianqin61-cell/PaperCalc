@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class QuadraticFactorizationCoordinatorTests: XCTestCase {
+    func testQuarticIdentityFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["x", "xⁿ", "4", "→", "+", "4"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { QuadraticFactorizationCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("(x^2 - (2)×x + 2)×(x^2 + (2)×x + 2)"), "snapshot: \(snapshot)") }
+    }
     func testCubicFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

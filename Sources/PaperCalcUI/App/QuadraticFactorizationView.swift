@@ -13,7 +13,7 @@ struct QuadraticFactorizationView: View {
         NavigationStack {
             Form {
                 Section("多项式因式分解") {
-                    Text("支持 2 至 16 次有理系数多项式，提取一个有理根对应的一次因子；根约分后分子绝对值不超过 16、分母不超过 8。剩余因子可能仍可分解。")
+                    Text("支持 2 至 16 次有理系数多项式，提取一个有理根对应的一次因子；根约分后分子绝对值不超过 16、分母不超过 8。另支持 x⁴+4k⁴（k 为 1 至 16 的整数）；剩余因子可能仍可分解。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待分解公式")
@@ -25,7 +25,7 @@ struct QuadraticFactorizationView: View {
                     case let .success(value):
                         Text(value).textSelection(.enabled).accessibilityIdentifier("factorization-result")
                     case .failure:
-                        Text("无法在当前支持范围内分解，请检查公式和有理根范围。")
+                        Text("无法在当前支持范围内分解，请检查公式及支持范围。")
                             .foregroundStyle(.red).accessibilityIdentifier("factorization-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")
