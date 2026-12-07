@@ -42,6 +42,13 @@ public enum PolynomialAntiderivative {
                 if let coefficients, let a = (1...9).first(where: { coefficients == [String($0 * $0), String(2 * $0), "1"] }) {
                     return "-1/(x + \(a)) + C"
                 }
+                if let coefficients, coefficients.count == 3, coefficients[2] == "1" {
+                    for a in 1...9 where coefficients[1] == String(2 * a) {
+                        if let b = (1...9).first(where: { coefficients[0] == String(a * a + $0 * $0) }) {
+                            return "(1/\(b))×atan((x + \(a))/\(b)) + C"
+                        }
+                    }
+                }
             }
             let logarithmicDenominator: [FormulaNode]?
             if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0], top == [.number("1")] { logarithmicDenominator = bottom }
