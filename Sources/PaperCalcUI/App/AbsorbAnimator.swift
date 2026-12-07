@@ -1382,15 +1382,20 @@ public final class CalculatorScreenModel {
            let journaled = historyStore as? any RecoverableHistoryAccess {
             do {
                 try journaled.recover()
-                try refreshLastAnswer(from: journaled)
-                historyRevision &+= 1
-                hasDurableHistoryRecoveryFailure = false
             } catch {
                 var refreshFailed = false
                 do { try refreshLastAnswer(from: journaled) }
                 catch { refreshFailed = true }
                 historyRevision &+= 1
                 updateHistoryError(refreshFailed ? "历史读取失败" : nil)
+                return false
+            }
+            historyRevision &+= 1
+            do {
+                try refreshLastAnswer(from: journaled)
+                hasDurableHistoryRecoveryFailure = false
+            } catch {
+                updateHistoryError("历史读取失败")
                 return false
             }
         }

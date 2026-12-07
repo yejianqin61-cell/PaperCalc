@@ -10,7 +10,9 @@ final class JournaledHistoryModelTests: XCTestCase {
         await MainActor.run {
             XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
             store.setFailure(recover: false, load: true)
+            let before = store.loadCount
             XCTAssertFalse(model.retryPendingHistorySaves())
+            XCTAssertEqual(store.loadCount, before + 1)
             XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
             XCTAssertEqual(model.historyError, "历史恢复失败；历史读取失败")
             store.setFailure(recover: false, load: false)
@@ -272,10 +274,16 @@ private final class RecoverableReadFailureStore: RecoverableHistoryAccess, @unch
     private let lock = NSLock()
     private var failRecovery = true
     private var failRead = false
+    private var reads = 0
+    var loadCount: Int { lock.withLock { reads } }
     private let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("7")], cursor: Cursor()), formulaText: "7", result: "7", angleUnit: "DEG", displayPrecision: 10)
     func setFailure(recover: Bool, load: Bool) { lock.withLock { failRecovery = recover; failRead = load } }
     func recover() throws { if lock.withLock({ failRecovery }) { throw Failure.unavailable } }
-    func load() throws -> [CalculationHistoryEntry] { if lock.withLock({ failRead }) { throw Failure.unavailable }; return [entry] }
+    func load() throws -> [CalculationHistoryEntry] {
+        let fails = lock.withLock { reads += 1; return failRead }
+        if fails { throw Failure.unavailable }
+        return [entry]
+    }
     func search(_ query: String) throws -> [CalculationHistoryEntry] { try load() }
     func append(_ entry: CalculationHistoryEntry) throws { throw Failure.unavailable }
     func delete(id: UUID) throws { throw Failure.unavailable }
