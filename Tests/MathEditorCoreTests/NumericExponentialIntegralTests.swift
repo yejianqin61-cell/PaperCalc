@@ -1,7 +1,34 @@
+import Foundation
 import XCTest
 @testable import MathEditorCore
 
 final class NumericExponentialIntegralTests: XCTestCase {
+    private struct Reference: Decodable {
+        struct Case: Decodable { let coefficient, offset, lower, upper, expected: String }
+        let schema: String
+        let cases: [Case]
+    }
+    func testAgainstHighPrecisionReferences() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/exponential-integral-reference.json"))
+        let reference = try JSONDecoder().decode(Reference.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.exponential-integral-reference/1")
+        XCTAssertEqual(reference.cases.count, 72)
+        func number(_ text: String) -> [FormulaNode] {
+            let negative = text.hasPrefix("-")
+            let parts = (negative ? String(text.dropFirst()) : text).split(separator: "/")
+            let value: FormulaNode = parts.count == 2 ? .fraction([.number(String(parts[0]))], [.number(String(parts[1]))]) : .number(String(parts[0]))
+            return negative ? [.operatorSymbol("-"), value] : [value]
+        }
+        for (index, item) in reference.cases.enumerated() {
+            let offset = number(item.offset)
+            let exponent = number(item.coefficient) + [.variable("x"), .operatorSymbol("+"), .paren(offset, close: .real)]
+            let input = integral(exponent, number(item.lower), number(item.upper))
+            let actual = try XCTUnwrap(Double(NumericExponentialIntegral.evaluate(input)))
+            let expected = try XCTUnwrap(Double(item.expected))
+            XCTAssertEqual(actual, expected, accuracy: 1e-12 * max(1, abs(expected)), "case \(index)")
+        }
+    }
     private func integral(_ exponent: [FormulaNode], _ lower: [FormulaNode], _ upper: [FormulaNode]) -> EditorSnapshot {
         EditorSnapshot(expression: [.integral(lower: lower, upper: upper, body: [.power([.variable("e")], exponent)], variable: "x")], cursor: Cursor())
     }

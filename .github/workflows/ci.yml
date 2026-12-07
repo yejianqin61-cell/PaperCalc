@@ -37,6 +37,11 @@ jobs:
           python -I tests-spec/numeric/generate_fractional_trig_integral_cases.py \
             --check tests-spec/numeric/fractional-trig-integral-reference.json
 
+      - name: Verify exponential integral references
+        run: |
+          python -I tests-spec/numeric/generate_exponential_integral_cases.py \
+            --check tests-spec/numeric/exponential-integral-reference.json
+
       - name: Verify paired statistics references
         run: |
           python -I tests-spec/numeric/generate_paired_statistics_cases.py \

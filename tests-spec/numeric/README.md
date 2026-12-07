@@ -15,6 +15,7 @@
 | `verify_numeric_cases.py` | 重算 500 条并核对摘要，写 `verification_report.json` |
 | `verification_report.json` | 最近一次校验结果 |
 | `generate_fractional_trig_integral_cases.py` | 生成并核对 80 道分数倍参数三角定积分参考题 |
+| `generate_exponential_integral_cases.py`、`exponential-integral-reference.json` | 使用 mpmath 原函数和数值积分生成 72 道指数定积分参考题 |
 | `fractional-trig-integral-reference.json` | 上述参考值；Swift 测试逐题调用积分核心 |
 | `generate_paired_statistics_cases.py`、`paired-statistics-reference.json` | 用标准库精确分数生成 48 组配对统计参考题 |
 | `generate_geometric_cases.py`、`geometric-reference.json` | 用标准库精确分数和逐项求和生成 36 组几何分布参考题 |
@@ -25,6 +26,7 @@
 
 ```sh
 python3 -I tests-spec/numeric/generate_fractional_trig_integral_cases.py --check tests-spec/numeric/fractional-trig-integral-reference.json
+python3 -I tests-spec/numeric/generate_exponential_integral_cases.py --check tests-spec/numeric/exponential-integral-reference.json
 python3 -I tests-spec/numeric/generate_paired_statistics_cases.py --check tests-spec/numeric/paired-statistics-reference.json
 python3 -I tests-spec/numeric/generate_geometric_cases.py --check tests-spec/numeric/geometric-reference.json
 python3 -I tests-spec/numeric/generate_unit_vector_cases.py --check tests-spec/numeric/unit-vector-reference.json
