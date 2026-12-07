@@ -76,6 +76,11 @@ public enum FormulaValidator {
         return nil
     }
 
+    /// Iterative preflight for clients that must avoid traversing oversized trees.
+    public static func isWithinComplexityLimits(_ snapshot: EditorSnapshot) -> Bool {
+        complexityDiagnostic(snapshot) == nil
+    }
+
     public static func validate(_ snapshot: EditorSnapshot, degrees: Bool = true, bindings: [String: String] = [:]) -> [FormulaDiagnostic] {
         if let diagnostic = complexityDiagnostic(snapshot) { return [diagnostic] }
         var diagnostics: [FormulaDiagnostic] = []

@@ -3,6 +3,27 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaAccessibilityTests: XCTestCase {
+    func testOversizedFormulaDoesNotTraverseOrDescribeRecursively() {
+        var deep: FormulaNode = .number("1")
+        for _ in 0..<64 { deep = .paren([deep], close: .real) }
+        let cases: [[FormulaNode]] = [[deep], Array(repeating: .number("1"), count: 4097), [.number(String(repeating: "0", count: 8193))]]
+        for expression in cases {
+            let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
+            XCTAssertFalse(FormulaValidator.isWithinComplexityLimits(snapshot))
+            XCTAssertEqual(FormulaAccessibility.description(of: expression), "公式过于复杂，无法朗读")
+            XCTAssertEqual(FormulaAccessibility.cursorContext(in: snapshot), "公式过于复杂，无法读取光标上下文")
+            XCTAssertNil(FormulaAccessibility.cursorStep(in: snapshot, delta: 1))
+        }
+        var editor = MathEditor()
+        editor.replaceExpression(Array(repeating: .number("1"), count: 4097))
+        XCTAssertTrue(editor.select(range: 0..<1, in: []))
+        XCTAssertEqual(FormulaAccessibility.selectionDescription(editor.selection, in: editor.snapshot), "公式过于复杂，无法读取选区")
+        let within = EditorSnapshot(expression: [.fraction([.number("1")], [.number("2")])], cursor: Cursor())
+        XCTAssertTrue(FormulaValidator.isWithinComplexityLimits(within))
+        XCTAssertEqual(FormulaAccessibility.description(of: within.expression), "分数，分子，1，分母，2，分数结束")
+        XCTAssertNotNil(FormulaAccessibility.cursorStep(in: within, delta: 1))
+    }
+
     func testEmptyAndNestedFormula() {
         XCTAssertEqual(FormulaAccessibility.description(of: []), "空公式")
         let formula: [FormulaNode] = [.fraction([.number("1")], [.power([.variable("x")], [.number("2")])]), .operatorSymbol("+"), .radical(index: nil, radicand: [])]
