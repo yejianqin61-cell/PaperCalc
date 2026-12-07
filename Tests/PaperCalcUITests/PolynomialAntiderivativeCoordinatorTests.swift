@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testFractionalPowerFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["x", "xⁿ", "▭/▭", "3", "→", "2"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("(2/5)×x^2×sqrt(x) + C")) }
+    }
     func testSquareRootFormsFromCalculatorInput() async throws {
         for (keys, expected) in [(["√", "x"], "(2/3)×x×sqrt(x) + C"), (["1", "÷", "√", "x"], "2×sqrt(x) + C")] {
             let snapshot = await MainActor.run {

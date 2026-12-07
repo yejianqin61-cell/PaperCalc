@@ -31,6 +31,9 @@ private enum PolynomialAntiderivativeBankRunner {
             } else if request.kind == "reciprocalSquareRoot" {
                 let root = FormulaNode.radical(index: nil, radicand: [.variable("x")])
                 expression = [.fraction([.number("1")], [root])]
+            } else if request.kind == "halfPower" {
+                let exponent = FormulaNode.fraction([.number(String(request.value))], [.number("2")])
+                expression = [.power([.variable("x")], [exponent])]
             } else {
                 let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
                 if request.kind == "exp" {

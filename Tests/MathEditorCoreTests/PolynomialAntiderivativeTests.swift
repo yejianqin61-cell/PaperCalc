@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testPositiveHalfIntegerPowersAndBoundaries() throws {
+        let x = FormulaNode.variable("x")
+        for numerator in stride(from: 1, through: 15, by: 2) {
+            let exponent = FormulaNode.fraction([.number(String(numerator))], [.number("2")])
+            let snapshot = EditorSnapshot(expression: [.power([x], [exponent])], cursor: Cursor())
+            let degree = (numerator + 1) / 2
+            let term = degree == 1 ? "x" : "x^\(degree)"
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), "(2/\(numerator + 2))×\(term)×sqrt(x) + C")
+        }
+        for numerator in ["0", "2", "17"] {
+            let exponent = FormulaNode.fraction([.number(numerator)], [.number("2")])
+            let snapshot = EditorSnapshot(expression: [.power([x], [exponent])], cursor: Cursor())
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(snapshot))
+        }
+        let wrongDenominator = FormulaNode.fraction([.number("1")], [.number("3")])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.power([x], [wrongDenominator])], cursor: Cursor())))
+    }
     func testSquareRootAndReciprocalSquareRootBoundaries() throws {
         let x = FormulaNode.variable("x")
         for index: [FormulaNode]? in [nil, [.number("2")]] {

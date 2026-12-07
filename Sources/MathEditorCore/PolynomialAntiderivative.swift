@@ -29,6 +29,16 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            if snapshot.expression.count == 1,
+               case let .power(base, exponent) = snapshot.expression[0], base == [.variable("x")],
+               exponent.count == 1, case let .fraction(numerator, denominator) = exponent[0],
+               numerator.count == 1, case let .number(text) = numerator[0], denominator == [.number("2")],
+               let value = Int(text), (1...15).contains(value), !value.isMultiple(of: 2), text == String(value) {
+                let exponent = (value + 1) / 2
+                let factor = "(2/\(value + 2))"
+                let integerPower = exponent == 1 ? "x" : "x^\(exponent)"
+                return "\(factor)×\(integerPower)×sqrt(x) + C"
+            }
             func isSquareRootOfX(_ node: FormulaNode) -> Bool {
                 guard case let .radical(index, radicand) = node else { return false }
                 return (index == nil || index == [.number("2")]) && radicand == [.variable("x")]
