@@ -136,6 +136,26 @@ jobs:
       - name: Check numerical verifier against mutations
         run: python -I tests-spec/cas/verify_quadrature_mutations.py --report "$RUNNER_TEMP/papercalc-integral-report.json"
 
+      - name: Compile rational cancellation model runner
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalCancellationBankRunner.swift -o .build/cas-rational-cancellation-runner
+          '
+
+      - name: Compare rational cancellation model against reference bank
+        run: |
+          python -I tests-spec/cas/verify_rational_cancellation_bank.py \
+            --runner "$PWD/.build/cas-rational-cancellation-runner" \
+            --output "$RUNNER_TEMP/papercalc-rational-cancellation-report.json"
+
+      - name: Upload rational cancellation model report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rational-cancellation-model-report
+          path: ${{ runner.temp }}/papercalc-rational-cancellation-report.json
+          if-no-files-found: ignore
+
       - name: Upload integral model report
         if: always()
         uses: actions/upload-artifact@v4
