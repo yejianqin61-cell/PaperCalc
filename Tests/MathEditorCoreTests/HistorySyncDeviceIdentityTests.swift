@@ -1,0 +1,53 @@
+import Foundation
+import XCTest
+@testable import MathEditorCore
+
+final class HistorySyncDeviceIdentityTests: XCTestCase {
+    private func temporaryDirectory() throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return root
+    }
+
+    func testIdentitySurvivesReopenAndWorksWithReplica() throws {
+        let root = try temporaryDirectory()
+        let url = root.appendingPathComponent("identity.json")
+        let first = try HistorySyncDeviceIdentity(fileURL: url).loadOrCreate()
+        let second = try HistorySyncDeviceIdentity(fileURL: url).loadOrCreate()
+        XCTAssertEqual(first, second)
+        let replicaURL = root.appendingPathComponent("replica.json")
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        try HistorySyncReplicaStore(fileURL: replicaURL, deviceID: first).upsert(entry)
+        let reopened = HistorySyncReplicaStore(fileURL: replicaURL, deviceID: second)
+        XCTAssertEqual(try reopened.snapshot().first?.entry, entry)
+        let another = try HistorySyncDeviceIdentity(fileURL: root.appendingPathComponent("another.json")).loadOrCreate()
+        XCTAssertNotEqual(first, another)
+    }
+
+    func testConcurrentInstancesReturnTheSameIdentity() async throws {
+        let root = try temporaryDirectory()
+        let url = root.appendingPathComponent("identity.json")
+        let identities = try await withThrowingTaskGroup(of: UUID.self) { group in
+            for _ in 0..<40 {
+                group.addTask { try HistorySyncDeviceIdentity(fileURL: url).loadOrCreate() }
+            }
+            var result: [UUID] = []
+            for try await id in group { result.append(id) }
+            return result
+        }
+        XCTAssertEqual(identities.count, 40)
+        XCTAssertEqual(Set(identities).count, 1)
+    }
+
+    func testInvalidOrFutureArchiveIsNotOverwritten() throws {
+        let root = try temporaryDirectory(), url = root.appendingPathComponent("identity.json")
+        let identity = HistorySyncDeviceIdentity(fileURL: url)
+        for content in ["{\"version\":99}", "{\"version\":1,\"deviceID\":\"invalid\"}", "broken"] {
+            let original = Data(content.utf8)
+            try original.write(to: url)
+            XCTAssertThrowsError(try identity.loadOrCreate())
+            XCTAssertEqual(try Data(contentsOf: url), original)
+        }
+    }
+}
