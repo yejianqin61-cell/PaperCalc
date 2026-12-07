@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 final class PaperCalcAppUITests: XCTestCase {
 
@@ -8,7 +9,11 @@ final class PaperCalcAppUITests: XCTestCase {
         app.launch()
         let history = app.buttons["history-open"]
         XCTAssertTrue(history.waitForExistence(timeout: 15))
-        guard app.windows.firstMatch.frame.width >= 800 else { throw XCTSkip("需要至少 800 点宽的窗口") }
+        guard UIDevice.current.userInterfaceIdiom == .pad, UIScreen.main.bounds.width >= 800 else {
+            throw XCTSkip("需要至少 800 点宽的 iPad 屏幕")
+        }
+        XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.width, 800, "大屏 iPad 上应用窗口应支持宽布局")
+        guard app.windows.firstMatch.frame.width >= 800 else { return }
         history.tap()
         let search = app.textFields["history-sidebar-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
