@@ -2,6 +2,28 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testPowerTimesNaturalLogarithmAntiderivative() throws {
+        let x = FormulaNode.variable("x")
+        for degree in 1...9 {
+            let power: FormulaNode = degree == 1 ? x : .power([x], [.number(String(degree))])
+            for coefficient in [1, 2, 9] {
+                let argument: [FormulaNode] = coefficient == 1 ? [x] : [.number(String(coefficient)), x]
+                let log = FormulaNode.log(base: nil, argument: argument)
+                let logText = coefficient == 1 ? "ln(x)" : "ln(\(coefficient)×x)"
+                let integrated = degree + 1
+                let expected = "(1/\(integrated))×x^\(integrated)×\(logText) - (1/\(integrated * integrated))×x^\(integrated) + C"
+                for expression: [FormulaNode] in [[power, log], [power, .operatorSymbol("*"), log]] {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        let log = FormulaNode.log(base: nil, argument: [x])
+        for expression: [FormulaNode] in [[.power([x], [.number("10")]), log], [x, .operatorSymbol("/"), log], [log, x]] {
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
+        }
+    }
     func testNaturalLogarithmOfPositiveLinearMultiple() throws {
         let x = FormulaNode.variable("x")
         for coefficient in 1...9 {

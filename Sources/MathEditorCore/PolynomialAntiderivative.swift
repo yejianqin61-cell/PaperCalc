@@ -29,23 +29,39 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
-            var logarithmArgument: [FormulaNode]?
-            if snapshot.expression.count == 1 {
-                switch snapshot.expression[0] {
-                case let .log(base, argument) where base == nil: logarithmArgument = argument
-                case let .function("ln", argument, _): logarithmArgument = argument
-                default: break
+            func logarithmCoefficient(_ node: FormulaNode) -> Int? {
+                let argument: [FormulaNode]
+                switch node {
+                case let .log(base, body) where base == nil: argument = body
+                case let .function("ln", body, _): argument = body
+                default: return nil
                 }
+                if argument == [.variable("x")] { return 1 }
+                guard (argument.count == 2 || argument.count == 3),
+                      case let .number(text) = argument[0], let coefficient = Int(text),
+                      (1...9).contains(coefficient), text == String(coefficient),
+                      argument.last == .variable("x"),
+                      argument.count == 2 || argument[1] == .operatorSymbol("*") else { return nil }
+                return coefficient
             }
-            if let argument = logarithmArgument {
-                if argument == [.variable("x")] { return "x×ln(x) - x + C" }
-                if (argument.count == 2 || argument.count == 3),
-                   case let .number(text) = argument[0], let coefficient = Int(text),
-                   (1...9).contains(coefficient), text == String(coefficient),
-                   argument.last == .variable("x"),
-                   argument.count == 2 || argument[1] == .operatorSymbol("*") {
-                    if coefficient == 1 { return "x×ln(x) - x + C" }
-                    return "x×ln(\(coefficient)×x) - x + C"
+            func logarithmText(_ coefficient: Int) -> String {
+                coefficient == 1 ? "ln(x)" : "ln(\(coefficient)×x)"
+            }
+            if snapshot.expression.count == 1, let coefficient = logarithmCoefficient(snapshot.expression[0]) {
+                return "x×\(logarithmText(coefficient)) - x + C"
+            }
+            let nodes = snapshot.expression
+            if (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
+               let last = nodes.last, let coefficient = logarithmCoefficient(last) {
+                let degree: Int?
+                if nodes[0] == .variable("x") { degree = 1 }
+                else if case let .power(base, exponent) = nodes[0], base == [.variable("x")],
+                        exponent.count == 1, case let .number(text) = exponent[0],
+                        let value = Int(text), (1...9).contains(value), text == String(value) { degree = value }
+                else { degree = nil }
+                if let degree {
+                    let integratedDegree = degree + 1
+                    return "(1/\(integratedDegree))×x^\(integratedDegree)×\(logarithmText(coefficient)) - (1/\(integratedDegree * integratedDegree))×x^\(integratedDegree) + C"
                 }
             }
             var quadraticDenominator: [FormulaNode]?

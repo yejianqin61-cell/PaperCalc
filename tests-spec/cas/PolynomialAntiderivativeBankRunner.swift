@@ -55,6 +55,13 @@ private enum PolynomialAntiderivativeBankRunner {
             } else if request.kind == "naturalLog" {
                 let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
                 expression = [.log(base: nil, argument: argument)]
+            } else if request.kind == "powerTimesLog" {
+                let degree = request.value / 100
+                let coefficient = request.value % 100
+                let x = FormulaNode.variable("x")
+                let power: FormulaNode = degree == 1 ? x : .power([x], [.number(String(degree))])
+                let argument: [FormulaNode] = [.number(String(coefficient)), .operatorSymbol("*"), x]
+                expression = [power, .operatorSymbol("*"), .log(base: nil, argument: argument)]
             } else {
                 let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
                 if request.kind == "exp" {
