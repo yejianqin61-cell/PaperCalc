@@ -9,6 +9,17 @@ public enum LinearRationalEquation {
     private static func calculate(_ a: String, _ operation: String, _ b: String) throws -> String {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(operation), operand(b)], cursor: Cursor()))
     }
+    /// Unwrap only complete parentheses enclosing an entire fraction cell.
+    private static func unwrapped(_ nodes: [FormulaNode]) -> [FormulaNode]? {
+        var current = nodes
+        for _ in 0..<8 {
+            guard current.count == 1, case let .paren(content, close) = current[0] else { return current }
+            guard close == .real, !content.isEmpty else { return nil }
+            current = content
+        }
+        if current.count == 1, case .paren = current[0] { return nil }
+        return current
+    }
     private static func flat(_ nodes: [FormulaNode]) -> Bool {
         nodes.count <= 32 && nodes.allSatisfy { node in
             switch node {
@@ -26,7 +37,8 @@ public enum LinearRationalEquation {
         if nodes[2] == .number("0") { fraction = nodes[0] }
         else if nodes[0] == .number("0") { fraction = nodes[2] }
         else { return false }
-        guard case let .fraction(top, bottom) = fraction, flat(top), flat(bottom) else { return false }
+        guard case let .fraction(rawTop, rawBottom) = fraction,
+              let top = unwrapped(rawTop), let bottom = unwrapped(rawBottom), flat(top), flat(bottom) else { return false }
         return top.filter { $0 == .variable("x") }.count == 1 && bottom.filter { $0 == .variable("x") }.count <= 1
     }
     public static func solve(_ snapshot: EditorSnapshot) throws -> String {
@@ -34,7 +46,8 @@ public enum LinearRationalEquation {
         try CalculusInputLimits.check(snapshot)
         guard isCandidate(snapshot) else { throw ExactCalculation.Failure.unsupported }
         let node = snapshot.expression[0] == .number("0") ? snapshot.expression[2] : snapshot.expression[0]
-        guard case let .fraction(top, bottom) = node else { throw ExactCalculation.Failure.unsupported }
+        guard case let .fraction(rawTop, rawBottom) = node,
+              let top = unwrapped(rawTop), let bottom = unwrapped(rawBottom) else { throw ExactCalculation.Failure.unsupported }
         let numerator = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: top, cursor: Cursor()))
         let denominator = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
         guard numerator.count == 2, numerator[1] != "0", denominator.count <= 2, denominator != ["0"] else {

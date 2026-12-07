@@ -16,6 +16,16 @@ final class LinearRationalEquationTests: XCTestCase {
             XCTAssertEqual(try LinearRationalEquation.solve(equation(top, top)), "无实数解")
         }
     }
+    func testWholeParenthesesAndUnclosedInput() throws {
+        let top: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("1")]
+        let bottom: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("2")]
+        let wrapped = equation([.paren(top, close: .real)], [.paren(bottom, close: .real)])
+        XCTAssertEqual(try LinearRationalEquation.solve(wrapped), "x = 1")
+        let unclosed = equation([.paren(top, close: .ghost)], bottom)
+        XCTAssertFalse(LinearRationalEquation.isCandidate(unclosed))
+        let nestedDenominator = equation(top, [.paren([.fraction([.number("1")], [.variable("x")])], close: .real)])
+        XCTAssertFalse(LinearRationalEquation.isCandidate(nestedDenominator))
+    }
     func testFractionalRootAndUnsupportedDomains() throws {
         let top: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("1")]
         XCTAssertEqual(try LinearRationalEquation.solve(equation(top, [.variable("x"), .operatorSymbol("+"), .number("1")])), "x = 1/2")

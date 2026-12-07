@@ -18,6 +18,14 @@ final class LinearEquationWiringTests: XCTestCase {
         XCTAssertEqual(saved.count, 1)
         XCTAssertEqual(saved.first?.result, "x = 1")
     }
+    func testLinearRationalWithParenthesizedNumeratorFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["(", "x", "−", "1", ")", "▭/▭", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1", "snapshot: \(model.snapshot)") }
+    }
     func testLinearRationalExcludedRootFromKeyboard() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run {
