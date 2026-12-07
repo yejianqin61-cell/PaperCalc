@@ -357,7 +357,7 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         }
     }
     func testPositiveQuadraticRootExplanationsMatchRealKernel() throws {
-        for constant in 1...9 {
+        for constant in 1...99 {
             let radicand: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
             for index: [FormulaNode]? in [nil, [.number("2")]] {
                 let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
@@ -367,7 +367,7 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         }
     }
     func testPositiveQuadraticLogExplanationsMatchRealKernel() throws {
-        for constant in 1...9 {
+        for constant in 1...99 {
             let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
             for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
                 let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())

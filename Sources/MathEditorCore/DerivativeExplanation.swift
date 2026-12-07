@@ -151,7 +151,8 @@ public enum DerivativeExplanation {
            case let .power(base, exponent) = radicand[0],
            base == [.variable("x")], exponent == [.number("2")],
            radicand[1] == .operatorSymbol("+"), case let .number(text) = radicand[2],
-           text.utf8.count == 1, let constant = Int(text), (1...9).contains(constant),
+           (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }),
+           let constant = Int(text), (1...99).contains(constant),
            kernelResult == "x/sqrt(\(constant) + x**2)" {
             return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，根式处处可导。",
                     "令 u = x² + \(constant)，则 u′ = 2x。",
