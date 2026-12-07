@@ -6,7 +6,7 @@ from fractions import Fraction
 from pathlib import Path
 
 scales = [Fraction(-2), Fraction(-1), Fraction(-1, 2), Fraction(0), Fraction(1, 2), Fraction(1), Fraction(2)]
-orders = [0, 1, 2, 3, 5, 8, 12]
+orders = [0, 1, 2, 3, 5, 8, 12, 13, 14, 15, 16]
 cases = []
 for kind, degrees in [("exp", False), ("sin", False), ("cos", False), ("sin", True), ("cos", True)]:
     for scale in scales:

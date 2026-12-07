@@ -19,7 +19,7 @@ final class MaclaurinReferenceTests: XCTestCase {
         let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/maclaurin-reference.json"))
         let reference = try JSONDecoder().decode(Reference.self, from: data)
         XCTAssertEqual(reference.schema, "papercalc.maclaurin-reference/1")
-        XCTAssertEqual(reference.cases.count, 245)
+        XCTAssertEqual(reference.cases.count, 385)
         for item in reference.cases {
             let sign: [FormulaNode] = item.numerator < 0 ? [.operatorSymbol("-")] : []
             let numerator: [FormulaNode] = [.number(String(abs(item.numerator))), .variable("x")]
