@@ -42,6 +42,19 @@ final class TrigonometricIdentitySimplifierTests: XCTestCase {
         XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([.fraction([function("sin", doubled)], [.number("2"), function("sin", x)])])))
         XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([.fraction([function("sin", doubled)], [.number("0"), sine])])))
     }
+    func testTangentSquareAndFourthPowerDifference() throws {
+        let shifted: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1")]
+        let tangent = square(function("tan", shifted))
+        XCTAssertEqual(try TrigonometricIdentitySimplifier.simplify(snapshot([.number("1"), .operatorSymbol("+"), tangent])), "1/(cos(x + 1)^2)；cos(x + 1) ≠ 0")
+        XCTAssertEqual(try TrigonometricIdentitySimplifier.simplify(snapshot([tangent, .operatorSymbol("+"), .number("1")])), "1/(cos(x + 1)^2)；cos(x + 1) ≠ 0")
+        let sine = FormulaNode.power([function("sin", shifted)], [.number("4")])
+        let cosine = FormulaNode.power([function("cos", shifted)], [.number("4")])
+        XCTAssertEqual(try TrigonometricIdentitySimplifier.simplify(snapshot([sine, .operatorSymbol("-"), cosine])), "-cos((2)×x + 2)")
+        let other = FormulaNode.power([function("cos", [.variable("x")])], [.number("4")])
+        XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([sine, .operatorSymbol("-"), other])))
+        XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([.number("1"), .operatorSymbol("-"), tangent])))
+        XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([.number("1"), .operatorSymbol("+"), square(function("tan", [.variable("x")], close: .ghost))])))
+    }
     func testDoubleAngleChecksTheOffsetExactly() throws {
         let sine: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1")]
         let valid: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("2")]

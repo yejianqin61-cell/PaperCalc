@@ -35,6 +35,11 @@ public enum TrigonometricIdentitySimplifier {
         let nodes = snapshot.expression
         if nodes.count == 3, nodes[1] == .operatorSymbol("+") {
             for (first, second) in [(nodes[0], nodes[2]), (nodes[2], nodes[0])] {
+                if first == .number("1"), let tangent = argument(second, name: "tan", squared: true) {
+                    let value = RationalPolynomialReduction.format(try coefficients(tangent))
+                    try Task<Never, Never>.checkCancellation()
+                    return "1/(cos(\(value))^2)；cos(\(value)) ≠ 0"
+                }
                 if let sine = argument(first, name: "sin", squared: true),
                    let cosine = argument(second, name: "cos", squared: true), sine == cosine {
                     _ = try coefficients(sine)
@@ -44,6 +49,15 @@ public enum TrigonometricIdentitySimplifier {
             }
         }
         if nodes.count == 3 {
+            if nodes[1] == .operatorSymbol("-"),
+               case let .power(sineBase, sineExponent) = nodes[0], sineBase.count == 1, sineExponent == [.number("4")],
+               case let .power(cosineBase, cosineExponent) = nodes[2], cosineBase.count == 1, cosineExponent == [.number("4")],
+               let sine = argument(sineBase[0], name: "sin", squared: false),
+               let cosine = argument(cosineBase[0], name: "cos", squared: false), sine == cosine {
+                let doubled = try coefficients(sine).map(twice)
+                try Task<Never, Never>.checkCancellation()
+                return "-cos(\(RationalPolynomialReduction.format(doubled)))"
+            }
             if nodes[1] == .operatorSymbol("*") {
                 for (first, second) in [(nodes[0], nodes[2]), (nodes[2], nodes[0])] {
                     if let tangent = argument(first, name: "tan", squared: false),
