@@ -17,8 +17,8 @@ public final class PolynomialFiniteLimitCoordinator {
         set { scheduler.onStateChange = newValue }
     }
     public init(timeout: Duration = .seconds(5)) { scheduler = CalculationScheduler(timeout: timeout) }
-    public func start(_ snapshot: EditorSnapshot, approaching point: String) {
-        scheduler.start { try PolynomialFiniteLimit.evaluate(snapshot, approaching: point) }
+    public func start(_ snapshot: EditorSnapshot, approaching point: String, degrees: Bool = false) {
+        scheduler.start { try PolynomialFiniteLimit.evaluate(snapshot, approaching: point, degrees: degrees) }
     }
     public func cancel() { scheduler.cancel() }
 }

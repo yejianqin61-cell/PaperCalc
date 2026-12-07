@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialFiniteLimitCoordinatorTests: XCTestCase {
+    func testSineLimitRespectsCapturedAngleMode() async throws {
+        let x = FormulaNode.variable("x")
+        let snapshot = EditorSnapshot(expression: [.fraction([.function("sin", [x], close: .real)], [x])], cursor: Cursor())
+        let coordinator = await MainActor.run { PolynomialFiniteLimitCoordinator() }
+        await MainActor.run { coordinator.start(snapshot, approaching: "0", degrees: true) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(coordinator.state, .success("π/180"))
+            coordinator.start(snapshot, approaching: "0", degrees: false)
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("1")) }
+    }
     func testEditorInputUsesCapturedVariableBinding() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

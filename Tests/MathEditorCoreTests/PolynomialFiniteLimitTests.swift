@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testSineLinearRatioInRadiansAndDegrees() throws {
+        let x = FormulaNode.variable("x")
+        let sine = FormulaNode.function("sin", [x], close: .real)
+        let snapshot = EditorSnapshot(expression: [.fraction([sine], [x])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(snapshot, approaching: "0", degrees: false), "1")
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(snapshot, approaching: "0", degrees: true), "π/180")
+        let shifted = EditorSnapshot(expression: [.fraction([.function("sin", [.number("2"), x, .operatorSymbol("-"), .number("2")], close: .real)], [.number("3"), x, .operatorSymbol("-"), .number("3")])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(shifted, approaching: "1", degrees: false), "2/3")
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(shifted, approaching: "1", degrees: true), "π/270")
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(shifted, approaching: "0", degrees: false))
+        let cosine = EditorSnapshot(expression: [.fraction([.function("cos", [x], close: .real)], [x])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(cosine, approaching: "0", degrees: false))
+    }
     func testPrecancelledLimitStopsBeforeInputParsing() async {
         let gate = DispatchSemaphore(value: 0)
         let snapshot = EditorSnapshot(expression: [.variable("x")], cursor: Cursor())

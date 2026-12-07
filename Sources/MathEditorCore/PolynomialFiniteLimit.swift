@@ -43,7 +43,7 @@ public enum PolynomialFiniteLimit {
     }
 
     /// Evaluates a polynomial, or cancels common zeros in one polynomial quotient.
-    public static func evaluate(_ snapshot: EditorSnapshot, approaching input: String) throws -> String {
+    public static func evaluate(_ snapshot: EditorSnapshot, approaching input: String, degrees: Bool = false) throws -> String {
         try Task<Never, Never>.checkCancellation()
         guard input.utf8.count <= 1024 else { throw ExactCalculation.Failure.outOfRange }
         let point = try LinearSystemSolver.normalizedCoefficient(input)
@@ -51,6 +51,19 @@ public enum PolynomialFiniteLimit {
         guard snapshot.expression.count == 1,
               case let .fraction(top, bottom) = snapshot.expression[0] else {
             return try value(PolynomialIntegral.coefficients(for: snapshot), at: point)
+        }
+        if top.count == 1, case let .function("sin", argument, .real) = top[0] {
+            let phase = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            let denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
+            guard phase.count == 2, denominator.count == 2, phase[1] != "0", denominator[1] != "0",
+                  try value(phase, at: point) == "0", try value(denominator, at: point) == "0" else {
+                throw ExactCalculation.Failure.unsupported
+            }
+            let ratio = try calculate(phase[1], "/", denominator[1])
+            guard degrees else { return ratio }
+            let coefficient = try calculate(ratio, "/", "180")
+            let expression: [FormulaNode] = [operand(coefficient), .operatorSymbol("*"), .variable("pi")]
+            return try ExactCalculation.piMultiple(for: EditorSnapshot(expression: expression, cursor: Cursor())).piMultipleExact
         }
         var numerator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: top, cursor: Cursor()))
         var denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
