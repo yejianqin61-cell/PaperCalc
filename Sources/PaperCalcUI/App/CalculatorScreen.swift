@@ -21,6 +21,7 @@ public struct CalculatorScreen: View {
     @State private var isShowingUnitConversion = false
     @State private var unitConversionModel = UnitConversionModel()
     @State private var isShowingBinomial = false
+    @State private var isShowingGeometric = false
     @State private var isShowingExpansion = false
     @State private var expansionSnapshot: EditorSnapshot?
     @State private var expansionDisplaySnapshot: EditorSnapshot?
@@ -44,6 +45,7 @@ public struct CalculatorScreen: View {
     @State private var antiderivativeDegrees = true
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
+    @State private var geometricModel = GeometricModel()
     @State private var isShowingComplex = false
     @State private var complexModel = ComplexCalculatorModel()
     @State private var isShowingNumericEquation = false
@@ -357,6 +359,9 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingBinomial) {
             BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
         }
+        .sheet(isPresented: $isShowingGeometric) {
+            GeometricView(model: $geometricModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
+        }
         .sheet(isPresented: $isShowingComplex) { ComplexCalculatorView(model: $complexModel) }
         .sheet(isPresented: $isShowingUnitConversion) {
             UnitConversionView(model: $unitConversionModel) { precision in
@@ -430,6 +435,8 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("unit-open")
                 Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
                     .accessibilityIdentifier("binomial-open")
+                Button("几何分布") { geometricModel.setDisplayPrecision(model.displayPrecision); isShowingGeometric = true }
+                    .accessibilityIdentifier("geometric-open")
                 if asynchronousExpansion != nil {
                     Button("多项式展开") {
                         expansionSnapshot = model.graphSnapshot
