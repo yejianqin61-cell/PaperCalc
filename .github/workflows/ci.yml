@@ -32,6 +32,11 @@ jobs:
       - name: Verify CAS and M2 reference cases
         run: python -I tests-spec/cas/verify_cas.py
 
+      - name: Verify fractional trigonometric integral references
+        run: |
+          python -I tests-spec/numeric/generate_fractional_trig_integral_cases.py \
+            --check tests-spec/numeric/fractional-trig-integral-reference.json
+
       - name: Verify numeric references and percentage precedence
         run: |
           python -I tests-spec/numeric/test_numeric_ref.py
