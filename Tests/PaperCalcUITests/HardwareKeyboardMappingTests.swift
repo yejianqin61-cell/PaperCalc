@@ -46,7 +46,7 @@ final class HardwareKeyboardMappingTests: XCTestCase {
             XCTAssertFalse(model.sendHardwareKey(.character("c"), modifiers: .command))
             XCTAssertEqual(model.snapshot, before)
             XCTAssertTrue(model.sendHardwareKey(.backspace))
-            XCTAssertTrue(model.snapshot.expression.isEmpty)
+            XCTAssertEqual(model.calculationPreview, "1")
         }
     }
 }

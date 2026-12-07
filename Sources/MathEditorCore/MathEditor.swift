@@ -390,9 +390,13 @@ public struct MathEditor {
         if list.isEmpty, cursor.position == 0, unwrapEmptyStructure() { return }
         guard cursor.position > 0, cursor.position <= list.count else { return }
         var changed = list
-        changed.remove(at: cursor.position - 1)
+        if case let .number(text) = changed[cursor.position - 1], text.count > 1 {
+            changed[cursor.position - 1] = .number(String(text.dropLast()))
+        } else {
+            changed.remove(at: cursor.position - 1)
+            cursor.position -= 1
+        }
         if cursor.path.isEmpty { expression = changed } else { replaceCell(at: cursor.path, with: changed) }
-        cursor.position -= 1
     }
 
     private mutating func unwrapEmptyStructure() -> Bool {
