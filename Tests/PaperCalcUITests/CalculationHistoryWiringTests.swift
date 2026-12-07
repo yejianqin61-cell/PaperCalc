@@ -184,6 +184,23 @@ final class CalculationHistoryWiringTests: XCTestCase {
         }
     }
 
+    func testRestoredHistoryDiagnosticsUseRestoredAngleMode() async throws {
+        let snapshot = EditorSnapshot(expression: [.function("tan", [.number("90")], close: .real)], cursor: Cursor())
+        let degrees = CalculationHistoryEntry(snapshot: snapshot, formulaText: "tan(90)", result: "undefined", angleUnit: "DEG", displayPrecision: 10)
+        let radians = CalculationHistoryEntry(snapshot: snapshot, formulaText: "tan(90)", result: "value", angleUnit: "RAD", displayPrecision: 10)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.restoreHistory(radians)
+            XCTAssertEqual(model.angleUnit, .rad)
+            XCTAssertFalse(model.diagnostics.contains { $0.kind == .invalidDomain })
+            model.restoreHistory(degrees)
+            XCTAssertEqual(model.angleUnit, .deg)
+            XCTAssertTrue(model.diagnostics.contains { $0.kind == .invalidDomain })
+            model.restoreHistory(radians)
+            XCTAssertFalse(model.diagnostics.contains { $0.kind == .invalidDomain })
+        }
+    }
+
     func testSaveFailureDoesNotHideCalculation() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

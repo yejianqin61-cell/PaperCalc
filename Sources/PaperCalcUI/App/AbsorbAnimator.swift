@@ -1612,8 +1612,6 @@ public final class CalculatorScreenModel {
         animator.cancel()
         calculationScheduler.cancel()
         editor.replaceExpression(entry.snapshot.expression)
-        diagnostics = FormulaValidator.validate(editor.snapshot, degrees: angleUnit == .deg,
-                                                bindings: restoredVariableBindings ?? variableValues)
         angleUnit = AngleUnit(rawValue: entry.angleUnit) ?? .deg
         if ExactCalculation.Value.displayPrecisionRange.contains(entry.displayPrecision) {
             displayPrecision = entry.displayPrecision
