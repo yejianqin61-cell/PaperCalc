@@ -209,6 +209,8 @@ public enum AngleUnit: String, CaseIterable, Equatable, Hashable, Sendable {
 public final class CalculatorScreenModel {
     /// ponytail: 18pt per writing-order cursor step when no MTMathUILabel layout is mounted.
     public static let trackpadPointsPerStep: Double = 18.0
+    private static let queuedShiftLeft = "\u{0}shift-left"
+    private static let queuedShiftRight = "\u{0}shift-right"
 
     public private(set) var editor = MathEditor()
     public private(set) var calculationResult: String?
@@ -679,6 +681,11 @@ public final class CalculatorScreenModel {
     @discardableResult
     public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = []) -> Bool {
         if modifiers == [.shift], key == .left || key == .right {
+            if animator.isAnimating {
+                animator.enqueue(key == .left ? Self.queuedShiftLeft : Self.queuedShiftRight)
+                onStateChange?()
+                return true
+            }
             var anchor = editor.cursor
             if let selection = editor.selection, selection.path == editor.cursor.path {
                 anchor.position = editor.cursor.position == selection.range.lowerBound
@@ -750,7 +757,13 @@ public final class CalculatorScreenModel {
             animator.start(transition: transition, reduceMotion: reduceMotion) { [weak self] queued in
                 guard let self else { return }
                 for pending in queued {
-                    self.applyImmediate(pending, allowStartingAnimation: false)
+                    if pending == Self.queuedShiftLeft {
+                        _ = self.sendHardwareKey(.left, modifiers: .shift)
+                    } else if pending == Self.queuedShiftRight {
+                        _ = self.sendHardwareKey(.right, modifiers: .shift)
+                    } else {
+                        self.applyImmediate(pending, allowStartingAnimation: false)
+                    }
                 }
             }
         }

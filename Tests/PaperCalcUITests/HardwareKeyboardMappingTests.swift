@@ -70,4 +70,20 @@ final class HardwareKeyboardMappingTests: XCTestCase {
             XCTAssertEqual(model.editor.expression.count, 2)
         }
     }
+
+    @MainActor
+    func testSelectionEventsFollowQueuedTypingDuringAbsorbAnimation() async {
+        let model = CalculatorScreenModel(enableAnimation: true)
+        model.sendKey("3")
+        model.sendKey("▭/▭")
+        XCTAssertTrue(model.animator.isAnimating)
+        model.sendKey("4")
+        XCTAssertTrue(model.sendHardwareKey(.left, modifiers: .shift))
+        model.sendKey("5")
+        await model.animator.waitForCompletion()
+        XCTAssertEqual(model.editor.expression, [.fraction([.number("3")], [.number("5")])])
+        XCTAssertNil(model.editor.selection)
+        XCTAssertTrue(model.sendHardwareKey(.character("z"), modifiers: .command))
+        XCTAssertEqual(model.editor.expression, [.fraction([.number("3")], [.number("4")])])
+    }
 }
