@@ -3,6 +3,34 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testCompositeTrigonometricCalculatorInputInBothAngleModes() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "sin", "x", "→", "+", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        await MainActor.run { coordinator.start(snapshot, degrees: false) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("((2)×(-cos(x))) + ((1/2)×x^2) + C")) }
+        await MainActor.run { coordinator.start(snapshot, degrees: true) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("((2)×(-(180/π)×cos((x)°))) + ((1/2)×x^2) + C")) }
+    }
+
+    func testTrigonometricDivisionByZeroFromCalculatorInputFails() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["sin", "x", "→", "÷", "0"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            guard case .failure = coordinator.state else { return XCTFail("Expected division by zero to fail, got \(coordinator.state)") }
+        }
+    }
     func testLinearExponentialFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
