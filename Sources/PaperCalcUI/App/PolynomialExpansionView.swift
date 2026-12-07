@@ -7,6 +7,7 @@ struct PolynomialExpansionView: View {
     @State private var coordinator = PolynomialExpansionCoordinator()
     @State private var state: CalculationScheduler.State = .idle
     let snapshot: EditorSnapshot
+    let displaySnapshot: EditorSnapshot
     let expand: @Sendable (String) async throws -> String
 
     var body: some View {
@@ -15,6 +16,9 @@ struct PolynomialExpansionView: View {
                 Section("多项式展开") {
                     Text("展开打开此页面时计算器中的公式。支持有理系数、最多 16 次的单变量多项式。")
                         .font(.caption).foregroundStyle(.secondary)
+                    MathEditorView(snapshot: displaySnapshot, fontSize: 26)
+                        .frame(height: 90).allowsHitTesting(false)
+                        .accessibilityLabel("待展开公式")
                     switch state {
                     case .idle: Button("展开") { coordinator.start(snapshot, expand: expand) }
                     case .working, .loading:

@@ -19,6 +19,7 @@ public struct CalculatorScreen: View {
     @State private var isShowingBinomial = false
     @State private var isShowingExpansion = false
     @State private var expansionSnapshot: EditorSnapshot?
+    @State private var expansionDisplaySnapshot: EditorSnapshot?
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
     @State private var isShowingComplex = false
@@ -253,8 +254,8 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
         .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
         .sheet(isPresented: $isShowingExpansion) {
-            if let snapshot = expansionSnapshot, let asynchronousExpansion {
-                PolynomialExpansionView(snapshot: snapshot, expand: asynchronousExpansion)
+            if let snapshot = expansionSnapshot, let displaySnapshot = expansionDisplaySnapshot, let asynchronousExpansion {
+                PolynomialExpansionView(snapshot: snapshot, displaySnapshot: displaySnapshot, expand: asynchronousExpansion)
             }
         }
         .sheet(isPresented: $isShowingBinomial) {
@@ -327,7 +328,11 @@ public struct CalculatorScreen: View {
                 Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
                     .accessibilityIdentifier("binomial-open")
                 if asynchronousExpansion != nil {
-                    Button("多项式展开") { expansionSnapshot = model.graphSnapshot; isShowingExpansion = true }
+                    Button("多项式展开") {
+                        expansionSnapshot = model.graphSnapshot
+                        expansionDisplaySnapshot = model.snapshot
+                        isShowingExpansion = true
+                    }
                         .accessibilityIdentifier("expansion-open")
                 }
                 Button("复数") { isShowingComplex = true }
