@@ -31,6 +31,7 @@ swiftc -emit-library -emit-module -enable-testing -module-name MathSolverCore \
 cat > "$build_dir/main.swift" <<'RUNNER'
 import XCTest
 XCTMain([testCase([
+    ("testExpansionPrecancelledTaskReturnsCancellation", SymEngineDifferentiatorTests.testExpansionPrecancelledTaskReturnsCancellation),
     ("testExpansionThroughRealKernel", SymEngineDifferentiatorTests.testExpansionThroughRealKernel),
     ("testBasicAndHigherOrderDerivatives", SymEngineDifferentiatorTests.testBasicAndHigherOrderDerivatives),
     ("testPrecancelledTaskReturnsCancellation", SymEngineDifferentiatorTests.testPrecancelledTaskReturnsCancellation),

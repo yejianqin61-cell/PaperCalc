@@ -4,6 +4,27 @@ import SymEngineBridge
 @testable import MathSolverCore
 
 final class SymEngineDifferentiatorTests: XCTestCase {
+    func testExpansionPrecancelledTaskReturnsCancellation() {
+        final class Flag: @unchecked Sendable {
+            private let lock = NSLock()
+            private var cancelled = false
+            func mark() { lock.withLock { cancelled = true } }
+            var value: Bool { lock.withLock { cancelled } }
+        }
+        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let flag = Flag()
+        let task = Task.detached {
+            gate.wait()
+            do { _ = try SymEngineExpander.expand("(x+1)^2") }
+            catch is CancellationError { flag.mark() }
+            catch { }
+            finished.signal()
+        }
+        task.cancel()
+        gate.signal()
+        XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
+        XCTAssertTrue(flag.value)
+    }
     func testExpansionThroughRealKernel() throws {
         XCTAssertEqual(try SymEngineExpander.expand("(x+1)^2"), "1 + 2*x + x**2")
         XCTAssertEqual(try SymEngineExpander.expand("(x-1)*(x+1)"), "-1 + x**2")
@@ -29,10 +50,12 @@ final class SymEngineDifferentiatorTests: XCTestCase {
         let failures = Failures()
         DispatchQueue.concurrentPerform(iterations: 80) { index in
             do {
-                if index.isMultiple(of: 2) {
+                if index % 3 == 0 {
                     if try SymEngineDifferentiator.differentiate("x^3", order: 2) != "6*x" { failures.record() }
-                } else {
+                } else if index % 3 == 1 {
                     if try Set(SymEnginePolynomialSolver.solveRealPolynomial("x^2-5*x+6")) != Set(["2", "3"]) { failures.record() }
+                } else {
+                    if try SymEngineExpander.expand("(x+1)^2") != "1 + 2*x + x**2" { failures.record() }
                 }
             } catch { failures.record() }
         }
