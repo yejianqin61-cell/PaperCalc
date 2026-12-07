@@ -18,6 +18,11 @@ private enum TrigonometricDomainBankRunner {
             case "CAS-SIM-049":
                 let double = FormulaNode.function("sin", [.number("2"), .variable("x")], close: .real)
                 nodes = [.fraction([double], [.number("2"), .operatorSymbol("*"), sine])]
+            case "CAS-SIM-052":
+                let tangent = FormulaNode.function("tan", x, close: .real)
+                nodes = [.number("1"), .operatorSymbol("+"), .power([tangent], [.number("2")])]
+            case "CAS-SIM-053":
+                nodes = [.power([sine], [.number("4")]), .operatorSymbol("-"), .power([cosine], [.number("4")])]
             default:
                 return Response(id: request.id, result: nil, error: "unsupported case")
             }

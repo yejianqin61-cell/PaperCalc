@@ -15,19 +15,21 @@ args = parser.parse_args()
 source = (here / 'cas_cases.json').read_bytes()
 cases = [row for row in json.loads(source)['problems'] if row['category'] == 'simplify']
 selected = {
-    'CAS-SIM-048': ('tan(x)*cos(x)', 'sin(x)', 'cos(x)'),
-    'CAS-SIM-049': ('sin(2*x)/(2*sin(x))', 'cos(x)', 'sin(x)'),
+    'CAS-SIM-048': ('tan(x)*cos(x)', 'tan(x)*cos(x)', 'sin(x)', 'cos(x)'),
+    'CAS-SIM-049': ('sin(2*x)/(2*sin(x))', 'sin(2*x)/(2*sin(x))', 'cos(x)', 'sin(x)'),
+    'CAS-SIM-052': ('1+tan(x)^2', '1+tan(x)**2', 'cos(x)**(-2)', 'cos(x)'),
+    'CAS-SIM-053': ('sin(x)^4-cos(x)^4', 'sin(x)**4-cos(x)**4', '-cos(2*x)', None),
 }
 if len(cases) != 80:
     raise SystemExit('Expected 80 simplification cases')
 requests = []
 for case in cases:
     if case['id'] in selected:
-        if (case['input'], case['sympy_input'], case['expected']) != (selected[case['id']][0], selected[case['id']][0], selected[case['id']][1]):
+        if (case['input'], case['sympy_input'], case['expected']) != selected[case['id']][:3]:
             raise SystemExit(f"Unexpected case {case['id']}")
         requests.append({'id': case['id']})
 if len(requests) != len(selected) or {row['id'] for row in requests} != set(selected):
-    raise SystemExit('Expected two selected cases')
+    raise SystemExit('Expected four selected cases')
 responses = json.loads(subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True).stdout)
 if len(responses) != len(selected) or {row['id'] for row in responses} != set(selected):
     raise SystemExit('Runner response identifiers do not match')
@@ -42,16 +44,19 @@ for case in cases:
     failure = row.get('error')
     try:
         if not failure:
-            expression, condition = row['result'].split('；')
-            if not condition.endswith(' ≠ 0'):
-                raise ValueError('missing nonzero condition')
             parse = lambda text: sympy.sympify(text.replace('×', '*').replace('^', '**'), locals={'x': x}, rational=True)
-            actual = parse(expression)
-            expected_condition = parse(selected[case['id']][2])
-            actual_condition = parse(condition[:-4])
-            if actual_condition != expected_condition:
-                failure = 'original periodic domain condition was not preserved'
-            elif sympy.trigsimp(actual - parse(case['sympy_input'])) != 0 or sympy.trigsimp(actual - parse(case['expected'])) != 0:
+            expected_condition = selected[case['id']][3]
+            parts = row['result'].split('；')
+            if expected_condition is None:
+                if len(parts) != 1:
+                    raise ValueError('unexpected domain restriction')
+            else:
+                if len(parts) != 2 or not parts[1].endswith(' ≠ 0'):
+                    raise ValueError('missing nonzero condition')
+                if parse(parts[1][:-4]) != parse(expected_condition):
+                    failure = 'original periodic domain condition was not preserved'
+            actual = parse(parts[0])
+            if not failure and (sympy.trigsimp(actual - parse(case['sympy_input'])) != 0 or sympy.trigsimp(actual - parse(case['expected'])) != 0):
                 failure = 'model result differs from original or reference'
     except (KeyError, TypeError, ValueError, sympy.SympifyError) as error:
         failure = f'comparison failed: {type(error).__name__}'

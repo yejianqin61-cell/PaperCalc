@@ -299,4 +299,4 @@ python3 tests-spec/cas/verify_trigonometric_domain_bank.py \
   --runner /tmp/papercalc-trig-domain-bank --output /tmp/papercalc-trig-domain-report.json
 ```
 
-固定映射两道原始题目，核对结果和原表达式的周期性非零条件，其余题目跳过。题库排除点元数据没有完整列出这两个表达式的周期性禁区，验证以原表达式为准；参考答案和符号核对都使用 SymPy。
+固定映射四道原始题目，核对结果和原表达式的定义域条件，其余题目跳过。题库排除点元数据没有完整列出相关表达式的周期性禁区，验证以原表达式为准；参考答案和符号核对都使用 SymPy。
