@@ -3,6 +3,39 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testHistoryAndAnswerSurviveAppRelaunch() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 15))
+        for key in ["key-1", "key-2", "key-3", "key-+", "key-4", "key-5", "key-6", "key-="] {
+            app.buttons[key].tap()
+        }
+        let result = app.staticTexts["calculation-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "579")
+
+        app.terminate()
+        app.launch()
+        let answer = app.buttons["key-ANS"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 15))
+        answer.tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "579")
+
+        app.buttons["history-open"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("123+456")
+        let formula = app.staticTexts["123+456"].firstMatch
+        XCTAssertTrue(formula.waitForExistence(timeout: 5))
+        formula.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "579")
+    }
+
+    @MainActor
     func testNegativePowerWarningKeepsPreviewAndFormulaAccessibility() {
         let app = XCUIApplication()
         app.launch()
