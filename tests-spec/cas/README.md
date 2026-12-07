@@ -289,3 +289,14 @@ python3 tests-spec/cas/verify_rational_sum_bank.py \
 ```
 
 从原始题面筛选两个一次分母的分式加减，检查通分结果、参考答案和原分母乘积；其余题目标为跳过。题库参考和核对均使用 SymPy，不代表通用化简或设备验收。
+
+运行周期性定义域三角题库对照（需 Swift、Python 和 SymPy）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/TrigonometricDomainBankRunner.swift -o /tmp/papercalc-trig-domain-bank
+python3 tests-spec/cas/verify_trigonometric_domain_bank.py \
+  --runner /tmp/papercalc-trig-domain-bank --output /tmp/papercalc-trig-domain-report.json
+```
+
+固定映射两道原始题目，核对结果和原表达式的周期性非零条件，其余题目跳过。题库排除点元数据没有完整列出这两个表达式的周期性禁区，验证以原表达式为准；参考答案和符号核对都使用 SymPy。
