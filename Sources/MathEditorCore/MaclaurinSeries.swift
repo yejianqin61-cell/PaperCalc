@@ -10,8 +10,22 @@ public enum MaclaurinSeries {
         if snapshot.expression.count == 1,
            case let .power(base, exponent) = snapshot.expression[0],
            base == [.variable("e")] {
-            let scale = try linearScale(exponent)
-            coefficients = try exponentialCoefficients(order: order, scale: scale)
+            let exponentCoefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+            guard exponentCoefficients.count <= 2 else { throw Failure.unsupported }
+            let offset = exponentCoefficients[0]
+            let scale = exponentCoefficients.count == 2 ? exponentCoefficients[1] : "0"
+            let baseCoefficients = try exponentialCoefficients(order: order, scale: scale)
+            if offset == "0" { coefficients = baseCoefficients }
+            else {
+                let factor = "e^(\(offset))"
+                coefficients = baseCoefficients.map { coefficient in
+                    guard coefficient != "0" else { return "0" }
+                    let negative = coefficient.hasPrefix("-")
+                    let magnitude = negative ? String(coefficient.dropFirst()) : coefficient
+                    let body = magnitude == "1" ? factor : "\(magnitude)×\(factor)"
+                    return (negative ? "-" : "") + body
+                }
+            }
         } else if snapshot.expression.count == 1,
                   case let .function(name, argument, _) = snapshot.expression[0],
                   name == "sin" || name == "cos" {

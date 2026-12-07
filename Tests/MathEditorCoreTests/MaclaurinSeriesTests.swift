@@ -27,7 +27,10 @@ final class MaclaurinSeriesTests: XCTestCase {
         XCTAssertEqual(try MaclaurinSeries.expand(exponential([.operatorSymbol("-"), x]), order: 2), "1 - x + (1/2)×x^2 + O(x^3)")
         XCTAssertEqual(try MaclaurinSeries.expand(exponential([.fraction([x], [.number("2")])]), order: 2), "1 + (1/2)×x + (1/8)×x^2 + O(x^3)")
         XCTAssertEqual(try MaclaurinSeries.expand(exponential([.number("0")]), order: 2), "1 + O(x^3)")
-        XCTAssertThrowsError(try MaclaurinSeries.expand(exponential([x, .operatorSymbol("+"), .number("1")]), order: 2))
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential([x, .operatorSymbol("+"), .number("1")]), order: 2), "e^(1) + (e^(1))×x + (1/2×e^(1))×x^2 + O(x^3)")
+        let shifted: [FormulaNode] = [.operatorSymbol("-"), x, .operatorSymbol("-"), .fraction([.number("1")], [.number("2")])]
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential(shifted), order: 2), "e^(-1/2) - (e^(-1/2))×x + (1/2×e^(-1/2))×x^2 + O(x^3)")
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential([.number("1")]), order: 2), "e^(1) + O(x^3)")
         XCTAssertThrowsError(try MaclaurinSeries.expand(exponential([.power([x], [.number("2")])]), order: 2))
     }
     func testExponentialAndTrigonometricSeries() throws {
