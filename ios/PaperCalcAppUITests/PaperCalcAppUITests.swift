@@ -79,6 +79,8 @@ final class PaperCalcAppUITests: XCTestCase {
         let negative = app.buttons["key-−"]
         XCTAssertTrue(negative.waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["libbf-demo-result"].exists)
+        XCTAssertFalse(app.staticTexts["formula-diagnostic"].exists)
+        XCTAssertFalse(app.staticTexts["trackpad-diagnostic"].exists)
         negative.tap()
         app.buttons["key-3"].tap()
         app.buttons["key-x²"].tap()
@@ -570,6 +572,7 @@ private func runScenario(darkMode: Bool) throws -> [(String, Data)] {
     if darkMode {
         app.launchArguments = ["--dark-mode"]
     }
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
@@ -656,6 +659,7 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
     if darkMode {
         app.launchArguments = ["--dark-mode"]
     }
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
@@ -797,6 +801,7 @@ private func parseXDomain(from diagnostic: String) -> (lower: Double, upper: Dou
 @MainActor
 private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, Data)] {
     let app = XCUIApplication()
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
@@ -992,6 +997,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
 @MainActor
 private func runPhase3CursorTapAndTrackpadScenario() throws -> [(String, Data)] {
     let app = XCUIApplication()
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)

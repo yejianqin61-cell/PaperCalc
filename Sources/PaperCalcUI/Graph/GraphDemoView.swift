@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(Charts) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import Foundation
 import Charts
 import MathEditorCore
 
@@ -430,12 +431,14 @@ private struct GraphDemoContentView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(SemanticColors.inkSecondary)
 
-            Text(model.diagnosticSummary)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityIdentifier("graph-diagnostic")
+            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                Text(model.diagnosticSummary)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityIdentifier("graph-diagnostic")
+            }
         }
     }
 }

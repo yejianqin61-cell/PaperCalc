@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import Foundation
 import MathEditorCore
 import SwiftMath
 
@@ -603,14 +604,16 @@ public struct CalculatorScreen: View {
 
     private var previewRow: some View {
         HStack {
-            Text(diagnosticSummary(for: model.snapshot))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
-                .accessibilityIdentifier("formula-diagnostic")
-            Text(model.isTrackpadActive ? "trackpad" : "keys")
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
-                .accessibilityIdentifier("trackpad-diagnostic")
+            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                Text(diagnosticSummary(for: model.snapshot))
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                    .accessibilityIdentifier("formula-diagnostic")
+                Text(model.isTrackpadActive ? "trackpad" : "keys")
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                    .accessibilityIdentifier("trackpad-diagnostic")
+            }
             Spacer()
             if let diagnostic = model.diagnostics.first {
                 Text(diagnostic.message).font(.caption).foregroundStyle(diagnostic.blocksCalculation ? .red : .orange)
