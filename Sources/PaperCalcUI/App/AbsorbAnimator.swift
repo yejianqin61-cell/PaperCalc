@@ -647,6 +647,19 @@ public final class CalculatorScreenModel {
         return moved
     }
 
+    /// Updates a direct-manipulation selection without adding an undo step.
+    @discardableResult
+    public func select(from anchor: Cursor, to focus: Cursor) -> Bool {
+        guard !animator.isAnimating else { return false }
+        let before = editor.snapshot
+        let previousSelection = editor.selection
+        guard editor.select(from: anchor, to: focus) else { return false }
+        if editor.snapshot != before || editor.selection != previousSelection {
+            onStateChange?()
+        }
+        return true
+    }
+
     public func handleTrackpad(_ event: TrackpadEvent) {
         switch event {
         case .began:

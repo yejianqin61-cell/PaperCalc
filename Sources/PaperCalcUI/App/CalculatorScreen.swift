@@ -497,6 +497,9 @@ public struct CalculatorScreen: View {
             labelHolder: labelHolder,
             onSelectCursor: { cursor in
                 _ = model.moveCursor(to: cursor)
+            },
+            onSelectRange: { anchor, focus in
+                _ = model.select(from: anchor, to: focus)
             }
         )
         .frame(height: 170)

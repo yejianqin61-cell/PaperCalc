@@ -93,6 +93,7 @@ public struct MathEditorView: View {
     public let absorbOverlay: AbsorbVisualOverlay?
     public let labelHolder: MathLabelHolder?
     public let onSelectCursor: ((Cursor) -> Void)?
+    public let onSelectRange: ((Cursor, Cursor) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -107,7 +108,8 @@ public struct MathEditorView: View {
         formulaOpacity: Double = 1.0,
         absorbOverlay: AbsorbVisualOverlay? = nil,
         labelHolder: MathLabelHolder? = nil,
-        onSelectCursor: ((Cursor) -> Void)? = nil
+        onSelectCursor: ((Cursor) -> Void)? = nil,
+        onSelectRange: ((Cursor, Cursor) -> Void)? = nil
     ) {
         self.snapshot = snapshot
         self.selection = selection
@@ -116,6 +118,7 @@ public struct MathEditorView: View {
         self.absorbOverlay = absorbOverlay
         self.labelHolder = labelHolder
         self.onSelectCursor = onSelectCursor
+        self.onSelectRange = onSelectRange
     }
 
     public var body: some View {
@@ -160,6 +163,22 @@ public struct MathEditorView: View {
                     )
                     onSelectCursor(target)
                 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 8)
+                        .onChanged { value in
+                            guard let onSelectRange,
+                                  let label = (labelHolder ?? internalHolder).label else { return }
+                            let converted = SnapshotToMathList.convert(snapshot)
+                            let anchor = CellOverlayModel.hitTestCursor(
+                                at: value.startLocation, converted: converted, snapshot: snapshot, in: label
+                            )
+                            let focus = CellOverlayModel.hitTestCursor(
+                                at: value.location, converted: converted, snapshot: snapshot, in: label
+                            )
+                            lastEditDate = Date()
+                            onSelectRange(anchor, focus)
+                        }
+                )
             }
             .onChange(of: snapshot) { _, _ in
                 lastEditDate = Date()

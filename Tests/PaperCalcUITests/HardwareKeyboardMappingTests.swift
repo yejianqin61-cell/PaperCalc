@@ -86,4 +86,36 @@ final class HardwareKeyboardMappingTests: XCTestCase {
         XCTAssertTrue(model.sendHardwareKey(.character("z"), modifiers: .command))
         XCTAssertEqual(model.editor.expression, [.fraction([.number("3")], [.number("4")])])
     }
+
+    func testDirectSelectionNotifiesAndCanBeReplaced() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "+", "2"] { model.sendKey(key) }
+            var changes = 0
+            model.onStateChange = { changes += 1 }
+            XCTAssertTrue(model.select(from: Cursor(position: 3), to: Cursor(position: 1)))
+            XCTAssertEqual(model.editor.selection?.range, 1..<3)
+            XCTAssertEqual(changes, 1)
+            XCTAssertTrue(model.select(from: Cursor(position: 3), to: Cursor(position: 1)))
+            XCTAssertEqual(changes, 1)
+            XCTAssertFalse(model.select(from: Cursor(position: 3), to: Cursor(position: 4)))
+            XCTAssertEqual(model.editor.selection?.range, 1..<3)
+            model.sendKey("7")
+            XCTAssertEqual(model.editor.expression, [.number("17")])
+            model.sendKey("↶")
+            XCTAssertEqual(model.editor.expression, [.number("1"), .operatorSymbol("+"), .number("2")])
+        }
+    }
+
+    @MainActor
+    func testDirectSelectionIsRejectedDuringAnimation() async {
+        let model = CalculatorScreenModel(enableAnimation: true)
+        model.sendKey("3")
+        model.sendKey("▭/▭")
+        XCTAssertTrue(model.animator.isAnimating)
+        let before = model.snapshot
+        XCTAssertFalse(model.select(from: before.cursor, to: before.cursor))
+        XCTAssertEqual(model.snapshot, before)
+        await model.animator.waitForCompletion()
+    }
 }
