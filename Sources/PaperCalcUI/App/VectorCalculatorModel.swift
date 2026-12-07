@@ -61,7 +61,7 @@ public struct VectorCalculatorModel: Sendable {
             let first = try ExactVector(a)
             if operation == .scale { result = "(" + (try first.scaled(by: scalar)).values.joined(separator: ", ") + ")"; return }
             if operation == .magnitude { result = try first.magnitude(); return }
-            if operation == .normalize { result = "(" + (try first.normalized()).values.joined(separator: ", ") + ")"; return }
+            if operation == .normalize { result = "(" + (try first.normalizedComponents()).joined(separator: ", ") + ")"; return }
             let second = try ExactVector(b)
             switch operation {
             case .add: result = "(" + (try first.adding(second)).values.joined(separator: ", ") + ")"
@@ -71,7 +71,7 @@ public struct VectorCalculatorModel: Sendable {
             case .scale, .magnitude, .normalize: return
             }
         } catch ExactVector.Failure.zeroMagnitude { self.error = "零向量没有单位方向" }
-        catch ExactCalculation.Failure.unsupported { self.error = operation == .normalize ? "仅支持模长为有理数的单位向量" : "向量模长的根式超出精确支持范围" }
+        catch ExactCalculation.Failure.unsupported { self.error = operation == .normalize ? "单位向量的根式超出精确支持范围" : "向量模长的根式超出精确支持范围" }
         catch { self.error = "计算超出支持范围" }
     }
 }

@@ -41,6 +41,31 @@ public struct ExactVector: Equatable, Sendable {
         let reciprocal = parts.count == 2 ? "\(parts[1])/\(parts[0])" : "1/\(parts[0])"
         return try scaled(by: reciprocal)
     }
+    /// Exact unit-vector components, including supported rationalized radicals.
+    public func normalizedComponents() throws -> [String] {
+        let length = try magnitude()
+        guard length != "0" else { throw Failure.zeroMagnitude }
+        if LinearSystemSolver.isValidCoefficient(length) { return try normalized().values }
+        let factors = length.split(separator: "*", omittingEmptySubsequences: false)
+        let radical: String
+        let coefficient: String
+        if factors.count == 1 { coefficient = "1"; radical = String(factors[0]) }
+        else if factors.count == 2 { coefficient = String(factors[0]); radical = String(factors[1]) }
+        else { throw ExactCalculation.Failure.unsupported }
+        guard radical.hasPrefix("sqrt("), radical.hasSuffix(")"),
+              let radicand = Int64(radical.dropFirst(5).dropLast()), radicand > 1,
+              let rational = try? LinearSystemSolver.normalizedCoefficient(coefficient),
+              rational != "0", !rational.hasPrefix("-") else { throw ExactCalculation.Failure.unsupported }
+        let parts = rational.split(separator: "/")
+        let reciprocal = parts.count == 2 ? "\(parts[1])/\(parts[0])" : "1/\(parts[0])"
+        let scaled = try ExactMatrix(rows: [values]).scaled(by: reciprocal).scaled(by: "1/\(radicand)").rows[0]
+        return scaled.map { value in
+            if value == "0" { return "0" }
+            if value == "1" { return radical }
+            if value == "-1" { return "-" + radical }
+            return value + "*" + radical
+        }
+    }
     /// Exact Euclidean norm when its rational or radical form is supported.
     public func magnitude() throws -> String {
         try Task<Never, Never>.checkCancellation()

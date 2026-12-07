@@ -31,7 +31,7 @@ struct VectorCalculatorView: View {
                     }
                     Text("输入整数、小数或分数；叉积限三维。 ").font(.caption).foregroundStyle(.secondary)
                     if model.operation == .normalize {
-                        Text("单位向量支持非零且模长为有理数的向量。")
+                        Text("单位向量支持非零向量；根式结果受精确计算范围限制。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

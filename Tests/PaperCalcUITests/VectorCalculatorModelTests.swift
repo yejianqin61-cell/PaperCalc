@@ -17,7 +17,8 @@ final class VectorCalculatorModelTests: XCTestCase {
         model.setValue("1", vector: .a, index: 0)
         model.setValue("1", vector: .a, index: 1)
         model.calculate()
-        XCTAssertEqual(model.error, "仅支持模长为有理数的单位向量")
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.result, "(1/2*sqrt(2), 1/2*sqrt(2))")
     }
     func testMagnitudeNeedsOnlyA() {
         var model = VectorCalculatorModel()

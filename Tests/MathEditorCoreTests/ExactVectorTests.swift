@@ -25,6 +25,15 @@ final class ExactVectorTests: XCTestCase {
         XCTAssertThrowsError(try ExactVector(["0", "0"]).normalized()) { XCTAssertEqual($0 as? ExactVector.Failure, .zeroMagnitude) }
         XCTAssertThrowsError(try ExactVector(["1", "1"]).normalized()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
     }
+    func testRadicalUnitVectorComponents() throws {
+        XCTAssertEqual(try ExactVector(["1", "1"]).normalizedComponents(), ["1/2*sqrt(2)", "1/2*sqrt(2)"])
+        XCTAssertEqual(try ExactVector(["1/2", "-1/2"]).normalizedComponents(), ["1/2*sqrt(2)", "-1/2*sqrt(2)"])
+        XCTAssertEqual(try ExactVector(["1/2", "1/3"]).normalizedComponents(), ["3/13*sqrt(13)", "2/13*sqrt(13)"])
+        XCTAssertEqual(try ExactVector(["3000000000", "-3000000000"]).normalizedComponents(), ["1/2*sqrt(2)", "-1/2*sqrt(2)"])
+        XCTAssertEqual(try ExactVector(["1", "2", "0"]).normalizedComponents(), ["1/5*sqrt(5)", "2/5*sqrt(5)", "0"])
+        XCTAssertEqual(try ExactVector(["3", "4"]).normalizedComponents(), ["3/5", "4/5"])
+        XCTAssertThrowsError(try ExactVector(["0", "0"]).normalizedComponents()) { XCTAssertEqual($0 as? ExactVector.Failure, .zeroMagnitude) }
+    }
     func testIndependentScaledPythagoreanReferences() throws {
         struct References: Decodable {
             struct Case: Decodable { let components: [String]; let norm: String }
