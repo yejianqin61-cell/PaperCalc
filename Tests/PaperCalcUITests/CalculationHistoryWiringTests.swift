@@ -4,6 +4,30 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class CalculationHistoryWiringTests: XCTestCase {
+    func testHistoryRevisionChangesOnlyForCommittedHistoryOperations() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            let initial = model.historyRevision
+            for key in ["2", "+", "3"] { model.sendKey(key) }
+            XCTAssertEqual(model.historyRevision, initial)
+            model.sendKey("=")
+            XCTAssertEqual(model.historyRevision, initial + 1)
+            _ = model.historySearch("")
+            XCTAssertEqual(model.historyRevision, initial + 1)
+        }
+        let id = try XCTUnwrap(store.load().first?.id)
+        await MainActor.run {
+            let before = model.historyRevision
+            XCTAssertTrue(model.deleteHistory(id: id))
+            XCTAssertEqual(model.historyRevision, before + 1)
+            let unavailable = CalculatorScreenModel(enableAnimation: false, historyStore: UnavailableHistoryStore())
+            for key in ["2", "="] { unavailable.sendKey(key) }
+            XCTAssertEqual(unavailable.historyRevision, 0)
+        }
+    }
     func testDeleteHistoryFromBothStorageBackends() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

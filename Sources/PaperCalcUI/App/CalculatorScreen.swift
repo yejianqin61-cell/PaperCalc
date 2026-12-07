@@ -48,6 +48,8 @@ public struct CalculatorScreen: View {
     @State private var linearSystemModel = LinearSystemModel()
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
+    @State private var showHistorySidebar = false
+    @State private var loadedHistoryRevision: UInt64 = 0
     @State private var isShowingGraphDemo: Bool
     @State private var graphHistoryPolynomial: PolynomialGraph?
     @State private var graphHistoryFormula: String?
@@ -111,8 +113,11 @@ public struct CalculatorScreen: View {
     public var body: some View {
         let _ = revision
         GeometryReader { proxy in
+            let isWide = CalculatorLayout.historySidebarWidth(availableWidth: Double(proxy.size.width), requested: true) > 0
+            let sidebarWidth = CGFloat(CalculatorLayout.historySidebarWidth(availableWidth: Double(proxy.size.width), requested: showHistorySidebar))
+            HStack(spacing: 0) {
             VStack(spacing: 0) {
-                topToolbar
+                topToolbar(isWide: isWide)
                     .padding(.horizontal, 14)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
@@ -240,10 +245,15 @@ public struct CalculatorScreen: View {
                         revision &+= 1
                     }
                 )
-                .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width))
+                .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width - sidebarWidth))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: proxy.size.width - sidebarWidth)
+            .frame(maxHeight: .infinity)
             .background(SemanticColors.screenBg.ignoresSafeArea())
+                if sidebarWidth > 0 {
+                    historySidebar.frame(width: sidebarWidth)
+                }
+            }
         }
         #if os(macOS)
         .focusable()
@@ -351,6 +361,10 @@ public struct CalculatorScreen: View {
         }
         .onAppear {
             model.onStateChange = {
+                if showHistorySidebar && loadedHistoryRevision != model.historyRevision {
+                    historyEntries = model.historySearch(historyQuery)
+                    loadedHistoryRevision = model.historyRevision
+                }
                 revision &+= 1
             }
             #if os(macOS)
@@ -380,7 +394,7 @@ public struct CalculatorScreen: View {
         #endif
     }
 
-    private var topToolbar: some View {
+    private func topToolbar(isWide: Bool) -> some View {
         HStack(spacing: 8) {
             AngleUnitButton(angleUnit: model.angleUnit) {
                 model.toggleAngleUnit()
@@ -485,11 +499,65 @@ public struct CalculatorScreen: View {
             Button("历史") {
                 historyQuery = ""
                 historyEntries = model.historySearch("")
-                isShowingHistory = true
+                loadedHistoryRevision = model.historyRevision
+                if isWide {
+                    showHistorySidebar.toggle()
+                } else {
+                    showHistorySidebar = false
+                    isShowingHistory = true
+                }
             }
             .font(.system(size: 12))
             .foregroundStyle(SemanticColors.inkSecondary)
             .accessibilityIdentifier("history-open")
+        }
+    }
+
+    private var historySidebar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("历史").font(.headline)
+                Spacer()
+                Button("关闭") { showHistorySidebar = false }
+                    .accessibilityIdentifier("history-sidebar-close")
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 12)
+            TextField("搜索公式或结果", text: $historyQuery)
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 12)
+                .accessibilityIdentifier("history-sidebar-search")
+            if let error = model.historyError {
+                Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 12)
+            }
+            List {
+                if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
+                ForEach(historyEntries) { entry in
+                    Button {
+                        model.restoreHistory(entry)
+                        revision &+= 1
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(entry.formulaText).lineLimit(2)
+                            Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                    .swipeActions {
+                        Button("删除", role: .destructive) {
+                            if model.deleteHistory(id: entry.id) {
+                                historyEntries.removeAll { $0.id == entry.id }
+                            }
+                        }
+                        .accessibilityLabel("删除历史记录")
+                    }
+                }
+            }
+        }
+        .background(SemanticColors.screenBg)
+        .accessibilityIdentifier("history-sidebar")
+        .onChange(of: historyQuery) { _, query in
+            historyEntries = model.historySearch(query)
+            loadedHistoryRevision = model.historyRevision
         }
     }
 

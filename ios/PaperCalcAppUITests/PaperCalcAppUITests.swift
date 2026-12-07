@@ -3,6 +3,22 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testWideWindowCanOpenHistorySidebar() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let history = app.buttons["history-open"]
+        XCTAssertTrue(history.waitForExistence(timeout: 15))
+        guard app.windows.firstMatch.frame.width >= 800 else { throw XCTSkip("需要至少 800 点宽的窗口") }
+        history.tap()
+        let search = app.textFields["history-sidebar-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["math-editor-view"].firstMatch.exists)
+        app.buttons["history-sidebar-close"].tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed)
+    }
+
+    @MainActor
     func testHistoryAndAnswerSurviveAppRelaunch() {
         let app = XCUIApplication()
         app.launch()

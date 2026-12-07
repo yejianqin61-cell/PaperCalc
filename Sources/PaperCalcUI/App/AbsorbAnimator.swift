@@ -247,6 +247,7 @@ public final class CalculatorScreenModel {
     private var scheduledApproximation = false
     private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
+    public private(set) var historyRevision: UInt64 = 0
     private struct PendingHistory {
         let entry: CalculationHistoryEntry
         let answer: String
@@ -1356,6 +1357,7 @@ public final class CalculatorScreenModel {
             do {
                 try journaled.recover()
                 try refreshLastAnswer(from: journaled)
+                historyRevision &+= 1
                 hasDurableHistoryRecoveryFailure = false
             } catch {
                 updateHistoryError(nil)
@@ -1365,6 +1367,7 @@ public final class CalculatorScreenModel {
         while let pending = pendingHistory.first {
             do {
                 try historyStore.append(pending.entry)
+                historyRevision &+= 1
                 hasDurableHistoryRecoveryFailure = false
                 lastAnswer = pending.answer
                 lastAnswerApproximation = pending.approximation
@@ -1522,6 +1525,7 @@ public final class CalculatorScreenModel {
         guard let historyStore else { return false }
         do {
             try historyStore.delete(id: id)
+            historyRevision &+= 1
             pendingHistory.removeAll { $0.entry.id == id }
             updateHistoryError(nil)
             onStateChange?()
