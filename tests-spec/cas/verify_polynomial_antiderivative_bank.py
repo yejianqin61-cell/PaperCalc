@@ -20,6 +20,11 @@ if len(cases) != 100:
     raise SystemExit('Expected 100 integral cases')
 requests = []
 for case in cases:
+    tangent = {'tan(x)^2': ('tanSquared', 1), 'tan(2*x)^2': ('tanSquared', 2), '1/cos(x)^2': ('secSquared', 1)}
+    if case['input'] in tangent and case['variable'] == 'x':
+        kind, value = tangent[case['input']]
+        requests.append({'id': case['id'], 'kind': kind, 'value': value})
+        continue
     circular = {'1/sqrt(1-x^2)': 1, '1/sqrt(4-x^2)': 2, '1/sqrt(9-x^2)': 3}
     if case['input'] in circular and case['variable'] == 'x':
         requests.append({'id': case['id'], 'kind': 'inverseCircularRadical', 'value': circular[case['input']]})
@@ -90,8 +95,8 @@ for case in cases:
             requests.append({'id': case['id'], 'kind': match.group(1), 'value': coefficient})
 if sorted(item['value'] for item in requests if item['kind'] == 'monomial') != list(range(11)) or len({item['id'] for item in requests}) != len(requests):
     raise SystemExit('Expected one distinct monomial for each power from 0 through 10')
-if len(requests) != 69 or sorted(item['value'] for item in requests if item['kind'] == 'inverseCircularRadical') != [1, 2, 3] or sum(item['kind'] == 'linearRadical' for item in requests) != 1 or sum(item['kind'] == 'tanh' for item in requests) != 1 or sorted(item['kind'] for item in requests if item['kind'].startswith('quadraticRadical')) != ['quadraticRadicalProduct', 'quadraticRadicalQuotient'] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSquared', 'cosSquared')) != [(kind, value) for kind in ('cosSquared', 'sinSquared') for value in (1, 2, 3)] or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'powerTimesLog') != [101, 201] or len([item for item in requests if item['kind'] == 'powerTimesExp']) != 7:
-    raise SystemExit('Expected 69 selected cases, including three inverse circular radical cases')
+if len(requests) != 72 or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('tanSquared', 'secSquared')) != [('secSquared', 1), ('tanSquared', 1), ('tanSquared', 2)] or sorted(item['value'] for item in requests if item['kind'] == 'inverseCircularRadical') != [1, 2, 3] or sum(item['kind'] == 'linearRadical' for item in requests) != 1 or sum(item['kind'] == 'tanh' for item in requests) != 1 or sorted(item['kind'] for item in requests if item['kind'].startswith('quadraticRadical')) != ['quadraticRadicalProduct', 'quadraticRadicalQuotient'] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSquared', 'cosSquared')) != [(kind, value) for kind in ('cosSquared', 'sinSquared') for value in (1, 2, 3)] or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'powerTimesLog') != [101, 201] or len([item for item in requests if item['kind'] == 'powerTimesExp']) != 7:
+    raise SystemExit('Expected 72 selected cases, including three tangent-related cases')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {item['id'] for item in responses} != {item['id'] for item in requests}:
@@ -131,7 +136,7 @@ for case in cases:
                     'reason': failure, 'actual': actual, 'elapsed_ms': response['elapsedMilliseconds']})
 counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
 times = sorted(row['elapsed_ms'] for row in results if 'elapsed_ms' in row)
-report = {'schema': 'papercalc.antiderivative-bank/18',
+report = {'schema': 'papercalc.antiderivative-bank/19',
           'cases_sha256': hashlib.sha256(source).hexdigest(), 'sympy_version': sympy.__version__,
           'total': len(results), **counts,
           'p95_integrate_ms': times[int((len(times) - 1) * .95)] if times else None, 'results': results}

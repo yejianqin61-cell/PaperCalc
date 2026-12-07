@@ -29,6 +29,32 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            func trigSquareCoefficient(_ node: FormulaNode, name: String) -> Int? {
+                guard case let .power(base, exponent) = node, exponent == [.number("2")], base.count == 1,
+                      case let .function(function, argument, _) = base[0], function == name else { return nil }
+                if argument == [.variable("x")] { return 1 }
+                guard (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
+                      case let .number(text) = argument[0], let value = Int(text),
+                      (1...5).contains(value), text == String(value), argument.last == .variable("x") else { return nil }
+                return value
+            }
+            let trigNodes = snapshot.expression
+            var coefficient: Int?
+            var subtractX = false
+            if trigNodes.count == 1, let value = trigSquareCoefficient(trigNodes[0], name: "tan") {
+                coefficient = value; subtractX = true
+            } else if trigNodes.count == 1, case let .fraction(numerator, denominator) = trigNodes[0],
+                      numerator == [.number("1")], denominator.count == 1 {
+                coefficient = trigSquareCoefficient(denominator[0], name: "cos")
+            } else if trigNodes.count == 3, trigNodes[0] == .number("1"), trigNodes[1] == .operatorSymbol("/") {
+                coefficient = trigSquareCoefficient(trigNodes[2], name: "cos")
+            }
+            if let coefficient {
+                let factor = degrees ? "180/(\(coefficient)×π)" : "1/\(coefficient)"
+                let angle = "\(coefficient)×x"
+                let phase = degrees ? "(\(angle))°" : angle
+                return "(\(factor))×tan(\(phase))" + (subtractX ? " - x + C" : " + C")
+            }
             let rootDenominator: FormulaNode?
             if snapshot.expression.count == 1,
                case let .fraction(numerator, denominator) = snapshot.expression[0],

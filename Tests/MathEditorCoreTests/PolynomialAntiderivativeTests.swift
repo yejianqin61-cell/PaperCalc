@@ -2,6 +2,26 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testTangentSquareAndReciprocalCosineSquare() throws {
+        let x = FormulaNode.variable("x")
+        for a in 1...5 {
+            for name in ["tan", "cos"] {
+                let argument: [FormulaNode] = [.number(String(a)), .operatorSymbol("*"), x]
+                let square = FormulaNode.power([.function(name, argument, close: .ghost)], [.number("2")])
+                let expressions: [[FormulaNode]] = name == "tan" ? [[square]] : [[.fraction([.number("1")], [square])], [.number("1"), .operatorSymbol("/"), square]]
+                for expression in expressions {
+                    for degrees in [false, true] {
+                        let factor = degrees ? "180/(\(a)×π)" : "1/\(a)"
+                        let phase = degrees ? "(\(a)×x)°" : "\(a)×x"
+                        let expected = "(\(factor))×tan(\(phase))" + (name == "tan" ? " - x + C" : " + C")
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        let square = FormulaNode.power([.function("tan", [.number("6"), x], close: .real)], [.number("2")])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [square], cursor: Cursor())))
+    }
     func testReciprocalSquareRootDifferenceAntiderivative() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for a in 1...9 {
