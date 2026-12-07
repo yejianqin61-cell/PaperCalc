@@ -4,6 +4,23 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class JournaledHistoryModelTests: XCTestCase {
+    func testRetryReportsReadFailureAndCanRecover() async {
+        let store = RecoverableReadFailureStore()
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
+            store.setFailure(recover: false, load: true)
+            XCTAssertFalse(model.retryPendingHistorySaves())
+            XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
+            XCTAssertEqual(model.historyError, "历史恢复失败；历史读取失败")
+            store.setFailure(recover: false, load: false)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertFalse(model.hasDurableHistoryRecoveryFailure)
+            XCTAssertNil(model.historyError)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+    }
     private func entry(_ value: String) -> CalculationHistoryEntry {
         CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number(value)], cursor: Cursor()), formulaText: value, result: value, angleUnit: "DEG", displayPrecision: 10)
     }
@@ -248,6 +265,21 @@ final class JournaledHistoryModelTests: XCTestCase {
         }
         XCTAssertEqual(try store.load().map(\.result), ["9", "8", "7"])
     }
+}
+
+private final class RecoverableReadFailureStore: RecoverableHistoryAccess, @unchecked Sendable {
+    enum Failure: Error { case unavailable }
+    private let lock = NSLock()
+    private var failRecovery = true
+    private var failRead = false
+    private let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number("7")], cursor: Cursor()), formulaText: "7", result: "7", angleUnit: "DEG", displayPrecision: 10)
+    func setFailure(recover: Bool, load: Bool) { lock.withLock { failRecovery = recover; failRead = load } }
+    func recover() throws { if lock.withLock({ failRecovery }) { throw Failure.unavailable } }
+    func load() throws -> [CalculationHistoryEntry] { if lock.withLock({ failRead }) { throw Failure.unavailable }; return [entry] }
+    func search(_ query: String) throws -> [CalculationHistoryEntry] { try load() }
+    func append(_ entry: CalculationHistoryEntry) throws { throw Failure.unavailable }
+    func delete(id: UUID) throws { throw Failure.unavailable }
+    func hasRecordedDeletion(id: UUID) throws -> Bool { false }
 }
 
 private final class SwitchableHistoryStore: CalculationHistoryAccess, @unchecked Sendable {

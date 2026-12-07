@@ -1386,9 +1386,11 @@ public final class CalculatorScreenModel {
                 historyRevision &+= 1
                 hasDurableHistoryRecoveryFailure = false
             } catch {
-                try? refreshLastAnswer(from: journaled)
+                var refreshFailed = false
+                do { try refreshLastAnswer(from: journaled) }
+                catch { refreshFailed = true }
                 historyRevision &+= 1
-                updateHistoryError(nil)
+                updateHistoryError(refreshFailed ? "历史读取失败" : nil)
                 return false
             }
         }
