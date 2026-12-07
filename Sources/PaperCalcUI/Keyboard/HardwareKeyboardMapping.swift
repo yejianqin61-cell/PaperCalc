@@ -22,8 +22,8 @@ public enum HardwareKeyboardMapping {
             return modifiers.contains(.shift) ? "↷" : "↶"
         }
         switch key {
-        case .left: return "←"
-        case .right: return "→"
+        case .left: return modifiers.contains(.shift) ? nil : "←"
+        case .right: return modifiers.contains(.shift) ? nil : "→"
         case .backspace: return "⌫"
         case .enter: return "="
         case let .character(text):

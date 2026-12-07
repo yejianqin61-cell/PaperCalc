@@ -17,6 +17,8 @@ final class HardwareKeyboardMappingTests: XCTestCase {
         XCTAssertEqual(HardwareKeyboardMapping.label(for: .character("E")), "E")
         XCTAssertEqual(HardwareKeyboardMapping.label(for: .left), "←")
         XCTAssertEqual(HardwareKeyboardMapping.label(for: .right), "→")
+        XCTAssertNil(HardwareKeyboardMapping.label(for: .left, modifiers: .shift))
+        XCTAssertNil(HardwareKeyboardMapping.label(for: .right, modifiers: .shift))
         XCTAssertEqual(HardwareKeyboardMapping.label(for: .backspace), "⌫")
         XCTAssertEqual(HardwareKeyboardMapping.label(for: .enter), "=")
         XCTAssertEqual(HardwareKeyboardMapping.label(for: .character("z"), modifiers: .command), "↶")
@@ -44,6 +46,8 @@ final class HardwareKeyboardMappingTests: XCTestCase {
             XCTAssertEqual(model.calculationPreview, "12")
             let before = model.snapshot
             XCTAssertFalse(model.sendHardwareKey(.character("c"), modifiers: .command))
+            XCTAssertFalse(model.sendHardwareKey(.left, modifiers: .shift))
+            XCTAssertFalse(model.sendHardwareKey(.right, modifiers: .shift))
             XCTAssertEqual(model.snapshot, before)
             XCTAssertTrue(model.sendHardwareKey(.backspace))
             XCTAssertEqual(model.calculationPreview, "1")
