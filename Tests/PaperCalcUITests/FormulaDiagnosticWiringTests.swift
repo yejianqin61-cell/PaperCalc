@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testNestedPowerWarningPreservesPreviewAndSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "xⁿ", "3", "xⁿ", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .nestedPower)
+            XCTAssertEqual(model.calculationPreview, "512")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "512")
+        }
+    }
     func testNegativePowerWarningDoesNotBlockPreviewOrSubmission() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

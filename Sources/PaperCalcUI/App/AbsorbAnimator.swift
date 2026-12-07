@@ -818,7 +818,7 @@ public final class CalculatorScreenModel {
             case .zeroDenominator, .zeroDivisor: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
             case .invalidDomain: evaluation = .failure(ExactCalculation.Failure.undefined)
             case .tooComplex: evaluation = .failure(ExactCalculation.Failure.outOfRange)
-            case .ambiguousNegativePower: break
+            case .ambiguousNegativePower, .nestedPower: break
             }
         } else {
             evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }

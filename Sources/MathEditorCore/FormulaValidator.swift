@@ -1,13 +1,13 @@
-/// A definite calculation error and the cursor location that can be edited to fix it.
+/// A calculation diagnostic and the cursor location relevant to it.
 public struct FormulaDiagnostic: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain, tooComplex, ambiguousNegativePower }
+    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain, tooComplex, ambiguousNegativePower, nestedPower }
     public enum Severity: Equatable, Sendable { case l1, l2, l3 }
     public let kind: Kind
     public let cursor: Cursor
     public var severity: Severity {
         switch kind {
         case .invalidDomain: .l2
-        case .ambiguousNegativePower: .l3
+        case .ambiguousNegativePower, .nestedPower: .l3
         default: .l1
         }
     }
@@ -20,6 +20,7 @@ public struct FormulaDiagnostic: Equatable, Sendable {
         case .invalidDomain: return "超出实数定义域"
         case .tooComplex: return "算式过于复杂"
         case .ambiguousNegativePower: return "负号在幂外，使用括号可明确底数"
+        case .nestedPower: return "连续幂按从右向左计算，可用括号明确顺序"
         }
     }
 }
@@ -312,6 +313,9 @@ public enum FormulaValidator {
                     if zero(denominator) { add(.zeroDenominator, path: denPath, position: 0) }
                     else { child(denominator, .denominator) }
                 case let .power(base, exponent):
+                    if exponent.count == 1, case .power = exponent[0], warnings.count < 32 {
+                        warnings.append(FormulaDiagnostic(kind: .nestedPower, cursor: Cursor(path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)))
+                    }
                     child(base, .base)
                     if zero(base), let value = literal(exponent), value.negative {
                         add(.zeroDenominator, path: path + [CursorPath(atom: index, slot: .exponent)], position: 0)
