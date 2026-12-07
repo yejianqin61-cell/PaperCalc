@@ -6,22 +6,42 @@ struct BinomialView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var model: BinomialModel
     let onPrecisionChange: (Int) -> Void
+    @State private var coordinator = ValueCalculationCoordinator<BinomialModel>()
+    @State private var isCalculating = false
+    @State private var timedOut = false
+
+    private func cancelCalculation() { coordinator.cancel(); isCalculating = false; timedOut = false }
+    private func calculate() {
+        cancelCalculation()
+        model.clearResult()
+        coordinator.start(model) { snapshot in
+            var result = snapshot
+            result.calculate()
+            return result
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("二项分布") {
                     Text("独立重复试验，计算恰好、至多或至少成功 k 次的概率。")
                         .font(.caption).foregroundStyle(.secondary)
-                    Picker("概率类型", selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
+                    Picker("概率类型", selection: Binding(get: { model.mode }, set: { cancelCalculation(); model.setMode($0) })) {
                         ForEach(BinomialModel.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented)
-                    TextField("试验次数 n（0 至 30）", text: Binding(get: { model.trials }, set: { model.setTrials($0) }))
+                    TextField("试验次数 n（0 至 30）", text: Binding(get: { model.trials }, set: { cancelCalculation(); model.setTrials($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("binomial-trials")
-                    TextField("成功次数 k", text: Binding(get: { model.successes }, set: { model.setSuccesses($0) }))
+                    TextField("成功次数 k", text: Binding(get: { model.successes }, set: { cancelCalculation(); model.setSuccesses($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("binomial-successes")
-                    TextField("单次成功概率 p（0 至 1）", text: Binding(get: { model.probability }, set: { model.setProbability($0) }))
+                    TextField("单次成功概率 p（0 至 1）", text: Binding(get: { model.probability }, set: { cancelCalculation(); model.setProbability($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("binomial-probability")
-                    Button("计算") { model.calculate() }.accessibilityIdentifier("binomial-calculate")
+                    Button("计算") { calculate() }.accessibilityIdentifier("binomial-calculate")
+                    if isCalculating {
+                        ProgressView("正在计算")
+                        Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("binomial-cancel")
+                    }
+                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(.red).accessibilityIdentifier("binomial-timeout") }
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("binomial-error") }
                 }
                 if let result = model.result {
@@ -45,6 +65,17 @@ struct BinomialView: View {
                     }
                 }
             }.navigationTitle("二项分布").toolbar { Button("完成") { dismiss() } }
+            .onAppear {
+                coordinator.onStateChange = { state in
+                    switch state {
+                    case .idle: isCalculating = false
+                    case .working: isCalculating = true
+                    case let .success(computed): model = computed; isCalculating = false
+                    case .timedOut: isCalculating = false; timedOut = true
+                    }
+                }
+            }
+            .onDisappear { cancelCalculation(); coordinator.onStateChange = nil }
         }
     }
 }
