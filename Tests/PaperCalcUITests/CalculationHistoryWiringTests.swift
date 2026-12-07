@@ -169,7 +169,7 @@ final class CalculationHistoryWiringTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: blocker), Data("preserve".utf8))
     }
 
-    func testFailedSaveWarningSurvivesSuccessfulHistoryOperations() async throws {
+    func testFailedSaveRetriesBeforeLaterSubmission() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -180,6 +180,7 @@ final class CalculationHistoryWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["1", "+", "1", "="] { model.sendKey(key) }
             XCTAssertEqual(model.historyError, "历史保存失败")
+            XCTAssertEqual(model.pendingHistoryCount, 1)
             XCTAssertTrue(model.historySearch("").isEmpty)
             XCTAssertEqual(model.historyError, "历史保存失败")
             XCTAssertTrue(model.deleteHistory(id: UUID()))
@@ -188,8 +189,86 @@ final class CalculationHistoryWiringTests: XCTestCase {
         try FileManager.default.removeItem(at: blocker)
         await MainActor.run {
             for key in ["AC", "3", "="] { model.sendKey(key) }
-            XCTAssertEqual(model.historyError, "历史保存失败")
+            XCTAssertNil(model.historyError)
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "3")
         }
-        XCTAssertEqual(try store.load().map(\.result), ["3"])
+        XCTAssertEqual(try store.load().map(\.result), ["3", "2"])
+    }
+
+    func testManualHistoryRetryAfterStorageRecovers() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let blocker = root.appendingPathComponent("blocker")
+        try Data("preserve".utf8).write(to: blocker)
+        let store = CalculationHistoryStore(fileURL: blocker.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["2", "=", "AC", "4", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 2)
+            XCTAssertFalse(model.retryPendingHistorySaves())
+        }
+        try FileManager.default.removeItem(at: blocker)
+        await MainActor.run {
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertNil(model.historyError)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "4")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["4", "2"])
+    }
+
+    func testRetryAfterUncertainWriteDoesNotDuplicateHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let disk = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let store = UncertainHistoryStore(base: disk)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            for key in ["2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertNil(model.historyError)
+        }
+        XCTAssertEqual(try disk.load().map(\.result), ["2"])
+    }
+
+    func testDeletingAnUncertainWriteDoesNotResurrectIt() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let disk = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let store = UncertainHistoryStore(base: disk)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run { for key in ["2", "="] { model.sendKey(key) } }
+        let id = try XCTUnwrap(disk.load().first?.id)
+        await MainActor.run {
+            XCTAssertTrue(model.deleteHistory(id: id))
+            XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertTrue(model.retryPendingHistorySaves())
+        }
+        XCTAssertTrue(try disk.load().isEmpty)
+    }
+}
+
+private final class UncertainHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
+    enum SimulatedFailure: Error { case responseLost }
+    let base: CalculationHistoryStore
+    private let lock = NSLock()
+    private var failOnce = true
+    init(base: CalculationHistoryStore) { self.base = base }
+    func load() throws -> [CalculationHistoryEntry] { try base.load() }
+    func search(_ query: String) throws -> [CalculationHistoryEntry] { try base.search(query) }
+    func delete(id: UUID) throws { try base.delete(id: id) }
+    func append(_ entry: CalculationHistoryEntry) throws {
+        try base.append(entry)
+        let shouldFail = lock.withLock { let value = failOnce; failOnce = false; return value }
+        if shouldFail { throw SimulatedFailure.responseLost }
     }
 }

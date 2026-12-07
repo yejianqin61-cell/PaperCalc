@@ -247,7 +247,13 @@ public final class CalculatorScreenModel {
     private var scheduledApproximation = false
     private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
-    private var hasUnsavedHistory = false
+    private struct PendingHistory {
+        let entry: CalculationHistoryEntry
+        let answer: String
+        let approximation: String?
+    }
+    private var pendingHistory: [PendingHistory] = []
+    public var pendingHistoryCount: Int { pendingHistory.count }
     public private(set) var answerError: String?
     private var lastAnswer: String?
     private var lastAnswerApproximation: String?
@@ -1318,13 +1324,38 @@ public final class CalculatorScreenModel {
             (rootSubmitted && exactOperand(result) == nil ? rootResult?.decimal : nil)
         let approximation = candidate.flatMap { ApproximateLiteral($0) == nil ? nil : $0 }
         let answer = Self.reusableAnswer(result: result, snapshot: graphSnapshot)
-        guard let historyStore else { lastAnswer = answer; lastAnswerApproximation = approximation; return }
+        guard historyStore != nil else { lastAnswer = answer; lastAnswerApproximation = approximation; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
             angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision,
             variableBindings: restoredVariableBindings ?? variableValues, approximateValue: approximation)
-        do { try historyStore.append(entry); lastAnswer = answer; lastAnswerApproximation = approximation; updateHistoryError(nil) }
-        catch { hasUnsavedHistory = true; updateHistoryError(nil) }
+        pendingHistory.append(PendingHistory(entry: entry, answer: answer, approximation: approximation))
+        _ = flushPendingHistory()
+    }
+
+    /// Retries in submission order, reusing identifiers so uncertain writes remain idempotent.
+    @discardableResult
+    public func retryPendingHistorySaves() -> Bool {
+        let succeeded = flushPendingHistory()
+        onStateChange?()
+        return succeeded
+    }
+
+    private func flushPendingHistory() -> Bool {
+        guard let historyStore else { return pendingHistory.isEmpty }
+        while let pending = pendingHistory.first {
+            do {
+                try historyStore.append(pending.entry)
+                lastAnswer = pending.answer
+                lastAnswerApproximation = pending.approximation
+                pendingHistory.removeFirst()
+            } catch {
+                updateHistoryError(nil)
+                return false
+            }
+        }
+        updateHistoryError(nil)
+        return true
     }
 
     private func exactOperand(_ text: String) -> FormulaNode? {
@@ -1468,7 +1499,13 @@ public final class CalculatorScreenModel {
     @discardableResult
     public func deleteHistory(id: UUID) -> Bool {
         guard let historyStore else { return false }
-        do { try historyStore.delete(id: id); updateHistoryError(nil); onStateChange?(); return true }
+        do {
+            try historyStore.delete(id: id)
+            pendingHistory.removeAll { $0.entry.id == id }
+            updateHistoryError(nil)
+            onStateChange?()
+            return true
+        }
         catch { updateHistoryError("历史删除失败"); onStateChange?(); return false }
     }
 
@@ -1493,7 +1530,7 @@ public final class CalculatorScreenModel {
     }
 
     private func updateHistoryError(_ detail: String?) {
-        historyError = ([hasUnsavedHistory ? "历史保存失败" : nil, detail].compactMap { $0 }).joined(separator: "；")
+        historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", detail].compactMap { $0 }).joined(separator: "；")
         if historyError?.isEmpty == true { historyError = nil }
     }
 
