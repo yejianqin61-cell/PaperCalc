@@ -53,7 +53,7 @@ for case in cases:
             raise ValueError('result is not presented as a product')
         if any(not factor.is_irreducible for factor in polynomial_factors):
             outcome, reason = 'partial', 'remaining factor is reducible over rationals'
-        if outcome == 'partial' and case['id'] in {'CAS-SIM-035', 'CAS-SIM-036', 'CAS-SIM-037'}:
+        if outcome == 'partial' and case['id'] in selected:
             outcome, reason = 'failed', 'previously complete factorization became partial'
     except (KeyError, TypeError, ValueError, sympy.SympifyError, sympy.polys.polyerrors.PolynomialError) as error:
         outcome, reason = 'failed', str(error)

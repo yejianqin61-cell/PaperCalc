@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFactorizationTests: XCTestCase {
+    func testRepeatedBoundedFactorExtraction() throws {
+        let x = FormulaNode.variable("x")
+        func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
+        func input(_ nodes: [FormulaNode]) -> EditorSnapshot { EditorSnapshot(expression: nodes, cursor: Cursor()) }
+        let cubic: [FormulaNode] = [power(3), .operatorSymbol("-"), .number("6"), power(2), .operatorSymbol("+"), .number("11"), x, .operatorSymbol("-"), .number("6")]
+        XCTAssertEqual(try PolynomialFactorization.factor(input(cubic)), "(x - 1)×(x - 2)×((1)×x + (-3))")
+        XCTAssertEqual(try PolynomialFactorization.factor(input([power(4), .operatorSymbol("-"), .number("1")])), "(x - 1)×(x + 1)×((1)×x^2 + (1))")
+        XCTAssertEqual(try PolynomialFactorization.factor(input([power(3), .operatorSymbol("-"), .number("1")])), "(x - 1)×((1)×x^2 + (1)×x + (1))")
+    }
     func testBoundedSophieGermainIdentity() throws {
         let x = FormulaNode.variable("x")
         let fourth = FormulaNode.power([x], [.number("4")])
@@ -31,7 +40,7 @@ final class PolynomialFactorizationTests: XCTestCase {
             try PolynomialFactorization.factor(EditorSnapshot(expression: nodes, cursor: Cursor()))
         }
         XCTAssertEqual(try factor([power(3), .operatorSymbol("-"), .number("1")]), "(x - 1)×((1)×x^2 + (1)×x + (1))")
-        XCTAssertEqual(try factor([power(3)]), "(x)×((1)×x^2 + (0))")
+        XCTAssertEqual(try factor([power(3)]), "(x)×(x)×((1)×x + (0))")
         let cancelled: [FormulaNode] = [power(3), .operatorSymbol("-"), power(3), .operatorSymbol("+"), power(2), .operatorSymbol("-"), .number("1")]
         XCTAssertEqual(try factor(cancelled), "(x - 1)×((1)×x + (1))")
         XCTAssertEqual(try QuadraticFactorization.factor(EditorSnapshot(expression: cancelled, cursor: Cursor())), "(x - 1)×((1)×x + (1))")

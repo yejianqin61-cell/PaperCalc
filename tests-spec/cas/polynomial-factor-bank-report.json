@@ -3,8 +3,8 @@
   "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
   "sympy_version": "1.14.0",
   "total": 80,
-  "passed": 3,
-  "partial": 2,
+  "passed": 5,
+  "partial": 0,
   "failed": 0,
   "skipped": 75,
   "results": [
@@ -175,9 +175,9 @@
     },
     {
       "id": "CAS-SIM-034",
-      "outcome": "partial",
-      "reason": "remaining factor is reducible over rationals",
-      "actual": "(x - 1)×((1)×x^2 + (-5)×x + (6))"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(x - 1)×(x - 2)×((1)×x + (-3))"
     },
     {
       "id": "CAS-SIM-035",
@@ -199,9 +199,9 @@
     },
     {
       "id": "CAS-SIM-038",
-      "outcome": "partial",
-      "reason": "remaining factor is reducible over rationals",
-      "actual": "(x - 1)×((1)×x^3 + (1)×x^2 + (1)×x + (1))"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(x - 1)×(x + 1)×((1)×x^2 + (1))"
     },
     {
       "id": "CAS-SIM-039",

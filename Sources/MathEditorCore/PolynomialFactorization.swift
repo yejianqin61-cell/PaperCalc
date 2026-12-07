@@ -59,6 +59,25 @@ public enum PolynomialFactorization {
             if remainder == "0" {
                 let displayed = denominator == 1 ? magnitude : "(\(magnitude))"
                 let first = numerator == 0 ? "x" : numerator > 0 ? "x - \(displayed)" : "x + \(displayed)"
+                if degree > 2 {
+                    var quotientNodes: [FormulaNode] = []
+                    for (power, value) in quotient.enumerated() {
+                        if !quotientNodes.isEmpty { quotientNodes.append(.operatorSymbol("+")) }
+                        quotientNodes.append(operand(value))
+                        if power > 0 {
+                            quotientNodes.append(.operatorSymbol("*"))
+                            quotientNodes.append(power == 1 ? .variable("x") : .power([.variable("x")], [.number(String(power))]))
+                        }
+                    }
+                    do {
+                        let remaining = try factor(EditorSnapshot(expression: quotientNodes, cursor: Cursor()))
+                        return "(\(first))×\(remaining)"
+                    } catch ExactCalculation.Failure.unsupported {
+                        // Keep the exact factorization already established.
+                    } catch ExactCalculation.Failure.outOfRange {
+                        // A candidate exceeded the arithmetic bound; retain the valid partial result.
+                    }
+                }
                 let terms = stride(from: degree - 1, through: 1, by: -1).compactMap { power -> String? in
                     guard quotient[power] != "0" else { return nil }
                     return "(\(quotient[power]))×x" + (power == 1 ? "" : "^\(power)")
