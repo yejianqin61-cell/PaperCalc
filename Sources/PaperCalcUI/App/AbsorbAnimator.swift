@@ -715,6 +715,11 @@ public final class CalculatorScreenModel {
     @discardableResult
     public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = [], isTextInputFocused: Bool = false) -> Bool {
         guard !isTextInputFocused else { return false }
+        if diagnostics.contains(where: { $0.kind == .tooComplex }), modifiers == [.shift], key == .left || key == .right {
+            answerError = "算式过于复杂，请先撤销或清空"
+            onStateChange?()
+            return true
+        }
         if modifiers == [.shift], key == .left || key == .right {
             if animator.isAnimating {
                 animator.enqueue(key == .left ? Self.queuedShiftLeft : Self.queuedShiftRight)
@@ -739,6 +744,24 @@ public final class CalculatorScreenModel {
 
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
+        if diagnostics.contains(where: { $0.kind == .tooComplex }) {
+            variableAction = nil
+            variableMessage = nil
+            if mapped == "undo" || mapped == "ac" {
+                answerError = nil
+                restoredVariableBindings = nil
+                animator.cancel()
+                editor.input(mapped)
+                refreshCalculation(for: editor.snapshot)
+            } else if mapped == "=" {
+                answerError = nil
+                calculationResult = diagnostics.first(where: { $0.kind == .tooComplex })?.message
+            } else {
+                answerError = "算式过于复杂，请先撤销或清空"
+            }
+            onStateChange?()
+            return
+        }
         if ["STO→", "RCL", "Clr"].contains(uiLabel) {
             variableAction = uiLabel == "STO→" ? .store : uiLabel == "RCL" ? .recall : .clear
             variableMessage = "请选择变量 A–F"
@@ -787,7 +810,7 @@ public final class CalculatorScreenModel {
         }
         onStateChange?()
 
-        if allowStartingAnimation,
+        if allowStartingAnimation, !diagnostics.contains(where: { $0.kind == .tooComplex }),
            let transition = AbsorbTransition.detect(before: before, after: after) {
             animator.start(transition: transition, reduceMotion: reduceMotion) { [weak self] queued in
                 guard let self else { return }

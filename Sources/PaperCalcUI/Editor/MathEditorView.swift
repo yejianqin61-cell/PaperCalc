@@ -127,7 +127,7 @@ public struct MathEditorView: View {
     public var body: some View {
         Group {
             if !FormulaValidator.isWithinComplexityLimits(snapshot) {
-                Text("公式过于复杂，暂无法显示")
+                Text("公式过于复杂，暂无法显示；请撤销或清空")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

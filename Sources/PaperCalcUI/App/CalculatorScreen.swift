@@ -620,6 +620,7 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("calculation-diagnostic")
                 Button("定位") { model.locateFirstDiagnostic(); focusEditor() }
                     .font(.caption)
+                    .disabled(diagnostic.kind == .tooComplex)
                     .accessibilityLabel("定位到算式提示位置")
                     .accessibilityHint("将光标移动到提示所在位置")
                     .accessibilityIdentifier("diagnostic-locate")

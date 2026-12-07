@@ -167,6 +167,53 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testOversizedFormulaBlocksUnsafeEditsButAllowsUndoAndClear() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for _ in 0..<64 { model.sendKey("(") }
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            let original = model.snapshot
+            for key in ["1", "⌫", "→", "▭/▭", "ANS"] {
+                model.sendKey(key)
+                XCTAssertEqual(model.snapshot, original)
+                XCTAssertEqual(model.answerError, "算式过于复杂，请先撤销或清空")
+            }
+            XCTAssertTrue(model.sendHardwareKey(.left, modifiers: .shift))
+            XCTAssertNil(model.editor.selection)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "算式过于复杂")
+            model.sendKey("↶")
+            XCTAssertFalse(model.diagnostics.contains { $0.kind == .tooComplex })
+            XCTAssertNil(model.answerError)
+            model.sendKey("1")
+            XCTAssertFalse(model.snapshot.expression.isEmpty)
+            model.sendKey("AC")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+        }
+    }
+
+    func testClearingOversizedRestoredFormulaPreservesSavedHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        var node: FormulaNode = .number("1")
+        for _ in 0..<64 { node = .paren([node], close: .real) }
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [node], cursor: Cursor()), formulaText: "deep", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        try store.append(entry)
+        let saved = try Data(contentsOf: url)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            model.sendKey("1")
+            XCTAssertEqual(model.answerError, "算式过于复杂，请先撤销或清空")
+            model.sendKey("AC")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+        }
+        XCTAssertEqual(try Data(contentsOf: url), saved)
+    }
+
     func testDeepHistoryIsCheckedBeforeRestoringVariablesOrMode() async {
         var node: FormulaNode = .variable("A")
         for _ in 0..<256 { node = .paren([node], close: .real) }
