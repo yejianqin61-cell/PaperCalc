@@ -311,3 +311,16 @@ python3 tests-spec/cas/verify_polynomial_factor_bank.py \
 ```
 
 固定选择五道题，验证结果等价和有理数范围内的因式是否可继续分解。部分分解单独标记；五道题退化为部分分解时检查失败。其他题跳过；题库和核对均使用 SymPy，不等于独立双来源或设备验收。
+
+验证已归档的同一基线多入口汇总：
+
+```sh
+mkdir -p /tmp/papercalc-simplification-reports
+tar -xzf tests-spec/cas/simplification-multi-entry-input-reports.tar.gz -C /tmp/papercalc-simplification-reports
+python3 tests-spec/cas/merge_simplification_reports.py \
+  --report-dir /tmp/papercalc-simplification-reports --revision d6dd190 \
+  --output /tmp/papercalc-simplification-merged.json
+cmp tests-spec/cas/simplification-multi-entry-batch-report.json /tmp/papercalc-simplification-merged.json
+```
+
+汇总严格核对题库哈希、完整题号和所有参与入口的状态；某入口失败或部分通过不会被其他通过覆盖。它合并分别运行的模型和桥接报告，不代表单一 App 入口、设备或性能验收。修订号由调用者提供。

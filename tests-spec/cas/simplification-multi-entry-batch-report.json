@@ -1,0 +1,945 @@
+{
+  "schema": "papercalc.simplification-multi-entry-batch/1",
+  "candidate_revision_reported": "d6dd190",
+  "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
+  "scope": "separate model and SymEngine bridge entries; not a unified app entry",
+  "total": 80,
+  "passed": 80,
+  "partial": 0,
+  "failed": 0,
+  "skipped": 0,
+  "inputs": [
+    {
+      "name": "expansion",
+      "sha256": "1c137bd1e9852ea967e9d29b6d6c0caee42977ad1172b0e5801522c571de3779",
+      "schema": "papercalc.symengine-polynomial-expansion-bank/1"
+    },
+    {
+      "name": "cancellation",
+      "sha256": "5ce923a1d28b2853274333a2461ed5834a3154d753c73a961e15b3edd915aac9",
+      "schema": "papercalc.rational-cancellation-bank/1"
+    },
+    {
+      "name": "reduction",
+      "sha256": "3fab1c87313d793eb3deb732d549f63f10e1001e9ff241463f8c8d14150c56b1",
+      "schema": "papercalc.rational-reduction-bank/1"
+    },
+    {
+      "name": "sum",
+      "sha256": "73f4a29237eab4b87f5e535c4428ee9ed802e1a975ade91c824fc9bf78190820",
+      "schema": "papercalc.rational-sum-bank/1"
+    },
+    {
+      "name": "factor",
+      "sha256": "f185348b976e5c659f117c80d71c26bf17550fb5877038d944430a6f6ad7f3de",
+      "schema": "papercalc.polynomial-factor-bank/1"
+    },
+    {
+      "name": "trig",
+      "sha256": "cfefdae015e70f1e0e7fd478ee373a1406370f1f977ccc0070bd851c91aa81fb",
+      "schema": "papercalc.trigonometric-identity-bank/1"
+    },
+    {
+      "name": "trig_domain",
+      "sha256": "ce99c0c718a5001cf27bf4c080872dfbe05ae9a6a8dcd945974fdf53ef90c713",
+      "schema": "papercalc.trigonometric-domain-bank/1"
+    },
+    {
+      "name": "exp_log",
+      "sha256": "8165c29efb878cecc1b68f0a36086c59b5e814a92f5c7cdbb1b0ce99bc9b36c6",
+      "schema": "papercalc.exponential-log-identity-bank/1"
+    },
+    {
+      "name": "radical",
+      "sha256": "6916d58cd005b6a17c861089d6b4d917a1be693d7ec61e7db2ccb5b7ffb24741",
+      "schema": "papercalc.radical-identity-bank/1"
+    },
+    {
+      "name": "constant_radical",
+      "sha256": "031f3b001dffb691fc8b198b150dab85d7ee02bd007ab8783213ea592624c8df",
+      "schema": "papercalc.constant-radical-bank/1"
+    }
+  ],
+  "results": [
+    {
+      "id": "CAS-SIM-001",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-002",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-003",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-004",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-005",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-006",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-007",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-008",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-009",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-010",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-011",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-012",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-013",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-014",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-015",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-016",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-017",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-018",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-019",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-020",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-021",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-022",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-023",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-024",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-025",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-026",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-027",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-028",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-029",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-030",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-031",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-032",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-033",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-034",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "factor",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-035",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "factor",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-036",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "factor",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-037",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "factor",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-038",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "factor",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-039",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "sum",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-040",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "sum",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-041",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "sum",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-042",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "reduction",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-043",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-044",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-045",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "reduction",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-046",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-047",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "expansion",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-048",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig_domain",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-049",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig_domain",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-050",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-051",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-052",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig_domain",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-053",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig_domain",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-054",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-055",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-056",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-057",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-058",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-059",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-060",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "constant_radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-061",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "constant_radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-062",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "constant_radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-063",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-064",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-065",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "constant_radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-066",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-067",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-068",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-069",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-070",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-071",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-072",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-073",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "reduction",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-074",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-075",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-076",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "trig",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-077",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-078",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "exp_log",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-079",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "radical",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "CAS-SIM-080",
+      "outcome": "passed",
+      "checks": [
+        {
+          "source": "cancellation",
+          "outcome": "passed",
+          "reason": null
+        }
+      ]
+    }
+  ]
+}
