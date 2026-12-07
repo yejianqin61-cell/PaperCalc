@@ -1,6 +1,6 @@
 import MathEditorCore
 
-public struct VectorCalculatorModel {
+public struct VectorCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", scale = "c × A", magnitude = "|A|", dot = "A · B", cross = "A × B" }
     public enum Vector: Sendable { case a, b }
     public struct Cell: Equatable, Sendable { public let vector: Vector; public let index: Int }
@@ -15,6 +15,7 @@ public struct VectorCalculatorModel {
     private var drafts: [Int: (a: [String], b: [String])] = [:]
     public init() {}
     private mutating func invalidate() { result = nil; error = nil; invalidCell = nil }
+    public mutating func clearResult() { invalidate() }
     public mutating func setDimension(_ value: Int) {
         guard (1...6).contains(value), value != dimension else { return }
         drafts[dimension] = (a, b)

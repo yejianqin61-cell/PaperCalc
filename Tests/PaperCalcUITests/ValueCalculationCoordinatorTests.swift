@@ -33,6 +33,27 @@ final class ValueCalculationCoordinatorTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(40))
         await MainActor.run { guard case .timedOut = coordinator.state else { return XCTFail("timeout not retained") } }
     }
+    func testVectorSnapshotAndLateResultCancellation() async throws {
+        let coordinator = await MainActor.run { ValueCalculationCoordinator<VectorCalculatorModel>() }
+        var vector = VectorCalculatorModel()
+        vector.setOperation(.magnitude)
+        for (index, value) in ["3", "4", "0"].enumerated() { vector.setValue(value, vector: .a, index: index) }
+        await MainActor.run {
+            coordinator.start(vector) { snapshot in var result = snapshot; result.calculate(); return result }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        await MainActor.run {
+            guard case let .success(result) = coordinator.state else { return XCTFail("missing vector result") }
+            XCTAssertEqual(result.result, "5")
+            coordinator.start(vector) { snapshot in
+                try? await Task.sleep(for: .milliseconds(100))
+                var result = snapshot; result.calculate(); return result
+            }
+            coordinator.cancel()
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { guard case .idle = coordinator.state else { return XCTFail("cancelled vector result published") } }
+    }
     func testMatrixSnapshotCalculation() async throws {
         let coordinator = await MainActor.run { ValueCalculationCoordinator<MatrixCalculatorModel>() }
         var matrix = MatrixCalculatorModel()
