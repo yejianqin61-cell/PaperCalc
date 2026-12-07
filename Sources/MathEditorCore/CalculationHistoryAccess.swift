@@ -33,9 +33,11 @@ enum HistorySearch {
         for original in text {
             let character: Character
             switch original {
-            case "−": character = "-"
-            case "×": character = "*"
-            case "÷": character = "/"
+            case "＋": character = "+"
+            case "−", "－": character = "-"
+            case "×", "＊": character = "*"
+            case "÷", "／": character = "/"
+            case "＝": character = "="
             default: character = original
             }
             if character.isWhitespace {

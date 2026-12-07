@@ -10,6 +10,12 @@ final class HistorySearchSymbolTests: XCTestCase {
         XCTAssertTrue(HistorySearch.filter([entry], query: "gamma  delta").isEmpty)
     }
 
+    func testFullWidthOperatorsInStoredTextAndQuery() {
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [], cursor: Cursor()), formulaText: "1 ＋ 2 ＝ 3", result: "3", angleUnit: "DEG", displayPrecision: 10)
+        XCTAssertEqual(HistorySearch.filter([entry], query: "1+2=3"), [entry])
+        XCTAssertEqual(HistorySearch.filter([entry], query: "1 ＋ 2 ＝ 3"), [entry])
+    }
+
     func testOperatorSpellingsAcrossHistoryBackends() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -24,13 +30,14 @@ final class HistorySearchSymbolTests: XCTestCase {
         for store in stores {
             try store.append(first)
             try store.append(second)
-            for query in ["sin(8-2)*3/2", "−9÷2", "  Sin(8−2)  ", "sin(8 - 2) * 3 / 2"] {
+            for query in ["sin(8-2)*3/2", "−9÷2", "  Sin(8−2)  ", "sin(8 - 2) * 3 / 2", "sin(8 － 2) ＊ 3 ／ 2"] {
                 XCTAssertEqual(try store.search(query), [first], "query: \(query)")
             }
             for query in ["a − 7 × 2 ÷ 3", "7 / 3"] {
                 XCTAssertEqual(try store.search(query), [second], "query: \(query)")
             }
             XCTAssertTrue(try store.search("8 + 2").isEmpty)
+            XCTAssertTrue(try store.search("8 ＋ 2").isEmpty)
             XCTAssertEqual(Set(try store.search(" ").map(\.id)), Set([first.id, second.id]))
             let loaded = try store.load()
             XCTAssertEqual(loaded.count, 2)
