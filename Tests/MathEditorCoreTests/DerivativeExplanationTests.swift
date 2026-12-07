@@ -105,6 +105,25 @@ final class DerivativeExplanationTests: XCTestCase {
             XCTAssertNil(DerivativeExplanation.steps(for: input, kernelResult: "2"))
         }
     }
+    func testConstantFirstQuadraticExplanationsAndBounds() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for constant in [1, 10, 99] {
+            let argument: [FormulaNode] = [.number(String(constant)), .operatorSymbol("+"), square]
+            for (node, result): (FormulaNode, String) in [
+                (.log(base: nil, argument: argument), "2*x/(\(constant) + x**2)"),
+                (.radical(index: nil, radicand: argument), "x/sqrt(\(constant) + x**2)")
+            ] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: result))
+                XCTAssertTrue(steps[0].contains("加法交换律"))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+        for expression: [FormulaNode] in [[.number("0"), .operatorSymbol("+"), square], [.number("100"), .operatorSymbol("+"), square], [.number("1"), .operatorSymbol("-"), square]] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.log(base: nil, argument: expression)])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "2*x/(1 + x**2)"))
+        }
+    }
     func testPositiveQuadraticRootExplanationAndBounds() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for constant in 1...99 {

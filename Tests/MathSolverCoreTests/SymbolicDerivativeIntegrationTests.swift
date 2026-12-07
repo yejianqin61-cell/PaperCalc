@@ -359,20 +359,24 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
     func testPositiveQuadraticRootExplanationsMatchRealKernel() throws {
         for constant in 1...99 {
             let radicand: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
-            for index: [FormulaNode]? in [nil, [.number("2")]] {
-                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
-                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
-                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+            for radicand in [radicand, Array(radicand.reversed())] {
+                for index: [FormulaNode]? in [nil, [.number("2")]] {
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
+                    let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+                }
             }
         }
     }
     func testPositiveQuadraticLogExplanationsMatchRealKernel() throws {
         for constant in 1...99 {
             let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
-            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
-                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
-                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
-                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+            for argument in [argument, Array(argument.reversed())] {
+                for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                    let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+                }
             }
         }
     }

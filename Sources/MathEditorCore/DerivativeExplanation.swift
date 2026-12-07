@@ -113,6 +113,19 @@ public enum DerivativeExplanation {
                 "因此整个表达式的导数为 \(coefficient)。"]
     }
 
+    private static func positiveQuadraticConstant(_ nodes: [FormulaNode]) -> Int? {
+        guard nodes.count == 3, nodes[1] == .operatorSymbol("+") else { return nil }
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        let candidate: FormulaNode
+        if nodes[0] == square { candidate = nodes[2] }
+        else if nodes[2] == square { candidate = nodes[0] }
+        else { return nil }
+        guard case let .number(text) = candidate, (1...2).contains(text.utf8.count),
+              text.utf8.allSatisfy({ (48...57).contains($0) }),
+              let value = Int(text), (1...99).contains(value) else { return nil }
+        return value
+    }
+
     public static func steps(for snapshot: EditorSnapshot, kernelResult: String, degrees: Bool = true) -> [String]? {
         guard snapshot.expression.count == 1,
               case let .derivative(variable, body) = snapshot.expression[0], variable == "x",
@@ -134,27 +147,20 @@ public enum DerivativeExplanation {
         case let .function("ln", argument, _): logArgument = argument
         default: logArgument = nil
         }
-        if let argument = logArgument, argument.count == 3,
-           case let .power(base, exponent) = argument[0],
-           base == [.variable("x")], exponent == [.number("2")],
-           argument[1] == .operatorSymbol("+"), case let .number(text) = argument[2],
-           (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }),
-           let constant = Int(text), (1...99).contains(constant),
+        if let argument = logArgument, let constant = positiveQuadraticConstant(argument),
            kernelResult == "2*x/(\(constant) + x**2)" {
-            return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，对数有定义。",
+            let reorder = argument[0] == .power([.variable("x")], [.number("2")]) ? [] : ["利用加法交换律：\(constant) + x² = x² + \(constant)。"]
+            return reorder + ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，对数有定义。",
                     "令 u = x² + \(constant)，则 u′ = 2x。",
                     "应用链式法则：(ln u)′ = u′/u。",
                     "代入得到导数：2x/(x² + \(constant))。"]
         }
         if case let .radical(index, radicand) = body[0],
-           (index == nil || index == [.number("2")]), radicand.count == 3,
-           case let .power(base, exponent) = radicand[0],
-           base == [.variable("x")], exponent == [.number("2")],
-           radicand[1] == .operatorSymbol("+"), case let .number(text) = radicand[2],
-           (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }),
-           let constant = Int(text), (1...99).contains(constant),
+           (index == nil || index == [.number("2")]),
+           let constant = positiveQuadraticConstant(radicand),
            kernelResult == "x/sqrt(\(constant) + x**2)" {
-            return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，根式处处可导。",
+            let reorder = radicand[0] == .power([.variable("x")], [.number("2")]) ? [] : ["利用加法交换律：\(constant) + x² = x² + \(constant)。"]
+            return reorder + ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，根式处处可导。",
                     "令 u = x² + \(constant)，则 u′ = 2x。",
                     "应用链式法则：(√u)′ = u′/(2√u)。",
                     "代入并约分得到导数：x/√(x² + \(constant))。"]
