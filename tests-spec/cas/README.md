@@ -300,3 +300,14 @@ python3 tests-spec/cas/verify_trigonometric_domain_bank.py \
 ```
 
 固定映射四道原始题目，核对结果和原表达式的定义域条件，其余题目跳过。题库排除点元数据没有完整列出相关表达式的周期性禁区，验证以原表达式为准；参考答案和符号核对都使用 SymPy。
+
+运行多项式因式分解题库对照（需 Swift、Python 和 SymPy）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/PolynomialFactorBankRunner.swift -o /tmp/papercalc-polynomial-factor-bank
+python3 tests-spec/cas/verify_polynomial_factor_bank.py \
+  --runner /tmp/papercalc-polynomial-factor-bank --output /tmp/papercalc-polynomial-factor-report.json
+```
+
+固定选择五道题，验证结果等价和有理数范围内的因式是否可继续分解。部分分解单独标记；已完整分解的题退化为部分分解时检查失败。其他题跳过；题库和核对均使用 SymPy，不等于独立双来源或设备验收。

@@ -1,0 +1,417 @@
+{
+  "schema": "papercalc.polynomial-factor-bank/1",
+  "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
+  "sympy_version": "1.14.0",
+  "total": 80,
+  "passed": 3,
+  "partial": 2,
+  "failed": 0,
+  "skipped": 75,
+  "results": [
+    {
+      "id": "CAS-SIM-001",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-002",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-003",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-004",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-005",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-006",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-007",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-008",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-009",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-010",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-011",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-012",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-013",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-014",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-015",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-016",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-017",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-018",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-019",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-020",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-021",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-022",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-023",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-024",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-025",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-026",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-027",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-028",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-029",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-030",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-031",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-032",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-033",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-034",
+      "outcome": "partial",
+      "reason": "remaining factor is reducible over rationals",
+      "actual": "(x - 1)×((1)×x^2 + (-5)×x + (6))"
+    },
+    {
+      "id": "CAS-SIM-035",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(x + 2)×((1)×x^2 + (-2)×x + (4))"
+    },
+    {
+      "id": "CAS-SIM-036",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(x - (3/2))×((8)×x^2 + (12)×x + (18))"
+    },
+    {
+      "id": "CAS-SIM-037",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(x^2 - (2)×x + 2)×(x^2 + (2)×x + 2)"
+    },
+    {
+      "id": "CAS-SIM-038",
+      "outcome": "partial",
+      "reason": "remaining factor is reducible over rationals",
+      "actual": "(x - 1)×((1)×x^3 + (1)×x^2 + (1)×x + (1))"
+    },
+    {
+      "id": "CAS-SIM-039",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-040",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-041",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-042",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-043",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-044",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-045",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-046",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-047",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-048",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-049",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-050",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-051",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-052",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-053",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-054",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-055",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-056",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-057",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-058",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-059",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-060",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-061",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-062",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-063",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-064",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-065",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-066",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-067",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-068",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-069",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-070",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-071",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-072",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-073",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-074",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-075",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-076",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-077",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-078",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-079",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    },
+    {
+      "id": "CAS-SIM-080",
+      "outcome": "skipped",
+      "reason": "outside selected factorization subset"
+    }
+  ]
+}
