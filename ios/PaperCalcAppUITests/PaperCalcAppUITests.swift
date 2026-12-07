@@ -4,6 +4,29 @@ import UIKit
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testMissingOperandRepairAndUndo() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-2"].waitForExistence(timeout: 15))
+        app.buttons["key-2"].tap()
+        app.buttons["key-+"].tap()
+        let diagnostic = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        XCTAssertEqual(diagnostic.label, "请补齐算式")
+        let repair = app.buttons["diagnostic-fill-one"]
+        XCTAssertTrue(repair.waitForExistence(timeout: 5))
+        repair.tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "3")
+        XCTAssertFalse(repair.exists)
+        app.buttons["撤销"].tap()
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        XCTAssertEqual(diagnostic.label, "请补齐算式")
+        XCTAssertTrue(repair.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testOversizedFormulaDisablesDependentTools() {
         let app = XCUIApplication()
         app.launch()
