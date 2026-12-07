@@ -31,6 +31,31 @@ final class JournaledHistoryModelTests: XCTestCase {
         }
     }
 
+    func testSearchAlternateMinusAfterRestartAndRestore() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let historyURL = root.appendingPathComponent("history.json")
+        let journalURL = root.appendingPathComponent("pending-history.json")
+        let store = try JournaledHistoryStore.local(historyURL: historyURL, journalURL: journalURL)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            for key in ["9", "−", "2", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "7")
+            XCTAssertNil(model.historyError)
+        }
+        let reopened = try JournaledHistoryStore.local(historyURL: historyURL, journalURL: journalURL)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: reopened)
+            let matches = model.historySearch("9−2")
+            XCTAssertEqual(matches.count, 1)
+            guard let entry = matches.first else { return }
+            XCTAssertEqual(entry.formulaText, "9-2")
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.calculationPreview, "7")
+            XCTAssertNil(model.historyError)
+        }
+    }
+
     func testUnavailableHistoryReportsFailureWithoutHidingCalculation() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, historyStore: UnavailableHistoryStore())
