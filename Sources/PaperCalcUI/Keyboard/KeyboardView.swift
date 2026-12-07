@@ -219,6 +219,7 @@ public struct KeyboardView: View {
             }
             .buttonStyle(.plain)
             .disabled(key.category == .lock)
+            .accessibilityLabel(key.accessibilityLabel)
             .accessibilityIdentifier("key-\(key.label)")
 
             if key.hasVariants {

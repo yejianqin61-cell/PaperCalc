@@ -2,6 +2,18 @@ import XCTest
 import PaperCalcUI
 
 final class KeyboardTests: XCTestCase {
+    func testCommonKeyAccessibilityNames() {
+        for (symbol, spoken) in [("⌫", "删除"), ("AC", "清空"), ("←", "光标左移"),
+                                 ("→", "光标右移"), ("ANS", "上次结果"), ("▭/▭", "插入分数"),
+                                 ("xⁿ", "插入幂"), ("x²", "平方"), ("√", "平方根"),
+                                 ("ⁿ√", "n 次方根"), ("|x|", "绝对值"), ("(−)", "负号"),
+                                 ("x⁻¹", "倒数"), ("×10ⁿ", "乘以十的幂"), ("n!", "阶乘")] {
+            XCTAssertEqual(KeyDef(label: symbol).accessibilityLabel, spoken)
+        }
+        XCTAssertEqual(KeyDef(label: "7").accessibilityLabel, "7")
+        XCTAssertEqual(KeyDef(label: "sin").accessibilityLabel, "sin")
+    }
+
     func testCalculusPageOffersExplicitEquationRelation() {
         let key = KeyboardPage.calculus.pageRows[2][0]
         XCTAssertEqual(key.label, "方程＝")

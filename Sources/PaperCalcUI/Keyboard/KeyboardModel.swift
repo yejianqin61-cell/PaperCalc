@@ -21,6 +21,28 @@ public struct KeyDef: Equatable, Hashable, Sendable, Identifiable {
 
     public var hasVariants: Bool { !variants.isEmpty }
 
+    /// Spoken names for symbols whose visible glyph does not describe the action.
+    public var accessibilityLabel: String {
+        switch label {
+        case "←": return "光标左移"
+        case "→": return "光标右移"
+        case "⌫": return "删除"
+        case "AC": return "清空"
+        case "ANS": return "上次结果"
+        case "▭/▭": return "插入分数"
+        case "xⁿ": return "插入幂"
+        case "x²": return "平方"
+        case "√": return "平方根"
+        case "ⁿ√": return "n 次方根"
+        case "|x|": return "绝对值"
+        case "(−)": return "负号"
+        case "x⁻¹": return "倒数"
+        case "×10ⁿ": return "乘以十的幂"
+        case "n!": return "阶乘"
+        default: return label
+        }
+    }
+
     public init(
         id: String? = nil,
         label: String,

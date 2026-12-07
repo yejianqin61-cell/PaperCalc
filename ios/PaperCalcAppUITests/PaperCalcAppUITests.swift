@@ -11,6 +11,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let functions = app.buttons["tab-函数"]
         XCTAssertTrue(basic.waitForExistence(timeout: 15))
         XCTAssertTrue(basic.isSelected)
+        XCTAssertEqual(app.buttons["key-⌫"].label, "删除")
+        XCTAssertEqual(app.buttons["key-AC"].label, "清空")
+        XCTAssertEqual(app.buttons["key-▭/▭"].label, "插入分数")
         XCTAssertFalse(functions.isSelected)
         functions.tap()
         XCTAssertTrue(functions.isSelected)
