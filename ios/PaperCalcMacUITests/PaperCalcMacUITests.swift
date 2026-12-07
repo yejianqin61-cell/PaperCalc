@@ -2,6 +2,15 @@ import XCTest
 
 final class PaperCalcMacUITests: XCTestCase {
     @MainActor
+    private func assertText(_ element: XCUIElement, equals text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let matches = NSPredicate { _, _ in
+            element.exists && (element.value as? String == text || element.label == text)
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: matches, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, file: file, line: line)
+    }
+
+    @MainActor
     func testHardwareKeyboardCalculates() {
         let app = XCUIApplication()
         app.launch()
@@ -9,11 +18,11 @@ final class PaperCalcMacUITests: XCTestCase {
         app.typeText("1+2")
         let preview = app.staticTexts["calculation-preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
-        XCTAssertEqual(preview.label, "3")
+        assertText(preview, equals: "3")
         app.typeKey(.return, modifierFlags: [])
         let result = app.staticTexts["calculation-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
-        XCTAssertEqual(result.label, "3")
+        assertText(result, equals: "3")
     }
 
     @MainActor
@@ -26,16 +35,16 @@ final class PaperCalcMacUITests: XCTestCase {
         app.typeText("1+2")
         let preview = app.staticTexts["calculation-preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
-        XCTAssertEqual(preview.label, "3")
+        assertText(preview, equals: "3")
         history.click()
         let search = app.textFields["history-sidebar-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
         search.typeText("9+8")
         XCTAssertEqual(search.value as? String, "9+8")
-        XCTAssertEqual(preview.label, "3")
+        assertText(preview, equals: "3")
         app.buttons["history-sidebar-close"].click()
         app.typeText("4")
-        XCTAssertEqual(preview.label, "25")
+        assertText(preview, equals: "25")
     }
 }

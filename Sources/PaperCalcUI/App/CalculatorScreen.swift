@@ -624,6 +624,7 @@ public struct CalculatorScreen: View {
             }
         }
         .background(SemanticColors.screenBg)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("history-sidebar")
         .onChange(of: historyQuery) { _, query in
             historyEntries = model.historySearch(query)
