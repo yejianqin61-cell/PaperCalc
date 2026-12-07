@@ -4,6 +4,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testRepairDoesNotTurnMissingExponentIntoDivisionByZero() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["0", "xⁿ", "(−)"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertFalse(model.canFillMissingOperandWithOne)
+            let before = model.snapshot
+            model.fillMissingOperandWithOne()
+            XCTAssertEqual(model.snapshot, before)
+        }
+    }
     func testFillMissingOperandIsUndoableAndUpdatesPreview() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

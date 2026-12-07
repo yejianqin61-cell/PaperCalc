@@ -1650,6 +1650,11 @@ public final class CalculatorScreenModel {
         let updated = FormulaValidator.validate(candidate.snapshot, degrees: angleUnit == .deg,
                                                 bindings: variableValues)
         guard updated.filter(\.blocksCalculation).count < diagnostics.filter(\.blocksCalculation).count else { return nil }
+        for item in updated where item.blocksCalculation && item.kind != .missingOperand {
+            let previousCount = diagnostics.filter { $0.blocksCalculation && $0.kind == item.kind }.count
+            let updatedCount = updated.filter { $0.blocksCalculation && $0.kind == item.kind }.count
+            guard updatedCount <= previousCount else { return nil }
+        }
         return candidate
     }
 
