@@ -37,6 +37,8 @@ build_symengine() {
     "$@"
   cmake --build "$build_dir" --parallel 3
   cmake --install "$build_dir"
+  # SymEngine installs its own headers but leaves the pinned Boost headers in the build tree.
+  cmake -E copy_directory "$build_dir/boost_multiprecision/include/boost" "$prefix/include/boost"
   cat > "$prefix/include/module.modulemap" <<'MODULE'
 module SymEngine {
   header "symengine/cwrapper.h"
