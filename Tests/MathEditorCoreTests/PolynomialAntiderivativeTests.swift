@@ -2,6 +2,26 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testLinearNumeratorOverPositiveQuadraticAntiderivative() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for constant in [1, 2, 4, 81] {
+            for terms: [FormulaNode] in [[.number(String(constant)), .operatorSymbol("+"), square], [square, .operatorSymbol("+"), .number(String(constant))]] {
+                let expressions: [[FormulaNode]] = [[.fraction([x], terms)], [x, .operatorSymbol("/"), .paren(terms, close: .real)]]
+                for expression in expressions {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "(1/2)×ln(x^2 + \(constant)) + C")
+                    }
+                }
+            }
+        }
+        for constant in ["0", "82"] {
+            let snapshot = EditorSnapshot(expression: [.fraction([x], [.number(constant), .operatorSymbol("+"), square])], cursor: Cursor())
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(snapshot))
+        }
+        let minus = EditorSnapshot(expression: [.fraction([x], [.number("1"), .operatorSymbol("-"), square])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(minus))
+    }
     func testReciprocalPositiveQuadraticAntiderivative() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for root in 1...9 {
