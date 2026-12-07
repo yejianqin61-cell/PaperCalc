@@ -21,4 +21,26 @@ final class FormulaAccessibilityTests: XCTestCase {
         let cursor = Cursor(path: [CursorPath(atom: 1, slot: .denominator), CursorPath(atom: 0, slot: .exponent)], position: 2)
         XCTAssertEqual(FormulaAccessibility.cursorDescription(cursor), "光标位于第2项的分母，第1项的指数，第3个插入位置")
     }
+
+    func testCursorTraversalEntersCellsAndReversesIncludingEmptyCell() {
+        let formula: [FormulaNode] = [.fraction([.number("1")], []), .variable("x")]
+        let numerator = [CursorPath(atom: 0, slot: .numerator)]
+        let denominator = [CursorPath(atom: 0, slot: .denominator)]
+        let expected = [Cursor(position: 0), Cursor(path: numerator, position: 0), Cursor(path: numerator, position: 1), Cursor(path: denominator, position: 0), Cursor(position: 1), Cursor(position: 2)]
+        for index in expected.indices {
+            let snapshot = EditorSnapshot(expression: formula, cursor: expected[index])
+            XCTAssertEqual(FormulaAccessibility.cursorStep(in: snapshot, delta: 1), expected[min(index + 1, expected.count - 1)])
+            XCTAssertEqual(FormulaAccessibility.cursorStep(in: snapshot, delta: -1), expected[max(index - 1, 0)])
+        }
+        XCTAssertNil(FormulaAccessibility.cursorStep(in: EditorSnapshot(expression: formula, cursor: Cursor(position: 9)), delta: 1))
+    }
+
+    func testCursorTraversalVisitsNestedOptionalCells() {
+        let expression: [FormulaNode] = [.radical(index: [.number("3")], radicand: [.power([.variable("x")], [])])]
+        let index = Cursor(path: [CursorPath(atom: 0, slot: .index)], position: 0)
+        let root = EditorSnapshot(expression: expression, cursor: Cursor())
+        XCTAssertEqual(FormulaAccessibility.cursorStep(in: root, delta: 1), index)
+        let indexEnd = EditorSnapshot(expression: expression, cursor: Cursor(path: index.path, position: 1))
+        XCTAssertEqual(FormulaAccessibility.cursorStep(in: indexEnd, delta: 1), Cursor(path: [CursorPath(atom: 0, slot: .radicand)], position: 0))
+    }
 }

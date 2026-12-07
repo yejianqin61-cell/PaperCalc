@@ -15,6 +15,41 @@ public enum FormulaAccessibility {
         return "光标位于\(location)，第\(cursor.position + 1)个插入位置"
     }
 
+    /// Walk each insertion point, visiting a structured atom's cells in reading order.
+    public static func cursorStep(in snapshot: EditorSnapshot, delta: Int) -> Cursor? {
+        guard delta == -1 || delta == 1 else { return nil }
+        var positions: [Cursor] = []
+        appendPositions(in: snapshot.expression, path: [], to: &positions)
+        guard let index = positions.firstIndex(of: snapshot.cursor) else { return nil }
+        let next = index + delta
+        guard positions.indices.contains(next) else { return snapshot.cursor }
+        return positions[next]
+    }
+
+    private static func appendPositions(in nodes: [FormulaNode], path: [CursorPath], to positions: inout [Cursor]) {
+        positions.append(Cursor(path: path, position: 0))
+        for (index, node) in nodes.enumerated() {
+            for (slot, children) in cells(of: node) {
+                appendPositions(in: children, path: path + [CursorPath(atom: index, slot: slot)], to: &positions)
+            }
+            positions.append(Cursor(path: path, position: index + 1))
+        }
+    }
+
+    private static func cells(of node: FormulaNode) -> [(Cell, [FormulaNode])] {
+        switch node {
+        case .number, .variable, .operatorSymbol: []
+        case let .fraction(numerator, denominator): [(.numerator, numerator), (.denominator, denominator)]
+        case let .power(base, exponent): [(.base, base), (.exponent, exponent)]
+        case let .radical(index, radicand): (index.map { [(.index, $0)] } ?? []) + [(.radicand, radicand)]
+        case let .log(base, argument): (base.map { [(.base, $0)] } ?? []) + [(.argument, argument)]
+        case let .integral(lower, upper, body, _), let .sum(lower, upper, body): [(.lower, lower), (.upper, upper), (.body, body)]
+        case let .derivative(_, body): [(.body, body)]
+        case let .function(_, argument, _): [(.argument, argument)]
+        case let .paren(content, _), let .abs(content, _): [(.content, content)]
+        }
+    }
+
     private static func cellName(_ cell: Cell) -> String {
         switch cell {
         case .numerator: "分子"

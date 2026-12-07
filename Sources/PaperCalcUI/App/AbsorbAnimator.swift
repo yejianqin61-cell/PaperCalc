@@ -663,7 +663,7 @@ public final class CalculatorScreenModel {
     @discardableResult
     public func moveCursorByAccessibilityStep(_ delta: Int) -> Bool {
         guard !animator.isAnimating, delta == -1 || delta == 1 else { return false }
-        let target = editor.cursorByStepping(from: editor.cursor, delta: delta)
+        guard let target = FormulaAccessibility.cursorStep(in: editor.snapshot, delta: delta) else { return false }
         return moveCursor(to: target)
     }
 

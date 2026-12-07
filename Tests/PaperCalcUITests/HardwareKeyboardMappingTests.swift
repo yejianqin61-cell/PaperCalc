@@ -122,6 +122,19 @@ final class HardwareKeyboardMappingTests: XCTestCase {
         }
     }
 
+    func testAccessibilityStepEntersFractionCellThroughModel() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("3")
+            model.sendKey("▭/▭")
+            XCTAssertTrue(model.moveCursor(to: Cursor(position: 0)))
+            XCTAssertTrue(model.moveCursorByAccessibilityStep(1))
+            XCTAssertEqual(model.snapshot.cursor, Cursor(path: [CursorPath(atom: 0, slot: .numerator)], position: 0))
+            XCTAssertTrue(model.moveCursorByAccessibilityStep(-1))
+            XCTAssertEqual(model.snapshot.cursor, Cursor(position: 0))
+        }
+    }
+
     @MainActor
     func testDirectSelectionIsRejectedDuringAnimation() async {
         let model = CalculatorScreenModel(enableAnimation: true)
