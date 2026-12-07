@@ -40,4 +40,23 @@ final class RationalPolynomialCancellationTests: XCTestCase {
             XCTAssertThrowsError(try RationalPolynomialCancellation.cancel(EditorSnapshot(expression: [node], cursor: Cursor())))
         }
     }
+
+    func testZeroPowerAndZeroProductsValidateTheirOperands() throws {
+        let x = FormulaNode.variable("x")
+        let denominator: [FormulaNode] = [x, .operatorSymbol("-"), .number("2")]
+        let validPower = FormulaNode.power([.number("0")], [.number("0")])
+        let valid = FormulaNode.fraction([validPower, .paren(denominator, close: .real)], denominator)
+        let result = try RationalPolynomialCancellation.cancel(EditorSnapshot(expression: [valid], cursor: Cursor()))
+        XCTAssertEqual(result.display, "1；x ≠ 2")
+
+        let undefined = FormulaNode.fraction([.number("1")], [.number("0")])
+        let invalidNumerators: [[FormulaNode]] = [
+            [.power([undefined], [.number("0")]), .paren(denominator, close: .real)],
+            [.number("0"), .operatorSymbol("*"), undefined]
+        ]
+        for numerator in invalidNumerators {
+            let expression: [FormulaNode] = [.fraction(numerator, denominator)]
+            XCTAssertThrowsError(try RationalPolynomialCancellation.cancel(EditorSnapshot(expression: expression, cursor: Cursor())))
+        }
+    }
 }
