@@ -2,7 +2,7 @@ import Foundation
 
 /// Approximate finite integrals of constants and bounded linear sin/cos arguments.
 public enum NumericTrigonometricIntegral {
-    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Int, Double)? {
+    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Double, Double)? {
         guard snapshot.expression.count == 1,
               case let .integral(_, _, body, variable) = snapshot.expression[0], variable == "x",
               body.count == 1, case let .function(name, argument, _) = body[0],
@@ -48,10 +48,20 @@ public enum NumericTrigonometricIntegral {
         }
         guard nodes.first == .variable("x") else { return nil }
         nodes = nodes.dropFirst()
-        if nodes.isEmpty { return (name, sign * coefficient, 0) }
+        var divisor = 1
+        if nodes.first == .operatorSymbol("/") {
+            nodes = nodes.dropFirst()
+            guard let node = nodes.first, case let .number(text) = node,
+                  !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
+                  let parsed = Int(text), (1...16).contains(parsed) else { return nil }
+            divisor = parsed
+            nodes = nodes.dropFirst()
+        }
+        let slope = Double(sign * coefficient) / Double(divisor)
+        if nodes.isEmpty { return (name, slope, 0) }
         guard nodes.first == .operatorSymbol("+") || nodes.first == .operatorSymbol("-"),
               let magnitude = phaseMagnitude(nodes.dropFirst()) else { return nil }
-        return (name, sign * coefficient, nodes.first == .operatorSymbol("-") ? -magnitude : magnitude)
+        return (name, slope, nodes.first == .operatorSymbol("-") ? -magnitude : magnitude)
     }
 
     public static func supports(_ snapshot: EditorSnapshot) -> Bool { integrand(snapshot) != nil }
@@ -81,7 +91,7 @@ public enum NumericTrigonometricIntegral {
         guard a != b else { throw ExactCalculation.Failure.outOfRange }
         guard abs(width) >= max(a.ulp, b.ulp) * 128 else { throw ExactCalculation.Failure.outOfRange }
         let unit = degrees ? Double.pi / 180 : 1.0
-        let factor = unit * Double(coefficient)
+        let factor = unit * coefficient
         let offset = unit * phase
         let startPhase = offset.addingProduct(a, factor)
         let phaseWidth = width * factor

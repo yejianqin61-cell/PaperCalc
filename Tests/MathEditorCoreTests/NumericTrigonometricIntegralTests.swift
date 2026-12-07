@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericTrigonometricIntegralTests: XCTestCase {
+    func testDividedVariableArguments() throws {
+        let x = FormulaNode.variable("x")
+        let cases: [([FormulaNode], String, String, String, Bool, Double)] = [
+            ([x, .operatorSymbol("/"), .number("2")], "sin", "0", "2", false, 0.9193953882637206),
+            ([x, .operatorSymbol("/"), .number("2"), .operatorSymbol("+"), .number("1"), .operatorSymbol("/"), .number("2")], "sin", "0", "2", false, 1.6136907204453395),
+            ([.operatorSymbol("-"), .number("2"), x, .operatorSymbol("/"), .number("4")], "cos", "0", "2", false, 1.682941969615793),
+            ([x, .operatorSymbol("/"), .number("2")], "sin", "0", "180", true, 114.59155902616465)
+        ]
+        for (argument, name, lower, upper, degrees, expected) in cases {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number(lower)], upper: [.number(upper)], body: [.function(name, argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertTrue(NumericTrigonometricIntegral.supports(input))
+            XCTAssertEqual(try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: degrees))), expected, accuracy: 1e-9)
+        }
+        for argument: [FormulaNode] in [[x, .operatorSymbol("/"), .number("0")], [x, .operatorSymbol("/")], [x, .operatorSymbol("/"), .number("17")], [x, .operatorSymbol("/"), x]] {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("2")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
+        }
+    }
     func testFractionalConstantAndPhase() throws {
         let half = FormulaNode.fraction([.number("1")], [.number("2")])
         let cases: [([FormulaNode], Double)] = [

@@ -2,6 +2,15 @@ import XCTest
 @testable import PaperCalcUI
 
 final class NumericIntegralWiringTests: XCTestCase {
+    func testDividedVariableArgumentFromEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            model.toggleAngleUnit()
+            for key in ["∫", "0", "→", "2", "→", "sin", "x", "÷", "2", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.9193953883") }
+    }
     func testFractionalTrigonometricArgumentFromEditor() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run {
