@@ -4,6 +4,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testLinearRationalEquationThroughCalculatorModel() async throws {
+        let x = FormulaNode.variable("x")
+        let fraction = FormulaNode.fraction([x, .operatorSymbol("-"), .number("1")], [x, .operatorSymbol("-"), .number("2")])
+        let snapshot = EditorSnapshot(expression: [fraction, .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "(x-1)/(x-2)=0", result: "", angleUnit: "DEG", displayPrecision: 10)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1") }
+    }
+
     func testMixedLargeDecimalEquationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in
