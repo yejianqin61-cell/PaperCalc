@@ -29,9 +29,14 @@ struct PolynomialExpansionView: View {
                         Text(value.replacingOccurrences(of: "**", with: "^").replacingOccurrences(of: "*", with: "×"))
                             .textSelection(.enabled).accessibilityIdentifier("expansion-result")
                     case .failure:
-                        Text("无法展开此公式，请检查输入及支持范围。")
-                            .foregroundStyle(.red).accessibilityIdentifier("expansion-error")
-                        Button("重试") { coordinator.start(snapshot, expand: expand) }
+                        if (coordinator.failure as? PolynomialExpansionCoordinator.Failure) == .invalidInput {
+                            Text("无法展开此公式，请返回计算器检查输入及支持范围。")
+                                .foregroundStyle(.red).accessibilityIdentifier("expansion-error")
+                        } else {
+                            Text("展开计算失败，请重试。")
+                                .foregroundStyle(.red).accessibilityIdentifier("expansion-error")
+                            Button("重试") { coordinator.start(snapshot, expand: expand) }
+                        }
                     case .timedOut:
                         Text("展开超时，请简化公式后重试。")
                             .foregroundStyle(.red).accessibilityIdentifier("expansion-timeout")

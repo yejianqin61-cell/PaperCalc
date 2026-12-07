@@ -4,6 +4,7 @@ import MathEditorCore
 /// Compiles and expands a snapshot off the main actor; stale results are discarded.
 @MainActor
 public final class PolynomialExpansionCoordinator {
+    public enum Failure: Error, Equatable { case invalidInput, engineFailure }
     private let scheduler: CalculationScheduler
     public var state: CalculationScheduler.State { scheduler.state }
     public var failure: (any Error)? { scheduler.failure }
@@ -18,9 +19,14 @@ public final class PolynomialExpansionCoordinator {
 
     public func start(_ snapshot: EditorSnapshot, expand: @escaping @Sendable (String) async throws -> String) {
         scheduler.start {
-            let request = try PolynomialExpansionRequest.compile(snapshot)
+            let request: PolynomialExpansionRequest
+            do { request = try PolynomialExpansionRequest.compile(snapshot) }
+            catch is CancellationError { throw CancellationError() }
+            catch { throw Failure.invalidInput }
             try Task<Never, Never>.checkCancellation()
-            return try await expand(request.expression)
+            do { return try await expand(request.expression) }
+            catch is CancellationError { throw CancellationError() }
+            catch { throw Failure.engineFailure }
         }
     }
 

@@ -17,7 +17,22 @@ final class PolynomialExpansionCoordinatorTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(80))
         let count = await calls.count
         XCTAssertEqual(count, 0)
-        await MainActor.run { XCTAssertEqual(coordinator.state, .failure) }
+        await MainActor.run {
+            XCTAssertEqual(coordinator.state, .failure)
+            XCTAssertEqual(coordinator.failure as? PolynomialExpansionCoordinator.Failure, .invalidInput)
+        }
+    }
+
+    func testEngineFailureIsDistinctFromInvalidInput() async throws {
+        enum EngineError: Error { case failed }
+        let coordinator = await MainActor.run { PolynomialExpansionCoordinator() }
+        let snapshot = EditorSnapshot(expression: [.variable("x")], cursor: Cursor())
+        await MainActor.run { coordinator.start(snapshot) { _ in throw EngineError.failed } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(coordinator.state, .failure)
+            XCTAssertEqual(coordinator.failure as? PolynomialExpansionCoordinator.Failure, .engineFailure)
+        }
     }
 
     func testReplacementAndCancellationDiscardLateResults() async throws {
