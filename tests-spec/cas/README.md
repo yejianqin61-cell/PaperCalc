@@ -147,3 +147,13 @@ scripts/test-symengine-linux.sh
 g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared -I Sources/SymEngineBridge/include -I "$SYMENGINE_SOURCE_DIR" -I "$SYMENGINE_BUILD_DIR" Sources/SymEngineBridge/SymEngineBridge.cpp -L "$SYMENGINE_BUILD_DIR/symengine" -Wl,-rpath,"$SYMENGINE_BUILD_DIR/symengine" -lsymengine -o "$PAPERCALC_CAS_DIR/bridge/libPaperCalcSymEngine.so"
 python3 -I tests-spec/cas/verify_symengine_derivatives.py --bridge "$PAPERCALC_CAS_DIR/bridge/libPaperCalcSymEngine.so" --symengine-revision 2f6f98537d0575b08f46a40b8065d145a23bc890 --output "$PAPERCALC_CAS_DIR/derivative-report.json"
 ```
+
+## 有界多项式展开参考检查
+
+将当前 `SymEngineBridge.cpp` 编译为共享库后，运行：
+
+```sh
+python3 tests-spec/cas/verify_symengine_expansion.py --bridge /path/to/libPaperCalcSymEngine.so
+```
+
+脚本对 144 个有理系数单变量多项式调用真实展开桥接，并在五个有理点用 Python `Fraction` 根据输入构造公式计算参考值；SymPy 仅用于解析输出多项式和精确代入。该检查不覆盖所有多项式，也不证明非多项式或真实设备上的行为。
