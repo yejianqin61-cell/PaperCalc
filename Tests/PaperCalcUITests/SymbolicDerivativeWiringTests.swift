@@ -4,6 +4,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testNegativeLinearSineExplanationThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in
+                "(-1/90)*pi*cos((1/90)*x*pi)"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "sin", "(−)", "2", "x", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "(-1/90)*pi*cos((1/90)*x*pi)")
+            XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("偶函数") }) == true)
+        }
+    }
     func testLinearSineExplanationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in

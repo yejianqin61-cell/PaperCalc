@@ -167,6 +167,40 @@ public enum DerivativeExplanation {
         }
         if case let .function(name, argument, _) = body[0],
            (name == "sin" || name == "cos"),
+           argument.count == 3 || argument.count == 4,
+           argument[0] == .operatorSymbol("-"),
+           case let .number(text) = argument[1],
+           ["2", "3", "4", "5", "6", "7", "8", "9"].contains(text),
+           argument.last == .variable("x"),
+           argument.count == 3 || argument[2] == .operatorSymbol("*"),
+           let coefficient = Int(text) {
+            let sine = name == "sin"
+            let function = sine ? "cos" : "sin"
+            let expected: String
+            if degrees {
+                func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+                let common = gcd(coefficient, 180)
+                let fraction = "\(coefficient / common)/\(180 / common)"
+                expected = "(-\(fraction))*pi*\(function)((\(fraction))*x*pi)"
+            } else {
+                expected = "-\(coefficient)*\(function)(\(coefficient)*x)"
+            }
+            guard kernelResult == expected else { return nil }
+            let outer = sine ? "cos" : "−sin"
+            let parity = sine ? "余弦是偶函数：cos(−t) = cos(t)。" : "正弦是奇函数：sin(−t) = −sin(t)。"
+            if degrees {
+                return ["角度制先换算为弧度：u = −\(coefficient)πx/180，u′ = −\(coefficient)π/180。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        parity,
+                        "化简得到导数：−\(coefficient)π/180·\(function)(\(coefficient)πx/180)。"]
+            }
+            return ["令 u = −\(coefficient)x，则 u′ = −\(coefficient)。",
+                    "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                    parity,
+                    "化简得到导数：−\(coefficient)·\(function)(\(coefficient)x)。"]
+        }
+        if case let .function(name, argument, _) = body[0],
+           (name == "sin" || name == "cos"),
            argument.count == 2 || argument.count == 3,
            case let .number(text) = argument[0],
            ["2", "3", "4", "5", "6", "7", "8", "9"].contains(text),

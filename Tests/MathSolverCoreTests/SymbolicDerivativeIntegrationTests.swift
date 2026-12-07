@@ -401,11 +401,13 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             for degrees in [false, true] {
                 for coefficient in 2...9 {
                     for explicit in [false, true] {
-                        let argument: [FormulaNode] = [.number(String(coefficient))] + (explicit ? [.operatorSymbol("*")] : []) + [.variable("x")]
-                        let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
-                        let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
-                        let result = try SymEngineDifferentiator.differentiate(request.expression)
-                        XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name) \(coefficient), degrees=\(degrees): \(result)")
+                        for negative in [false, true] {
+                            let argument: [FormulaNode] = (negative ? [.operatorSymbol("-")] : []) + [.number(String(coefficient))] + (explicit ? [.operatorSymbol("*")] : []) + [.variable("x")]
+                            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
+                            let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                            let result = try SymEngineDifferentiator.differentiate(request.expression)
+                            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name) \(negative ? "-" : "")\(coefficient), degrees=\(degrees): \(result)")
+                        }
                     }
                 }
             }

@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testNegativeLinearTrigonometricExplanationIncludesParity() throws {
+        for (name, degrees, result) in [("sin", false, "-2*cos(2*x)"), ("cos", false, "-2*sin(2*x)"),
+                                        ("sin", true, "(-1/90)*pi*cos((1/90)*x*pi)"),
+                                        ("cos", true, "(-1/90)*pi*sin((1/90)*x*pi)")] {
+            let argument: [FormulaNode] = [.operatorSymbol("-"), .number("2"), .variable("x")]
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
+            let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
+            XCTAssertTrue(steps.contains { $0.contains(name == "sin" ? "偶函数" : "奇函数") })
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0", degrees: degrees))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: !degrees))
+        }
+    }
     func testLinearTrigonometricChainRuleRequiresMatchingModeAndResult() {
         for (name, degrees, result) in [("sin", false, "2*cos(2*x)"), ("cos", false, "-2*sin(2*x)"),
                                         ("sin", true, "(1/90)*pi*cos((1/90)*x*pi)"),
