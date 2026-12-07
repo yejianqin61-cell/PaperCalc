@@ -30,7 +30,7 @@ public enum PolynomialAntiderivative {
         }
         if allowRestrictedDomain {
             if snapshot.expression.count == 1,
-               case let .function("tanh", argument, .real) = snapshot.expression[0] {
+               case let .function("tanh", argument, _) = snapshot.expression[0] {
                 let coefficient: Int?
                 if argument == [.variable("x")] { coefficient = 1 }
                 else if (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
@@ -69,7 +69,7 @@ public enum PolynomialAntiderivative {
             if snapshot.expression.count == 1,
                case let .power(base, exponent) = snapshot.expression[0],
                exponent == [.number("2")], base.count == 1,
-               case let .function(name, argument, .real) = base[0], ["sin", "cos"].contains(name) {
+               case let .function(name, argument, _) = base[0], ["sin", "cos"].contains(name) {
                 let coefficient: Int?
                 if argument == [.variable("x")] { coefficient = 1 }
                 else if (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),

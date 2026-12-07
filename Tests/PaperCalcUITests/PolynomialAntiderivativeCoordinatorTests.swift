@@ -3,6 +3,37 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testRecentIntegralsFromCalculatorInput() async throws {
+        let cases: [([String], String)] = [
+            (["tanh", "x"], "(1/1)×ln(cosh(1×x)) + C"),
+            (["sin", "x", "→", "x²"], "(1/2)×x - (1/4)×sin(2×x) + C"),
+            (["x", "√", "1", "+", "x", "x²"], "(1/3)×(x^2 + 1)×sqrt(x^2 + 1) + C"),
+            (["x", "▭/▭", "√", "1", "+", "x", "x²"], "sqrt(x^2 + 1) + C")
+        ]
+        for (keys, expected) in cases {
+            let snapshot = await MainActor.run {
+                let model = CalculatorScreenModel(enableAnimation: false)
+                for key in keys { model.sendKey(key) }
+                return model.graphSnapshot
+            }
+            let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+            for degrees in [false, true] {
+                await MainActor.run { coordinator.start(snapshot, degrees: degrees) }
+                try await Task.sleep(for: .milliseconds(100))
+                let result = keys[0] == "sin" && degrees ? "(1/2)×x - (45/(1×π))×sin((2×x)°) + C" : expected
+                await MainActor.run { XCTAssertEqual(coordinator.state, .success(result), "keys: \(keys)") }
+            }
+        }
+        let incomplete = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("tanh")
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        await MainActor.run { coordinator.start(incomplete) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .failure) }
+    }
     func testPolynomialTimesExponentialFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
