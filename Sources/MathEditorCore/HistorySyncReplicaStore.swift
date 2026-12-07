@@ -24,7 +24,8 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     }
 
     public func snapshot() throws -> [HistorySyncRecord] {
-        try loadUnlocked()
+        try HistorySyncFileLock.validateDataPath(fileURL)
+        return try loadUnlocked()
     }
 
     /// Materialize an empty archive so activation can detect later data loss.

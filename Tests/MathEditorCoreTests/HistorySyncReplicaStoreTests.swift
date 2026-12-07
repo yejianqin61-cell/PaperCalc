@@ -17,6 +17,34 @@ final class HistorySyncReplicaStoreTests: XCTestCase {
         return root
     }
 
+    func testReplicaReadsRejectFileSymlinkAndPreserveTarget() throws {
+        let root = try temporaryDirectory()
+        let target = root.appendingPathComponent("replica.json")
+        let store = HistorySyncReplicaStore(fileURL: target, deviceID: deviceA)
+        try store.append(entry("1"))
+        let before = try Data(contentsOf: target)
+        let alias = root.appendingPathComponent("alias.json")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target)
+        let aliased = HistorySyncReplicaStore(fileURL: alias, deviceID: deviceA)
+        XCTAssertThrowsError(try aliased.snapshot()) { XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink) }
+        XCTAssertThrowsError(try aliased.load()) { XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink) }
+        XCTAssertThrowsError(try aliased.search("1")) { XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink) }
+        XCTAssertThrowsError(try aliased.upsert(entry("2"))) { XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink) }
+        let dangling = root.appendingPathComponent("dangling.json")
+        let missing = root.appendingPathComponent("missing.json")
+        try FileManager.default.createSymbolicLink(at: dangling, withDestinationURL: missing)
+        XCTAssertThrowsError(try HistorySyncReplicaStore(fileURL: dangling, deviceID: deviceA).snapshot()) {
+            XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missing.path))
+        XCTAssertEqual(try Data(contentsOf: target), before)
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: alias.path), target.path)
+        let directoryAlias = root.appendingPathComponent("directory-alias")
+        try FileManager.default.createSymbolicLink(at: directoryAlias, withDestinationURL: root)
+        let viaDirectory = HistorySyncReplicaStore(fileURL: directoryAlias.appendingPathComponent("replica.json"), deviceID: deviceA)
+        XCTAssertEqual(try viaDirectory.load(), [entry("1")])
+    }
+
     func testAppendPreservesHistoryIdempotenceAndTombstones() throws {
         let root = try temporaryDirectory()
         let store = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("replica"), deviceID: deviceA)
