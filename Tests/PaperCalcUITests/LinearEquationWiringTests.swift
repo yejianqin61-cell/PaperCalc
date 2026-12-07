@@ -4,6 +4,28 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testLinearRationalEquationFromKeyboardAndHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
+        await MainActor.run {
+            for key in ["▭/▭", "x", "−", "1", "→", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1", "snapshot: \(model.snapshot)") }
+        let saved = try history.load()
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.result, "x = 1")
+    }
+    func testLinearRationalExcludedRootFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["▭/▭", "x", "−", "1", "→", "x", "−", "1", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解") }
+    }
     func testLinearRationalEquationThroughCalculatorModel() async throws {
         let x = FormulaNode.variable("x")
         let fraction = FormulaNode.fraction([x, .operatorSymbol("-"), .number("1")], [x, .operatorSymbol("-"), .number("2")])
