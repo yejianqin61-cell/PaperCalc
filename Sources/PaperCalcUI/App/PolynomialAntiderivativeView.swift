@@ -14,7 +14,7 @@ struct PolynomialAntiderivativeView: View {
         NavigationStack {
             Form {
                 Section("不定积分") {
-                    Text("支持有理多项式、e^(ax+b)、sin(ax+b)、cos(ax+b)、sinh(ax+b)、cosh(ax+b) 及其前置有理常数倍、括号分组与加减（a、b 为有理数）。C 为任意常数。当前角度模式：\(degrees ? "DEG" : "RAD")。")
+                    Text("支持有理多项式、e^(ax+b)、sin(ax+b)、cos(ax+b)、sinh(ax+b)、cosh(ax+b) 及其有理常数倍、非零有理常数除法、括号分组与加减（a、b 为有理数）。C 为任意常数。当前角度模式：\(degrees ? "DEG" : "RAD")。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待积分公式")

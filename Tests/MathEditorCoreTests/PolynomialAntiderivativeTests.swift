@@ -12,7 +12,12 @@ final class PolynomialAntiderivativeTests: XCTestCase {
         XCTAssertEqual(try integrate([.number("2"), sin]), "(2)×(-cos(x)) + C")
         XCTAssertEqual(try integrate([.fraction([.number("1")], [.number("2")]), .operatorSymbol("*"), sin]), "(1/2)×(-cos(x)) + C")
         XCTAssertEqual(try integrate([.operatorSymbol("-"), .number("2"), group]), "-((2)×((-cos(x)) + ((1/2)×x^2))) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("*"), .number("2")]), "(2)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("/"), .number("2")]), "(1/2)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([.fraction([sin, .operatorSymbol("+"), x], [.fraction([.number("2")], [.number("3")])])]), "(3/2)×((-cos(x)) + ((1/2)×x^2)) + C")
         XCTAssertThrowsError(try integrate([x, sin]))
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("/"), .number("0")]))
+        XCTAssertThrowsError(try integrate([.fraction([sin], [x])]))
         XCTAssertThrowsError(try integrate([.number("0"), .function("sin", [.power([x], [.number("2")])], close: .ghost)]))
         XCTAssertThrowsError(try integrate([.fraction([.number("1")], [.number("0")]), sin]))
     }

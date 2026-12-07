@@ -25,6 +25,7 @@ public enum PolynomialAntiderivative {
             if case .function = node { return true }
             if case let .power(base, _) = node, base == [.variable("e")] { return true }
             if case let .paren(nodes, _) = node { return nodes.contains(where: containsSpecialTerm) }
+            if case let .fraction(numerator, _) = node { return numerator.contains(where: containsSpecialTerm) }
             return false
         }
         let hasSpecialTerm = snapshot.expression.contains(where: containsSpecialTerm)
@@ -64,6 +65,13 @@ public enum PolynomialAntiderivative {
                 return (sign == "-" ? "-(\(primitive.dropLast(4)))" : String(primitive.dropLast(4))) + " + C"
             }
             let nodes = snapshot.expression
+            if nodes.count == 1, case let .fraction(numerator, denominator) = nodes[0] {
+                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: denominator, cursor: Cursor()))
+                guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                let reciprocal = try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor()))
+                let primitive = try integrate(EditorSnapshot(expression: numerator, cursor: Cursor()), degrees: degrees)
+                return "(\(reciprocal))×(\(primitive.dropLast(4))) + C"
+            }
             let implicit = nodes.count == 2
             let explicit = nodes.count == 3 && nodes[1] == .operatorSymbol("*")
             if (implicit || explicit), let last = nodes.last, containsSpecialTerm(last) {
@@ -71,6 +79,14 @@ public enum PolynomialAntiderivative {
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 let primitive = try integrate(EditorSnapshot(expression: [last], cursor: Cursor()), degrees: degrees)
                 return "(\(coefficients[0]))×(\(primitive.dropLast(4))) + C"
+            }
+            let divide = nodes.count == 3 && nodes[1] == .operatorSymbol("/")
+            if (implicit || explicit || divide), containsSpecialTerm(nodes[0]), let last = nodes.last {
+                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [last], cursor: Cursor()))
+                guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                let factor = divide ? try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor())) : coefficients[0]
+                let primitive = try integrate(EditorSnapshot(expression: [nodes[0]], cursor: Cursor()), degrees: degrees)
+                return "(\(factor))×(\(primitive.dropLast(4))) + C"
             }
         }
         if snapshot.expression.count == 1,
