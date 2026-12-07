@@ -20,6 +20,9 @@ if len(cases) != 100:
     raise SystemExit('Expected 100 integral cases')
 requests = []
 for case in cases:
+    if case['input'] == '1/(x*ln(x))' and case['variable'] == 'x':
+        requests.append({'id': case['id'], 'kind': 'reciprocalXLog', 'value': 0})
+        continue
     if case['input'] == 'sin(2*x)^3' and case['variable'] == 'x':
         requests.append({'id': case['id'], 'kind': 'sinCubed', 'value': 2})
         continue
@@ -129,8 +132,8 @@ for case in cases:
             requests.append({'id': case['id'], 'kind': match.group(1), 'value': coefficient})
 if sorted(item['value'] for item in requests if item['kind'] == 'monomial') != list(range(11)) or len({item['id'] for item in requests}) != len(requests):
     raise SystemExit('Expected one distinct monomial for each power from 0 through 10')
-if len(requests) != 92 or sum(item['kind'] == 'sinCubed' and item['value'] == 2 for item in requests) != 1 or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('expSinProduct', 'expCosProduct')) != [('expCosProduct', 11), ('expSinProduct', 11), ('expSinProduct', 23)] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSinProduct', 'cosCosProduct')) != [('cosCosProduct', 12), ('cosCosProduct', 32), ('sinSinProduct', 12)] or sorted(item['value'] for item in requests if item['kind'] == 'sinCosProduct') != [11, 23, 32] or sorted(item['value'] for item in requests if item['kind'] == 'differenceSquaresReciprocal') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'squaredQuadraticReciprocal') != [1, 2, 3] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('powerSin', 'powerCos')) != [('powerCos', 31), ('powerSin', 21), ('powerSin', 22)] or sorted(item['kind'] for item in requests if item['kind'] in ('xSin', 'xCos')) != ['xCos', 'xSin'] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('tanSquared', 'secSquared')) != [('secSquared', 1), ('tanSquared', 1), ('tanSquared', 2)] or sorted(item['value'] for item in requests if item['kind'] == 'inverseCircularRadical') != [1, 2, 3] or sum(item['kind'] == 'linearRadical' for item in requests) != 1 or sum(item['kind'] == 'tanh' for item in requests) != 1 or sorted(item['kind'] for item in requests if item['kind'].startswith('quadraticRadical')) != ['quadraticRadicalProduct', 'quadraticRadicalQuotient'] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSquared', 'cosSquared')) != [(kind, value) for kind in ('cosSquared', 'sinSquared') for value in (1, 2, 3)] or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'powerTimesLog') != [101, 201] or len([item for item in requests if item['kind'] == 'powerTimesExp']) != 7:
-    raise SystemExit('Expected 92 selected cases, including one cubed sine case')
+if len(requests) != 93 or sum(item['kind'] == 'reciprocalXLog' for item in requests) != 1 or sum(item['kind'] == 'sinCubed' and item['value'] == 2 for item in requests) != 1 or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('expSinProduct', 'expCosProduct')) != [('expCosProduct', 11), ('expSinProduct', 11), ('expSinProduct', 23)] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSinProduct', 'cosCosProduct')) != [('cosCosProduct', 12), ('cosCosProduct', 32), ('sinSinProduct', 12)] or sorted(item['value'] for item in requests if item['kind'] == 'sinCosProduct') != [11, 23, 32] or sorted(item['value'] for item in requests if item['kind'] == 'differenceSquaresReciprocal') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'squaredQuadraticReciprocal') != [1, 2, 3] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('powerSin', 'powerCos')) != [('powerCos', 31), ('powerSin', 21), ('powerSin', 22)] or sorted(item['kind'] for item in requests if item['kind'] in ('xSin', 'xCos')) != ['xCos', 'xSin'] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('tanSquared', 'secSquared')) != [('secSquared', 1), ('tanSquared', 1), ('tanSquared', 2)] or sorted(item['value'] for item in requests if item['kind'] == 'inverseCircularRadical') != [1, 2, 3] or sum(item['kind'] == 'linearRadical' for item in requests) != 1 or sum(item['kind'] == 'tanh' for item in requests) != 1 or sorted(item['kind'] for item in requests if item['kind'].startswith('quadraticRadical')) != ['quadraticRadicalProduct', 'quadraticRadicalQuotient'] or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSquared', 'cosSquared')) != [(kind, value) for kind in ('cosSquared', 'sinSquared') for value in (1, 2, 3)] or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'powerTimesLog') != [101, 201] or len([item for item in requests if item['kind'] == 'powerTimesExp']) != 7:
+    raise SystemExit('Expected 93 selected cases, including the logarithmic reciprocal case')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {item['id'] for item in responses} != {item['id'] for item in requests}:
@@ -142,7 +145,7 @@ for case in cases:
         results.append({'id': case['id'], 'outcome': 'skipped', 'reason': 'outside selected bounded antiderivative subset'})
         continue
     response = by_id[case['id']]
-    if case['input'] in ('sqrt(x)', '1/sqrt(x)', 'x^(3/2)', 'ln(x)', 'ln(2*x)', 'x*ln(x)', 'x^2*ln(x)'):
+    if case['input'] in ('sqrt(x)', '1/sqrt(x)', 'x^(3/2)', 'ln(x)', 'ln(2*x)', 'x*ln(x)', 'x^2*ln(x)', '1/(x*ln(x))'):
         x = sympy.Symbol('x', positive=True)
     elif case['input'] in ('1/x', '1/x^2', '1/x^3'):
         x = sympy.Symbol('x', real=True, nonzero=True)
@@ -160,7 +163,14 @@ for case in cases:
             primitive = sympy.sympify(primitive_text, locals={'x': x, 'e': sympy.E})
             integrand = sympy.sympify(case['sympy_input'], locals={'x': x})
             reference = sympy.sympify(case['expected'], locals={'x': x})
-            if case['input'] in difference_squares:
+            if case['input'] == '1/(x*ln(x))':
+                t = sympy.Symbol('t', positive=True)
+                points = (sympy.exp(t), sympy.exp(-t))
+                if any(sympy.simplify((sympy.diff(primitive, x) - integrand).subs(x, point)) != 0 for point in points):
+                    failure = 'derivative does not equal integrand on both intervals'
+                elif any(sympy.simplify(sympy.diff(primitive - reference, x).subs(x, point)) != 0 for point in points):
+                    failure = 'difference from reference is not constant on both intervals'
+            elif case['input'] in difference_squares:
                 a = difference_squares[case['input']]
                 t = sympy.Symbol('t', positive=True)
                 points = (a + t, -a - t, a * (t - 1) / (t + 1))
@@ -178,7 +188,7 @@ for case in cases:
                     'reason': failure, 'actual': actual, 'elapsed_ms': response['elapsedMilliseconds']})
 counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
 times = sorted(row['elapsed_ms'] for row in results if 'elapsed_ms' in row)
-report = {'schema': 'papercalc.antiderivative-bank/27',
+report = {'schema': 'papercalc.antiderivative-bank/28',
           'cases_sha256': hashlib.sha256(source).hexdigest(), 'sympy_version': sympy.__version__,
           'total': len(results), **counts,
           'p95_integrate_ms': times[int((len(times) - 1) * .95)] if times else None, 'results': results}

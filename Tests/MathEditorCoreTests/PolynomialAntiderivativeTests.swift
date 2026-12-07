@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalXTimesNaturalLog() throws {
+        let x = FormulaNode.variable("x")
+        let functions: [FormulaNode] = [.log(base: nil, argument: [x]), .function("ln", [x], close: .ghost)]
+        for fn in functions {
+            for denominator: [FormulaNode] in [[x, fn], [x, .operatorSymbol("*"), fn]] {
+                for expression: [FormulaNode] in [[.fraction([.number("1")], denominator)], [.number("1"), .operatorSymbol("/"), .paren(denominator, close: .ghost)]] {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "ln(|ln(x)|) + C")
+                    }
+                }
+            }
+        }
+        let shifted = FormulaNode.log(base: nil, argument: [.number("2"), x])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], [x, shifted])], cursor: Cursor())))
+    }
     func testCubedTrigonometricAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         for a in 1...5 {

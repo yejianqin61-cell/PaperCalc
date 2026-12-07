@@ -29,6 +29,21 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let logarithmicDenominator: [FormulaNode]?
+            if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0], top == [.number("1")] { logarithmicDenominator = bottom }
+            else if snapshot.expression.count == 3, snapshot.expression[0] == .number("1"), snapshot.expression[1] == .operatorSymbol("/"),
+                    case let .paren(content, _) = snapshot.expression[2] { logarithmicDenominator = content }
+            else { logarithmicDenominator = nil }
+            if let body = logarithmicDenominator, (body.count == 2 || (body.count == 3 && body[1] == .operatorSymbol("*"))),
+               body[0] == .variable("x"), let last = body.last {
+                let isNaturalLog: Bool
+                switch last {
+                case let .log(base, argument): isNaturalLog = base == nil && argument == [.variable("x")]
+                case let .function(name, argument, _): isNaturalLog = name == "ln" && argument == [.variable("x")]
+                default: isNaturalLog = false
+                }
+                if isNaturalLog { return "ln(|ln(x)|) + C" }
+            }
             func positiveLinearCoefficient(_ nodes: [FormulaNode]) -> Int? {
                 if nodes == [.variable("x")] { return 1 }
                 guard (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
