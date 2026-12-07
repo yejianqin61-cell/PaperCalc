@@ -28,8 +28,10 @@ public enum RationalPolynomialCancellation {
         } else { throw ExactCalculation.Failure.unsupported }
         let top = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: numerator, cursor: Cursor()))
         let bottom = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: denominator, cursor: Cursor()))
-        guard (2...17).contains(top.count), bottom.count == 2, bottom[1] != "0" else { throw ExactCalculation.Failure.unsupported }
+        guard bottom.count == 2, bottom[1] != "0" else { throw ExactCalculation.Failure.unsupported }
         let root = try calculate(try calculate("0", "-", bottom[0]), "/", bottom[1])
+        if top == ["0"] { return Result(expression: "0", excludedValue: root) }
+        guard (2...17).contains(top.count) else { throw ExactCalculation.Failure.unsupported }
         let degree = top.count - 1
         var quotient = Array(repeating: "0", count: degree)
         quotient[degree - 1] = top[degree]
