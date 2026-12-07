@@ -121,6 +121,10 @@ public struct MathEditor {
             if key == "undo" { undo() } else { redo() }
             return
         }
+        if key == "left" || key == "right" {
+            applyInput(key)
+            return
+        }
         let before = snapshot
         applyInput(key)
         guard snapshot != before else { return }
