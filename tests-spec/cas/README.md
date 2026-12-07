@@ -15,7 +15,8 @@
 | `verify_cas.py` | 独立重算 300 题与 9 条 M2 用例，写两份校验报告 |
 | `verify_symengine_polynomial_expansion_bank.py` | 在化简题中筛选有理系数多项式展开子集并实测桥接库；范围外跳过 |
 | `symengine-polynomial-expansion-bank-report.json` | 上述展开子集的一次实测结果；不是 80 题通用化简报告 |
-| `PolynomialAntiderivativeBankRunner.swift`、`verify_polynomial_antiderivative_bank.py` | 通过项目不定积分接口验证单项式及线性函数子集 |
+| `PolynomialAntiderivativeBankRunner.swift`、`verify_polynomial_antiderivative_bank.py` | 通过项目不定积分接口核对现有 100 道积分题 |
+| `quadratic-root-antiderivative-bank-report.json` | 现有 100 道积分题的一次模型实测结果 |
 | `polynomial-antiderivative-bank-report.json` | 先前 11 条单项式子集的一次实测结果 |
 | `function-antiderivative-bank-report.json` | 单项式和线性函数共 32 条的一次实测结果，其余题目跳过 |
 | `reciprocal-antiderivative-bank-report.json` | 加入单独的 1/x 后 33 条的一次实测结果，其余题目跳过 |
@@ -51,7 +52,7 @@ python3 tests-spec/cas/verify_symengine_polynomial_expansion_bank.py \
 
 脚本检查原始表达式是次数不超过 16 的有理系数多项式，并排除请求因式分解的参考形式；不覆盖约分、根式、三角恒等式、通用化简或 App 输入。传入的修订号仅为调用方声明，不从二进制验证。
 
-运行不定积分单项式及线性函数子集（需 Swift、Python 和 SymPy）：
+运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 
 ```sh
 swiftc -parse-as-library Sources/MathEditorCore/*.swift \
@@ -67,7 +68,7 @@ python3 tests-spec/cas/verify_linear_log_antiderivatives.py --runner /tmp/paperc
 python3 tests-spec/cas/verify_power_exp_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
 ```
 
-题库脚本选择原题 `x^0` 至 `x^10`、单独的 `1/x`、`1/x^2`、`1/x^3`、`sqrt(x)`、`1/sqrt(x)`、`x^(3/2)`、正二次分母的倒数、线性、平方及三次分子形式、有界线性参数的自然对数与幂乘自然对数，以及 `exp`、幂乘指数函数、`sin`、`cos`、`sinh`、`cosh`，以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与题目比较。倒数按非零实数检查，平方根、半整数幂和自然对数在正实数上核对导数；它不验证通用积分或界面输入。
+题库脚本以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与现有 100 道积分题比较；有不连续点的部分形式按连续区间分别核对。Linux CI 工作流已配置编译模型运行器、运行此对照并保存报告；实际执行结果以工作流运行记录为准。该检查使用单一 SymPy 参考，不验证通用积分、Apple 平台或界面输入。
 
 | 分类 | 条数 | 覆盖 |
 |---|---:|---|

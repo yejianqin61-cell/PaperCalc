@@ -115,6 +115,26 @@ jobs:
       - name: Build and test with Swift on Linux
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build --force-resolved-versions && swift test --force-resolved-versions && bash scripts/test-libbf-linux.sh'
 
+      - name: Compile integral model runner
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/PolynomialAntiderivativeBankRunner.swift -o .build/cas-antiderivative-runner
+          '
+
+      - name: Compare integral model against reference bank
+        run: |
+          python -I tests-spec/cas/verify_polynomial_antiderivative_bank.py \
+            --runner "$PWD/.build/cas-antiderivative-runner" \
+            --output "$RUNNER_TEMP/papercalc-integral-report.json"
+
+      - name: Upload integral model report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integral-model-report
+          path: ${{ runner.temp }}/papercalc-integral-report.json
+          if-no-files-found: ignore
+
   symengine-linux:
     runs-on: ubuntu-latest
     steps:
