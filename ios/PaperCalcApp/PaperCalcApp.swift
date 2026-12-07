@@ -24,6 +24,9 @@ struct PaperCalcPrototypeApp: App {
                 asynchronousDifferentiation: { expression, variable in
                     try SymEngineDifferentiator.differentiate(expression, variable: variable)
                 },
+                asynchronousExpansion: { expression in
+                    try SymEngineExpander.expand(expression)
+                },
                 asynchronousEquationSolver: { expression, variable in
                     try SymEnginePolynomialSolver.solveRealPolynomial(expression, variable: variable)
                 },

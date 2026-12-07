@@ -17,6 +17,9 @@ public struct CalculatorScreen: View {
     @State private var isShowingUnitConversion = false
     @State private var unitConversionModel = UnitConversionModel()
     @State private var isShowingBinomial = false
+    @State private var isShowingExpansion = false
+    @State private var expansionSnapshot: EditorSnapshot?
+    private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
     @State private var isShowingComplex = false
     @State private var complexModel = ComplexCalculatorModel()
@@ -44,6 +47,7 @@ public struct CalculatorScreen: View {
                 asynchronousRatioDecimal: (@Sendable (String, String) async throws -> String)? = nil,
                 asynchronousExactIntegerProgram: (@Sendable (String) async throws -> String)? = nil,
                 asynchronousDifferentiation: (@Sendable (String, String) async throws -> String)? = nil,
+                asynchronousExpansion: (@Sendable (String) async throws -> String)? = nil,
                 asynchronousEquationSolver: (@Sendable (String, String) async throws -> [String])? = nil,
                 asynchronousApproximateProgram: (@Sendable (String) async throws -> String)? = nil,
                 factorial: ((Int) throws -> String)? = nil,
@@ -64,6 +68,7 @@ public struct CalculatorScreen: View {
                 trigonometric: ((String, String, String, Bool) throws -> String)? = nil,
                 hyperbolic: ((String, String, String) throws -> String)? = nil,
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
+        self.asynchronousExpansion = asynchronousExpansion
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
             asynchronousSquareRoot: asynchronousSquareRoot, asynchronousNthRoot: asynchronousNthRoot,
@@ -247,6 +252,11 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingMatrix) { MatrixCalculatorView(model: $matrixModel) }
         .sheet(isPresented: $isShowingVector) { VectorCalculatorView(model: $vectorModel) }
         .sheet(isPresented: $isShowingStatistics) { StatisticsView(model: $statisticsModel) }
+        .sheet(isPresented: $isShowingExpansion) {
+            if let snapshot = expansionSnapshot, let asynchronousExpansion {
+                PolynomialExpansionView(snapshot: snapshot, expand: asynchronousExpansion)
+            }
+        }
         .sheet(isPresented: $isShowingBinomial) {
             BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
         }
@@ -316,6 +326,10 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("unit-open")
                 Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
                     .accessibilityIdentifier("binomial-open")
+                if asynchronousExpansion != nil {
+                    Button("多项式展开") { expansionSnapshot = model.graphSnapshot; isShowingExpansion = true }
+                        .accessibilityIdentifier("expansion-open")
+                }
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")
             } label: {

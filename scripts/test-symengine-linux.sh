@@ -118,3 +118,9 @@ swiftc -parse-as-library -I "$build_dir" -I "$build_dir/module" -L "$build_dir" 
   "$repo_root/tests-spec/integration/RealEquationModelIntegration.swift" \
   -o "$build_dir/real-equation-model-integration"
 "$build_dir/real-equation-model-integration"
+swiftc -parse-as-library -I "$build_dir" -I "$build_dir/module" -L "$build_dir" \
+  -lPaperCalcUI -lMathEditorCore -lMathSolverCore \
+  -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/tests-spec/integration/RealExpansionIntegration.swift" \
+  -o "$build_dir/real-expansion-integration"
+"$build_dir/real-expansion-integration"
