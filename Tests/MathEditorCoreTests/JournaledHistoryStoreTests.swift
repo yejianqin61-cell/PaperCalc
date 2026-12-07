@@ -46,6 +46,41 @@ final class JournaledHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try reopened.pendingDeletionCount(), 0)
         XCTAssertThrowsError(try reopened.append(first))
     }
+
+    func testLocalConfigurationRejectsOverlappingPathsWithoutWriting() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = root.appendingPathComponent("history.json")
+        let journal = root.appendingPathComponent("journal.json")
+        let original = Data("preserve".utf8)
+        try original.write(to: history)
+        let symlink = root.appendingPathComponent("symlink.json")
+        let hardlink = root.appendingPathComponent("hardlink.json")
+        try FileManager.default.createSymbolicLink(at: symlink, withDestinationURL: history)
+        try FileManager.default.linkItem(at: history, to: hardlink)
+        for conflicting in [history, symlink, hardlink] {
+            XCTAssertThrowsError(try JournaledHistoryStore.local(historyURL: history, journalURL: conflicting)) {
+                XCTAssertEqual($0 as? JournaledHistoryStore.ConfigurationFailure, .overlappingPaths)
+            }
+        }
+        for lockPath in [root.appendingPathComponent("journal.json.sync-lock"), root.appendingPathComponent("journal.json.recovery.sync-lock")] {
+            XCTAssertThrowsError(try JournaledHistoryStore.local(historyURL: lockPath, journalURL: journal)) {
+                XCTAssertEqual($0 as? JournaledHistoryStore.ConfigurationFailure, .overlappingPaths)
+            }
+        }
+        XCTAssertThrowsError(try JournaledHistoryStore.local(historyURL: URL(string: "https://example.com/history")!, journalURL: journal))
+        XCTAssertEqual(try Data(contentsOf: history), original)
+    }
+
+    func testLocalConfigurationSupportsSeparatePaths() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try JournaledHistoryStore.local(historyURL: root.appendingPathComponent("history.json"), journalURL: root.appendingPathComponent("pending.json"))
+        let record = entry("5")
+        try store.append(record)
+        XCTAssertEqual(try store.load().map(\.id), [record.id])
+    }
 }
 
 private final class FailingHistoryStore: CalculationHistoryAccess, @unchecked Sendable {

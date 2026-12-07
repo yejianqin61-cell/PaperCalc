@@ -4,6 +4,7 @@ import Foundation
 /// destination must use distinct files, and callers must route every write and
 /// delete through this store (or a coordinator using the same journal).
 public final class JournaledHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
+    public enum ConfigurationFailure: Error, Equatable { case nonFileURL, overlappingPaths }
     private let journal: PendingHistoryJournal
     private let destination: any CalculationHistoryAccess
     private let recovery: PendingHistoryRecovery
@@ -12,6 +13,30 @@ public final class JournaledHistoryStore: CalculationHistoryAccess, @unchecked S
         self.journal = journal
         self.destination = destination
         self.recovery = PendingHistoryRecovery(journal: journal, destination: destination)
+    }
+
+    /// Builds the local-file variant after checking its data and lock paths.
+    /// The containing directories must remain under the application's control.
+    public static func local(historyURL: URL, journalURL: URL) throws -> JournaledHistoryStore {
+        guard historyURL.isFileURL, journalURL.isFileURL else { throw ConfigurationFailure.nonFileURL }
+        func lockURL(_ url: URL) -> URL {
+            url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".sync-lock")
+        }
+        let urls = [historyURL, journalURL, lockURL(journalURL), lockURL(journalURL.appendingPathExtension("recovery"))]
+        let canonical = urls.map { $0.standardizedFileURL.resolvingSymlinksInPath().path }
+        guard Set(canonical).count == canonical.count else { throw ConfigurationFailure.overlappingPaths }
+        var existingIDs: Set<String> = []
+        for path in canonical where FileManager.default.fileExists(atPath: path) {
+            let attributes = try FileManager.default.attributesOfItem(atPath: path)
+            if let device = attributes[.systemNumber] as? NSNumber,
+               let inode = attributes[.systemFileNumber] as? NSNumber {
+                let fileID = "\(device.uint64Value):\(inode.uint64Value)"
+                guard existingIDs.insert(fileID).inserted else { throw ConfigurationFailure.overlappingPaths }
+            }
+        }
+        let canonicalHistory = URL(fileURLWithPath: canonical[0])
+        let canonicalJournal = URL(fileURLWithPath: canonical[1])
+        return JournaledHistoryStore(journal: PendingHistoryJournal(fileURL: canonicalJournal), destination: CalculationHistoryStore(fileURL: canonicalHistory))
     }
 
     /// Saved entries remain readable while pending deletions are hidden.
