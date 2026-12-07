@@ -68,10 +68,19 @@ public enum PolynomialFiniteLimit {
             return try value(PolynomialIntegral.coefficients(for: snapshot), at: point)
         }
         if top.count == 1, case let .function("sin", argument, _) = top[0] {
-            let phase = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            var phase = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             let denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
-            guard try value(phase, at: point) == "0" else { throw ExactCalculation.Failure.unsupported }
-            let ratio = try rationalLimit(phase, denominator, point: point)
+            let phaseAtPoint = try value(phase, at: point)
+            var negative = false
+            if phaseAtPoint != "0" {
+                guard degrees, let phaseInteger = Int64(phaseAtPoint), phaseInteger.isMultiple(of: 180) else {
+                    throw ExactCalculation.Failure.unsupported
+                }
+                negative = !(phaseInteger / 180).isMultiple(of: 2)
+                phase[0] = try calculate(phase[0], "-", phaseAtPoint)
+            }
+            var ratio = try rationalLimit(phase, denominator, point: point)
+            if negative { ratio = try calculate("0", "-", ratio) }
             guard degrees, ratio != "0" else { return ratio }
             let coefficient = try calculate(ratio, "/", "180")
             let expression: [FormulaNode] = [operand(coefficient), .operatorSymbol("*"), .variable("pi")]

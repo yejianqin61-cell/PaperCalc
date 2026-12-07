@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testDegreeSineLimitsAtNonzeroZeros() throws {
+        let x = FormulaNode.variable("x")
+        func quotient(_ zero: Int) -> EditorSnapshot {
+            let denominator: [FormulaNode] = [x, .operatorSymbol(zero < 0 ? "+" : "-"), .number(String(abs(zero)))]
+            return EditorSnapshot(expression: [.fraction([.function("sin", [x], close: .real)], denominator)], cursor: Cursor())
+        }
+        for (zero, expected) in [(180, "-π/180"), (-180, "-π/180"), (360, "π/180"), (-360, "π/180")] {
+            XCTAssertEqual(try PolynomialFiniteLimit.evaluate(quotient(zero), approaching: String(zero), degrees: true), expected)
+        }
+        let phase: [FormulaNode] = [.number("5"), .power([x], [.number("2")])]
+        let nonlinear = EditorSnapshot(expression: [.fraction([.function("sin", phase, close: .real)], [x, .operatorSymbol("-"), .number("6")])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(nonlinear, approaching: "6", degrees: true), "-π/3")
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(quotient(180), approaching: "180", degrees: false))
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(quotient(90), approaching: "90", degrees: true))
+    }
     func testSinePolynomialRatiosAtZeroPhase() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
