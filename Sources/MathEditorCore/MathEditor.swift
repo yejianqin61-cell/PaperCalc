@@ -157,6 +157,25 @@ public struct MathEditor {
         redoHistory.removeAll()
     }
 
+    /// Inserts at a validated location as one edit, restoring the original
+    /// expression and cursor if that edit is undone.
+    @discardableResult
+    public mutating func insertOperand(_ node: FormulaNode, at target: Cursor) -> Bool {
+        let before = snapshot
+        let previousSelection = selection
+        guard moveCursor(to: target) else { return false }
+        insert(node)
+        guard snapshot.expression != before.expression else {
+            restore(before)
+            selection = previousSelection
+            return false
+        }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+        return true
+    }
+
     public mutating func undo() {
         guard let previous = undoHistory.popLast() else { return }
         redoHistory.append(snapshot)

@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class SelectionNavigationTests: XCTestCase {
+    func testTargetedInsertionUndoRedoAndInvalidTarget() {
+        var editor = MathEditor()
+        editor.replaceExpression([.number("2"), .operatorSymbol("+")])
+        XCTAssertTrue(editor.moveCursor(to: Cursor(position: 0)))
+        let before = editor.snapshot
+        XCTAssertFalse(editor.insertOperand(.number("1"), at: Cursor(position: 99)))
+        XCTAssertEqual(editor.snapshot, before)
+        XCTAssertTrue(editor.insertOperand(.number("1"), at: Cursor(position: 2)))
+        let after = editor.snapshot
+        editor.undo()
+        XCTAssertEqual(editor.snapshot, before)
+        editor.redo()
+        XCTAssertEqual(editor.snapshot, after)
+    }
     func testArrowCollapsesEitherSelectionOrientationToRequestedBoundary() {
         let expression: [FormulaNode] = [.number("1"), .operatorSymbol("+"), .number("2")]
         for (anchor, focus) in [(1, 3), (3, 1)] {

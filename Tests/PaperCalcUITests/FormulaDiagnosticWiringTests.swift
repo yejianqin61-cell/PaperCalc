@@ -20,6 +20,34 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
         }
     }
 
+    func testUndoRepairRestoresOriginalCursor() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "+"] { model.sendKey(key) }
+            XCTAssertTrue(model.moveCursor(to: Cursor(position: 0)))
+            let before = model.snapshot
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+            model.sendKey("undo")
+            XCTAssertEqual(model.snapshot, before)
+        }
+    }
+
+    func testRepairDoesNotRestoreStaleAsyncResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
+                try? await Task.sleep(for: .milliseconds(40)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run {
+            for key in ["2", "1", "n!", "=", "+"] { model.sendKey(key) }
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertNotEqual(model.calculationResult, "stale") }
+    }
+
     func testFillMissingFractionDenominatorAndRejectOtherDiagnostic() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

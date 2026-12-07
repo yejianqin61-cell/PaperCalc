@@ -1646,8 +1646,7 @@ public final class CalculatorScreenModel {
         guard !animator.isAnimating, let diagnostic = diagnostics.first,
               diagnostic.kind == .missingOperand else { return nil }
         var candidate = editor
-        guard candidate.moveCursor(to: diagnostic.cursor) else { return nil }
-        candidate.insertOperand(.number("1"))
+        guard candidate.insertOperand(.number("1"), at: diagnostic.cursor) else { return nil }
         let updated = FormulaValidator.validate(candidate.snapshot, degrees: angleUnit == .deg,
                                                 bindings: variableValues)
         guard updated.filter(\.blocksCalculation).count < diagnostics.filter(\.blocksCalculation).count else { return nil }
