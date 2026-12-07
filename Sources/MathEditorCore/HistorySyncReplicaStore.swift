@@ -27,6 +27,14 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
         try loadUnlocked()
     }
 
+    /// Materialize an empty archive so activation can detect later data loss.
+    func ensureInitialized() throws {
+        try withFileLock {
+            let current = try loadUnlocked()
+            if !FileManager.default.fileExists(atPath: fileURL.path) { try saveUnlocked(current) }
+        }
+    }
+
     /// Visible entries sort by creation time descending; UUID breaks ties so
     /// replicas converge on the same presentation order.
     public func visibleEntries() throws -> [CalculationHistoryEntry] {

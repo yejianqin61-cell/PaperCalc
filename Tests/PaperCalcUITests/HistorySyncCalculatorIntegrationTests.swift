@@ -23,11 +23,10 @@ final class HistorySyncCalculatorIntegrationTests: XCTestCase {
         let secondID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
         let firstURL = root.appendingPathComponent("first.json")
         let identityURL = root.appendingPathComponent("identity.json")
-        let prepared = try HistorySyncBootstrap.prepare(legacyURL: legacyURL, identityURL: identityURL, replicaURL: firstURL)
-        let first = prepared.store
-        let firstID = try HistorySyncDeviceIdentity(fileURL: identityURL).loadOrCreate()
+        let activation = HistorySyncActivation(legacyURL: legacyURL, identityURL: identityURL, replicaURL: firstURL, markerURL: root.appendingPathComponent("activated.json"))
+        let first = try activation.activateAfterQuiescingLegacyWrites()
         let second = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("second.json"), deviceID: secondID)
-        XCTAssertEqual(prepared.imported.imported, 1)
+        XCTAssertEqual(try first.load().count, 1)
         XCTAssertEqual(try Data(contentsOf: legacyURL), original)
         let remote = IntegrationHistoryTransport()
         let firstSync = HistorySyncCoordinator(store: first, transport: remote)
@@ -48,7 +47,7 @@ final class HistorySyncCalculatorIntegrationTests: XCTestCase {
         _ = try await firstSync.synchronize()
         let afterDelete = await MainActor.run { firstModel.historySearch("2+3") }
         XCTAssertTrue(afterDelete.isEmpty)
-        let reopened = HistorySyncReplicaStore(fileURL: firstURL, deviceID: firstID)
+        let reopened = try activation.reopen()
         XCTAssertNil(try reopened.snapshot().first?.entry)
         await MainActor.run { for key in ["AC", "7", "="] { firstModel.sendKey(key) } }
         _ = try await firstSync.synchronize()

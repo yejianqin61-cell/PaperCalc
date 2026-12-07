@@ -31,6 +31,7 @@ public enum HistorySyncBootstrap {
             // Validate an existing replica even if the legacy history is empty.
             _ = try store.snapshot()
             let imported = try store.importLegacy(from: legacy)
+            try store.ensureInitialized()
             return Result(store: store, imported: imported)
         }
     }
