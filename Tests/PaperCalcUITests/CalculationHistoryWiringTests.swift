@@ -168,4 +168,28 @@ final class CalculationHistoryWiringTests: XCTestCase {
         }
         XCTAssertEqual(try Data(contentsOf: blocker), Data("preserve".utf8))
     }
+
+    func testFailedSaveWarningSurvivesSuccessfulHistoryOperations() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let blocker = root.appendingPathComponent("blocker")
+        try Data("preserve".utf8).write(to: blocker)
+        let store = CalculationHistoryStore(fileURL: blocker.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["1", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.historyError, "历史保存失败")
+            XCTAssertTrue(model.historySearch("").isEmpty)
+            XCTAssertEqual(model.historyError, "历史保存失败")
+            XCTAssertTrue(model.deleteHistory(id: UUID()))
+            XCTAssertEqual(model.historyError, "历史保存失败")
+        }
+        try FileManager.default.removeItem(at: blocker)
+        await MainActor.run {
+            for key in ["AC", "3", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.historyError, "历史保存失败")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["3"])
+    }
 }

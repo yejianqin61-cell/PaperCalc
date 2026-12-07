@@ -247,6 +247,7 @@ public final class CalculatorScreenModel {
     private var scheduledApproximation = false
     private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
+    private var hasUnsavedHistory = false
     public private(set) var answerError: String?
     private var lastAnswer: String?
     private var lastAnswerApproximation: String?
@@ -1322,8 +1323,8 @@ public final class CalculatorScreenModel {
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
             angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision,
             variableBindings: restoredVariableBindings ?? variableValues, approximateValue: approximation)
-        do { try historyStore.append(entry); lastAnswer = answer; lastAnswerApproximation = approximation; historyError = nil }
-        catch { historyError = "历史保存失败" }
+        do { try historyStore.append(entry); lastAnswer = answer; lastAnswerApproximation = approximation; updateHistoryError(nil) }
+        catch { hasUnsavedHistory = true; updateHistoryError(nil) }
     }
 
     private func exactOperand(_ text: String) -> FormulaNode? {
@@ -1460,20 +1461,20 @@ public final class CalculatorScreenModel {
 
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
         guard let historyStore else { return [] }
-        do { let entries = try historyStore.search(query); historyError = nil; return entries }
-        catch { historyError = "历史读取失败"; return [] }
+        do { let entries = try historyStore.search(query); updateHistoryError(nil); return entries }
+        catch { updateHistoryError("历史读取失败"); return [] }
     }
 
     @discardableResult
     public func deleteHistory(id: UUID) -> Bool {
         guard let historyStore else { return false }
-        do { try historyStore.delete(id: id); historyError = nil; onStateChange?(); return true }
-        catch { historyError = "历史删除失败"; onStateChange?(); return false }
+        do { try historyStore.delete(id: id); updateHistoryError(nil); onStateChange?(); return true }
+        catch { updateHistoryError("历史删除失败"); onStateChange?(); return false }
     }
 
     public func restoreHistory(_ entry: CalculationHistoryEntry) {
         guard CalculationHistoryStore.validBindings(entry.variableBindings) else {
-            historyError = "历史变量值无效"
+            updateHistoryError("历史变量值无效")
             onStateChange?()
             return
         }
@@ -1489,6 +1490,11 @@ public final class CalculatorScreenModel {
         }
         refreshCalculation(for: editor.snapshot)
         onStateChange?()
+    }
+
+    private func updateHistoryError(_ detail: String?) {
+        historyError = ([hasUnsavedHistory ? "历史保存失败" : nil, detail].compactMap { $0 }).joined(separator: "；")
+        if historyError?.isEmpty == true { historyError = nil }
     }
 
     public func locateFirstDiagnostic() {
