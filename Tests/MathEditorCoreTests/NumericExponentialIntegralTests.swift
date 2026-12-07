@@ -63,13 +63,25 @@ final class NumericExponentialIntegralTests: XCTestCase {
         let x = FormulaNode.variable("x")
         let zero: [FormulaNode] = [.number("0")], one: [FormulaNode] = [.number("1")]
         let square = integral([.power([x], [.number("2")])], zero, one)
+        XCTAssertTrue(NumericExponentialIntegral.isCandidate(square))
         XCTAssertFalse(NumericExponentialIntegral.supports(square))
+        XCTAssertThrowsError(try NumericExponentialIntegral.evaluate(square))
         let invalid = integral([.fraction([.number("1")], [.number("0")])], zero, one)
         XCTAssertFalse(NumericExponentialIntegral.supports(invalid))
         XCTAssertThrowsError(try NumericExponentialIntegral.evaluate(integral([x], zero, [.number("701")])))
         XCTAssertThrowsError(try NumericExponentialIntegral.evaluate(integral([x], zero, [.number("1001")])))
         let close = integral([x], [.number("1")], [.fraction([.number("10000000000000001")], [.number("10000000000000000")])])
         XCTAssertThrowsError(try NumericExponentialIntegral.evaluate(close))
+    }
+    func testCandidateRoutingDefersComplexityValidation() {
+        let x = FormulaNode.variable("x")
+        let term = FormulaNode.power([x, .operatorSymbol("+"), .number("1")], [.number("16")])
+        let sum = (0..<60).flatMap { $0 == 0 ? [term] : [.operatorSymbol("+"), term] }
+        let candidate = integral([.paren(sum, close: .real)], [.number("0")], [.number("1")])
+        XCTAssertTrue(NumericExponentialIntegral.isCandidate(candidate))
+        XCTAssertThrowsError(try NumericExponentialIntegral.evaluate(candidate))
+        let unrelated = EditorSnapshot(expression: [.number("1")], cursor: Cursor())
+        XCTAssertFalse(NumericExponentialIntegral.isCandidate(unrelated))
     }
     func testCancelledRequestStops() async {
         let input = integral([.variable("x")], [.number("0")], [.number("1")])

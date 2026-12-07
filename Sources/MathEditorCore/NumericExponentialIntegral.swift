@@ -25,6 +25,15 @@ public enum NumericExponentialIntegral {
     }
     public static func supports(_ snapshot: EditorSnapshot) -> Bool { (try? coefficients(snapshot)) != nil }
 
+    /// Cheap routing check; `evaluate` performs all validation off the caller's thread.
+    public static func isCandidate(_ snapshot: EditorSnapshot) -> Bool {
+        guard snapshot.expression.count == 1,
+              case let .integral(_, _, body, variable) = snapshot.expression[0], variable == "x",
+              body.count == 1, case let .power(base, exponent) = body[0],
+              base == [.variable("e")], exponent.count <= 16 else { return false }
+        return true
+    }
+
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
         try Task<Never, Never>.checkCancellation()
         let (slope, offset) = try coefficients(snapshot)

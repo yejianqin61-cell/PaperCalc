@@ -1176,7 +1176,7 @@ public final class CalculatorScreenModel {
             calculationScheduler.start { try NumericTrigonometricIntegral.evaluate(snapshot, degrees: degrees) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
-           calculationScheduler.state == .idle, NumericExponentialIntegral.supports(snapshot) {
+           calculationScheduler.state == .idle, NumericExponentialIntegral.isCandidate(snapshot) {
             scheduledApproximation = true
             calculationScheduler.start { try NumericExponentialIntegral.evaluate(snapshot) }
         }
