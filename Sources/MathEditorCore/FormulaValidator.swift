@@ -1,10 +1,17 @@
 /// A definite calculation error and the cursor location that can be edited to fix it.
 public struct FormulaDiagnostic: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain, tooComplex }
-    public enum Severity: Equatable, Sendable { case l1 }
+    public enum Kind: Equatable, Sendable { case missingOperand, zeroDenominator, zeroDivisor, invalidDomain, tooComplex, ambiguousNegativePower }
+    public enum Severity: Equatable, Sendable { case l1, l2, l3 }
     public let kind: Kind
     public let cursor: Cursor
-    public var severity: Severity { .l1 }
+    public var severity: Severity {
+        switch kind {
+        case .invalidDomain: .l2
+        case .ambiguousNegativePower: .l3
+        default: .l1
+        }
+    }
+    public var blocksCalculation: Bool { severity == .l1 || severity == .l2 }
     public var message: String {
         switch kind {
         case .missingOperand: return "请补齐算式"
@@ -12,6 +19,7 @@ public struct FormulaDiagnostic: Equatable, Sendable {
         case .zeroDivisor: return "除数不能为零"
         case .invalidDomain: return "超出实数定义域"
         case .tooComplex: return "算式过于复杂"
+        case .ambiguousNegativePower: return "负号在幂外，使用括号可明确底数"
         }
     }
 }
@@ -70,6 +78,7 @@ public enum FormulaValidator {
     public static func validate(_ snapshot: EditorSnapshot, degrees: Bool = true, bindings: [String: String] = [:]) -> [FormulaDiagnostic] {
         if let diagnostic = complexityDiagnostic(snapshot) { return [diagnostic] }
         var diagnostics: [FormulaDiagnostic] = []
+        var warnings: [FormulaDiagnostic] = []
         func add(_ kind: FormulaDiagnostic.Kind, path: [CursorPath], position: Int) {
             guard diagnostics.count < 32 else { return }
             diagnostics.append(FormulaDiagnostic(kind: kind, cursor: Cursor(path: path, position: position)))
@@ -285,6 +294,14 @@ public enum FormulaValidator {
             }
             for (index, node) in nodes.enumerated() {
                 guard diagnostics.count < 32 else { return }
+                if node == .operatorSymbol("-"), index + 1 < nodes.count,
+                   case .power = nodes[index + 1],
+                   index == 0 || {
+                       guard case let .operatorSymbol(previous) = nodes[index - 1] else { return false }
+                       return ["+", "-", "*", "/", "mod", "nPr", "nCr", "="].contains(previous)
+                   }(), warnings.count < 32 {
+                    warnings.append(FormulaDiagnostic(kind: .ambiguousNegativePower, cursor: Cursor(path: path, position: index)))
+                }
                 func child(_ content: [FormulaNode], _ slot: Cell, required: Bool = true) {
                     walk(content, path: path + [CursorPath(atom: index, slot: slot)], required: required, depth: depth + 1)
                 }
@@ -389,6 +406,6 @@ public enum FormulaValidator {
             }
         }
         walk(snapshot.expression, path: [], required: false, depth: 0)
-        return diagnostics
+        return diagnostics + warnings.prefix(max(0, 32 - diagnostics.count))
     }
 }

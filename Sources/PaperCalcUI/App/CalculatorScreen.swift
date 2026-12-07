@@ -531,11 +531,14 @@ public struct CalculatorScreen: View {
                 .accessibilityIdentifier("trackpad-diagnostic")
             Spacer()
             if let diagnostic = model.diagnostics.first {
-                Text(diagnostic.message).font(.caption).foregroundStyle(.red)
+                Text(diagnostic.message).font(.caption).foregroundStyle(diagnostic.blocksCalculation ? .red : .orange)
                     .accessibilityIdentifier("calculation-diagnostic")
                 Button("定位") { model.locateFirstDiagnostic() }
                     .font(.caption)
                     .accessibilityIdentifier("diagnostic-locate")
+            }
+            if model.diagnostics.first?.blocksCalculation == true {
+                EmptyView()
             } else if model.isCalculationLoading {
                 ProgressView().controlSize(.small).accessibilityLabel("正在计算")
                 Button("取消") { model.cancelCalculation() }

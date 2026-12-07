@@ -804,19 +804,21 @@ public final class CalculatorScreenModel {
         piDecimalScheduler.cancel()
         diagnostics = FormulaValidator.validate(original, degrees: angleUnit == .deg,
                                                 bindings: restoredVariableBindings ?? variableValues)
-        let snapshot = diagnostics.isEmpty ? resolvedSnapshot(original) : original
+        let blockingDiagnostic = diagnostics.first(where: \.blocksCalculation)
+        let snapshot = blockingDiagnostic == nil ? resolvedSnapshot(original) : original
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
         scheduledIntegerProgram = false
         scheduledExactCalculus = false
         scheduledRootExact = nil
-        if let diagnostic = diagnostics.first {
+        if let diagnostic = blockingDiagnostic {
             switch diagnostic.kind {
             case .missingOperand: evaluation = .failure(ExactCalculation.Failure.incomplete)
             case .zeroDenominator, .zeroDivisor: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
             case .invalidDomain: evaluation = .failure(ExactCalculation.Failure.undefined)
             case .tooComplex: evaluation = .failure(ExactCalculation.Failure.outOfRange)
+            case .ambiguousNegativePower: break
             }
         } else {
             evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
@@ -827,7 +829,7 @@ public final class CalculatorScreenModel {
         largeIntegerResult = nil
         approximateResult = nil
         approximateSubmitted = false
-        if !diagnostics.isEmpty {
+        if blockingDiagnostic != nil {
             calculationResult = nil
             isShowingDecimal = false
             return
@@ -1553,7 +1555,7 @@ public final class CalculatorScreenModel {
 
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
-        if let diagnostic = diagnostics.first {
+        if let diagnostic = diagnostics.first(where: \.blocksCalculation) {
             calculationResult = diagnostic.message
             return true
         }

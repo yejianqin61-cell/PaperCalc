@@ -4,6 +4,16 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testNegativePowerWarningDoesNotBlockPreviewOrSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["-", "3", "x²"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .ambiguousNegativePower)
+            XCTAssertEqual(model.calculationPreview, "-9")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "-9")
+        }
+    }
     func testFractionZeroPercentDenominatorIsLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
