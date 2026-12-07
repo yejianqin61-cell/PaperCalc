@@ -169,7 +169,8 @@ public enum DerivativeExplanation {
            (name == "sin" || name == "cos"), argument.count == 1,
            case let .power(base, exponent) = argument[0], base == [.variable("x")],
            exponent.count == 1, case let .number(text) = exponent[0],
-           ["3", "4", "5", "6", "7", "8", "9"].contains(text), let power = Int(text) {
+           text.utf8.allSatisfy({ (48...57).contains($0) }), let power = Int(text),
+           (3...16).contains(power), text == String(power) {
             let sine = name == "sin"
             let function = sine ? "cos" : "sin"
             let outer = sine ? "cos" : "−sin"

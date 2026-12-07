@@ -404,7 +404,7 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
                 let squareRequest = try SymbolicDerivativeRequest.compile(squareSnapshot, degrees: degrees)
                 let squareResult = try SymEngineDifferentiator.differentiate(squareRequest.expression)
                 XCTAssertNotNil(DerivativeExplanation.steps(for: squareSnapshot, kernelResult: squareResult, degrees: degrees), "\(name) x² degrees=\(degrees): \(squareResult)")
-                for power in 3...9 {
+                for power in 3...16 {
                     let inner = FormulaNode.power([.variable("x")], [.number(String(power))])
                     let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [inner], close: .real)])], cursor: Cursor())
                     let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)

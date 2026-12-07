@@ -4,6 +4,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testTwoDigitTrigonometricPowerExplanationThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in
+                "(1/18)*x**9*pi*cos((1/180)*x**10*pi)"
+            })
+        }
+        await MainActor.run { for key in ["d/dx", "sin", "x", "xⁿ", "1", "0", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "(1/18)*x**9*pi*cos((1/180)*x**10*pi)")
+            XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("幂法则") }) == true)
+        }
+    }
     func testCubicSineExplanationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in
