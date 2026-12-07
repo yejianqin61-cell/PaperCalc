@@ -2,6 +2,18 @@ import Foundation
 import XCTest
 @testable import MathEditorCore
 
+private actor DuplicateSnapshotBackend: HistorySyncCASBackend {
+    private let records: [HistorySyncRecord]
+    private var writes = 0
+    init(records: [HistorySyncRecord]) { self.records = records }
+    func read() async throws -> HistorySyncCASSnapshot { HistorySyncCASSnapshot(revision: "1", records: records) }
+    func compareAndSwap(expectedRevision: String?, records: [HistorySyncRecord]) async throws -> Bool {
+        writes += 1
+        return true
+    }
+    func writeCount() -> Int { writes }
+}
+
 private actor SimulatedCASBackend: HistorySyncCASBackend {
     enum Failure: Error { case uncertainCommit }
     private var revision: Int?
@@ -46,6 +58,23 @@ private actor SimulatedCASBackend: HistorySyncCASBackend {
 }
 
 final class HistorySyncCASTransportTests: XCTestCase {
+    func testDuplicateRemoteIdentifiersAreRejectedWithoutWriting() async throws {
+        let first = record(1, device: deviceA)
+        let newer = record(1, device: deviceB, counter: 2, deleted: true)
+        for records in [[first, first], [first, newer]] {
+            for incoming in [[], [record(2, device: deviceA)]] {
+                let backend = DuplicateSnapshotBackend(records: records)
+                let transport = try HistorySyncCASTransport(backend: backend)
+                do {
+                    _ = try await transport.exchange(incoming)
+                    XCTFail("expected duplicate remote identifier rejection")
+                } catch HistorySyncCASTransport.Failure.invalidRemoteSnapshot { }
+                let writes = await backend.writeCount()
+                XCTAssertEqual(writes, 0)
+            }
+        }
+    }
+
     private let deviceA = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     private let deviceB = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
     private func record(_ suffix: Int, device: UUID, counter: UInt64 = 1, deleted: Bool = false) -> HistorySyncRecord {

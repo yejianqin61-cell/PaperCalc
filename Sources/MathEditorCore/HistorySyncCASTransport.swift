@@ -1,6 +1,7 @@
 import Foundation
 
 /// A nil revision means the remote object does not exist and records is empty.
+/// A complete snapshot contains at most one record per identifier.
 public struct HistorySyncCASSnapshot: Sendable {
     public let revision: String?
     public let records: [HistorySyncRecord]
@@ -45,6 +46,7 @@ public struct HistorySyncCASTransport: HistorySyncTransport {
             try Task<Never, Never>.checkCancellation()
             guard snapshot.revision.map({ !$0.isEmpty && $0.utf8.count <= 256 }) ?? snapshot.records.isEmpty else { throw Failure.invalidRemoteSnapshot }
             try checkCapacity(snapshot.records)
+            guard Set(snapshot.records.map(\.id)).count == snapshot.records.count else { throw Failure.invalidRemoteSnapshot }
             let remote = try HistorySyncMerge.merge([], snapshot.records)
             let merged = try HistorySyncMerge.merge(remote, incoming)
             try checkCapacity(merged)
