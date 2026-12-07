@@ -147,6 +147,7 @@ public struct KeyboardView: View {
                         if isSelected && interaction.isPagePinned {
                             Image(systemName: "pin.fill")
                                 .font(.system(size: 9))
+                                .accessibilityHidden(true)
                         }
                     }
                     .foregroundStyle(tabForeground(for: page, isSelected: isSelected))
@@ -159,6 +160,8 @@ public struct KeyboardView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(page.isLockedInM1)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityValue(isSelected && interaction.isPagePinned ? "已固定" : "")
                 .accessibilityIdentifier("tab-\(page.title)")
             }
         }
@@ -322,6 +325,9 @@ public struct AngleUnitButton: View {
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("角度单位")
+        .accessibilityValue(angleUnit == .deg ? "角度" : "弧度")
+        .accessibilityHint("轻点切换角度单位")
         .accessibilityIdentifier("angle-unit-button")
     }
 }

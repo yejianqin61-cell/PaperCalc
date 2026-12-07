@@ -4,6 +4,24 @@ import UIKit
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testKeyboardAccessibilitySelectionAndPinState() {
+        let app = XCUIApplication()
+        app.launch()
+        let basic = app.buttons["tab-基础"]
+        let functions = app.buttons["tab-函数"]
+        XCTAssertTrue(basic.waitForExistence(timeout: 15))
+        XCTAssertTrue(basic.isSelected)
+        XCTAssertFalse(functions.isSelected)
+        functions.tap()
+        XCTAssertTrue(functions.isSelected)
+        XCTAssertFalse(basic.isSelected)
+        functions.tap()
+        XCTAssertEqual(functions.value as? String, "已固定")
+        functions.tap()
+        XCTAssertNotEqual(functions.value as? String, "已固定")
+    }
+
+    @MainActor
     func testWideWindowCanOpenHistorySidebar() throws {
         let app = XCUIApplication()
         app.launch()
@@ -834,14 +852,15 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     // 1. P3-04 Case 5: DEG / RAD toggle above formula editor
     let angleBtn = app.buttons["angle-unit-button"]
     XCTAssertTrue(angleBtn.waitForExistence(timeout: 15), "DEG/RAD button should appear above editor")
-    XCTAssertEqual(angleBtn.label, "DEG")
+    XCTAssertEqual(angleBtn.label, "角度单位")
+    XCTAssertEqual(angleBtn.value as? String, "角度")
     angleBtn.tap()
     Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertEqual(angleBtn.label, "RAD")
+    XCTAssertEqual(angleBtn.value as? String, "弧度")
     saveShot("p3-01-angle-rad-and-tabs.png")
     angleBtn.tap()
     Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertEqual(angleBtn.label, "DEG")
+    XCTAssertEqual(angleBtn.value as? String, "角度")
 
     // 2. P3-04 Cases 1 & 2: Five tabs, locked 矩阵·统计 disabled, persistent row, and swipe skip across locked page
     for tabTitle in ["基础", "函数", "微积分", "矩阵·统计", "变量"] {
