@@ -232,6 +232,11 @@ public struct CalculatorScreen: View {
                 if let error = model.historyError {
                     Text(error).font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("history-error")
+                    if model.hasUnrefreshedHistoryAnswer {
+                        Button("重试读取历史") { _ = model.refreshExternalHistory() }
+                            .font(.caption)
+                            .accessibilityIdentifier("history-retry-read")
+                    }
                     if let notice = model.pendingHistoryNotice {
                         Text(notice).font(.caption).foregroundStyle(.red)
                             .accessibilityIdentifier("history-pending-notice")

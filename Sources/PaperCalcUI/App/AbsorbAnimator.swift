@@ -248,6 +248,7 @@ public final class CalculatorScreenModel {
     private var scheduledApproximation = false
     private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
+    public private(set) var hasUnrefreshedHistoryAnswer = false
     public private(set) var historyRevision: UInt64 = 0
     private struct PendingHistory {
         let entry: CalculationHistoryEntry
@@ -1695,12 +1696,21 @@ public final class CalculatorScreenModel {
     }
 
     private func updateHistoryError(_ detail: String?) {
-        historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", hasDurableHistoryRecoveryFailure ? "历史恢复失败" : nil, detail].compactMap { $0 }).joined(separator: "；")
+        let readFailure = hasUnrefreshedHistoryAnswer || detail == "历史读取失败"
+        historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", hasDurableHistoryRecoveryFailure ? "历史恢复失败" : nil,
+                         readFailure ? "历史读取失败" : nil, detail == "历史读取失败" ? nil : detail].compactMap { $0 }).joined(separator: "；")
         if historyError?.isEmpty == true { historyError = nil }
     }
 
     private func refreshLastAnswer(from store: any CalculationHistoryAccess) throws {
-        let latest = try store.load().first
+        let latest: CalculationHistoryEntry?
+        do {
+            latest = try store.load().first
+            hasUnrefreshedHistoryAnswer = false
+        } catch {
+            hasUnrefreshedHistoryAnswer = true
+            throw error
+        }
         lastAnswer = latest.map { entry in
             let valid = !FormulaValidator.validate(entry.snapshot).contains { $0.kind == .tooComplex }
             let resolved = valid ? resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:]) : entry.snapshot

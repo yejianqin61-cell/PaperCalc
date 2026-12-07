@@ -64,7 +64,7 @@ final class CalculationHistoryWiringTests: XCTestCase {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
             XCTAssertFalse(model.deleteHistory(id: UUID()))
-            XCTAssertEqual(model.historyError, "历史删除失败")
+            XCTAssertEqual(model.historyError, "历史读取失败；历史删除失败")
         }
         XCTAssertEqual(try Data(contentsOf: url), original)
     }

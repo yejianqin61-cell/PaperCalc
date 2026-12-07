@@ -4,6 +4,29 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class JournaledHistoryModelTests: XCTestCase {
+    func testStartupReadFailureCanBeRetriedWithoutLosingAnswer() async {
+        let store = RecoverableReadFailureStore()
+        store.setFailure(recover: false, load: true)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            XCTAssertTrue(model.hasUnrefreshedHistoryAnswer)
+            XCTAssertEqual(model.historyError, "历史读取失败")
+            XCTAssertFalse(model.refreshExternalHistory())
+            XCTAssertTrue(model.hasUnrefreshedHistoryAnswer)
+        }
+        store.setFailure(recover: false, load: false)
+        await MainActor.run {
+            XCTAssertEqual(model.historySearch("").map(\.result), ["7"])
+            XCTAssertTrue(model.hasUnrefreshedHistoryAnswer)
+            XCTAssertEqual(model.historyError, "历史读取失败")
+            XCTAssertTrue(model.refreshExternalHistory())
+            XCTAssertFalse(model.hasUnrefreshedHistoryAnswer)
+            XCTAssertNil(model.historyError)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+    }
+
     func testRetryReportsReadFailureAndCanRecover() async {
         let store = RecoverableReadFailureStore()
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
@@ -81,7 +104,7 @@ final class JournaledHistoryModelTests: XCTestCase {
             XCTAssertEqual(model.historyError, "历史读取失败")
             for key in ["1", "+", "1", "="] { model.sendKey(key) }
             XCTAssertEqual(model.calculationResult, "2")
-            XCTAssertEqual(model.historyError, "历史保存失败")
+            XCTAssertEqual(model.historyError, "历史保存失败；历史读取失败")
             XCTAssertEqual(model.pendingHistoryCount, 1)
             XCTAssertFalse(model.retryPendingHistorySaves())
         }
