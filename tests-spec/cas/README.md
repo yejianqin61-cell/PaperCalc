@@ -93,6 +93,17 @@ python3 tests-spec/cas/verify_trigonometric_identity_samples.py --runner /tmp/pa
 
 脚本从化简题中筛选两类有界恒等式，核对模型输出及 SymPy 化简；题库参考答案也由 SymPy 生成，不构成独立双来源验证。其他题目跳过。另用 mpmath 高精度按弧度和角度计算有限采样值，并检查错误系数被模型拒绝；这不是设备角度模式验收。Apple 设备尚未验收。
 
+运行指数与对数恒等式题库对照（需 Swift、Python 和 mpmath）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/ExponentialLogIdentityBankRunner.swift -o /tmp/papercalc-exp-log-bank
+python3 tests-spec/cas/verify_exponential_log_identity_bank.py \
+  --runner /tmp/papercalc-exp-log-bank --output /tmp/papercalc-exp-log-report.json
+```
+
+脚本固定映射八道题的公式结构，核对模型输出、原对数定义域和有限高精度采样；其他题目跳过。这不验证通用公式解析或 Apple 设备。
+
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 
 ```sh
