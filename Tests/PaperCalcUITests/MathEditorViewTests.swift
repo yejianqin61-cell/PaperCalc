@@ -7,6 +7,19 @@ import SwiftMath
 
 final class MathEditorViewTests: XCTestCase {
 
+    func testOversizedFormulaConversionDoesNotTraverse() async {
+        await MainActor.run {
+            var deep: FormulaNode = .number("1")
+            for _ in 0..<64 { deep = .paren([deep], close: .real) }
+            for expression: [FormulaNode] in [[deep], Array(repeating: .number("1"), count: 4097)] {
+                let converted = SnapshotToMathList.convert(EditorSnapshot(expression: expression, cursor: Cursor()))
+                XCTAssertTrue(converted.mathList.atoms.isEmpty)
+                XCTAssertTrue(converted.cells.isEmpty)
+                XCTAssertTrue(converted.ghostParens.isEmpty)
+            }
+        }
+    }
+
     // Case 1: fraction([3], [x, +, 1]) converts to LaTeX equivalent to \frac{3}{x+1}
     func testCase1_SnapshotFractionConvertsToExpectedLaTeX() async {
         let latex = await MainActor.run {

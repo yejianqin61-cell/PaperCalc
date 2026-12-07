@@ -571,7 +571,7 @@ public struct CalculatorScreen: View {
         let displayed = displayedSnapshotAndOverlay()
         return MathEditorView(
             snapshot: displayed.snapshot,
-            selection: displayed.snapshot == model.snapshot ? model.editor.selection : nil,
+            selection: FormulaValidator.isWithinComplexityLimits(displayed.snapshot) && displayed.snapshot == model.snapshot ? model.editor.selection : nil,
             fontSize: 34,
             formulaOpacity: displayed.opacity,
             absorbOverlay: displayed.overlay,
@@ -647,8 +647,11 @@ public struct CalculatorScreen: View {
     }
 
     private func capturePreAbsorbRectIfNeeded() {
-        guard let label = labelHolder.label else { return }
         let snap = model.snapshot
+        guard FormulaValidator.isWithinComplexityLimits(snap), let label = labelHolder.label else {
+            cachedBeforeRect = .zero
+            return
+        }
         var previewEditor = model.editor
         previewEditor.input("fraction")
         guard let transition = AbsorbTransition.detect(before: snap, after: previewEditor.snapshot) else {
@@ -665,6 +668,7 @@ public struct CalculatorScreen: View {
     }
 
     private func displayedSnapshotAndOverlay() -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {
+        guard FormulaValidator.isWithinComplexityLimits(model.snapshot) else { return (model.snapshot, 1.0, nil) }
         switch model.animator.stage {
         case .idle:
             return (model.snapshot, 1.0, nil)
@@ -711,6 +715,7 @@ public struct CalculatorScreen: View {
     }
 
     private func diagnosticSummary(for snapshot: EditorSnapshot) -> String {
+        guard FormulaValidator.isWithinComplexityLimits(snapshot) else { return "formula-too-complex" }
         let latex = SnapshotToMathList.convert(snapshot).mathList
         let str = MTMathListBuilder.mathListToString(latex)
         let cursorDesc = snapshot.cursor.path.map { "\($0.atom):\($0.slot.rawValue)" }.joined(separator: "/")
@@ -719,6 +724,7 @@ public struct CalculatorScreen: View {
 
     private func previewHint(for snapshot: EditorSnapshot) -> String {
         guard !snapshot.expression.isEmpty else { return "" }
+        guard FormulaValidator.isWithinComplexityLimits(snapshot) else { return "算式过于复杂" }
         let converted = SnapshotToMathList.convert(snapshot)
         return MTMathListBuilder.mathListToString(converted.mathList)
     }

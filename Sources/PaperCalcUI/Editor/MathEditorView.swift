@@ -125,66 +125,74 @@ public struct MathEditorView: View {
     }
 
     public var body: some View {
-        GeometryReader { proxy in
-            TimelineView(.periodic(from: lastEditDate, by: 0.5)) { timeline in
-                let cursorOn = isCursorVisible(at: timeline.date)
-                ZStack(alignment: .topLeading) {
-                    MathUILabelRepresentable(
-                        snapshot: snapshot,
-                        selection: selection,
-                        fontSize: fontSize,
-                        formulaOpacity: formulaOpacity,
-                        holder: labelHolder ?? internalHolder
-                    ) { resolved in
-                        if resolved != overlayModel {
-                            overlayModel = resolved
-                        }
-                    }
-                    .id(colorScheme)
-                    .allowsHitTesting(false)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+        Group {
+            if !FormulaValidator.isWithinComplexityLimits(snapshot) {
+                Text("公式过于复杂，暂无法显示")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                GeometryReader { proxy in
+                    TimelineView(.periodic(from: lastEditDate, by: 0.5)) { timeline in
+                        let cursorOn = isCursorVisible(at: timeline.date)
+                        ZStack(alignment: .topLeading) {
+                            MathUILabelRepresentable(
+                                snapshot: snapshot,
+                                selection: selection,
+                                fontSize: fontSize,
+                                formulaOpacity: formulaOpacity,
+                                holder: labelHolder ?? internalHolder
+                            ) { resolved in
+                                if resolved != overlayModel {
+                                    overlayModel = resolved
+                                }
+                            }
+                            .id(colorScheme)
+                            .allowsHitTesting(false)
+                            .frame(width: proxy.size.width, height: proxy.size.height)
 
-                    CellOverlay(
-                        model: overlayModel,
-                        cursorVisible: cursorOn,
-                        absorbOverlay: absorbOverlay
-                    )
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .contentShape(Rectangle())
-                .onTapGesture { location in
-                    lastEditDate = Date()
-                    guard let onSelectCursor,
-                          let label = (labelHolder ?? internalHolder).label else { return }
-                    let converted = SnapshotToMathList.convert(snapshot)
-                    let target = CellOverlayModel.hitTestCursor(
-                        at: location,
-                        converted: converted,
-                        snapshot: snapshot,
-                        in: label
-                    )
-                    onSelectCursor(target)
-                }
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 8)
-                        .onChanged { value in
-                            guard let onSelectRange,
+                            CellOverlay(
+                                model: overlayModel,
+                                cursorVisible: cursorOn,
+                                absorbOverlay: absorbOverlay
+                            )
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                        }
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .contentShape(Rectangle())
+                        .onTapGesture { location in
+                            lastEditDate = Date()
+                            guard let onSelectCursor,
                                   let label = (labelHolder ?? internalHolder).label else { return }
                             let converted = SnapshotToMathList.convert(snapshot)
-                            let anchor = CellOverlayModel.hitTestCursor(
-                                at: value.startLocation, converted: converted, snapshot: snapshot, in: label
+                            let target = CellOverlayModel.hitTestCursor(
+                                at: location,
+                                converted: converted,
+                                snapshot: snapshot,
+                                in: label
                             )
-                            let focus = CellOverlayModel.hitTestCursor(
-                                at: value.location, converted: converted, snapshot: snapshot, in: label
-                            )
-                            lastEditDate = Date()
-                            onSelectRange(anchor, focus)
+                            onSelectCursor(target)
                         }
-                )
-            }
-            .onChange(of: snapshot) { _, _ in
-                lastEditDate = Date()
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 8)
+                                .onChanged { value in
+                                    guard let onSelectRange,
+                                          let label = (labelHolder ?? internalHolder).label else { return }
+                                    let converted = SnapshotToMathList.convert(snapshot)
+                                    let anchor = CellOverlayModel.hitTestCursor(
+                                        at: value.startLocation, converted: converted, snapshot: snapshot, in: label
+                                    )
+                                    let focus = CellOverlayModel.hitTestCursor(
+                                        at: value.location, converted: converted, snapshot: snapshot, in: label
+                                    )
+                                    lastEditDate = Date()
+                                    onSelectRange(anchor, focus)
+                                }
+                        )
+                    }
+                    .onChange(of: snapshot) { _, _ in
+                        lastEditDate = Date()
+                    }
+                }
             }
         }
         .frame(minHeight: 140)
