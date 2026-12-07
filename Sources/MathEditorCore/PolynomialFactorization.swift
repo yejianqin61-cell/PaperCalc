@@ -13,7 +13,8 @@ public enum PolynomialFactorization {
     }
 
     public static func factor(_ snapshot: EditorSnapshot) throws -> String {
-        let coefficients = try PolynomialIntegral.coefficients(for: snapshot)
+        var coefficients = try PolynomialIntegral.coefficients(for: snapshot)
+        while coefficients.count > 1 && coefficients.last == "0" { coefficients.removeLast() }
         guard (3...17).contains(coefficients.count), coefficients.last != "0" else { throw ExactCalculation.Failure.unsupported }
         let degree = coefficients.count - 1
         func gcd(_ a: Int, _ b: Int) -> Int {
