@@ -191,6 +191,7 @@ public struct MathEditorView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("数学公式编辑框")
+        .accessibilityValue(Text(FormulaAccessibility.description(of: snapshot.expression)))
         .accessibilityIdentifier("math-editor-view")
     }
 
