@@ -15,7 +15,6 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
         let deviceID: UUID
         let records: [HistorySyncRecord]
     }
-    private static let lock = NSLock()
     private let fileURL: URL
     private let deviceID: UUID
 
@@ -25,7 +24,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     }
 
     public func snapshot() throws -> [HistorySyncRecord] {
-        try Self.lock.withLock { try loadUnlocked() }
+        try loadUnlocked()
     }
 
     /// Visible entries sort by creation time descending; UUID breaks ties so
@@ -122,9 +121,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     }
 
     private func withFileLock<T>(_ body: () throws -> T) throws -> T {
-        try Self.lock.withLock {
-            try HistorySyncFileLock.withLock(for: fileURL, body)
-        }
+        try HistorySyncFileLock.withLock(for: fileURL, body)
     }
 
     private func loadUnlocked() throws -> [HistorySyncRecord] {
