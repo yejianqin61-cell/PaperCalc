@@ -33,6 +33,7 @@ public struct UnitConversionModel {
         case .time: from = .hour; to = .minute
         case .area: from = .squareMetre; to = .squareCentimetre
         case .volume: from = .litre; to = .millilitre
+        case .speed: from = .metrePerSecond; to = .kilometrePerHour
         }
         invalidate()
     }

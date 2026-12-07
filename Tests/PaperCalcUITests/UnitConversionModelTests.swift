@@ -2,6 +2,27 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testSpeedCategorySupportsSelectionSwapAndDimensionIsolation() {
+        var model = UnitConversionModel()
+        model.setCategory(.speed)
+        XCTAssertEqual(model.from, .metrePerSecond)
+        XCTAssertEqual(model.to, .kilometrePerHour)
+        XCTAssertEqual(model.units.count, 4)
+        model.setInput("5")
+        model.calculate()
+        XCTAssertEqual(model.result, "18")
+        model.swapUnits()
+        model.setInput("18")
+        model.calculate()
+        XCTAssertEqual(model.result, "5")
+        model.setTo(.metre)
+        XCTAssertEqual(model.to, .metrePerSecond)
+        model.setFrom(.knot)
+        model.setTo(.kilometrePerHour)
+        model.setInput("1")
+        model.calculate()
+        XCTAssertEqual(model.result, "463/250")
+    }
     func testAdditionalAreaUnitsAreSelectableAndConvertible() {
         var model = UnitConversionModel()
         model.setCategory(.area)

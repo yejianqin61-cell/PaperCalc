@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testSpeedReferencesAndDimensionChecks() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .metrePerSecond, to: .kilometrePerHour), "18/5")
+        XCTAssertEqual(try ExactUnitConversion.convert("60", from: .milePerHour, to: .kilometrePerHour), "301752/3125")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .knot, to: .kilometrePerHour), "463/250")
+        XCTAssertEqual(try ExactUnitConversion.convert("-10", from: .metrePerSecond, to: .kilometrePerHour), "-36")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .metrePerSecond, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
     func testDaysAndWeeksUseExactFixedDurations() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .day, to: .hour), "24")
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .week, to: .day), "7/2")
@@ -30,13 +39,15 @@ final class ExactUnitConversionTests: XCTestCase {
             (.squareCentimetre, .squareMetre, "1/10000"), (.squareKilometre, .squareMetre, "1000000"),
             (.hectare, .squareMetre, "10000"), (.acre, .squareMetre, "316160658/78125"),
             (.squareFoot, .squareMetre, "145161/1562500"),
-            (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000")
+            (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000"),
+            (.kilometrePerHour, .metrePerSecond, "5/18"), (.milePerHour, .metrePerSecond, "1397/3125"),
+            (.knot, .metrePerSecond, "463/900")
         ]
         for (unit, base, expected) in anchors {
             XCTAssertEqual(try ExactUnitConversion.convert("1", from: unit, to: base), expected, "\(unit)")
             XCTAssertEqual(try ExactUnitConversion.convert(expected, from: base, to: unit), "1", "\(unit)")
         }
-        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 5)
+        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 6)
     }
     func testDirectScaleAvoidsCanonicalOverflow() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")

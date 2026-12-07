@@ -1,6 +1,6 @@
 /// Bounded rational conversion between supported units.
 public enum ExactUnitConversion {
-    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积" }
+    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积", speed = "速度" }
     public enum Unit: String, CaseIterable, Sendable {
         case metre = "米", centimetre = "厘米", kilometre = "千米"
         case inch = "英寸", foot = "英尺", yard = "码", mile = "英里"
@@ -10,6 +10,7 @@ public enum ExactUnitConversion {
         case squareMetre = "平方米", squareCentimetre = "平方厘米", squareKilometre = "平方千米"
         case hectare = "公顷", acre = "英亩", squareFoot = "平方英尺"
         case cubicMetre = "立方米", litre = "升", millilitre = "毫升"
+        case metrePerSecond = "米/秒", kilometrePerHour = "千米/小时", milePerHour = "英里/小时", knot = "节"
         public var category: Category {
             switch self {
             case .metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile: return .length
@@ -18,6 +19,7 @@ public enum ExactUnitConversion {
             case .second, .minute, .hour, .day, .week: return .time
             case .squareMetre, .squareCentimetre, .squareKilometre, .hectare, .acre, .squareFoot: return .area
             case .cubicMetre, .litre, .millilitre: return .volume
+            case .metrePerSecond, .kilometrePerHour, .milePerHour, .knot: return .speed
             }
         }
     }
@@ -33,7 +35,7 @@ public enum ExactUnitConversion {
     }
     private static func scale(_ unit: Unit) -> String? {
         switch unit {
-        case .metre, .kilogram, .second, .squareMetre, .cubicMetre: return "1"
+        case .metre, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond: return "1"
         case .centimetre: return "1/100"
         case .kilometre: return "1000"
         case .inch: return "127/5000"
@@ -55,6 +57,9 @@ public enum ExactUnitConversion {
         case .squareFoot: return "145161/1562500"
         case .litre: return "1/1000"
         case .millilitre: return "1/1000000"
+        case .kilometrePerHour: return "5/18"
+        case .milePerHour: return "1397/3125"
+        case .knot: return "463/900"
         case .celsius, .fahrenheit, .kelvin: return nil
         }
     }
@@ -90,7 +95,7 @@ public enum ExactUnitConversion {
         }
         let canonical: String
         switch from {
-        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: canonical = value
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond: canonical = value
         case .centimetre: canonical = try calculate(value, "/", "100")
         case .kilometre: canonical = try calculate(value, "*", "1000")
         case .inch: canonical = try calculate(value, "*", "127/5000")
@@ -114,9 +119,12 @@ public enum ExactUnitConversion {
         case .squareFoot: canonical = try calculate(value, "*", "145161/1562500")
         case .litre: canonical = try calculate(value, "/", "1000")
         case .millilitre: canonical = try calculate(value, "/", "1000000")
+        case .kilometrePerHour: canonical = try calculate(value, "*", "5/18")
+        case .milePerHour: canonical = try calculate(value, "*", "1397/3125")
+        case .knot: canonical = try calculate(value, "*", "463/900")
         }
         switch to {
-        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre: return canonical
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond: return canonical
         case .centimetre: return try calculate(canonical, "*", "100")
         case .kilometre: return try calculate(canonical, "/", "1000")
         case .inch: return try calculate(canonical, "/", "127/5000")
@@ -140,6 +148,9 @@ public enum ExactUnitConversion {
         case .squareFoot: return try calculate(canonical, "/", "145161/1562500")
         case .litre: return try calculate(canonical, "*", "1000")
         case .millilitre: return try calculate(canonical, "*", "1000000")
+        case .kilometrePerHour: return try calculate(canonical, "/", "5/18")
+        case .milePerHour: return try calculate(canonical, "/", "1397/3125")
+        case .knot: return try calculate(canonical, "/", "463/900")
         }
     }
 }
