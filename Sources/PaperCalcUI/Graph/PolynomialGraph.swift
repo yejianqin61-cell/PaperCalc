@@ -7,7 +7,9 @@ public struct PolynomialGraph: Equatable, Sendable {
     private let coefficients: [Double]
 
     public init(snapshot: EditorSnapshot) throws {
-        let exact = try PolynomialIntegral.coefficients(for: snapshot)
+        var exact = try PolynomialIntegral.coefficients(for: snapshot)
+        // Parse the complete expression before removing cancelled high terms.
+        while exact.count > 1 && exact.last == "0" { exact.removeLast() }
         try self.init(validatedExact: exact)
     }
 

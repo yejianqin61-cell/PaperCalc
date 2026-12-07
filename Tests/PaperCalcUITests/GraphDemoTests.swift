@@ -3,6 +3,22 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testCancelledHighDegreeTrigonometricArgumentsUseTheirTrueDegree() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let argument: [FormulaNode] = [x, .operatorSymbol("+"), square, .operatorSymbol("-"), square]
+        let normalized = try PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor()))
+        XCTAssertEqual(normalized.exactCoefficients, ["0", "1"])
+        let viewport = GraphViewport(xMin: -100, xMax: 100, yMin: -10, yMax: 10)
+        let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
+        let tangent = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        XCTAssertFalse(tangent.hasNonlinearArgument)
+        XCTAssertEqual(tangent.plotDomains(in: viewport).count, 3)
+        XCTAssertEqual(tangent.features(in: viewport).map(\.x), [0])
+
+        let invalid: [FormulaNode] = [x, .operatorSymbol("+"), .number("0"), .operatorSymbol("*"), .fraction([.number("1")], [.number("0")])]
+        XCTAssertNil(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("tan", invalid, close: .real)], cursor: Cursor()), degrees: true))
+    }
     func testNonlinearSineMarksRootAndExtremumAtSamePoint() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
