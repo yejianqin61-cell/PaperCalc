@@ -164,6 +164,20 @@ final class DerivativeExplanationTests: XCTestCase {
         let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
         XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
     }
+    func testPositiveQuadraticLogSupportsTwoDigitConstants() throws {
+        for constant in [10, 23, 99] {
+            let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
+            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                let steps = try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: "2*x/(\(constant) + x**2)"))
+                XCTAssertTrue(steps[0].contains("> 0"))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "1"))
+            }
+        }
+        let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number("100")]
+        let outOfScope = EditorSnapshot(expression: [.derivative(variable: "x", body: [.log(base: nil, argument: argument)])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: outOfScope, kernelResult: "2*x/(100 + x**2)"))
+    }
     func testSignedConstantExplanationRequiresMatchingResult() throws {
         for sign in ["+", "-"] {
             for node: FormulaNode in [.number("3"), .number("0.5"), .variable("e"), .variable("pi")] {

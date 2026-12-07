@@ -138,7 +138,8 @@ public enum DerivativeExplanation {
            case let .power(base, exponent) = argument[0],
            base == [.variable("x")], exponent == [.number("2")],
            argument[1] == .operatorSymbol("+"), case let .number(text) = argument[2],
-           text.utf8.count == 1, let constant = Int(text), (1...9).contains(constant),
+           (1...2).contains(text.utf8.count), text.utf8.allSatisfy({ (48...57).contains($0) }),
+           let constant = Int(text), (1...99).contains(constant),
            kernelResult == "2*x/(\(constant) + x**2)" {
             return ["对所有实数 x，x² ≥ 0，故 x² + \(constant) > 0，对数有定义。",
                     "令 u = x² + \(constant)，则 u′ = 2x。",

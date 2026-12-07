@@ -214,6 +214,16 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         let request = try PolynomialExpansionRequest.compile(snapshot)
         XCTAssertEqual(try SymEngineExpander.expand(request.expression), "1 + 2*x + x**2")
     }
+    func testTwoDigitPositiveQuadraticLogExplanationsMatchRealKernel() throws {
+        for constant in [10, 23, 99] {
+            let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
+            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), result)
+            }
+        }
+    }
     func testTwoDigitPowerExplanationsMatchRealKernel() throws {
         for coefficient in [-99, -12, 10, 99] {
             for power in [1, 2, 3, 16] {

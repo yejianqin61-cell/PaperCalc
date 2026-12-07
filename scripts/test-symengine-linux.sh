@@ -85,6 +85,7 @@ XCTMain([testCase([
     ("testPositiveBasePowersThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testPositiveBasePowersThroughRealSymEngine),
     ("testConstantBaseLogsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testConstantBaseLogsThroughRealSymEngine),
     ("testNegativeVariableDenominatorsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testNegativeVariableDenominatorsThroughRealSymEngine),
+    ("testTwoDigitPositiveQuadraticLogExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testTwoDigitPositiveQuadraticLogExplanationsMatchRealKernel),
     ("testEveryPowerExplanationMatchesRealKernel", SymbolicDerivativeIntegrationTests.testEveryPowerExplanationMatchesRealKernel),
     ("testSignedConstantExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testSignedConstantExplanationsMatchRealKernel),
     ("testVariableAndConstantExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testVariableAndConstantExplanationsMatchRealKernel),
