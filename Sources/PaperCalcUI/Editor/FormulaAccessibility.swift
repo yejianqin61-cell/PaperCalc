@@ -16,20 +16,32 @@ public enum FormulaAccessibility {
     }
 
     public static func cursorContext(in snapshot: EditorSnapshot) -> String {
-        var nodes = snapshot.expression
-        for step in snapshot.cursor.path {
-            guard nodes.indices.contains(step.atom),
-                  let cell = cells(of: nodes[step.atom]).first(where: { $0.0 == step.slot }) else {
-                return "光标位置不可用"
-            }
-            nodes = cell.1
-        }
+        guard let nodes = cellNodes(in: snapshot.expression, path: snapshot.cursor.path) else { return "光标位置不可用" }
         let position = snapshot.cursor.position
         guard (0...nodes.count).contains(position) else { return "光标位置不可用" }
         if nodes.isEmpty { return "当前单元格为空" }
         let before = position > 0 ? describe(nodes[position - 1]) : "单元格开头"
         let after = position < nodes.count ? describe(nodes[position]) : "单元格末尾"
         return "光标前，\(before)，光标后，\(after)"
+    }
+
+    public static func selectionDescription(_ selection: EditorSelection?, in snapshot: EditorSnapshot) -> String? {
+        guard let selection else { return nil }
+        guard let nodes = cellNodes(in: snapshot.expression, path: selection.path),
+              selection.range.lowerBound >= 0, selection.range.upperBound <= nodes.count,
+              !selection.range.isEmpty else { return "选区不可用" }
+        let selected = Array(nodes[selection.range])
+        return "已选择\(selected.count)项，\(description(of: selected))"
+    }
+
+    private static func cellNodes(in root: [FormulaNode], path: [CursorPath]) -> [FormulaNode]? {
+        var nodes = root
+        for step in path {
+            guard nodes.indices.contains(step.atom),
+                  let cell = cells(of: nodes[step.atom]).first(where: { $0.0 == step.slot }) else { return nil }
+            nodes = cell.1
+        }
+        return nodes
     }
 
     /// Walk each insertion point, visiting a structured atom's cells in reading order.

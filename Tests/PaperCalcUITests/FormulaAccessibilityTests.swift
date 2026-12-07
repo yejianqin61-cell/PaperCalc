@@ -55,4 +55,17 @@ final class FormulaAccessibilityTests: XCTestCase {
         XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: denominator, position: 1))), "光标位置不可用")
         XCTAssertEqual(FormulaAccessibility.cursorContext(in: EditorSnapshot(expression: expression, cursor: Cursor(path: [CursorPath(atom: 9, slot: .denominator)], position: 0))), "光标位置不可用")
     }
+
+    func testSelectionDescriptionHandlesNestedAndStaleSnapshots() {
+        var editor = MathEditor()
+        editor.replaceExpression([.fraction([.number("1"), .operatorSymbol("+"), .variable("x")], [])])
+        let path = [CursorPath(atom: 0, slot: .numerator)]
+        XCTAssertTrue(editor.select(range: 1..<3, in: path))
+        let selection = editor.selection
+        XCTAssertEqual(FormulaAccessibility.selectionDescription(selection, in: editor.snapshot), "已选择2项，加，x")
+        let stale = EditorSnapshot(expression: [], cursor: Cursor())
+        XCTAssertEqual(FormulaAccessibility.selectionDescription(selection, in: stale), "选区不可用")
+        XCTAssertTrue(editor.moveCursor(to: Cursor()))
+        XCTAssertNil(FormulaAccessibility.selectionDescription(editor.selection, in: editor.snapshot))
+    }
 }
