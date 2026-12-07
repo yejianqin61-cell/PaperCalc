@@ -24,9 +24,22 @@ public enum PolynomialFiniteLimit {
         return result
     }
 
-    private static func derivative(_ coefficients: [String]) throws -> [String] {
-        if coefficients.count <= 1 { return ["0"] }
-        return try (1..<coefficients.count).map { try calculate(coefficients[$0], "*", String($0)) }
+    private static func divideByRoot(_ coefficients: [String], point: String) throws -> [String] {
+        guard coefficients.count > 1 else {
+            guard coefficients[0] == "0" else { throw ExactCalculation.Failure.undefined }
+            return ["0"]
+        }
+        var quotient = Array(repeating: "0", count: coefficients.count - 1)
+        quotient[quotient.count - 1] = coefficients[coefficients.count - 1]
+        if quotient.count > 1 {
+            for index in stride(from: quotient.count - 2, through: 0, by: -1) {
+                try Task<Never, Never>.checkCancellation()
+                quotient[index] = try calculate(coefficients[index + 1], "+", calculate(point, "*", quotient[index + 1]))
+            }
+        }
+        let remainder = try calculate(coefficients[0], "+", calculate(point, "*", quotient[0]))
+        guard remainder == "0" else { throw ExactCalculation.Failure.undefined }
+        return quotient
     }
 
     /// Evaluates a polynomial, or cancels common zeros in one polynomial quotient.
@@ -46,8 +59,8 @@ public enum PolynomialFiniteLimit {
             let d = try value(denominator, at: point)
             if d != "0" { return try calculate(n, "/", d) }
             guard n == "0" else { throw Failure.pole }
-            numerator = try derivative(numerator)
-            denominator = try derivative(denominator)
+            numerator = try divideByRoot(numerator, point: point)
+            denominator = try divideByRoot(denominator, point: point)
             guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }
         }
     }

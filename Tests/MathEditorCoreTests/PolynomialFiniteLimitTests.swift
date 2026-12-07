@@ -2,6 +2,13 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testCancellationAvoidsDerivativeCoefficientOverflow() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let term: [FormulaNode] = [.number("9223372036854775807"), square]
+        let quotient = EditorSnapshot(expression: [.fraction(term, term)], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(quotient, approaching: "0"), "1")
+    }
     func testPolynomialQuotientsAndRemovableSingularities() throws {
         let x = FormulaNode.variable("x")
         let xMinusOne: [FormulaNode] = [x, .operatorSymbol("-"), .number("1")]
