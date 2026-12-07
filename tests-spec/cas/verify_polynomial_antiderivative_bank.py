@@ -20,6 +20,10 @@ if len(cases) != 100:
     raise SystemExit('Expected 100 integral cases')
 requests = []
 for case in cases:
+    match = re.fullmatch(r'(sin|cos)\((\d+)\*x\)\^2', case['input'])
+    if match and 1 <= int(match.group(2)) <= 5 and case['variable'] == 'x':
+        requests.append({'id': case['id'], 'kind': match.group(1) + 'Squared', 'value': int(match.group(2))})
+        continue
     match = re.fullmatch(r'x\^(\d+)', case['input'])
     if match and int(match.group(1)) <= 10 and case['variable'] == 'x':
         requests.append({'id': case['id'], 'kind': 'monomial', 'value': int(match.group(1))})
@@ -72,8 +76,8 @@ for case in cases:
             requests.append({'id': case['id'], 'kind': match.group(1), 'value': coefficient})
 if sorted(item['value'] for item in requests if item['kind'] == 'monomial') != list(range(11)) or len({item['id'] for item in requests}) != len(requests):
     raise SystemExit('Expected one distinct monomial for each power from 0 through 10')
-if len(requests) != 56 or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'powerTimesLog') != [101, 201] or len([item for item in requests if item['kind'] == 'powerTimesExp']) != 7:
-    raise SystemExit('Expected 56 selected cases, including seven power-times-exponential cases')
+if len(requests) != 62 or sorted((item['kind'], item['value']) for item in requests if item['kind'] in ('sinSquared', 'cosSquared')) != [(kind, value) for kind in ('cosSquared', 'sinSquared') for value in (1, 2, 3)] or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2] or sorted(item['value'] for item in requests if item['kind'] == 'powerTimesLog') != [101, 201] or len([item for item in requests if item['kind'] == 'powerTimesExp']) != 7:
+    raise SystemExit('Expected 62 selected cases, including six squared trigonometric cases')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {item['id'] for item in responses} != {item['id'] for item in requests}:
@@ -113,7 +117,7 @@ for case in cases:
                     'reason': failure, 'actual': actual, 'elapsed_ms': response['elapsedMilliseconds']})
 counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
 times = sorted(row['elapsed_ms'] for row in results if 'elapsed_ms' in row)
-report = {'schema': 'papercalc.antiderivative-bank/13',
+report = {'schema': 'papercalc.antiderivative-bank/14',
           'cases_sha256': hashlib.sha256(source).hexdigest(), 'sympy_version': sympy.__version__,
           'total': len(results), **counts,
           'p95_integrate_ms': times[int((len(times) - 1) * .95)] if times else None, 'results': results}

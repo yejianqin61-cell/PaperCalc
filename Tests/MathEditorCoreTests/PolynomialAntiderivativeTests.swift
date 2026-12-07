@@ -2,6 +2,25 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testSquaredTrigonometricAntiderivativeAndModes() throws {
+        let x = FormulaNode.variable("x")
+        for name in ["sin", "cos"] {
+            for coefficient in 1...5 {
+                for argument: [FormulaNode] in [[.number(String(coefficient)), x], [.number(String(coefficient)), .operatorSymbol("*"), x]] {
+                    let function = FormulaNode.function(name, argument, close: .real)
+                    let square = FormulaNode.power([function], [.number("2")])
+                    let snapshot = EditorSnapshot(expression: [square], cursor: Cursor())
+                    let sign = name == "sin" ? " - " : " + "
+                    XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), "(1/2)×x\(sign)(1/\(4 * coefficient))×sin(\(2 * coefficient)×x) + C")
+                    XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), "(1/2)×x\(sign)(45/(\(coefficient)×π))×sin((\(2 * coefficient)×x)°) + C")
+                }
+            }
+        }
+        for argument: [FormulaNode] in [[.number("6"), x], [x, .operatorSymbol("+"), .number("1")]] {
+            let square = FormulaNode.power([.function("sin", argument, close: .real)], [.number("2")])
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [square], cursor: Cursor())))
+        }
+    }
     func testPolynomialTimesExponentialAntiderivativeAndBoundaries() throws {
         let x = FormulaNode.variable("x")
         let e = FormulaNode.variable("e")

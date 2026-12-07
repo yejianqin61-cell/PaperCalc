@@ -29,6 +29,25 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            if snapshot.expression.count == 1,
+               case let .power(base, exponent) = snapshot.expression[0],
+               exponent == [.number("2")], base.count == 1,
+               case let .function(name, argument, .real) = base[0], ["sin", "cos"].contains(name) {
+                let coefficient: Int?
+                if argument == [.variable("x")] { coefficient = 1 }
+                else if (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
+                        case let .number(text) = argument[0], let value = Int(text),
+                        (1...5).contains(value), text == String(value), argument.last == .variable("x") {
+                    coefficient = value
+                } else { coefficient = nil }
+                if let coefficient {
+                    let angle = "\(2 * coefficient)×x"
+                    let factor = degrees ? "45/(\(coefficient)×π)" : "1/\(4 * coefficient)"
+                    let phase = degrees ? "(\(angle))°" : angle
+                    let sign = name == "sin" ? " - " : " + "
+                    return "(1/2)×x\(sign)(\(factor))×sin(\(phase)) + C"
+                }
+            }
             func logarithmCoefficient(_ node: FormulaNode) -> Int? {
                 let argument: [FormulaNode]
                 switch node {

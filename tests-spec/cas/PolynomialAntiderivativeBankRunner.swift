@@ -69,6 +69,10 @@ private enum PolynomialAntiderivativeBankRunner {
                 let power: FormulaNode = degree == 1 ? x : .power([x], [.number(String(degree))])
                 let argument: [FormulaNode] = (coefficient < 0 ? [.operatorSymbol("-")] : []) + [.number(String(abs(coefficient))), .operatorSymbol("*"), x]
                 expression = [power, .operatorSymbol("*"), .power([.variable("e")], argument)]
+            } else if request.kind == "sinSquared" || request.kind == "cosSquared" {
+                let name = request.kind == "sinSquared" ? "sin" : "cos"
+                let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
+                expression = [.power([.function(name, argument, close: .real)], [.number("2")])]
             } else {
                 let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
                 if request.kind == "exp" {
