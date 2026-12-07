@@ -18,7 +18,7 @@ final class AsyncFactorialTests: XCTestCase {
         let isLoading = await MainActor.run { model.isCalculationLoading }
         XCTAssertTrue(isLoading)
         await MainActor.run { model.sendKey("AC"); model.sendKey("2") }
-        try await Task.sleep(for: .milliseconds(180))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2") }
     }
 
@@ -54,7 +54,7 @@ final class AsyncFactorialTests: XCTestCase {
             model.sendKey("AC")
             model.sendKey("2")
         }
-        try await Task.sleep(for: .milliseconds(120))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
         await MainActor.run {
             for key in ["AC", "2", "1", "n!"] { model.sendKey(key) }
@@ -72,7 +72,7 @@ final class AsyncFactorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
         }
         await MainActor.run { for key in ["2", "1", "n!", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时") }
     }
 }

@@ -11,7 +11,7 @@ final class AsyncSquareRootTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["√", "2", "→", "×", "5", "0", "%", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.7071067812") }
     }
 
@@ -34,7 +34,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["√", "2", "→", "+", "5", "n!", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈121.4142136") }
     }
 
@@ -57,7 +57,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["ⁿ√", "←", "3", "→", "2", "→", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈2.25992105") }
     }
 
@@ -71,7 +71,7 @@ final class AsyncSquareRootTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["2", "π", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "2π")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -95,7 +95,7 @@ final class AsyncSquareRootTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["π", "÷", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "π/2"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "1.570796327") }
     }
 
@@ -127,7 +127,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["2", "π", "+", "e", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈9.001467136") }
     }
 
@@ -139,7 +139,7 @@ final class AsyncSquareRootTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["√", "2", "→", "+", "1", "="] { unknown.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(60))
+        await waitForCalculationState { unknown.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(unknown.calculationResult, "无法计算") }
         let stale = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
@@ -159,7 +159,7 @@ final class AsyncSquareRootTests: XCTestCase {
                 })
             }
             await MainActor.run { for key in ["√", "2", "→", "+", "1", "="] { model.sendKey(key) } }
-            try await Task.sleep(for: .milliseconds(60))
+            await waitForCalculationState { model.calculationResult != nil }
             await MainActor.run { XCTAssertEqual(model.calculationResult, expected); model.sendKey("="); XCTAssertEqual(model.calculationResult, expected) }
         }
     }
@@ -183,7 +183,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["2", "xⁿ", ".", "5", "→", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈2.414213562") }
     }
 
@@ -198,7 +198,7 @@ final class AsyncSquareRootTests: XCTestCase {
             model.sendKey("AC")
             model.sendKey("2")
         }
-        try await Task.sleep(for: .milliseconds(120))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
     }
 
@@ -210,7 +210,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["√", "2", "→", "+", "1", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈2.414213562") }
     }
 
@@ -222,7 +222,7 @@ final class AsyncSquareRootTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["ⁿ√", "←", "3", "→", "(−)", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "3√(-2)"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "-1.25992105") }
         await MainActor.run {
             let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousNthRoot: { _, _, _ in XCTFail("invalid root"); return "" })
@@ -242,7 +242,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["ⁿ√", "←", "3", "→", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "3√(2)"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "1.25992105") }
     }
 
@@ -254,7 +254,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["√", "2", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(90))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "√2")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -275,7 +275,7 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["√", "2", "▭/▭", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "√(2/3)"); model.toggleCalculationFormat(); XCTAssertEqual(model.calculationResult, "0.8164965809") }
         let exact = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousSquareRoot: { _, _ in XCTFail("exact square"); return "" })
@@ -305,9 +305,9 @@ final class AsyncSquareRootTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
         }
         await MainActor.run { for key in ["√", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); model.sendKey("AC"); model.sendKey("2") }
-        try await Task.sleep(for: .milliseconds(60))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
     }
 }

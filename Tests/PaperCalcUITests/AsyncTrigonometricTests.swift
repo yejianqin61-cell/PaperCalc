@@ -38,7 +38,7 @@ final class AsyncTrigonometricTests: XCTestCase {
                 CalculatorScreenModel(enableAnimation: false, asynchronousTrigonometric: { _, _, _, _ in raw })
             }
             await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) } }
-            try await Task.sleep(for: .milliseconds(50))
+            await waitForCalculationState { model.calculationResult != nil }
             await MainActor.run {
                 XCTAssertEqual(model.calculationResult, tenDigits, raw)
                 model.setDisplayPrecision(20)
@@ -76,7 +76,7 @@ final class AsyncTrigonometricTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["sin⁻¹", ".", "5", "→", "+", "1"] { model.sendKey(key) }; model.toggleAngleUnit() }
-        try await Task.sleep(for: .milliseconds(140))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈1.523598776") }
     }
 
@@ -101,7 +101,7 @@ final class AsyncTrigonometricTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["sin", "1", "→", "+", "1"] { model.sendKey(key) }; model.toggleAngleUnit() }
-        try await Task.sleep(for: .milliseconds(140))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈1.841470985") }
     }
 
@@ -114,7 +114,7 @@ final class AsyncTrigonometricTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["sin", "1", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(90))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "≈0.01745240644")
             model.setDisplayPrecision(20)
@@ -130,7 +130,7 @@ final class AsyncTrigonometricTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["sin", "1"] { model.sendKey(key) }; model.toggleAngleUnit() }
-        try await Task.sleep(for: .milliseconds(140))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈0.8414709848") }
     }
 
@@ -144,7 +144,7 @@ final class AsyncTrigonometricTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(30))
         await MainActor.run { XCTAssertNil(model.calculationPreview); XCTAssertNil(model.calculationResult) }
         await MainActor.run { model.sendKey("AC"); model.sendKey("2") }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
     }
 
@@ -165,7 +165,7 @@ final class AsyncTrigonometricTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
         }
         await MainActor.run { for key in ["sin", "1", "="] { timeout.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(100))
+        await waitForCalculationState { timeout.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(timeout.calculationResult, "计算超时") }
     }
 }

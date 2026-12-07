@@ -21,7 +21,7 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["sinh⁻¹", "1", "→", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.881373587"); model.toggleAngleUnit(); XCTAssertEqual(model.calculationResult, "≈1.881373587") }
     }
 
@@ -33,7 +33,7 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["10ˣ", "2", "0", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "100000000000000000000") }
     }
 
@@ -64,7 +64,7 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["2", "xⁿ", ".", "5", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.414213562") }
     }
 
@@ -104,7 +104,7 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["sinh⁻¹", "1", "="] { hyperbolic.sendKey(key) }; XCTAssertNil(hyperbolic.calculationResult) }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { hyperbolic.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(hyperbolic.calculationResult, "≈0.881373587"); hyperbolic.setDisplayPrecision(20); XCTAssertEqual(hyperbolic.calculationResult, "≈0.88137358701954302523") }
         let exponential = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousExponential: { base10, n, d in
@@ -113,7 +113,7 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["eˣ", "1", "="] { exponential.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { exponential.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(exponential.calculationResult, "≈2.718281828") }
     }
 
@@ -146,9 +146,9 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
         }
         await MainActor.run { for key in ["eˣ", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(90))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); model.sendKey("AC"); model.sendKey("2") }
-        try await Task.sleep(for: .milliseconds(60))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
     }
 }

@@ -26,7 +26,7 @@ final class AsyncCombinatorialTests: XCTestCase {
         await fulfillment(of: [started], timeout: 2)
         await MainActor.run { for key in ["AC", "3"] { model.sendKey(key) } }
         await fulfillment(of: [returned], timeout: 2)
-        try await Task.sleep(for: .milliseconds(30))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationPreview, "3")
             XCTAssertNil(model.calculationResult)
@@ -43,7 +43,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 asynchronousExactIntegerProgram: { _ in "5/2" }, historyStore: history)
         }
         await MainActor.run { for key in ["2", "1", "n!", "/", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "无法计算") }
         XCTAssertTrue(try history.load().isEmpty)
     }
@@ -56,7 +56,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 asynchronousExactIntegerProgram: { _ in "5/2" })
         }
         await MainActor.run { for key in ["2", "1", "n!", "/", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "5/2")
             XCTAssertFalse(model.canToggleCalculationFormat)
@@ -82,7 +82,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["0", ".", "5", "+", "(", "6", "/", "3", ")", "n!", "+", "2", "1", "n!", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "102181884343418880005/2") }
     }
 
@@ -95,7 +95,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["(", "(", "2", "1", "n!", "+", "1", ")", "/", "2", ")", "x²", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "2610284371992958109371273669457018880001/4")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -111,7 +111,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["2", "1", "n!", "+", "1", ".", "2", "5", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "204363768686837760005/4")
             model.setDisplayPrecision(30)
@@ -129,7 +129,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "+", "1", "/", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "153272826515128320005/6")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -148,7 +148,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "51090942171709440001/2")
             XCTAssertFalse(model.canToggleCalculationFormat)
@@ -163,7 +163,7 @@ final class AsyncCombinatorialTests: XCTestCase {
                 calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "51090942171709440001/2")
             XCTAssertTrue(model.canToggleCalculationFormat)
@@ -183,7 +183,7 @@ final class AsyncCombinatorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["(", "2", "1", "n!", "+", "1", ")", "/", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001/2") }
     }
 
@@ -195,7 +195,7 @@ final class AsyncCombinatorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["abs", "-", "2", "1", "n!", "abs", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
     }
 
@@ -219,7 +219,7 @@ final class AsyncCombinatorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["1", "0", "0", "nCr", "5", "0", "+", "1", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "100891344545564193334812497257") }
     }
 
@@ -256,7 +256,7 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run {
             for key in ["1", "0", "0", "nCr", "5", "0", "=", "AC", "2"] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(130))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
         await MainActor.run {
             for key in ["AC", "1", "0", "0", "nPr", "5", "0"] { model.sendKey(key) }
@@ -280,7 +280,7 @@ final class AsyncCombinatorialTests: XCTestCase {
         await MainActor.run {
             for key in ["2", "1", "n!", "=", "AC", "(", "5", "0", "+", "5", "0", ")", "nCr", "(", "2", "5", "+", "2", "5", ")", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(150))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "combination") }
     }
 
@@ -292,7 +292,7 @@ final class AsyncCombinatorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
         }
         await MainActor.run { for key in ["1", "0", "0", "nCr", "5", "0", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(110))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时") }
     }
 }

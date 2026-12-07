@@ -21,7 +21,7 @@ final class AsyncLogarithmTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["ln", "2", "→", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1.693147181") }
     }
 
@@ -35,7 +35,7 @@ final class AsyncLogarithmTests: XCTestCase {
                 }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
             }
             await MainActor.run { for input in [key, "2", "="] { model.sendKey(input) }; XCTAssertNil(model.calculationResult) }
-            try await Task.sleep(for: .milliseconds(80))
+            await waitForCalculationState { model.calculationResult != nil }
             await MainActor.run { XCTAssertEqual(model.calculationResult, expected) }
         }
     }
@@ -48,7 +48,7 @@ final class AsyncLogarithmTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["logₐ", "1", "▭/▭", "2", "→", "→", "8", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈-3") }
         let invalid = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousArbitraryLogarithm: { _, _, _, _ in XCTFail("invalid base"); return "" })
@@ -77,9 +77,9 @@ final class AsyncLogarithmTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .milliseconds(20)))
         }
         await MainActor.run { for key in ["ln", "2", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult != nil }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "计算超时"); model.sendKey("AC"); model.sendKey("2") }
-        try await Task.sleep(for: .milliseconds(70))
+        await waitForCalculationState { model.calculationPreview != nil }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "2"); XCTAssertNil(model.calculationResult) }
     }
 }
