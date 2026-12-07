@@ -69,7 +69,7 @@ public final class HistorySyncActivation: @unchecked Sendable {
     private func validatePaths() throws {
         guard [legacyURL, identityURL, replicaURL, markerURL].allSatisfy(\.isFileURL) else { throw Failure.nonFileURL }
         func lockURL(_ url: URL) -> URL { url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".sync-lock") }
-        let paths = [legacyURL, identityURL, replicaURL, markerURL, lockURL(identityURL), lockURL(replicaURL), lockURL(identityURL.appendingPathExtension("bootstrap")), lockURL(markerURL)].map(canonical)
-        guard Set(paths).count == paths.count else { throw Failure.overlappingPaths }
+        let paths = [legacyURL, identityURL, replicaURL, markerURL, lockURL(identityURL), lockURL(replicaURL), lockURL(identityURL.appendingPathExtension("bootstrap")), lockURL(markerURL)]
+        guard try HistorySyncPathValidation.areDistinct(paths) else { throw Failure.overlappingPaths }
     }
 }

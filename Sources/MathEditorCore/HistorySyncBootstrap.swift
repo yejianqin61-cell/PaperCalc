@@ -17,8 +17,7 @@ public enum HistorySyncBootstrap {
         }
         // Do not allow a data file to alias another data file or a lock file.
         let paths = [legacyURL, identityURL, replicaURL, lockURL(identityURL), lockURL(replicaURL), lockURL(bootstrapURL)]
-            .map { $0.standardizedFileURL.resolvingSymlinksInPath().path }
-        guard Set(paths).count == paths.count else { throw Failure.overlappingPaths }
+        guard try HistorySyncPathValidation.areDistinct(paths) else { throw Failure.overlappingPaths }
         let legacy = CalculationHistoryStore(fileURL: legacyURL)
         _ = try legacy.load()
         return try HistorySyncFileLock.withLock(for: bootstrapURL) {

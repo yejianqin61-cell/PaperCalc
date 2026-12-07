@@ -16,6 +16,23 @@ final class HistorySyncActivationTests: XCTestCase {
         CalculationHistoryEntry(id: id, createdAt: Date(timeIntervalSince1970: 10), snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: "1", result: result, angleUnit: "DEG", displayPrecision: 10)
     }
 
+    func testHardLinkedMarkerLockIsRejectedBeforeActivation() throws {
+        let directory = try root()
+        let legacy = directory.appendingPathComponent("legacy")
+        let bytes = Data("original history bytes".utf8)
+        try bytes.write(to: legacy)
+        try FileManager.default.linkItem(at: legacy, to: directory.appendingPathComponent("activated.sync-lock"))
+        let target = activation(directory)
+        for operation in [{ _ = try target.activateAfterQuiescingLegacyWrites() }, { _ = try target.reopen() }] {
+            XCTAssertThrowsError(try operation()) {
+                XCTAssertEqual($0 as? HistorySyncActivation.Failure, .overlappingPaths)
+            }
+            XCTAssertEqual(try Data(contentsOf: legacy), bytes)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("activated").path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("identity").path))
+        }
+    }
+
     func testActivationReopensReplicaWithoutReimportingLegacy() throws {
         let directory = try root(), id = UUID()
         let legacyURL = directory.appendingPathComponent("legacy")

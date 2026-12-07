@@ -10,6 +10,24 @@ final class HistorySyncBootstrapTests: XCTestCase {
         return root
     }
 
+    func testHardLinkedDataAndLocksAreRejectedBeforeWrites() throws {
+        for alias in ["identity.json", "identity.json.sync-lock", "identity.json.bootstrap.sync-lock"] {
+            let root = try temporaryDirectory()
+            let legacy = root.appendingPathComponent("legacy.json")
+            let identity = root.appendingPathComponent("identity.json")
+            let replica = root.appendingPathComponent("replica.json")
+            let bytes = Data("original history bytes".utf8)
+            try bytes.write(to: legacy)
+            try FileManager.default.linkItem(at: legacy, to: root.appendingPathComponent(alias))
+            XCTAssertThrowsError(try HistorySyncBootstrap.prepare(legacyURL: legacy, identityURL: identity, replicaURL: replica)) {
+                XCTAssertEqual($0 as? HistorySyncBootstrap.Failure, .overlappingPaths)
+            }
+            XCTAssertEqual(try Data(contentsOf: legacy), bytes)
+            XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(alias)), bytes)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: replica.path))
+        }
+    }
+
     func testConcurrentPrepareImportsOnce() async throws {
         let root = try temporaryDirectory()
         let legacyURL = root.appendingPathComponent("legacy.json"), identityURL = root.appendingPathComponent("identity.json"), replicaURL = root.appendingPathComponent("replica.json")
