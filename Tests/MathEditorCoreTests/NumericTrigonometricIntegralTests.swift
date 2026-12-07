@@ -2,6 +2,32 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericTrigonometricIntegralTests: XCTestCase {
+    func testFractionalConstantAndPhase() throws {
+        let half = FormulaNode.fraction([.number("1")], [.number("2")])
+        let cases: [([FormulaNode], Double)] = [
+            ([half], 0.958851077208406),
+            ([.number("1"), .operatorSymbol("/"), .number("2")], 0.958851077208406),
+            ([.operatorSymbol("-"), half], -0.958851077208406),
+            ([.variable("x"), .operatorSymbol("+"), half], 1.6787261774373063),
+            ([.variable("x"), .operatorSymbol("+"), .number("1"), .operatorSymbol("/"), .number("2")], 1.6787261774373063),
+            ([.variable("x"), .operatorSymbol("-"), half], 0.80684536022267)
+        ]
+        for (argument, expected) in cases {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("2")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertTrue(NumericTrigonometricIntegral.supports(input))
+            XCTAssertEqual(try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: false))), expected, accuracy: 1e-12)
+        }
+        let invalid: [[FormulaNode]] = [
+            [.fraction([.number("1")], [.number("0")])],
+            [.fraction([.variable("x")], [.number("2")])],
+            [.variable("x"), .operatorSymbol("+"), .fraction([.number("1")], [])],
+            [.fraction([.number("20001")], [.number("2")])]
+        ]
+        for argument in invalid {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("2")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
+        }
+    }
     func testConstantArgumentsRespectAngleModeAndBounds() throws {
         let cases: [(String, [FormulaNode], String, String, Bool, Double)] = [
             ("sin", [.number("30")], "0", "2", true, 1),
