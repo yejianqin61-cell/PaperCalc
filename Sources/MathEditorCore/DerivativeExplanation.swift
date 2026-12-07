@@ -167,6 +167,28 @@ public enum DerivativeExplanation {
         }
         if case let .function(name, argument, _) = body[0],
            (name == "sin" || name == "cos"),
+           argument == [.operatorSymbol("-"), .variable("x")] ||
+           argument == [.operatorSymbol("-"), .number("1"), .variable("x")] ||
+           argument == [.operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .variable("x")] {
+            let sine = name == "sin"
+            let function = sine ? "cos" : "sin"
+            let expected = degrees ? "(-1/180)*pi*\(function)((1/180)*x*pi)" : "-\(function)(x)"
+            guard kernelResult == expected else { return nil }
+            let outer = sine ? "cos" : "−sin"
+            let parity = sine ? "余弦是偶函数：cos(−t) = cos(t)。" : "正弦是奇函数：sin(−t) = −sin(t)。"
+            if degrees {
+                return ["角度制先换算为弧度：u = −πx/180，u′ = −π/180。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        parity,
+                        "化简得到导数：−π/180·\(function)(πx/180)。"]
+            }
+            return ["令 u = −x，则 u′ = −1。",
+                    "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                    parity,
+                    "化简得到导数：−\(function)(x)。"]
+        }
+        if case let .function(name, argument, _) = body[0],
+           (name == "sin" || name == "cos"),
            argument.count == 3 || argument.count == 4,
            argument[0] == .operatorSymbol("-"),
            case let .number(text) = argument[1],

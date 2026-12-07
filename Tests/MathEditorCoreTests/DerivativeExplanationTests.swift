@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testNegativeUnitTrigonometricArgumentExplanation() throws {
+        for (name, radians, degrees) in [("sin", "-cos(x)", "(-1/180)*pi*cos((1/180)*x*pi)"),
+                                          ("cos", "-sin(x)", "(-1/180)*pi*sin((1/180)*x*pi)")] {
+            for argument: [FormulaNode] in [[.operatorSymbol("-"), .variable("x")], [.operatorSymbol("-"), .number("1"), .variable("x")], [.operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .variable("x")]] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
+                XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: false)).count, 4)
+                XCTAssertEqual(try XCTUnwrap(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: true)).count, 4)
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: radians, degrees: true))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0", degrees: false))
+            }
+        }
+    }
     func testNegativeLinearTrigonometricExplanationIncludesParity() throws {
         for (name, degrees, result) in [("sin", false, "-2*cos(2*x)"), ("cos", false, "-2*sin(2*x)"),
                                         ("sin", true, "(-1/90)*pi*cos((1/90)*x*pi)"),

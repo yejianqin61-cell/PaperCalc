@@ -399,6 +399,12 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         }
         for name in ["sin", "cos"] {
             for degrees in [false, true] {
+                for argument: [FormulaNode] in [[.operatorSymbol("-"), .variable("x")], [.operatorSymbol("-"), .number("1"), .variable("x")], [.operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .variable("x")]] {
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
+                    let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                    let result = try SymEngineDifferentiator.differentiate(request.expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name), degrees=\(degrees): \(result)")
+                }
                 for coefficient in 2...9 {
                     for explicit in [false, true] {
                         for negative in [false, true] {
