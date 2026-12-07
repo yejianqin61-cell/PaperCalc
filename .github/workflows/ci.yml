@@ -148,6 +148,11 @@ jobs:
             --runner "$PWD/.build/cas-rational-cancellation-runner" \
             --output "$RUNNER_TEMP/papercalc-rational-cancellation-report.json"
 
+      - name: Check rational cancellation with exact samples
+        run: |
+          python -I tests-spec/cas/verify_rational_cancellation_samples.py \
+            --runner "$PWD/.build/cas-rational-cancellation-runner"
+
       - name: Upload rational cancellation model report
         if: always()
         uses: actions/upload-artifact@v4
