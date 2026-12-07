@@ -13,7 +13,7 @@ struct RationalCancellationView: View {
         NavigationStack {
             Form {
                 Section("有理式约分") {
-                    Text("支持有理系数多项式除以一次多项式且可整除的分式；结果保留原分母的零点限制。")
+                    Text("支持有理系数多项式分式的受限约分；结果保留原分母非零条件。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待约分公式")

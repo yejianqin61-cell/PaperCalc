@@ -11,7 +11,10 @@ public final class RationalCancellationCoordinator {
     }
     public init(timeout: Duration = .seconds(5)) { scheduler = CalculationScheduler(timeout: timeout) }
     public func start(_ snapshot: EditorSnapshot) {
-        scheduler.start { try RationalPolynomialCancellation.cancel(snapshot).display }
+        scheduler.start {
+            do { return try RationalPolynomialCancellation.cancel(snapshot).display }
+            catch ExactCalculation.Failure.unsupported { return try RationalPolynomialReduction.reduce(snapshot).display }
+        }
     }
     public func cancel() { scheduler.cancel() }
 }
