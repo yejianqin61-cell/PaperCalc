@@ -1402,12 +1402,16 @@ public final class CalculatorScreenModel {
                 pendingHistory.removeFirst()
                 savedAny = true
             } catch {
-                if let journaled = historyStore as? any RecoverableHistoryAccess {
-                    try? refreshLastAnswer(from: journaled)
+                var refreshFailed = false
+                if savedAny || historyStore is any RecoverableHistoryAccess {
+                    do { try refreshLastAnswer(from: historyStore) }
+                    catch { refreshFailed = true }
+                }
+                if historyStore is any RecoverableHistoryAccess {
                     hasDurableHistoryRecoveryFailure = true
                     historyRevision &+= 1
                 }
-                updateHistoryError(nil)
+                updateHistoryError(refreshFailed ? "历史读取失败" : nil)
                 return false
             }
         }

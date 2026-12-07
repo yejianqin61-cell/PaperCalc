@@ -28,6 +28,7 @@ private final class FailingReplicaWrites: CalculationHistoryAccess, @unchecked S
     enum Failure: Error { case unavailable }
     private let lock = NSLock()
     private var failing = true
+    private var remainingWrites: Int?
     private var failReads = false
     private let failReadsAfterWrite: Bool
     private let replica: HistorySyncReplicaStore
@@ -36,6 +37,7 @@ private final class FailingReplicaWrites: CalculationHistoryAccess, @unchecked S
         self.failReadsAfterWrite = failReadsAfterWrite
     }
     func allowWrites() { lock.withLock { failing = false } }
+    func allowWrites(_ count: Int) { lock.withLock { failing = false; remainingWrites = count } }
     func load() throws -> [CalculationHistoryEntry] {
         if lock.withLock({ failReads }) { throw Failure.unavailable }
         return try replica.load()
@@ -43,13 +45,64 @@ private final class FailingReplicaWrites: CalculationHistoryAccess, @unchecked S
     func search(_ query: String) throws -> [CalculationHistoryEntry] { try replica.search(query) }
     func delete(id: UUID) throws { try replica.delete(id: id) }
     func append(_ entry: CalculationHistoryEntry) throws {
-        if lock.withLock({ failing }) { throw Failure.unavailable }
+        let allowed = lock.withLock {
+            guard !failing else { return false }
+            if let remainingWrites {
+                guard remainingWrites > 0 else { return false }
+                self.remainingWrites = remainingWrites - 1
+            }
+            return true
+        }
+        guard allowed else { throw Failure.unavailable }
         try replica.append(entry)
         if failReadsAfterWrite { lock.withLock { failReads = true } }
     }
 }
 
 final class HistorySyncOfflineRetryIntegrationTests: XCTestCase {
+    func testPartialRetryAlsoReportsReadFailure() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("history.json"), deviceID: UUID())
+        let store = FailingReplicaWrites(replica, failReadsAfterWrite: true)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run { for key in ["3", "=", "AC", "4", "="] { model.sendKey(key) } }
+        store.allowWrites(1)
+        await MainActor.run {
+            XCTAssertFalse(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertEqual(model.historyError, "历史保存失败；历史读取失败")
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "3")
+        }
+        XCTAssertEqual(try replica.load().map(\.result), ["3"])
+    }
+
+    func testPartialRetryRefreshesAnswerAndPreservesRemainingWrite() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replica = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("history.json"), deviceID: UUID())
+        let store = FailingReplicaWrites(replica)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        await MainActor.run {
+            for key in ["3", "=", "AC", "4", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.pendingHistoryCount, 2)
+        }
+        let external = CalculationHistoryEntry(createdAt: Date(timeIntervalSince1970: 4_000_000_000), snapshot: EditorSnapshot(expression: [.number("7")], cursor: Cursor()), formulaText: "7", result: "7", angleUnit: "DEG", displayPrecision: 10)
+        try replica.append(external)
+        store.allowWrites(1)
+        await MainActor.run {
+            XCTAssertFalse(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertNotNil(model.historyError)
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+        XCTAssertEqual(try replica.load().map(\.result), ["7", "3"])
+    }
+
     func testReadFailureAfterSuccessfulSaveKeepsSavedAnswerAndReportsError() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
