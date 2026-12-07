@@ -30,6 +30,15 @@ public enum PolynomialAntiderivative {
         }
         if allowRestrictedDomain {
             if snapshot.expression.count == 1,
+               case let .radical(index, body) = snapshot.expression[0],
+               (index == nil || index == [.number("2")]), body.count == 3, body[1] == .operatorSymbol("+") {
+                let constant = body[0] == .variable("x") ? body[2] : body[2] == .variable("x") ? body[0] : nil
+                if case let .number(text) = constant, let value = Int(text),
+                   (1...9).contains(value), text == String(value) {
+                    return "(2/3)×(x + \(value))×sqrt(x + \(value)) + C"
+                }
+            }
+            if snapshot.expression.count == 1,
                case let .function("tanh", argument, _) = snapshot.expression[0] {
                 let coefficient: Int?
                 if argument == [.variable("x")] { coefficient = 1 }

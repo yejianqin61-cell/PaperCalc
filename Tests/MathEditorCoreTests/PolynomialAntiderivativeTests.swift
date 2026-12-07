@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testShiftedSquareRootAntiderivative() throws {
+        let x = FormulaNode.variable("x")
+        for constant in 1...9 {
+            for body: [FormulaNode] in [[x, .operatorSymbol("+"), .number(String(constant))], [.number(String(constant)), .operatorSymbol("+"), x]] {
+                for index: [FormulaNode]? in [nil, [.number("2")]] {
+                    let root = FormulaNode.radical(index: index, radicand: body)
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [root], cursor: Cursor()), degrees: degrees), "(2/3)×(x + \(constant))×sqrt(x + \(constant)) + C")
+                    }
+                }
+            }
+        }
+        for constant in [0, 10] {
+            let root = FormulaNode.radical(index: nil, radicand: [x, .operatorSymbol("+"), .number(String(constant))])
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [root], cursor: Cursor())))
+        }
+    }
     func testHyperbolicTangentAntiderivative() throws {
         let x = FormulaNode.variable("x")
         for coefficient in 1...5 {
@@ -240,7 +257,7 @@ final class PolynomialAntiderivativeTests: XCTestCase {
             }
         }
         let cube = FormulaNode.radical(index: [.number("3")], radicand: [x])
-        let shifted = FormulaNode.radical(index: nil, radicand: [x, .operatorSymbol("+"), .number("1")])
+        let shifted = FormulaNode.radical(index: nil, radicand: [x, .operatorSymbol("-"), .number("1")])
         for expression: [FormulaNode] in [[cube], [shifted], [.fraction([.number("2")], [.radical(index: nil, radicand: [x])])]] {
             XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
         }
