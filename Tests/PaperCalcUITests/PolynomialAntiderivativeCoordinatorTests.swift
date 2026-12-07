@@ -5,6 +5,7 @@ import MathEditorCore
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
     func testRecentIntegralsFromCalculatorInput() async throws {
         let cases: [([String], String)] = [
+            (["1", "▭/▭", "√", "4", "−", "x", "x²"], "asin(x/2) + C"),
             (["√", "1", "+", "x"], "(2/3)×(x + 1)×sqrt(x + 1) + C"),
             (["tanh", "x"], "(1/1)×ln(cosh(1×x)) + C"),
             (["sin", "x", "→", "x²"], "(1/2)×x - (1/4)×sin(2×x) + C"),

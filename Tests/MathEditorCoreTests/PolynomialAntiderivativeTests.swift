@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalSquareRootDifferenceAntiderivative() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for a in 1...9 {
+            for index: [FormulaNode]? in [nil, [.number("2")]] {
+                let root = FormulaNode.radical(index: index, radicand: [.number(String(a * a)), .operatorSymbol("-"), square])
+                for expression: [FormulaNode] in [[.fraction([.number("1")], [root])], [.number("1"), .operatorSymbol("/"), root]] {
+                    for degrees in [false, true] {
+                        let expected = a == 1 ? "asin(x) + C" : "asin(x/\(a)) + C"
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        for constant in [0, 2, 100] {
+            let root = FormulaNode.radical(index: nil, radicand: [.number(String(constant)), .operatorSymbol("-"), square])
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], [root])], cursor: Cursor())))
+        }
+    }
     func testShiftedSquareRootAntiderivative() throws {
         let x = FormulaNode.variable("x")
         for constant in 1...9 {
