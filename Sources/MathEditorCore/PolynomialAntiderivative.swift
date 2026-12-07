@@ -29,6 +29,28 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            func trigCoefficient(_ node: FormulaNode, function: String) -> Int? {
+                guard case let .function(name, argument, _) = node, name == function else { return nil }
+                if argument == [.variable("x")] { return 1 }
+                guard (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
+                      case let .number(text) = argument[0], let value = Int(text), (1...5).contains(value),
+                      text == String(value), argument.last == .variable("x") else { return nil }
+                return value
+            }
+            let trigProduct = snapshot.expression
+            if (trigProduct.count == 2 || (trigProduct.count == 3 && trigProduct[1] == .operatorSymbol("*"))),
+               let last = trigProduct.last, let a = trigCoefficient(trigProduct[0], function: "sin"),
+               let b = trigCoefficient(last, function: "cos") {
+                func cosineTerm(_ frequency: Int) -> String {
+                    let factor = degrees ? "180/(\(2 * frequency)×π)" : "1/\(2 * frequency)"
+                    let angle = degrees ? "(\(frequency)×x)°" : "\(frequency)×x"
+                    return "(\(factor))×cos(\(angle))"
+                }
+                let sum = cosineTerm(a + b)
+                if a == b { return "-\(sum) + C" }
+                let difference = cosineTerm(abs(a - b))
+                return "-\(sum)" + (a < b ? " + " : " - ") + difference + " + C"
+            }
             let differenceNodes = snapshot.expression
             let differenceBody: [FormulaNode]?
             if differenceNodes.count == 1, case let .fraction(top, bottom) = differenceNodes[0], top == [.number("1")] { differenceBody = bottom }

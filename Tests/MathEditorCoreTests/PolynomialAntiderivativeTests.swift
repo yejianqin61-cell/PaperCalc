@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testSineTimesCosineAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        func fn(_ name: String, _ a: Int) -> FormulaNode { .function(name, [.number(String(a)), x], close: .ghost) }
+        let cases: [([FormulaNode], String, String)] = [
+            ([fn("sin", 1), fn("cos", 1)], "-(1/4)×cos(2×x) + C", "-(180/(4×π))×cos((2×x)°) + C"),
+            ([fn("sin", 2), .operatorSymbol("*"), fn("cos", 3)], "-(1/10)×cos(5×x) + (1/2)×cos(1×x) + C", "-(180/(10×π))×cos((5×x)°) + (180/(2×π))×cos((1×x)°) + C"),
+            ([fn("sin", 3), fn("cos", 2)], "-(1/10)×cos(5×x) - (1/2)×cos(1×x) + C", "-(180/(10×π))×cos((5×x)°) - (180/(2×π))×cos((1×x)°) + C")
+        ]
+        for (expression, radians, degrees) in cases {
+            let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), radians)
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), degrees)
+        }
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [fn("sin", 6), fn("cos", 1)], cursor: Cursor())))
+    }
     func testDifferenceOfSquaresReciprocal() throws {
         let square = FormulaNode.power([.variable("x")], [.number("2")])
         for a in 1...9 {
@@ -470,7 +485,7 @@ final class PolynomialAntiderivativeTests: XCTestCase {
         XCTAssertEqual(try integrate([sin, .operatorSymbol("-"), .operatorSymbol("-"), cos]), "(-cos(x)) - (-(sin(x))) + C")
         XCTAssertThrowsError(try integrate([sin, .operatorSymbol("+"), .fraction([.number("1")], [x])]))
         XCTAssertThrowsError(try integrate([sin, .operatorSymbol("+")]))
-        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("*"), cos]))
+        XCTAssertThrowsError(try integrate([cos, .operatorSymbol("*"), sin]))
     }
     func testLinearHyperbolicAntiderivativesIgnoreAngleMode() throws {
         let x = FormulaNode.variable("x")
