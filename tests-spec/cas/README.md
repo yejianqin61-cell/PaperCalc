@@ -104,6 +104,17 @@ python3 tests-spec/cas/verify_exponential_log_identity_bank.py \
 
 脚本固定映射八道题的公式结构，核对模型输出、原对数定义域和有限高精度采样；其他题目跳过。这不验证通用公式解析或 Apple 设备。
 
+运行根式和绝对值恒等式题库对照（需 Swift、Python 和 mpmath）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/RadicalIdentityBankRunner.swift -o /tmp/papercalc-radical-identity-bank
+python3 tests-spec/cas/verify_radical_identity_bank.py \
+  --runner /tmp/papercalc-radical-identity-bank --output /tmp/papercalc-radical-identity-report.json
+```
+
+脚本固定映射七道题，检查模型结果、平方根定义域及负数、零和正数的有限采样；其他题目跳过，不验证通用公式解析或 Apple 设备。
+
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 
 ```sh
