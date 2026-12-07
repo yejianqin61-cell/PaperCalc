@@ -254,6 +254,10 @@ public final class CalculatorScreenModel {
     }
     private var pendingHistory: [PendingHistory] = []
     public var pendingHistoryCount: Int { pendingHistory.count }
+    public var pendingHistoryNotice: String? {
+        guard !pendingHistory.isEmpty else { return nil }
+        return "\(pendingHistory.count) 条记录等待确认保存，退出应用后可能无法恢复。"
+    }
     public private(set) var answerError: String?
     private var lastAnswer: String?
     private var lastAnswerApproximation: String?

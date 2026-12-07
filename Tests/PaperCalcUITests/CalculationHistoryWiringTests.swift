@@ -210,12 +210,14 @@ final class CalculationHistoryWiringTests: XCTestCase {
         await MainActor.run {
             for key in ["2", "=", "AC", "4", "="] { model.sendKey(key) }
             XCTAssertEqual(model.pendingHistoryCount, 2)
+            XCTAssertEqual(model.pendingHistoryNotice, "2 条记录等待确认保存，退出应用后可能无法恢复。")
             XCTAssertFalse(model.retryPendingHistorySaves())
         }
         try FileManager.default.removeItem(at: blocker)
         await MainActor.run {
             XCTAssertTrue(model.retryPendingHistorySaves())
             XCTAssertEqual(model.pendingHistoryCount, 0)
+            XCTAssertNil(model.pendingHistoryNotice)
             XCTAssertNil(model.historyError)
             XCTAssertTrue(model.retryPendingHistorySaves())
             model.sendKey("AC")

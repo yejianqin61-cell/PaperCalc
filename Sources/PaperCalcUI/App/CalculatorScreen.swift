@@ -216,7 +216,9 @@ public struct CalculatorScreen: View {
                 if let error = model.historyError {
                     Text(error).font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("history-error")
-                    if model.pendingHistoryCount > 0 {
+                    if let notice = model.pendingHistoryNotice {
+                        Text(notice).font(.caption).foregroundStyle(.red)
+                            .accessibilityIdentifier("history-pending-notice")
                         Button("重试保存历史") { _ = model.retryPendingHistorySaves() }
                             .font(.caption)
                             .accessibilityIdentifier("history-retry-save")
