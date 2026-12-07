@@ -72,14 +72,15 @@ final class PolynomialFiniteLimitTests: XCTestCase {
         XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(cosine, approaching: "0", degrees: false))
     }
     func testPrecancelledLimitStopsBeforeInputParsing() async {
-        let gate = DispatchSemaphore(value: 0)
+        let (gate, release) = AsyncStream<Void>.makeStream()
         let snapshot = EditorSnapshot(expression: [.variable("x")], cursor: Cursor())
         let task = Task.detached {
-            gate.wait()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             return try PolynomialFiniteLimit.evaluate(snapshot, approaching: String(repeating: " ", count: 1025))
         }
         task.cancel()
-        gate.signal()
+        release.finish()
         do { _ = try await task.value; XCTFail("expected cancellation") }
         catch is CancellationError { }
         catch { XCTFail("expected cancellation, got \(error)") }
