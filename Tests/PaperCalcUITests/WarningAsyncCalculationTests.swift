@@ -5,9 +5,11 @@ import MathEditorCore
 
 final class WarningAsyncCalculationTests: XCTestCase {
     func testWarningDoesNotBlockAsyncSubmission() async throws {
+        let (gate, release) = AsyncStream<Void>.makeStream()
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousApproximateProgram: { _ in
-                try await Task.sleep(for: .milliseconds(50))
+                var iterator = gate.makeAsyncIterator()
+                _ = await iterator.next()
                 return "-8.5"
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
@@ -16,9 +18,10 @@ final class WarningAsyncCalculationTests: XCTestCase {
             XCTAssertEqual(model.diagnostics.first?.kind, .ambiguousNegativePower)
             XCTAssertNil(model.calculationResult)
         }
-        try await Task.sleep(for: .milliseconds(15))
+        await waitForCalculationState { model.isCalculationLoading }
         await MainActor.run { XCTAssertTrue(model.isCalculationLoading) }
-        try await Task.sleep(for: .milliseconds(80))
+        release.finish()
+        await waitForCalculationState { model.calculationResult == "≈-8.5" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈-8.5") }
     }
 

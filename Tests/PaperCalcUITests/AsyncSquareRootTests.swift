@@ -83,7 +83,7 @@ final class AsyncSquareRootTests: XCTestCase {
             XCTAssertEqual(model.calculationResult, "2π")
             for key in ["AC", "π", "+", "1", "="] { model.sendKey(key) }
         }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "≈4.1415926535897932385" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈4.1415926535897932385") }
     }
 

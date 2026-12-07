@@ -76,7 +76,7 @@ final class AsyncHyperbolicExponentialTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["(", "(−)", "2", ")", "xⁿ", "1", "▭/▭", "3", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "≈-1.25992105" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "≈-1.25992105") }
         await MainActor.run {
             let invalid = CalculatorScreenModel(enableAnimation: false, asynchronousRationalPower: { _, _, _, _ in XCTFail("zero to a negative power"); return "" })

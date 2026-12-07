@@ -143,7 +143,7 @@ final class CalculationHistoryWiringTests: XCTestCase {
             for key in ["2", "1", "n!", "="] { model.sendKey(key) }
             XCTAssertEqual(model.historyRevision, 0)
         }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.historyRevision == 1 }
         XCTAssertEqual(try store.load().map(\.result), ["51090942171709440000"])
         await MainActor.run {
             XCTAssertEqual(model.historyRevision, 1)

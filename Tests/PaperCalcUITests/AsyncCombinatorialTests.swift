@@ -70,7 +70,7 @@ final class AsyncCombinatorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["2", "1", "n!", "+", "1", "="] { model.sendKey(key) }; XCTAssertNil(model.calculationResult) }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "51090942171709440001" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440001") }
     }
 
@@ -207,7 +207,7 @@ final class AsyncCombinatorialTests: XCTestCase {
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
         await MainActor.run { for key in ["2", "1", "n!", "mod", "7", "+", "1", "="] { model.sendKey(key) } }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationResult == "1" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "1") }
     }
 
@@ -225,9 +225,11 @@ final class AsyncCombinatorialTests: XCTestCase {
 
     func testCombinationsAndPermutationsSubmitAfterBackgroundCompletion() async throws {
         for (operation, expected) in [("nCr", "combination"), ("nPr", "permutation")] {
+            let (gate, release) = AsyncStream<Void>.makeStream()
             let model = await MainActor.run {
                 CalculatorScreenModel(enableAnimation: false, asynchronousCombinatorial: { n, r, combination in
-                    try await Task.sleep(for: .milliseconds(50))
+                    var iterator = gate.makeAsyncIterator()
+                    _ = await iterator.next()
                     guard n == 100, r == 50 else { return "wrong arguments" }
                     return combination ? "combination" : "permutation"
                 }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
@@ -236,9 +238,10 @@ final class AsyncCombinatorialTests: XCTestCase {
                 for key in ["1", "0", "0", operation, "5", "0", "="] { model.sendKey(key) }
                 XCTAssertNil(model.calculationResult)
             }
-            try await Task.sleep(for: .milliseconds(20))
+            await waitForCalculationState { model.isCalculationLoading }
             await MainActor.run { XCTAssertTrue(model.isCalculationLoading) }
-            try await Task.sleep(for: .milliseconds(80))
+            release.finish()
+            await waitForCalculationState { model.calculationResult == expected }
             await MainActor.run { XCTAssertEqual(model.calculationResult, expected) }
         }
     }

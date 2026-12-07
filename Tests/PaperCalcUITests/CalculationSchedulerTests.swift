@@ -83,14 +83,20 @@ final class CalculationSchedulerTests: XCTestCase {
     }
 
     func testSuccessAndLoading() async throws {
+        let (gate, release) = AsyncStream<Void>.makeStream()
         let scheduler = await MainActor.run { CalculationScheduler(loadingDelay: .milliseconds(10), timeout: .seconds(1)) }
         await MainActor.run {
-            scheduler.start { try await Task.sleep(for: .milliseconds(70)); return "done" }
+            scheduler.start {
+                var iterator = gate.makeAsyncIterator()
+                _ = await iterator.next()
+                return "done"
+            }
             XCTAssertEqual(scheduler.state, .working)
         }
-        try await Task.sleep(for: .milliseconds(35))
+        await waitForCalculationState { scheduler.state == .loading }
         await MainActor.run { XCTAssertEqual(scheduler.state, .loading) }
-        try await Task.sleep(for: .milliseconds(100))
+        release.finish()
+        await waitForCalculationState { scheduler.state == .success("done") }
         await MainActor.run { XCTAssertEqual(scheduler.state, .success("done")) }
     }
 

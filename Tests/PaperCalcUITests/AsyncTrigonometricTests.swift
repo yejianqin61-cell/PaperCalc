@@ -88,7 +88,7 @@ final class AsyncTrigonometricTests: XCTestCase {
             })
         }
         await MainActor.run { for key in ["√", "sin", "1", "→", "→", "+", "1"] { model.sendKey(key) }; model.toggleAngleUnit() }
-        try await Task.sleep(for: .milliseconds(80))
+        await waitForCalculationState { model.calculationPreview == "≈1.917317276" }
         await MainActor.run { XCTAssertEqual(model.calculationPreview, "≈1.917317276") }
     }
 

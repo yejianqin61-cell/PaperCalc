@@ -23,9 +23,11 @@ final class AsyncFactorialTests: XCTestCase {
     }
 
     func testPendingEqualsAndResult() async throws {
+        let (gate, release) = AsyncStream<Void>.makeStream()
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
-                try await Task.sleep(for: .milliseconds(50))
+                var iterator = gate.makeAsyncIterator()
+                _ = await iterator.next()
                 return "51090942171709440000"
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
         }
@@ -33,9 +35,10 @@ final class AsyncFactorialTests: XCTestCase {
             for key in ["2", "1", "n!", "="] { model.sendKey(key) }
             XCTAssertNil(model.calculationResult)
         }
-        try await Task.sleep(for: .milliseconds(20))
+        await waitForCalculationState { model.isCalculationLoading }
         await MainActor.run { XCTAssertTrue(model.isCalculationLoading) }
-        try await Task.sleep(for: .milliseconds(80))
+        release.finish()
+        await waitForCalculationState { model.calculationResult == "51090942171709440000" }
         await MainActor.run { XCTAssertEqual(model.calculationResult, "51090942171709440000") }
     }
 
