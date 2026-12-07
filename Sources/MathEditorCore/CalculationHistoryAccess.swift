@@ -24,17 +24,33 @@ public struct UnavailableHistoryStore: CalculationHistoryAccess {
     public func delete(id: UUID) throws { throw Failure.unavailable }
 }
 
-/// Normalize alternate keyboard and display spellings only for search.
+/// Normalize operator spellings and adjacent whitespace only for search.
 enum HistorySearch {
     private static func normalized(_ text: String) -> String {
-        String(text.map { character in
-            switch character {
-            case "−": return "-"
-            case "×": return "*"
-            case "÷": return "/"
-            default: return character
+        let operators: Set<Character> = ["+", "-", "*", "/", "="]
+        var result = ""
+        var whitespace = ""
+        for original in text {
+            let character: Character
+            switch original {
+            case "−": character = "-"
+            case "×": character = "*"
+            case "÷": character = "/"
+            default: character = original
             }
-        })
+            if character.isWhitespace {
+                whitespace.append(character)
+            } else if operators.contains(character) {
+                whitespace.removeAll(keepingCapacity: true)
+                result.append(character)
+            } else {
+                if result.last.map({ !operators.contains($0) }) ?? true { result += whitespace }
+                whitespace.removeAll(keepingCapacity: true)
+                result.append(character)
+            }
+        }
+        if result.last.map({ !operators.contains($0) }) ?? true { result += whitespace }
+        return result
     }
 
     static func filter(_ entries: [CalculationHistoryEntry], query: String) -> [CalculationHistoryEntry] {

@@ -46,7 +46,7 @@ final class JournaledHistoryModelTests: XCTestCase {
         let reopened = try JournaledHistoryStore.local(historyURL: historyURL, journalURL: journalURL)
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false, historyStore: reopened)
-            let matches = model.historySearch("9−2")
+            let matches = model.historySearch("9 − 2")
             XCTAssertEqual(matches.count, 1)
             guard let entry = matches.first else { return }
             XCTAssertEqual(entry.formulaText, "9-2")
