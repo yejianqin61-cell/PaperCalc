@@ -19,6 +19,46 @@ public enum PolynomialAntiderivative {
 
     public static func integrate(_ snapshot: EditorSnapshot, degrees: Bool = false) throws -> String {
         try CalculusInputLimits.check(snapshot)
+        // Split only top-level additive operators; nested expressions remain intact.
+        // Polynomial-only input retains its existing canonical polynomial formatting.
+        let hasSpecialTerm = snapshot.expression.contains { node in
+            if case .function = node { return true }
+            if case let .power(base, _) = node, base == [.variable("e")] { return true }
+            return false
+        }
+        if hasSpecialTerm {
+            var pieces: [([FormulaNode], Bool)] = []
+            var current: [FormulaNode] = []
+            var negative = false
+            for node in snapshot.expression {
+                var binary = false
+                if case let .operatorSymbol(op) = node, op == "+" || op == "-", let previous = current.last {
+                    if case .operatorSymbol = previous {} else { binary = true }
+                    if binary {
+                        pieces.append((current, negative))
+                        current = []
+                        negative = op == "-"
+                    }
+                }
+                if !binary { current.append(node) }
+            }
+            if !pieces.isEmpty {
+                guard !current.isEmpty else { throw ExactCalculation.Failure.unsupported }
+                pieces.append((current, negative))
+                var result = ""
+                for (nodes, subtract) in pieces {
+                    try Task<Never, Never>.checkCancellation()
+                    let primitive = try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees)
+                    let body = String(primitive.dropLast(4))
+                    result += result.isEmpty ? (subtract ? "-(\(body))" : "(\(body))") : (subtract ? " - (\(body))" : " + (\(body))")
+                }
+                return result + " + C"
+            }
+            if snapshot.expression.count == 2, case let .operatorSymbol(sign) = snapshot.expression[0], sign == "+" || sign == "-" {
+                let primitive = try integrate(EditorSnapshot(expression: [snapshot.expression[1]], cursor: Cursor()), degrees: degrees)
+                return (sign == "-" ? "-(\(primitive.dropLast(4)))" : String(primitive.dropLast(4))) + " + C"
+            }
+        }
         if snapshot.expression.count == 1,
            case let .function(name, argument, _) = snapshot.expression[0], ["sin", "cos", "sinh", "cosh"].contains(name) {
             let hyperbolic = name == "sinh" || name == "cosh"
