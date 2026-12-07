@@ -2,6 +2,26 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testDeterminantCancelsAcrossFractionPivots() throws {
+        let a = "4000000007/4000000009"
+        let b = "4000000037/4000000087"
+        let c = "4000000087/4000000037"
+        let rows = [[a, "0", "0"], ["0", b, "0"], ["0", "0", c]]
+        XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), a)
+        var swapped = rows
+        swapped.swapAt(0, 1)
+        XCTAssertEqual(try ExactMatrix(rows: swapped).determinant(), "-" + a)
+    }
+    func testSixBySixFractionPivotBacktrackingAndOverflow() throws {
+        let diagonal = ["4000000007/4000000009", "4000000037/4000000087", "4000000087/4000000037", "1", "1", "1"]
+        let rows = (0..<6).map { row in (0..<6).map { column in row == column ? diagonal[row] : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), diagonal[0])
+        let overflow = ["2001", "2003", "2007", "2009", "2013", "2019"]
+        let overflowRows = (0..<6).map { row in (0..<6).map { column in row == column ? overflow[row] : "0" } }
+        XCTAssertThrowsError(try ExactMatrix(rows: overflowRows).determinant()) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
     func testLargeReciprocalPivotPermutationsMatchKnownProduct() throws {
         func permutations(_ values: [String]) -> [[String]] {
             if values.isEmpty { return [[]] }

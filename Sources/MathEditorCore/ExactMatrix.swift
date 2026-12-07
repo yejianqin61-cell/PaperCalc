@@ -168,25 +168,29 @@ public struct ExactMatrix: Equatable, Sendable {
         }
         // Detect singularity before multiplying pivots, so a later zero pivot
         // cannot be hidden by overflow in an earlier partial product.
-        var product = "1"
-        var remaining = pivots
-        while !remaining.isEmpty {
+        // At most six pivots: backtrack when a representable intermediate
+        // blocks all remaining factors, allowing reciprocal factors to cancel.
+        func product(_ current: String, _ remaining: [String]) throws -> String? {
             try Task<Never, Never>.checkCancellation()
-            var applied = false
-            for (index, pivot) in remaining.enumerated() {
+            if remaining.isEmpty {
+                do { return swapped ? try Self.calculate("0", "-", current) : current }
+                catch ExactCalculation.Failure.outOfRange { return nil }
+            }
+            var tried = Set<String>()
+            for (index, pivot) in remaining.enumerated() where tried.insert(pivot).inserted {
                 do {
-                    let next = try Self.calculate(product, "*", pivot)
-                    product = next
-                    remaining.remove(at: index)
-                    applied = true
-                    break
+                    let next = try Self.calculate(current, "*", pivot)
+                    var rest = remaining
+                    rest.remove(at: index)
+                    if let result = try product(next, rest) { return result }
                 } catch ExactCalculation.Failure.outOfRange {
-                    // Another pivot may cancel factors before this one is multiplied.
+                    // Try another order; other errors, including cancellation, propagate.
                 }
             }
-            guard applied else { throw ExactCalculation.Failure.outOfRange }
+            return nil
         }
-        return swapped ? try Self.calculate("0", "-", product) : product
+        guard let result = try product("1", pivots) else { throw ExactCalculation.Failure.outOfRange }
+        return result
     }
 
     /// Exact Gauss–Jordan elimination, checked against the original matrix.
