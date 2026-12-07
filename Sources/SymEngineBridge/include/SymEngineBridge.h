@@ -19,6 +19,9 @@ int papercalc_solve_real_polynomial(const char *expression, const char *variable
 int papercalc_differentiate(const char *expression, const char *variable,
                             unsigned int order, char *output, size_t output_capacity);
 
+/// Expand an expression. Uses the same input and output limits as differentiation.
+int papercalc_expand(const char *expression, char *output, size_t output_capacity);
+
 #ifdef __cplusplus
 }
 #endif

@@ -102,6 +102,28 @@ bool solve_bounded_rational_root_cubic(const basic polynomial, const basic symbo
 }
 }
 
+extern "C" int papercalc_expand(const char *expression, char *output, size_t output_capacity) {
+    if (output == nullptr || output_capacity == 0) return invalid_argument;
+    output[0] = '\0';
+    if (expression == nullptr || expression[0] == '\0' || std::strlen(expression) > 8192) return invalid_argument;
+    std::lock_guard<std::mutex> lock(symengine_mutex);
+    BasicStack input, expanded;
+    auto status = basic_parse(input.value, expression);
+    if (status != SYMENGINE_NO_EXCEPTION) return status;
+    status = basic_expand(expanded.value, input.value);
+    if (status != SYMENGINE_NO_EXCEPTION) return status;
+    char *text = basic_str(expanded.value);
+    if (text == nullptr) return SYMENGINE_RUNTIME_ERROR;
+    const size_t length = std::strlen(text);
+    if (length + 1 > output_capacity) {
+        basic_str_free(text);
+        return output_too_small;
+    }
+    std::memcpy(output, text, length + 1);
+    basic_str_free(text);
+    return SYMENGINE_NO_EXCEPTION;
+}
+
 extern "C" int papercalc_differentiate(const char *expression, const char *variable,
                                          unsigned int order, char *output, size_t output_capacity) {
     if (output == nullptr || output_capacity == 0) return invalid_argument;

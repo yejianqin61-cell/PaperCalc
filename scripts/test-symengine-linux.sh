@@ -25,11 +25,13 @@ swiftc -emit-library -emit-module -module-name MathEditorCore \
 swiftc -emit-library -emit-module -enable-testing -module-name MathSolverCore \
   -I "$build_dir/module" -L "$build_dir" -Xlinker -rpath -Xlinker "$build_dir" \
   "$repo_root/Sources/MathSolverCore/SymEngineDifferentiator.swift" \
+  "$repo_root/Sources/MathSolverCore/SymEngineExpander.swift" \
   "$repo_root/Sources/MathSolverCore/SymEnginePolynomialSolver.swift" \
   -emit-module-path "$build_dir/MathSolverCore.swiftmodule" -o "$build_dir/libMathSolverCore.so"
 cat > "$build_dir/main.swift" <<'RUNNER'
 import XCTest
 XCTMain([testCase([
+    ("testExpansionThroughRealKernel", SymEngineDifferentiatorTests.testExpansionThroughRealKernel),
     ("testBasicAndHigherOrderDerivatives", SymEngineDifferentiatorTests.testBasicAndHigherOrderDerivatives),
     ("testPrecancelledTaskReturnsCancellation", SymEngineDifferentiatorTests.testPrecancelledTaskReturnsCancellation),
     ("testConcurrentDifferentiationAndPolynomialSolving", SymEngineDifferentiatorTests.testConcurrentDifferentiationAndPolynomialSolving),

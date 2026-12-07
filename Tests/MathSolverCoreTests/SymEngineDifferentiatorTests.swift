@@ -4,6 +4,21 @@ import SymEngineBridge
 @testable import MathSolverCore
 
 final class SymEngineDifferentiatorTests: XCTestCase {
+    func testExpansionThroughRealKernel() throws {
+        XCTAssertEqual(try SymEngineExpander.expand("(x+1)^2"), "1 + 2*x + x**2")
+        XCTAssertEqual(try SymEngineExpander.expand("(x-1)*(x+1)"), "-1 + x**2")
+        XCTAssertEqual(try SymEngineExpander.expand("7"), "7")
+        for invalid in ["", "x\0+1", String(repeating: "x", count: 8193)] {
+            XCTAssertThrowsError(try SymEngineExpander.expand(invalid)) {
+                XCTAssertEqual($0 as? SymEngineExpander.ExpansionError, .invalidInput)
+            }
+        }
+        XCTAssertThrowsError(try SymEngineExpander.expand("foo("))
+        var output: [CChar] = [65, 65]
+        let status = output.withUnsafeMutableBufferPointer { papercalc_expand("(x+1)^2", $0.baseAddress, $0.count) }
+        XCTAssertEqual(status, -1)
+        XCTAssertEqual(output[0], 0)
+    }
     func testConcurrentDifferentiationAndPolynomialSolving() {
         final class Failures: @unchecked Sendable {
             private let lock = NSLock()
