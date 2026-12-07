@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericTrigonometricIntegralTests: XCTestCase {
+    func testConstantArgumentsRespectAngleModeAndBounds() throws {
+        let cases: [(String, [FormulaNode], String, String, Bool, Double)] = [
+            ("sin", [.number("30")], "0", "2", true, 1),
+            ("cos", [.number("0")], "2", "5", false, 3),
+            ("sin", [.operatorSymbol("-"), .number("30")], "0", "2", true, -1),
+            ("sin", [.number("1")], "1", "0", false, -0.8414709848078965),
+            ("cos", [.number("90")], "2", "2", true, 0)
+        ]
+        for (name, argument, lower, upper, degrees, expected) in cases {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number(lower)], upper: [.number(upper)], body: [.function(name, argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertTrue(NumericTrigonometricIntegral.supports(input))
+            XCTAssertEqual(try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(input, degrees: degrees))), expected, accuracy: 1e-12)
+        }
+        for argument: [FormulaNode] in [[.number("10001")], [.number("1..2")], [.operatorSymbol("-")], [.variable("y")]] {
+            let input = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("1")], body: [.function("sin", argument, close: .real)], variable: "x")], cursor: Cursor())
+            XCTAssertFalse(NumericTrigonometricIntegral.supports(input))
+        }
+    }
     private func snapshot(_ name: String, _ a: String, _ b: String) -> EditorSnapshot {
         EditorSnapshot(expression: [.integral(lower: [.number(a)], upper: [.number(b)], body: [.function(name, [.variable("x")], close: .real)], variable: "x")], cursor: Cursor())
     }

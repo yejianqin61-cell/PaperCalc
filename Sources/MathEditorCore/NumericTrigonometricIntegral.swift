@@ -1,6 +1,6 @@
 import Foundation
 
-/// Approximate finite integrals of sin(k*x+c) and cos(k*x+c), with bounded work.
+/// Approximate finite integrals of constants and bounded linear sin/cos arguments.
 public enum NumericTrigonometricIntegral {
     private static func integrand(_ snapshot: EditorSnapshot) -> (String, Int, Double)? {
         guard snapshot.expression.count == 1,
@@ -10,6 +10,17 @@ public enum NumericTrigonometricIntegral {
         var nodes = argument[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        func phaseMagnitude(_ text: String) -> Double? {
+            guard !text.isEmpty, text.utf8.count <= 128,
+                  text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
+                  (try? ExactCalculation.evaluate(EditorSnapshot(expression: [.number(text)], cursor: Cursor()))) != nil,
+                  let value = Double(text), value.isFinite, value <= 10_000 else { return nil }
+            return value
+        }
+        if nodes.count == 1, case let .number(text) = nodes.first,
+           let magnitude = phaseMagnitude(text) {
+            return (name, 0, Double(sign) * magnitude)
+        }
         var coefficient = 1
         if let first = nodes.first, case let .number(text) = first {
             guard !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
@@ -23,10 +34,7 @@ public enum NumericTrigonometricIntegral {
         if nodes.isEmpty { return (name, sign * coefficient, 0) }
         guard nodes.count == 2,
               nodes.first == .operatorSymbol("+") || nodes.first == .operatorSymbol("-"),
-              case let .number(text) = nodes.last, !text.isEmpty, text.utf8.count <= 128,
-              text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
-              (try? ExactCalculation.evaluate(EditorSnapshot(expression: [.number(text)], cursor: Cursor()))) != nil,
-              let magnitude = Double(text), magnitude.isFinite, magnitude <= 10_000 else { return nil }
+              case let .number(text) = nodes.last, let magnitude = phaseMagnitude(text) else { return nil }
         return (name, sign * coefficient, nodes.first == .operatorSymbol("-") ? -magnitude : magnitude)
     }
 
