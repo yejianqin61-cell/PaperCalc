@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testLinearTimesSineFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["x", "sin", "2", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        for (degrees, expected) in [(false, "-(1/2)×x×cos(2×x) + (1/4)×sin(2×x) + C"), (true, "-(180/(2×π))×x×cos((2×x)°) + (32400/(4×π^2))×sin((2×x)°) + C")] {
+            await MainActor.run { coordinator.start(snapshot, degrees: degrees) }
+            try await Task.sleep(for: .milliseconds(100))
+            await MainActor.run { XCTAssertEqual(coordinator.state, .success(expected)) }
+        }
+    }
     func testTangentSquaredFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

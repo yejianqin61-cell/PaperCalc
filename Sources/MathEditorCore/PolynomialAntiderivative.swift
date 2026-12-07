@@ -29,6 +29,24 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let product = snapshot.expression
+            if (product.count == 2 || (product.count == 3 && product[1] == .operatorSymbol("*"))),
+               product[0] == .variable("x"), let last = product.last,
+               case let .function(name, argument, _) = last, ["sin", "cos"].contains(name) {
+                let coefficient: Int?
+                if argument == [.variable("x")] { coefficient = 1 }
+                else if (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
+                        case let .number(text) = argument[0], let value = Int(text),
+                        (1...5).contains(value), text == String(value), argument.last == .variable("x") { coefficient = value }
+                else { coefficient = nil }
+                if let a = coefficient {
+                    let phase = degrees ? "(\(a)×x)°" : "\(a)×x"
+                    let first = degrees ? "180/(\(a)×π)" : "1/\(a)"
+                    let second = degrees ? "32400/(\(a * a)×π^2)" : "1/\(a * a)"
+                    if name == "sin" { return "-(\(first))×x×cos(\(phase)) + (\(second))×sin(\(phase)) + C" }
+                    return "(\(first))×x×sin(\(phase)) + (\(second))×cos(\(phase)) + C"
+                }
+            }
             func trigSquareCoefficient(_ node: FormulaNode, name: String) -> Int? {
                 guard case let .power(base, exponent) = node, exponent == [.number("2")], base.count == 1,
                       case let .function(function, argument, _) = base[0], function == name else { return nil }

@@ -2,6 +2,25 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testLinearTimesTrigonometricAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        for a in 1...5 {
+            for name in ["sin", "cos"] {
+                let fn = FormulaNode.function(name, [.number(String(a)), .operatorSymbol("*"), x], close: .ghost)
+                for expression: [FormulaNode] in [[x, fn], [x, .operatorSymbol("*"), fn]] {
+                    for degrees in [false, true] {
+                        let phase = degrees ? "(\(a)×x)°" : "\(a)×x"
+                        let first = degrees ? "180/(\(a)×π)" : "1/\(a)"
+                        let second = degrees ? "32400/(\(a * a)×π^2)" : "1/\(a * a)"
+                        let expected = name == "sin" ? "-(\(first))×x×cos(\(phase)) + (\(second))×sin(\(phase)) + C" : "(\(first))×x×sin(\(phase)) + (\(second))×cos(\(phase)) + C"
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        let fn = FormulaNode.function("sin", [.number("6"), x], close: .real)
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [x, fn], cursor: Cursor())))
+    }
     func testTangentSquareAndReciprocalCosineSquare() throws {
         let x = FormulaNode.variable("x")
         for a in 1...5 {
@@ -368,7 +387,7 @@ final class PolynomialAntiderivativeTests: XCTestCase {
         XCTAssertEqual(try integrate([sin, .operatorSymbol("*"), .number("2")]), "(2)×(-cos(x)) + C")
         XCTAssertEqual(try integrate([sin, .operatorSymbol("/"), .number("2")]), "(1/2)×(-cos(x)) + C")
         XCTAssertEqual(try integrate([.fraction([sin, .operatorSymbol("+"), x], [.fraction([.number("2")], [.number("3")])])]), "(3/2)×((-cos(x)) + ((1/2)×x^2)) + C")
-        XCTAssertThrowsError(try integrate([x, sin]))
+        XCTAssertThrowsError(try integrate([x, .function("sin", [x, .operatorSymbol("+"), .number("1")], close: .ghost)]))
         XCTAssertThrowsError(try integrate([sin, .operatorSymbol("/"), .number("0")]))
         XCTAssertThrowsError(try integrate([.fraction([sin], [x])]))
         XCTAssertThrowsError(try integrate([.number("0"), .function("sin", [.power([x], [.number("2")])], close: .ghost)]))
