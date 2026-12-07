@@ -8,6 +8,41 @@ final class JournaledHistoryModelTests: XCTestCase {
         CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [.number(value)], cursor: Cursor()), formulaText: value, result: value, angleUnit: "DEG", displayPrecision: 10)
     }
 
+    func testLocalJournaledStoreKeepsLegacyHistoryAndAnswerAcrossRestart() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let historyURL = root.appendingPathComponent("history.json")
+        let journalURL = root.appendingPathComponent("pending-history.json")
+        try CalculationHistoryStore(fileURL: historyURL).append(entry("5"))
+        let store = try JournaledHistoryStore.local(historyURL: historyURL, journalURL: journalURL)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "5")
+            for key in ["AC", "9", "="] { model.sendKey(key) }
+            XCTAssertNil(model.historyError)
+        }
+        let reopened = try JournaledHistoryStore.local(historyURL: historyURL, journalURL: journalURL)
+        XCTAssertEqual(try reopened.load().map(\.result), ["9", "5"])
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: reopened)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "9")
+        }
+    }
+
+    func testUnavailableHistoryReportsFailureWithoutHidingCalculation() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: UnavailableHistoryStore())
+            XCTAssertEqual(model.historyError, "历史读取失败")
+            for key in ["1", "+", "1", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.calculationResult, "2")
+            XCTAssertEqual(model.historyError, "历史保存失败")
+            XCTAssertEqual(model.pendingHistoryCount, 1)
+            XCTAssertFalse(model.retryPendingHistorySaves())
+        }
+    }
+
     func testStartupRecoversStagedRecordAndAnswer() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

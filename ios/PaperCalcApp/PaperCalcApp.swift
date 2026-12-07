@@ -8,6 +8,21 @@ import MathEditorCore
 struct PaperCalcPrototypeApp: App {
     private let forceDark = CommandLine.arguments.contains("--dark-mode")
 
+    private func makeHistoryStore() -> any CalculationHistoryAccess {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return UnavailableHistoryStore()
+        }
+        let folder = support.appendingPathComponent("PaperCalc", isDirectory: true)
+        do {
+            return try JournaledHistoryStore.local(
+                historyURL: folder.appendingPathComponent("history.json"),
+                journalURL: folder.appendingPathComponent("pending-history.json")
+            )
+        } catch {
+            return UnavailableHistoryStore()
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             CalculatorScreen(
@@ -70,10 +85,7 @@ struct PaperCalcPrototypeApp: App {
                     try CalcEngine.logarithm(numerator: $0, denominator: $1,
                                              baseNumerator: $2, baseDenominator: $3)
                 },
-                historyStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
-                    CalculationHistoryStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
-                        .appendingPathComponent("history.json"))
-                },
+                historyStore: makeHistoryStore(),
                 variableStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
                     CalculationVariableStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
                         .appendingPathComponent("variables.json"))
