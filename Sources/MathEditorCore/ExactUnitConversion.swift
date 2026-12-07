@@ -1,10 +1,11 @@
 /// Bounded rational conversion between supported units.
 public enum ExactUnitConversion {
-    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积", speed = "速度", pressure = "压力", energy = "能量" }
+    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", temperatureDifference = "温差", mass = "质量", time = "时间", area = "面积", volume = "容积", speed = "速度", pressure = "压力", energy = "能量" }
     public enum Unit: String, CaseIterable, Sendable {
         case metre = "米", centimetre = "厘米", kilometre = "千米"
         case inch = "英寸", foot = "英尺", yard = "码", mile = "英里"
         case celsius = "摄氏度", fahrenheit = "华氏度", kelvin = "开尔文"
+        case celsiusDifference = "摄氏温差", fahrenheitDifference = "华氏温差", kelvinDifference = "开尔文温差"
         case kilogram = "千克", gram = "克", milligram = "毫克", pound = "磅", ounce = "盎司"
         case second = "秒", minute = "分钟", hour = "小时", day = "天", week = "周"
         case squareMetre = "平方米", squareCentimetre = "平方厘米", squareKilometre = "平方千米"
@@ -19,6 +20,7 @@ public enum ExactUnitConversion {
             switch self {
             case .metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile: return .length
             case .celsius, .fahrenheit, .kelvin: return .temperature
+            case .celsiusDifference, .fahrenheitDifference, .kelvinDifference: return .temperatureDifference
             case .kilogram, .gram, .milligram, .pound, .ounce: return .mass
             case .second, .minute, .hour, .day, .week: return .time
             case .squareMetre, .squareCentimetre, .squareKilometre, .hectare, .acre, .squareFoot: return .area
@@ -41,7 +43,8 @@ public enum ExactUnitConversion {
     }
     private static func scale(_ unit: Unit) -> String? {
         switch unit {
-        case .metre, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule: return "1"
+        case .metre, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule, .celsiusDifference, .kelvinDifference: return "1"
+        case .fahrenheitDifference: return "5/9"
         case .centimetre: return "1/100"
         case .kilometre: return "1000"
         case .inch: return "127/5000"
@@ -114,7 +117,8 @@ public enum ExactUnitConversion {
         }
         let canonical: String
         switch from {
-        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule: canonical = value
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule, .celsiusDifference, .kelvinDifference: canonical = value
+        case .fahrenheitDifference: canonical = try calculate(value, "*", "5/9")
         case .centimetre: canonical = try calculate(value, "/", "100")
         case .kilometre: canonical = try calculate(value, "*", "1000")
         case .inch: canonical = try calculate(value, "*", "127/5000")
@@ -156,7 +160,8 @@ public enum ExactUnitConversion {
         case .thermochemicalKilocalorie: canonical = try calculate(value, "*", "4184")
         }
         switch to {
-        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule: return canonical
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule, .celsiusDifference, .kelvinDifference: return canonical
+        case .fahrenheitDifference: return try calculate(canonical, "*", "9/5")
         case .centimetre: return try calculate(canonical, "*", "100")
         case .kilometre: return try calculate(canonical, "/", "1000")
         case .inch: return try calculate(canonical, "/", "127/5000")

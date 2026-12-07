@@ -2,6 +2,20 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testTemperatureDifferenceCategoryAndNegativeValues() {
+        var model = UnitConversionModel()
+        model.setCategory(.temperatureDifference)
+        XCTAssertEqual(model.units.count, 3)
+        model.setInput("-10")
+        model.calculate()
+        XCTAssertEqual(model.result, "-18")
+        model.swapUnits()
+        model.setInput("-18")
+        model.calculate()
+        XCTAssertEqual(model.result, "-10")
+        model.setTo(.kelvin)
+        XCTAssertEqual(model.to, .celsiusDifference)
+    }
     func testEnergyCategorySelectionAndSwap() {
         var model = UnitConversionModel()
         model.setCategory(.energy)

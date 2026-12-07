@@ -57,13 +57,14 @@ final class ExactUnitConversionTests: XCTestCase {
             (.kilopascal, .pascal, "1000"), (.megapascal, .pascal, "1000000"),
             (.bar, .pascal, "100000"), (.standardAtmosphere, .pascal, "101325"), (.torr, .pascal, "20265/152"),
             (.kilojoule, .joule, "1000"), (.wattHour, .joule, "3600"), (.kilowattHour, .joule, "3600000"),
-            (.thermochemicalCalorie, .joule, "523/125"), (.thermochemicalKilocalorie, .joule, "4184")
+            (.thermochemicalCalorie, .joule, "523/125"), (.thermochemicalKilocalorie, .joule, "4184"),
+            (.kelvinDifference, .celsiusDifference, "1"), (.fahrenheitDifference, .celsiusDifference, "5/9")
         ]
         for (unit, base, expected) in anchors {
             XCTAssertEqual(try ExactUnitConversion.convert("1", from: unit, to: base), expected, "\(unit)")
             XCTAssertEqual(try ExactUnitConversion.convert(expected, from: base, to: unit), "1", "\(unit)")
         }
-        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 8)
+        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 9)
     }
     func testDirectScaleAvoidsCanonicalOverflow() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")
@@ -154,6 +155,18 @@ final class ExactUnitConversionTests: XCTestCase {
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .thermochemicalKilocalorie, to: .thermochemicalCalorie), "500")
         XCTAssertEqual(try ExactUnitConversion.convert("523", from: .joule, to: .thermochemicalCalorie), "125")
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .joule, to: .pascal)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testTemperatureDifferencesAreNotAbsoluteTemperatures() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("10", from: .celsiusDifference, to: .fahrenheitDifference), "18")
+        XCTAssertEqual(try ExactUnitConversion.convert("-18", from: .fahrenheitDifference, to: .kelvinDifference), "-10")
+        XCTAssertEqual(try ExactUnitConversion.convert("-300", from: .kelvinDifference, to: .celsiusDifference), "-300")
+        XCTAssertEqual(try ExactUnitConversion.convert("0", from: .celsiusDifference, to: .fahrenheitDifference), "0")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .celsiusDifference, to: .celsius)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .fahrenheit, to: .fahrenheitDifference)) {
             XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
         }
     }
