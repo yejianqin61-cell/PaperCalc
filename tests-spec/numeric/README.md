@@ -16,11 +16,13 @@
 | `verification_report.json` | 最近一次校验结果 |
 | `generate_fractional_trig_integral_cases.py` | 生成并核对 80 道分数倍参数三角定积分参考题 |
 | `fractional-trig-integral-reference.json` | 上述参考值；Swift 测试逐题调用积分核心 |
+| `generate_paired_statistics_cases.py`、`paired-statistics-reference.json` | 用标准库精确分数生成 48 组配对统计参考题 |
 
 分数倍三角积分参考题单独使用 mpmath 70 位精度，以原函数与数值积分两种方法互相核对（均使用 mpmath，并非两个独立库）。可执行：
 
 ```sh
 python3 -I tests-spec/numeric/generate_fractional_trig_integral_cases.py --check tests-spec/numeric/fractional-trig-integral-reference.json
+python3 -I tests-spec/numeric/generate_paired_statistics_cases.py --check tests-spec/numeric/paired-statistics-reference.json
 ```
 
 ## 分类与条数
