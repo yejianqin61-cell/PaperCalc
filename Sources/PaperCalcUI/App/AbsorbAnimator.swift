@@ -311,6 +311,8 @@ public final class CalculatorScreenModel {
         } else if let request = try? QuadraticEquationRequest.compile(snapshot), request.roots.count == 1,
                   let single = request.roots.first, value == "x = \(single)" {
             root = single
+        } else if let answer = Self.reusableNewEquationAnswer(result: value, snapshot: graphSnapshot) {
+            root = answer
         } else { return nil }
         guard let operand = exactOperand(root) else { return nil }
         return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
@@ -1361,6 +1363,22 @@ public final class CalculatorScreenModel {
         }
     }
 
+    /// Verify a single new-equation root against its original expression before
+    /// reusing it as a number, including when reading persisted history.
+    private static func reusableNewEquationAnswer(result: String, snapshot: EditorSnapshot) -> String? {
+        guard result.hasPrefix("x = ") else { return nil }
+        let root = String(result.dropFirst(4))
+        guard CalculationVariableStore.validExactValue(root) else { return nil }
+        let verified: String?
+        if LinearRationalEquation.isCandidate(snapshot) { verified = try? LinearRationalEquation.solve(snapshot) }
+        else if LinearSquareRootEquation.isCandidate(snapshot) { verified = try? LinearSquareRootEquation.solve(snapshot) }
+        else if LinearAbsoluteEquation.isCandidate(snapshot) { verified = try? LinearAbsoluteEquation.solve(snapshot) }
+        else if IntegerExponentialEquation.isCandidate(snapshot) { verified = try? IntegerExponentialEquation.solve(snapshot) }
+        else if SameBaseExponentialEquation.isCandidate(snapshot) { verified = try? SameBaseExponentialEquation.solve(snapshot) }
+        else { return nil }
+        return verified == result ? root : nil
+    }
+
     private static func reusableAnswer(result: String, snapshot: EditorSnapshot) -> String {
         if let equation = try? LinearEquationRequest.compile(snapshot), result == "x = \(equation.root)" {
             return equation.root
@@ -1374,7 +1392,7 @@ public final class CalculatorScreenModel {
            let expected = try? equation.verifiedResult(roots: equation.roots), result == expected {
             return root
         }
-        return result
+        return reusableNewEquationAnswer(result: result, snapshot: snapshot) ?? result
     }
 
     private func recordHistory() {
