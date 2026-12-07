@@ -2,6 +2,19 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testDeterminantCancelsLargePivotsThroughModel() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 4, columns: 4)
+        let value = "3037000500", reciprocal = "1/3037000500"
+        let rows = [[value, "0", "0", "0"], ["0", value, "0", "0"], ["0", "0", reciprocal, "0"], ["0", "0", "0", reciprocal]]
+        for (row, values) in rows.enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.determinant)
+        model.calculate()
+        XCTAssertEqual(model.result, [["1"]])
+        XCTAssertNil(model.error)
+    }
     func testLargeSingularDeterminantDisplaysZero() {
         var model = MatrixCalculatorModel()
         model.setShape(.a, rows: 3, columns: 3)

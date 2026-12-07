@@ -2,6 +2,37 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testLargeReciprocalPivotPermutationsMatchKnownProduct() throws {
+        func permutations(_ values: [String]) -> [[String]] {
+            if values.isEmpty { return [[]] }
+            return values.indices.flatMap { index in
+                var rest = values
+                let first = rest.remove(at: index)
+                return permutations(rest).map { [first] + $0 }
+            }
+        }
+        let factors = ["3037000500", "3037000501", "1/3037000500", "1/3037000501"]
+        let arrangements = permutations(factors)
+        XCTAssertEqual(arrangements.count, 24)
+        for arrangement in arrangements {
+            for negative in [false, true] {
+                var diagonal = arrangement
+                if negative { diagonal[0] = "-" + diagonal[0] }
+                let rows = (0..<4).map { row in (0..<4).map { column in row == column ? diagonal[row] : "0" } }
+                XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), negative ? "-1" : "1", "\(diagonal)")
+            }
+        }
+    }
+    func testDeterminantCanCancelLargePivots() throws {
+        let value = "3037000500", reciprocal = "1/3037000500"
+        let rows = [[value, "0", "0", "0"], ["0", value, "0", "0"], ["0", "0", reciprocal, "0"], ["0", "0", "0", reciprocal]]
+        XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), "1")
+        var swapped = rows
+        swapped.swapAt(0, 1)
+        XCTAssertEqual(try ExactMatrix(rows: swapped).determinant(), "-1")
+        let overflow = [[value, "0", "0"], ["0", value, "0"], ["0", "0", "1"]]
+        XCTAssertThrowsError(try ExactMatrix(rows: overflow).determinant()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange) }
+    }
     func testSingularDeterminantDoesNotMultiplyLargePivotsFirst() throws {
         let maximum = "9223372036854775807"
         let singular = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "0"], ["0", "0", "0"]])

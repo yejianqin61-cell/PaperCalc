@@ -169,9 +169,22 @@ public struct ExactMatrix: Equatable, Sendable {
         // Detect singularity before multiplying pivots, so a later zero pivot
         // cannot be hidden by overflow in an earlier partial product.
         var product = "1"
-        for pivot in pivots {
+        var remaining = pivots
+        while !remaining.isEmpty {
             try Task<Never, Never>.checkCancellation()
-            product = try Self.calculate(product, "*", pivot)
+            var applied = false
+            for (index, pivot) in remaining.enumerated() {
+                do {
+                    let next = try Self.calculate(product, "*", pivot)
+                    product = next
+                    remaining.remove(at: index)
+                    applied = true
+                    break
+                } catch ExactCalculation.Failure.outOfRange {
+                    // Another pivot may cancel factors before this one is multiplied.
+                }
+            }
+            guard applied else { throw ExactCalculation.Failure.outOfRange }
         }
         return swapped ? try Self.calculate("0", "-", product) : product
     }
