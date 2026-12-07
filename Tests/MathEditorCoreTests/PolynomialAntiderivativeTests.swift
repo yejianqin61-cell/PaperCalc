@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testParenthesizedAdditiveAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        let group = FormulaNode.paren([sin, .operatorSymbol("+"), x], close: .real)
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([group]), "(-cos(x)) + ((1/2)×x^2) + C")
+        XCTAssertEqual(try integrate([.operatorSymbol("-"), group]), "-((-cos(x)) + ((1/2)×x^2)) + C")
+        XCTAssertEqual(try integrate([x, .operatorSymbol("-"), group]), "((1/2)×x^2) - ((-cos(x)) + ((1/2)×x^2)) + C")
+        XCTAssertThrowsError(try integrate([.number("2"), group]))
+        XCTAssertThrowsError(try integrate([.paren([sin, .operatorSymbol("+"), .fraction([.number("1")], [x])], close: .real)]))
+    }
     func testAdditiveAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         let sin = FormulaNode.function("sin", [x], close: .ghost)

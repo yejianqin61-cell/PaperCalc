@@ -12,7 +12,9 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         let cases: [[FormulaNode]] = [
             [sin, .operatorSymbol("+"), x],
             [sin, .operatorSymbol("-"), cosh, .operatorSymbol("+"), exponential],
-            [.operatorSymbol("-"), sin, .operatorSymbol("-"), .operatorSymbol("-"), cosh]
+            [.operatorSymbol("-"), sin, .operatorSymbol("-"), .operatorSymbol("-"), cosh],
+            [x, .operatorSymbol("-"), .paren([sin, .operatorSymbol("+"), cosh], close: .real)],
+            [.operatorSymbol("-"), .paren([sin, .operatorSymbol("+"), exponential], close: .real)]
         ]
         for degrees in [false, true] {
             for nodes in cases {

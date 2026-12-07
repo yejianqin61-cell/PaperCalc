@@ -21,12 +21,17 @@ public enum PolynomialAntiderivative {
         try CalculusInputLimits.check(snapshot)
         // Split only top-level additive operators; nested expressions remain intact.
         // Polynomial-only input retains its existing canonical polynomial formatting.
-        let hasSpecialTerm = snapshot.expression.contains { node in
+        func containsSpecialTerm(_ node: FormulaNode) -> Bool {
             if case .function = node { return true }
             if case let .power(base, _) = node, base == [.variable("e")] { return true }
+            if case let .paren(nodes, _) = node { return nodes.contains(where: containsSpecialTerm) }
             return false
         }
+        let hasSpecialTerm = snapshot.expression.contains(where: containsSpecialTerm)
         if hasSpecialTerm {
+            if snapshot.expression.count == 1, case let .paren(nodes, _) = snapshot.expression[0] {
+                return try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees)
+            }
             var pieces: [([FormulaNode], Bool)] = []
             var current: [FormulaNode] = []
             var negative = false
