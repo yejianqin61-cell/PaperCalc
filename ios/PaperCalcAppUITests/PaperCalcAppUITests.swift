@@ -4,6 +4,31 @@ import UIKit
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testGeometricDistributionFromAdvancedTools() {
+        let app = XCUIApplication()
+        app.launch()
+        let tools = app.buttons["advanced-tools-open"]
+        XCTAssertTrue(tools.waitForExistence(timeout: 15))
+        tools.tap()
+        let open = app.buttons["geometric-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let trials = app.textFields["geometric-trials"]
+        let probability = app.textFields["geometric-probability"]
+        XCTAssertTrue(trials.waitForExistence(timeout: 5))
+        trials.tap(); trials.typeText("3")
+        XCTAssertTrue(probability.waitForExistence(timeout: 5))
+        probability.tap(); probability.typeText("1/3")
+        let calculate = app.buttons["geometric-calculate"]
+        for _ in 0..<5 where !calculate.isHittable { app.swipeUp() }
+        XCTAssertTrue(calculate.isHittable)
+        calculate.tap()
+        let result = app.staticTexts["geometric-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        XCTAssertTrue(result.label.contains("4/27"), "Unexpected result: \(result.label)")
+    }
+
+    @MainActor
     func testMissingOperandRepairAndUndo() {
         let app = XCUIApplication()
         app.launch()
