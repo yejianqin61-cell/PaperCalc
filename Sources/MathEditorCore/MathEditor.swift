@@ -144,6 +144,7 @@ public struct MathEditor {
     /// Inserts a structured operand at the cursor as one undoable edit.
     public mutating func insertOperand(_ node: FormulaNode) {
         let before = snapshot
+        _ = selectedNodes(selection)
         selection = nil
         insert(node)
         guard snapshot != before else { return }
@@ -172,9 +173,12 @@ public struct MathEditor {
 
     private mutating func applyInput(_ key: String) {
         guard !key.isEmpty else { return }
-        if key == ".", let list = cell(at: cursor.path), cursor.position > 0,
-           cursor.position <= list.count, case let .number(previous) = list[cursor.position - 1],
-           previous.contains(".") { return }
+        let insertionPosition = selection?.path == cursor.path ? (selection?.range.lowerBound ?? cursor.position) : cursor.position
+        if key == ".", let list = cell(at: cursor.path) {
+            for position in [cursor.position, insertionPosition] where position > 0 && position <= list.count {
+                if case let .number(previous) = list[position - 1], previous.contains(".") { return }
+            }
+        }
         if key == "ac" {
             expression = []
             cursor = Cursor()
@@ -188,6 +192,10 @@ public struct MathEditor {
         if key == "backspace" {
             if selectedNodes(selected) == nil { deleteBackward() }
             return
+        }
+        // These keys wrap the selected nodes; a closing delimiter only navigates.
+        if !["fraction", "pow", "sq", "reciprocal", "sqrt", "(", ")"].contains(key) {
+            _ = selectedNodes(selected)
         }
         if key == "neg" { insert(.operatorSymbol("-")); return }
         if key == "fraction" { insertFraction(selection: selected); return }
