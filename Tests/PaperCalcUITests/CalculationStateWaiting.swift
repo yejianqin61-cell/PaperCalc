@@ -1,7 +1,7 @@
 import Foundation
 
 @MainActor
-func waitForCalculationState(_ condition: () -> Bool) async {
+func waitForCalculationState(_ condition: @MainActor @Sendable () -> Bool) async {
     let deadline = ContinuousClock.now + .seconds(2)
     while !condition() && ContinuousClock.now < deadline {
         do {
