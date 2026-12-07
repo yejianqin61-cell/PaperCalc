@@ -2,6 +2,28 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testQuadraticSquareRootAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for a in 1...9 {
+            let value = a * a
+            let cases: [([FormulaNode], String)] = [
+                ([square, .operatorSymbol("+"), .number(String(value))], "(1/2)×(x×sqrt(x^2 + \(value)) + \(value)×ln(x + sqrt(x^2 + \(value)))) + C"),
+                ([.number(String(value)), .operatorSymbol("+"), square], "(1/2)×(x×sqrt(x^2 + \(value)) + \(value)×ln(x + sqrt(x^2 + \(value)))) + C"),
+                ([.number(String(value)), .operatorSymbol("-"), square], "(1/2)×(x×sqrt(\(value) - x^2) + \(value)×asin(\(a == 1 ? "x" : "x/\(a)"))) + C")
+            ]
+            for (body, expected) in cases {
+                for index: [FormulaNode]? in [nil, [.number("2")]] {
+                    for degrees in [false, true] {
+                        let node = FormulaNode.radical(index: index, radicand: body)
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [node], cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        let invalid = FormulaNode.radical(index: nil, radicand: [.number("2"), .operatorSymbol("+"), square])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [invalid], cursor: Cursor())))
+    }
     func testLogDerivativeOfFactorableQuadratic() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

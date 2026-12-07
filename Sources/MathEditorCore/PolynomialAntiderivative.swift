@@ -29,6 +29,25 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            if snapshot.expression.count == 1,
+               case let .radical(index, body) = snapshot.expression[0],
+               (index == nil || index == [.number("2")]), body.count == 3 {
+                let square = FormulaNode.power([.variable("x")], [.number("2")])
+                let constant: FormulaNode?
+                let positive: Bool
+                if body[1] == .operatorSymbol("+") {
+                    constant = body[0] == square ? body[2] : body[2] == square ? body[0] : nil
+                    positive = true
+                } else if body[1] == .operatorSymbol("-"), body[2] == square {
+                    constant = body[0]; positive = false
+                } else { constant = nil; positive = false }
+                if case let .number(text) = constant, let value = Int(text), text == String(value),
+                   let a = (1...9).first(where: { $0 * $0 == value }) {
+                    if positive { return "(1/2)×(x×sqrt(x^2 + \(value)) + \(value)×ln(x + sqrt(x^2 + \(value)))) + C" }
+                    let angle = a == 1 ? "x" : "x/\(a)"
+                    return "(1/2)×(x×sqrt(\(value) - x^2) + \(value)×asin(\(angle))) + C"
+                }
+            }
             let derivativeFraction: (top: [FormulaNode], bottom: [FormulaNode])?
             if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0] { derivativeFraction = (top, bottom) }
             else if snapshot.expression.count == 3, snapshot.expression[1] == .operatorSymbol("/"),
