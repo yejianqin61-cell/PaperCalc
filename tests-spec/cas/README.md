@@ -15,6 +15,8 @@
 | `verify_cas.py` | 独立重算 300 题与 9 条 M2 用例，写两份校验报告 |
 | `verify_symengine_polynomial_expansion_bank.py` | 在化简题中筛选有理系数多项式展开子集并实测桥接库；范围外跳过 |
 | `symengine-polynomial-expansion-bank-report.json` | 上述展开子集的一次实测结果；不是 80 题通用化简报告 |
+| `RationalCancellationBankRunner.swift`、`verify_rational_cancellation_bank.py` | 核对一次分母精确约分及原分母零点；不适用题目跳过 |
+| `rational-cancellation-bank-report.json` | 80 道化简题中 19 道适用子集的一次模型实测结果 |
 | `PolynomialAntiderivativeBankRunner.swift`、`verify_polynomial_antiderivative_bank.py` | 通过项目不定积分接口核对现有 100 道积分题 |
 | `verify_antiderivative_quadrature.py` | 用 mpmath 数值积分核对模型报告中的原函数增量 |
 | `verify_quadrature_mutations.py` | 确认数值核对拒绝两种非实结果与过期报告 |
@@ -53,6 +55,17 @@ python3 tests-spec/cas/verify_symengine_polynomial_expansion_bank.py \
 ```
 
 脚本检查原始表达式是次数不超过 16 的有理系数多项式，并排除请求因式分解的参考形式；不覆盖约分、根式、三角恒等式、通用化简或 App 输入。传入的修订号仅为调用方声明，不从二进制验证。
+
+运行一次分母约分题库对照（需 Swift、Python 和 SymPy）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/RationalCancellationBankRunner.swift -o /tmp/papercalc-rational-bank
+python3 tests-spec/cas/verify_rational_cancellation_bank.py \
+  --runner /tmp/papercalc-rational-bank --output /tmp/papercalc-rational-bank-report.json
+```
+
+该脚本从原始分子和分母筛选一次分母可整除的多项式，以 SymPy 检查结果与原分母零点；其他题目跳过，不能作为通用化简或界面验收。
 
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 
