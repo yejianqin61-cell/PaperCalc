@@ -167,6 +167,26 @@ public enum DerivativeExplanation {
         }
         if case let .function(name, argument, _) = body[0],
            (name == "sin" || name == "cos"),
+           argument == [.power([.variable("x")], [.number("2")])] {
+            let sine = name == "sin"
+            let function = sine ? "cos" : "sin"
+            let expected = degrees
+                ? "(\(sine ? "1" : "-1")/90)*x*pi*\(function)((1/180)*x**2*pi)"
+                : "\(sine ? "" : "-")2*x*\(function)(x**2)"
+            guard kernelResult == expected else { return nil }
+            let outer = sine ? "cos" : "−sin"
+            if degrees {
+                return ["角度制先换算为弧度：u = πx²/180。",
+                        "由幂法则，u′ = 2πx/180 = πx/90。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        "代入得到导数：\(outer)(πx²/180)·πx/90。"]
+            }
+            return ["令 u = x²，由幂法则得到 u′ = 2x。",
+                    "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                    "代入得到导数：2x·\(outer)(x²)。"]
+        }
+        if case let .function(name, argument, _) = body[0],
+           (name == "sin" || name == "cos"),
            argument == [.operatorSymbol("-"), .variable("x")] ||
            argument == [.operatorSymbol("-"), .number("1"), .variable("x")] ||
            argument == [.operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .variable("x")] {
