@@ -185,7 +185,10 @@ public struct MathEditor {
         selection = nil
         if key == "left" { moveCursorLeft(); return }
         if key == "right" { moveCursorRight(); return }
-        if key == "backspace" { deleteBackward(); return }
+        if key == "backspace" {
+            if selectedNodes(selected) == nil { deleteBackward() }
+            return
+        }
         if key == "neg" { insert(.operatorSymbol("-")); return }
         if key == "fraction" { insertFraction(selection: selected); return }
         if key == "nPr" || key == "nCr" || key == "mod" {
