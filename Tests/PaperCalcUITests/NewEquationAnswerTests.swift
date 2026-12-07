@@ -40,9 +40,11 @@ final class NewEquationAnswerTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = 3/2")
+            XCTAssertTrue(model.equationExplanation?.joined().contains("两侧平方") == true)
             XCTAssertTrue(model.canToggleCalculationFormat)
             model.toggleCalculationFormat()
             XCTAssertEqual(model.calculationResult, "x ≈ 1.5")
+            XCTAssertTrue(model.equationExplanation?.joined().contains("两侧平方") == true)
         }
     }
     func testForgedHistoryRootIsNotReused() async throws {
@@ -63,9 +65,11 @@ final class NewEquationAnswerTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         await MainActor.run {
             XCTAssertEqual(model.calculationResult, "x = -1/3, 1/3")
+            XCTAssertTrue(model.equationExplanation?.joined().contains("两个分支") == true)
             XCTAssertTrue(model.canToggleCalculationFormat)
             model.toggleCalculationFormat()
             XCTAssertEqual(model.calculationResult, "x ≈ -0.3333333333, 0.3333333333")
+            XCTAssertTrue(model.equationExplanation?.joined().contains("两个分支") == true)
             model.setDisplayPrecision(15)
             XCTAssertEqual(model.calculationResult, "x ≈ -0.333333333333333, 0.333333333333333")
             model.toggleCalculationFormat()

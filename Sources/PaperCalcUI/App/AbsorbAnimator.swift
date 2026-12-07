@@ -292,6 +292,8 @@ public final class CalculatorScreenModel {
     public var equationExplanation: [String]? {
         guard case let .success(value) = calculationScheduler.state, calculationResult != nil else { return nil }
         if calculationResult == value, let degenerate = try? DegenerateLinearEquation.classify(snapshot), value == degenerate.result { return degenerate.steps }
+        if let steps = BoundedEquationExplanation.steps(for: graphSnapshot, result: value),
+           calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedAbsoluteValues != nil)) { return steps }
         if let quadratic = try? QuadraticEquationRequest.compile(snapshot),
            let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected,
            calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedQuadraticValues != nil || submittedQuadraticRadical != nil)) { return quadratic.steps }
