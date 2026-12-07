@@ -3,6 +3,13 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testDegreeSixteenImplicitProductExpansionThroughRealKernel() throws {
+        let factor = FormulaNode.paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)
+        let snapshot = EditorSnapshot(expression: Array(repeating: factor, count: 16), cursor: Cursor())
+        let result = try SymEngineExpander.expand(PolynomialExpansionRequest.compile(snapshot).expression)
+        XCTAssertTrue(result.contains("12870*x**8"), result)
+        XCTAssertTrue(result.contains("x**16"), result)
+    }
     func testPolynomialExpansionRequestThroughRealKernel() throws {
         let snapshot = EditorSnapshot(expression: [.power([.variable("x"), .operatorSymbol("+"), .number("1")], [.number("2")])], cursor: Cursor())
         let request = try PolynomialExpansionRequest.compile(snapshot)

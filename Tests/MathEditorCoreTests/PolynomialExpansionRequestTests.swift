@@ -2,6 +2,13 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialExpansionRequestTests: XCTestCase {
+    func testDegreeLimitAcrossImplicitFactors() throws {
+        let factor = FormulaNode.paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)
+        let allowed = EditorSnapshot(expression: Array(repeating: factor, count: 16), cursor: Cursor())
+        XCTAssertNoThrow(try PolynomialExpansionRequest.compile(allowed))
+        let rejected = EditorSnapshot(expression: Array(repeating: factor, count: 17), cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialExpansionRequest.compile(rejected))
+    }
     func testCompilesRationalPolynomial() throws {
         let sum: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1")]
         let snapshot = EditorSnapshot(expression: [.power(sum, [.number("2")]), .operatorSymbol("/"), .number("2")], cursor: Cursor())
