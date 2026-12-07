@@ -3,6 +3,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testFactorableLogDerivativeFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["(", "2", "x", "+", "3", ")", "▭/▭", "x", "x²", "+", "3", "x", "+", "2"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("ln(|x + 1|) + ln(|x + 2|) + C")) }
+    }
     func testReciprocalXTimesShiftedXFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

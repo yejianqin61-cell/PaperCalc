@@ -29,6 +29,30 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let derivativeFraction: (top: [FormulaNode], bottom: [FormulaNode])?
+            if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0] { derivativeFraction = (top, bottom) }
+            else if snapshot.expression.count == 3, snapshot.expression[1] == .operatorSymbol("/"),
+                    case let .paren(top, _) = snapshot.expression[0], case let .paren(bottom, _) = snapshot.expression[2] { derivativeFraction = (top, bottom) }
+            else { derivativeFraction = nil }
+            if let fraction = derivativeFraction {
+                let coefficients: (top: [String], bottom: [String])?
+                do {
+                    coefficients = (try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: fraction.top, cursor: Cursor())),
+                                    try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: fraction.bottom, cursor: Cursor())))
+                } catch is CancellationError { throw CancellationError() }
+                catch { coefficients = nil }
+                if let coefficients {
+                    for a in 1...5 {
+                        for b in a...5 {
+                            let top = [String(a + b), "2"]
+                            let bottom = [String(a * b), String(a + b), "1"]
+                            if coefficients.top == top && coefficients.bottom == bottom {
+                                return "ln(|x + \(a)|) + ln(|x + \(b)|) + C"
+                            }
+                        }
+                    }
+                }
+            }
             let squareDenominator: [FormulaNode]?
             if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0], top == [.number("1")] { squareDenominator = bottom }
             else if snapshot.expression.count == 3, snapshot.expression[0] == .number("1"), snapshot.expression[1] == .operatorSymbol("/"),

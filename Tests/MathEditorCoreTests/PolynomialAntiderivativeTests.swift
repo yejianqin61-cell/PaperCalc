@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testLogDerivativeOfFactorableQuadratic() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for a in 1...5 {
+            for b in a...5 {
+                let numerator: [FormulaNode] = [.number("2"), x, .operatorSymbol("+"), .number(String(a + b))]
+                let denominator: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(a + b)), x, .operatorSymbol("+"), .number(String(a * b))]
+                for expression: [FormulaNode] in [[.fraction(numerator, denominator)], [.paren(numerator, close: .real), .operatorSymbol("/"), .paren(denominator, close: .ghost)]] {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "ln(|x + \(a)|) + ln(|x + \(b)|) + C")
+                    }
+                }
+            }
+        }
+        let invalid: [FormulaNode] = [.fraction([.number("2"), x, .operatorSymbol("+"), .number("3")], [square, .operatorSymbol("+"), .number("3"), x, .operatorSymbol("+"), .number("3")])]
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: invalid, cursor: Cursor())))
+    }
     func testReciprocalXTimesShiftedX() throws {
         let x = FormulaNode.variable("x")
         for a in 1...9 {

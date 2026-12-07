@@ -27,6 +27,13 @@ private enum PolynomialAntiderivativeBankRunner {
             } else if request.kind == "reciprocalPower" {
                 let denominator = FormulaNode.power([.variable("x")], [.number(String(request.value))])
                 expression = [.fraction([.number("1")], [denominator])]
+            } else if request.kind == "factorableLogDerivative" {
+                let a = request.value / 10, b = request.value % 10
+                let x = FormulaNode.variable("x")
+                let square = FormulaNode.power([x], [.number("2")])
+                let top: [FormulaNode] = [.number("2"), .operatorSymbol("*"), x, .operatorSymbol("+"), .number(String(a + b))]
+                let bottom: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(a + b)), .operatorSymbol("*"), x, .operatorSymbol("+"), .number(String(a * b))]
+                expression = [.fraction(top, bottom)]
             } else if request.kind == "xShiftReciprocal" {
                 let x = FormulaNode.variable("x")
                 let shifted = FormulaNode.paren([x, .operatorSymbol("+"), .number(String(request.value))], close: .real)
