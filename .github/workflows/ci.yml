@@ -279,7 +279,7 @@ jobs:
       - name: Build pinned SymEngine and run native integration
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
-            apt-get update && apt-get install -y --no-install-recommends ca-certificates cmake git g++ make libgmp-dev &&
+            apt-get update && apt-get install -y --no-install-recommends ca-certificates cmake git g++ make libgmp-dev python3 &&
             bash scripts/ci-symengine-linux.sh
           '
 

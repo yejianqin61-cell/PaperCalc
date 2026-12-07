@@ -44,10 +44,12 @@ final class CalcEngineTests: XCTestCase {
         XCTAssertEqual(try CalcEngine.withNativeCancellation { 42 }, 42)
     }
     func testCancelledTaskDoesNotStartStandaloneNativeCalculations() {
-        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let finished = DispatchSemaphore(value: 0)
         let result = NativeCancellationGate()
         let task = Task.detached {
-            gate.wait()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             let operations: [() throws -> String] = [
                 { try CalcEngine.integerRatioDecimal(numerator: "1", denominator: "2") },
                 { try CalcEngine.exponential(base10: false, numerator: "1", denominator: "1") },
@@ -71,7 +73,7 @@ final class CalcEngineTests: XCTestCase {
             finished.signal()
         }
         task.cancel()
-        gate.signal()
+        release.finish()
         XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
         XCTAssertEqual(result.status, 11)
     }
@@ -177,33 +179,37 @@ final class CalcEngineTests: XCTestCase {
             func mark() { lock.withLock { cancelled = true } }
             var value: Bool { lock.withLock { cancelled } }
         }
-        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let finished = DispatchSemaphore(value: 0)
         let box = Box()
         let task = Task.detached {
-            gate.wait()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             do { _ = try CalcEngine.exactIntegerProgram("#1") }
             catch is CancellationError { box.mark() }
             catch { }
             finished.signal()
         }
         task.cancel()
-        gate.signal()
+        release.finish()
         XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
         XCTAssertTrue(box.value)
     }
 
     func testCancelledSwiftTaskDoesNotReturnIntegerPower() {
-        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let finished = DispatchSemaphore(value: 0)
         let result = NativeCancellationGate()
         let task = Task.detached {
-            gate.wait()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             do { _ = try CalcEngine.integerPower(base: "2", exponent: 1000) }
             catch is CancellationError { result.setResult(-9) }
             catch { }
             finished.signal()
         }
         task.cancel()
-        gate.signal()
+        release.finish()
         XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
         XCTAssertEqual(result.status, -9)
     }

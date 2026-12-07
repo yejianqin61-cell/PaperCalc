@@ -11,17 +11,19 @@ final class SymEngineDifferentiatorTests: XCTestCase {
             func mark() { lock.withLock { cancelled = true } }
             var value: Bool { lock.withLock { cancelled } }
         }
-        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let finished = DispatchSemaphore(value: 0)
         let flag = Flag()
         let task = Task.detached {
-            gate.wait()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             do { _ = try SymEngineExpander.expand("(x+1)^2") }
             catch is CancellationError { flag.mark() }
             catch { }
             finished.signal()
         }
         task.cancel()
-        gate.signal()
+        release.finish()
         XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
         XCTAssertTrue(flag.value)
     }
@@ -68,17 +70,19 @@ final class SymEngineDifferentiatorTests: XCTestCase {
             func mark() { lock.withLock { cancelled = true } }
             var value: Bool { lock.withLock { cancelled } }
         }
-        let gate = DispatchSemaphore(value: 0), finished = DispatchSemaphore(value: 0)
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        let finished = DispatchSemaphore(value: 0)
         let flag = Flag()
         let task = Task.detached {
-            gate.wait()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
             do { _ = try SymEngineDifferentiator.differentiate("x^3") }
             catch is CancellationError { flag.mark() }
             catch { }
             finished.signal()
         }
         task.cancel()
-        gate.signal()
+        release.finish()
         XCTAssertEqual(finished.wait(timeout: .now() + 3), .success)
         XCTAssertTrue(flag.value)
     }
