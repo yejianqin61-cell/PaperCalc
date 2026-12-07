@@ -22,6 +22,7 @@ public enum ExactStatistics {
         public let meanX: String
         public let meanY: String
         public let populationCovariance: String
+        /// nil means one observation or the result exceeds the exact range.
         public let sampleCovariance: String?
         /// Least-squares y = slope*x + intercept; nil when x has no variation.
         public let slope: String?
@@ -254,10 +255,12 @@ public enum ExactStatistics {
         let sample: String?
         if xs.count > 1 {
             if normalized {
-                do { sample = try calculate(calculate(sxy, "/", String(xs.count - 1)), "*", String(xs.count)) }
-                catch ExactCalculation.Failure.outOfRange {
-                    sample = try calculate(calculate(sxy, "*", String(xs.count)), "/", String(xs.count - 1))
-                }
+                do {
+                    do { sample = try calculate(calculate(sxy, "/", String(xs.count - 1)), "*", String(xs.count)) }
+                    catch ExactCalculation.Failure.outOfRange {
+                        sample = try calculate(calculate(sxy, "*", String(xs.count)), "/", String(xs.count - 1))
+                    }
+                } catch ExactCalculation.Failure.outOfRange { sample = nil }
             } else { sample = try calculate(sxy, "/", String(xs.count - 1)) }
         } else { sample = nil }
         let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)

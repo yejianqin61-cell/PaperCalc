@@ -66,7 +66,7 @@ struct StatisticsView: View {
                         Text("X 均值：\(result.meanX)")
                         Text("Y 均值：\(result.meanY)")
                         Text("总体协方差：\(result.populationCovariance)")
-                        Text("样本协方差：\(result.sampleCovariance ?? "至少需要两个数据")")
+                        Text("样本协方差：\(result.sampleCovariance ?? (result.count < 2 ? "至少需要两个数据" : "超出精确支持范围"))")
                         if let slope = result.slope, let intercept = result.intercept {
                             Text("回归：y = (\(slope))x + (\(intercept))")
                         } else { Text("回归不可确定：X 数据没有变化") }
