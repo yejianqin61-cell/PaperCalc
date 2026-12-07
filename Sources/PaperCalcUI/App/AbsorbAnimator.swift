@@ -1360,6 +1360,8 @@ public final class CalculatorScreenModel {
                 historyRevision &+= 1
                 hasDurableHistoryRecoveryFailure = false
             } catch {
+                try? refreshLastAnswer(from: journaled)
+                historyRevision &+= 1
                 updateHistoryError(nil)
                 return false
             }
@@ -1373,7 +1375,11 @@ public final class CalculatorScreenModel {
                 lastAnswerApproximation = pending.approximation
                 pendingHistory.removeFirst()
             } catch {
-                if historyStore is any RecoverableHistoryAccess { hasDurableHistoryRecoveryFailure = true }
+                if let journaled = historyStore as? any RecoverableHistoryAccess {
+                    try? refreshLastAnswer(from: journaled)
+                    hasDurableHistoryRecoveryFailure = true
+                    historyRevision &+= 1
+                }
                 updateHistoryError(nil)
                 return false
             }
@@ -1534,6 +1540,7 @@ public final class CalculatorScreenModel {
         catch {
             if let journaled = historyStore as? any RecoverableHistoryAccess {
                 hasDurableHistoryRecoveryFailure = true
+                historyRevision &+= 1
                 if (try? journaled.hasRecordedDeletion(id: id)) == true {
                     pendingHistory.removeAll { $0.entry.id == id }
                 }

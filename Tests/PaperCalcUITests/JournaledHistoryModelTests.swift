@@ -123,13 +123,16 @@ final class JournaledHistoryModelTests: XCTestCase {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
         await MainActor.run {
             XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
+            XCTAssertEqual(model.historyRevision, 0)
             XCTAssertNotNil(model.pendingHistoryNotice)
             XCTAssertFalse(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.historyRevision, 1)
         }
         destination.setFailing(false)
         await MainActor.run {
             XCTAssertTrue(model.retryPendingHistorySaves())
             XCTAssertFalse(model.hasDurableHistoryRecoveryFailure)
+            XCTAssertEqual(model.historyRevision, 2)
             XCTAssertNil(model.pendingHistoryNotice)
             model.sendKey("ANS")
             XCTAssertEqual(model.calculationPreview, "8")
@@ -148,7 +151,9 @@ final class JournaledHistoryModelTests: XCTestCase {
         let id = try XCTUnwrap(journal.load().first?.entry.id)
         await MainActor.run {
             XCTAssertEqual(model.pendingHistoryCount, 1)
+            let beforeDeletion = model.historyRevision
             XCTAssertFalse(model.deleteHistory(id: id))
+            XCTAssertEqual(model.historyRevision, beforeDeletion + 1)
             XCTAssertEqual(model.pendingHistoryCount, 0)
             XCTAssertTrue(model.hasDurableHistoryRecoveryFailure)
         }
@@ -156,6 +161,35 @@ final class JournaledHistoryModelTests: XCTestCase {
         await MainActor.run { XCTAssertTrue(model.retryPendingHistorySaves()) }
         XCTAssertTrue(try disk.load().isEmpty)
         XCTAssertEqual(try store.pendingDeletionCount(), 0)
+    }
+
+    func testPartialRecoveryInvalidatesHistoryBeforeLaterRetry() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let journal = PendingHistoryJournal(fileURL: root.appendingPathComponent("pending.json"))
+        let disk = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let destination = BudgetHistoryStore(base: disk)
+        for value in ["7", "8", "9"] { try journal.enqueue(.init(entry: entry(value), answer: value)) }
+        let store = JournaledHistoryStore(journal: journal, destination: destination)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: store) }
+        destination.setBudget(1)
+        await MainActor.run {
+            XCTAssertFalse(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.historyRevision, 1)
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "7")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["7"])
+        XCTAssertEqual(try store.pendingWriteCount(), 2)
+        destination.setBudget(10)
+        await MainActor.run {
+            XCTAssertTrue(model.retryPendingHistorySaves())
+            XCTAssertEqual(model.historyRevision, 2)
+            model.sendKey("AC")
+            model.sendKey("ANS")
+            XCTAssertEqual(model.calculationPreview, "9")
+        }
+        XCTAssertEqual(try store.load().map(\.result), ["9", "8", "7"])
     }
 }
 
@@ -171,4 +205,21 @@ private final class SwitchableHistoryStore: CalculationHistoryAccess, @unchecked
     func search(_ query: String) throws -> [CalculationHistoryEntry] { try base.search(query) }
     func append(_ entry: CalculationHistoryEntry) throws { if isFailing { throw Failure.unavailable }; try base.append(entry) }
     func delete(id: UUID) throws { if isFailing { throw Failure.unavailable }; try base.delete(id: id) }
+}
+
+private final class BudgetHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
+    enum Failure: Error { case unavailable }
+    private let lock = NSLock()
+    private var budget = 0
+    private let base: CalculationHistoryStore
+    init(base: CalculationHistoryStore) { self.base = base }
+    func setBudget(_ value: Int) { lock.withLock { budget = value } }
+    func load() throws -> [CalculationHistoryEntry] { try base.load() }
+    func search(_ query: String) throws -> [CalculationHistoryEntry] { try base.search(query) }
+    func delete(id: UUID) throws { try base.delete(id: id) }
+    func append(_ entry: CalculationHistoryEntry) throws {
+        let permitted = lock.withLock { if budget == 0 { return false }; budget -= 1; return true }
+        guard permitted else { throw Failure.unavailable }
+        try base.append(entry)
+    }
 }

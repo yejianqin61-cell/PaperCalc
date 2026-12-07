@@ -139,10 +139,17 @@ final class CalculationHistoryWiringTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(30)); return "51090942171709440000"
             }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)), historyStore: store)
         }
-        await MainActor.run { for key in ["2", "1", "n!", "="] { model.sendKey(key) } }
+        await MainActor.run {
+            for key in ["2", "1", "n!", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.historyRevision, 0)
+        }
         try await Task.sleep(for: .milliseconds(80))
         XCTAssertEqual(try store.load().map(\.result), ["51090942171709440000"])
-        await MainActor.run { for key in ["AC", "1", "/", "0", "="] { model.sendKey(key) } }
+        await MainActor.run {
+            XCTAssertEqual(model.historyRevision, 1)
+            for key in ["AC", "1", "/", "0", "="] { model.sendKey(key) }
+            XCTAssertEqual(model.historyRevision, 1)
+        }
         XCTAssertEqual(try store.load().count, 1)
     }
 
