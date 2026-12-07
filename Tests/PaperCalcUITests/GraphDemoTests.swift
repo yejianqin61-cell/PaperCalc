@@ -31,11 +31,26 @@ final class GraphDemoTests: XCTestCase {
                 XCTAssertEqual(Set(features.map(\.kind)), Set([.root, extremum]))
                 XCTAssertEqual(features.count, 2)
                 XCTAssertTrue(features.allSatisfy { $0.x == 0 && $0.y == 0 })
+                let model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+                let annotations = model.editorFeatureAnnotations
+                XCTAssertEqual(annotations.count, 1)
+                XCTAssertEqual(Set(annotations[0].kinds), Set([.root, extremum]))
+                XCTAssertTrue(annotations[0].label.contains("根"))
+                XCTAssertTrue(annotations[0].label.contains(extremum == .minimum ? "极小" : "极大"))
                 let intersections = graph.intersections(with: zero, in: viewport)
                 XCTAssertEqual(intersections.count, 1)
                 XCTAssertEqual(intersections.first?.x, 0)
             }
         }
+    }
+    func testDistinctGraphFeatureAnnotationsStaySeparate() throws {
+        let expression: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: expression, cursor: Cursor()))
+        let model = GraphDemoModel(editorPolynomial: graph, showingEditorPolynomial: true)
+        let annotations = model.editorFeatureAnnotations
+        XCTAssertEqual(annotations.count, 3)
+        XCTAssertEqual(annotations.filter { $0.kinds == [.root] }.count, 2)
+        XCTAssertEqual(annotations.filter { $0.kinds == [.minimum] }.count, 1)
     }
     func testExactSampledTrigonometricIntersectionsAreIsolatedAndNotDuplicated() throws {
         let viewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1)

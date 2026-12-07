@@ -336,6 +336,22 @@ public struct GraphViewport: Equatable, Sendable {
     }
 }
 
+public struct GraphFeatureAnnotation: Equatable, Sendable {
+    public let x: Double
+    public let y: Double
+    public let kinds: [PolynomialGraphFeature.Kind]
+
+    public var label: String {
+        kinds.map { kind in
+            switch kind {
+            case .root: return "根"
+            case .minimum: return "极小"
+            case .maximum: return "极大"
+            }
+        }.joined(separator: "、")
+    }
+}
+
 public struct GraphDemoModel: Equatable, Sendable {
     public var selectedFunction: DemoFunction
     public var viewport: GraphViewport
@@ -394,6 +410,21 @@ public struct GraphDemoModel: Equatable, Sendable {
         guard showingEditorPolynomial else { return [] }
         if let editorPolynomial { return editorPolynomial.features(in: viewport) }
         return editorTrigonometric?.features(in: viewport) ?? []
+    }
+
+    /// Combine only exactly coincident points, retaining each feature type.
+    public var editorFeatureAnnotations: [GraphFeatureAnnotation] {
+        var groups: [GraphFeatureAnnotation] = []
+        for feature in editorFeatures {
+            if let index = groups.firstIndex(where: { $0.x == feature.x && $0.y == feature.y }) {
+                let current = groups[index]
+                guard !current.kinds.contains(feature.kind) else { continue }
+                groups[index] = GraphFeatureAnnotation(x: current.x, y: current.y, kinds: current.kinds + [feature.kind])
+            } else {
+                groups.append(GraphFeatureAnnotation(x: feature.x, y: feature.y, kinds: [feature.kind]))
+            }
+        }
+        return groups
     }
 
     public func evaluate(at x: Double) -> Double {
