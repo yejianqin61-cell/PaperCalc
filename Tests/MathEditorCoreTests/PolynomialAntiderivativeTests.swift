@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testHyperbolicTangentAntiderivative() throws {
+        let x = FormulaNode.variable("x")
+        for coefficient in 1...5 {
+            var arguments: [[FormulaNode]] = [[.number(String(coefficient)), x], [.number(String(coefficient)), .operatorSymbol("*"), x]]
+            if coefficient == 1 { arguments.append([x]) }
+            for argument in arguments {
+                let expression = [FormulaNode.function("tanh", argument, close: .real)]
+                for degrees in [false, true] {
+                    XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "(1/\(coefficient))×ln(cosh(\(coefficient)×x)) + C")
+                }
+            }
+        }
+        for argument: [FormulaNode] in [[.number("6"), x], [x, .operatorSymbol("+"), .number("1")]] {
+            let expression = [FormulaNode.function("tanh", argument, close: .real)]
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
+        }
+    }
     func testQuadraticRadicalProductsAndQuotients() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

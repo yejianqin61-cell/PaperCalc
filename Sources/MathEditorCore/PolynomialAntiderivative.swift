@@ -29,6 +29,19 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            if snapshot.expression.count == 1,
+               case let .function("tanh", argument, .real) = snapshot.expression[0] {
+                let coefficient: Int?
+                if argument == [.variable("x")] { coefficient = 1 }
+                else if (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
+                        case let .number(text) = argument[0], let value = Int(text),
+                        (1...5).contains(value), text == String(value), argument.last == .variable("x") {
+                    coefficient = value
+                } else { coefficient = nil }
+                if let coefficient {
+                    return "(1/\(coefficient))×ln(cosh(\(coefficient)×x)) + C"
+                }
+            }
             func quadraticRadicalConstant(_ node: FormulaNode) -> Int? {
                 guard case let .radical(index, radicand) = node,
                       index == nil || index == [.number("2")], radicand.count == 3,
