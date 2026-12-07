@@ -3,6 +3,23 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialFiniteLimitCoordinatorTests: XCTestCase {
+    func testEditorInputUsesCapturedVariableBinding() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let variables = CalculationVariableStore(fileURL: directory.appendingPathComponent("variables.json"))
+        try variables.set("A", value: "2")
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, variableStore: variables)
+            for key in ["(", "x", "+", "A", ")", "x²"] { model.sendKey(key) }
+            XCTAssertNotEqual(model.snapshot, model.graphSnapshot)
+            return model.graphSnapshot
+        }
+        try variables.set("A", value: "3")
+        let coordinator = await MainActor.run { PolynomialFiniteLimitCoordinator() }
+        await MainActor.run { coordinator.start(snapshot, approaching: "1") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("9")) }
+    }
     func testPoleAndOutOfRangeMessages() async throws {
         let x = FormulaNode.variable("x")
         let coordinator = await MainActor.run { PolynomialFiniteLimitCoordinator() }
