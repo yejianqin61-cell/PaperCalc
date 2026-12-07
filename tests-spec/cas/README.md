@@ -69,6 +69,17 @@ python3 tests-spec/cas/verify_rational_cancellation_samples.py --runner /tmp/pap
 
 该脚本从原始分子和分母筛选一次分母可整除的多项式，以 SymPy 检查结果与原分母零点；其他题目跳过，不能作为通用化简或界面验收。
 
+运行高次分母约分题库对照（需 Swift、Python 和 SymPy）：
+
+```sh
+swiftc -parse-as-library Sources/MathEditorCore/*.swift \
+  tests-spec/cas/RationalReductionBankRunner.swift -o /tmp/papercalc-rational-reduction-bank
+python3 tests-spec/cas/verify_rational_reduction_bank.py \
+  --runner /tmp/papercalc-rational-reduction-bank --output /tmp/papercalc-rational-reduction-report.json
+```
+
+从 80 道化简题中筛选高次分母且存在非恒定公因式的三题，检查结果与原式、参考答案和原分母条件；其余题目标为跳过。参考答案和核对均使用 SymPy，本报告不代表通用化简或设备验收。
+
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 
 ```sh

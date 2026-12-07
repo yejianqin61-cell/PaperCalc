@@ -170,6 +170,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
             swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalCancellationBankRunner.swift -o .build/cas-rational-cancellation-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalReductionBankRunner.swift -o .build/cas-rational-reduction-runner
           '
 
       - name: Compare rational cancellation model against reference bank
@@ -177,6 +178,12 @@ jobs:
           python -I tests-spec/cas/verify_rational_cancellation_bank.py \
             --runner "$PWD/.build/cas-rational-cancellation-runner" \
             --output "$RUNNER_TEMP/papercalc-rational-cancellation-report.json"
+
+      - name: Compare higher-degree rational reduction against reference bank
+        run: |
+          python -I tests-spec/cas/verify_rational_reduction_bank.py \
+            --runner "$PWD/.build/cas-rational-reduction-runner" \
+            --output "$RUNNER_TEMP/papercalc-rational-reduction-report.json"
 
       - name: Check rational cancellation with exact samples
         run: |
@@ -188,7 +195,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rational-cancellation-model-report
-          path: ${{ runner.temp }}/papercalc-rational-cancellation-report.json
+          path: |
+            ${{ runner.temp }}/papercalc-rational-cancellation-report.json
+            ${{ runner.temp }}/papercalc-rational-reduction-report.json
           if-no-files-found: ignore
 
       - name: Upload integral model report
