@@ -12,6 +12,8 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             [.number("2"), square, .operatorSymbol("+"), .number("5"), x, .operatorSymbol("+"), .number("2")],
             [square, .operatorSymbol("-"), .number("32"), x, .operatorSymbol("+"), .number("256")],
             [.fraction([square], [.number("2")]), .operatorSymbol("-"), .number("2")],
+            [.number("6"), square, .operatorSymbol("-"), .number("5"), x, .operatorSymbol("+"), .number("1")],
+            [.number("64"), square, .operatorSymbol("-"), .number("16"), x, .operatorSymbol("+"), .number("1")],
             [.operatorSymbol("-"), square, .operatorSymbol("+"), .number("4")]
         ]
         for nodes in cases {
