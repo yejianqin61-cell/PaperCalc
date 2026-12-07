@@ -17,6 +17,7 @@
 | `symengine-polynomial-expansion-bank-report.json` | 上述展开子集的一次实测结果；不是 80 题通用化简报告 |
 | `PolynomialAntiderivativeBankRunner.swift`、`verify_polynomial_antiderivative_bank.py` | 通过项目不定积分接口核对现有 100 道积分题 |
 | `verify_antiderivative_quadrature.py` | 用 mpmath 数值积分核对模型报告中的原函数增量 |
+| `verify_quadrature_mutations.py` | 确认数值核对拒绝两种非实结果与过期报告 |
 | `quadratic-root-antiderivative-bank-report.json` | 现有 100 道积分题的一次模型实测结果 |
 | `polynomial-antiderivative-bank-report.json` | 先前 11 条单项式子集的一次实测结果 |
 | `function-antiderivative-bank-report.json` | 单项式和线性函数共 32 条的一次实测结果，其余题目跳过 |
@@ -64,6 +65,7 @@ python3 tests-spec/cas/verify_polynomial_antiderivative_bank.py \
 python3 tests-spec/cas/verify_antiderivative_quadrature.py \
   --report /tmp/papercalc-antiderivative-report.json \
   --output /tmp/papercalc-quadrature-report.json
+python3 tests-spec/cas/verify_quadrature_mutations.py --report /tmp/papercalc-antiderivative-report.json
 python3 tests-spec/cas/verify_reciprocal_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
 python3 tests-spec/cas/verify_half_power_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
 python3 tests-spec/cas/verify_quadratic_reciprocal_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
@@ -72,7 +74,7 @@ python3 tests-spec/cas/verify_linear_log_antiderivatives.py --runner /tmp/paperc
 python3 tests-spec/cas/verify_power_exp_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
 ```
 
-题库脚本以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与现有 100 道积分题比较；有不连续点的部分形式按连续区间分别核对。数值脚本另以 mpmath 在 `[0.2, 0.3]` 上积分，将结果与原函数增量比较，输入和输出表达式仍由 SymPy 解析。Linux CI 工作流已配置这些检查并保存报告；实际执行结果以工作流运行记录为准。这些检查不验证通用积分、Apple 平台或界面输入。
+题库脚本以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与现有 100 道积分题比较；有不连续点的部分形式按连续区间分别核对。数值脚本另以 mpmath 在 `[0.2, 0.3]` 及部分题目的其他连续区间上积分，检查原函数端点为实数并比较增量；输入和输出表达式仍由 SymPy 解析。Linux CI 工作流已配置这些检查并保存报告；实际执行结果以工作流运行记录为准。这些有限区间检查不验证通用积分、Apple 平台或界面输入。
 
 | 分类 | 条数 | 覆盖 |
 |---|---:|---|
