@@ -2,6 +2,23 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalPerfectSquarePolynomial() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for a in 1...9 {
+            let expanded: [FormulaNode] = [square, .operatorSymbol("+"), .number(String(2 * a)), .operatorSymbol("*"), x, .operatorSymbol("+"), .number(String(a * a))]
+            let factored: [FormulaNode] = [.power([x, .operatorSymbol("+"), .number(String(a))], [.number("2")])]
+            for denominator in [expanded, factored] {
+                for expression: [FormulaNode] in [[.fraction([.number("1")], denominator)], [.number("1"), .operatorSymbol("/"), .paren(denominator, close: .ghost)]] {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "-1/(x + \(a)) + C")
+                    }
+                }
+            }
+        }
+        let invalid: [FormulaNode] = [square, .operatorSymbol("+"), .number("2"), x, .operatorSymbol("+"), .number("2")]
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], invalid)], cursor: Cursor())))
+    }
     func testLinearOffsetOverPositiveQuadratic() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])

@@ -29,6 +29,20 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let squareDenominator: [FormulaNode]?
+            if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0], top == [.number("1")] { squareDenominator = bottom }
+            else if snapshot.expression.count == 3, snapshot.expression[0] == .number("1"), snapshot.expression[1] == .operatorSymbol("/"),
+                    case let .paren(content, _) = snapshot.expression[2] { squareDenominator = content }
+            else { squareDenominator = nil }
+            if let body = squareDenominator {
+                let coefficients: [String]?
+                do { coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: body, cursor: Cursor())) }
+                catch is CancellationError { throw CancellationError() }
+                catch { coefficients = nil }
+                if let coefficients, let a = (1...9).first(where: { coefficients == [String($0 * $0), String(2 * $0), "1"] }) {
+                    return "-1/(x + \(a)) + C"
+                }
+            }
             let logarithmicDenominator: [FormulaNode]?
             if snapshot.expression.count == 1, case let .fraction(top, bottom) = snapshot.expression[0], top == [.number("1")] { logarithmicDenominator = bottom }
             else if snapshot.expression.count == 3, snapshot.expression[0] == .number("1"), snapshot.expression[1] == .operatorSymbol("/"),
