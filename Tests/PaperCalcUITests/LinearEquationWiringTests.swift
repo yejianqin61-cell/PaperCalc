@@ -4,6 +4,23 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testAbsoluteEquationNegativeTargetFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["|x|", "x", "|x|", "方程＝", "(−)", "1", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解", "snapshot: \(model.snapshot)") }
+    }
+    func testAbsoluteEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["|x|", "x", "−", "2", "|x|", "方程＝", "5", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = -3, 7", "snapshot: \(model.snapshot)") }
+    }
+
     func testSquareRootEquationRejectsNegativeTargetThroughModel() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run {
