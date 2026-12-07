@@ -2,6 +2,17 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testLargeOppositeCovarianceContributionsThroughModel() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("4,-4,4,-4")
+        model.setPairedInput("8000000000000000000,-8000000000000000000,-8000000000000000000,8000000000000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.populationCovariance, "0")
+        XCTAssertEqual(model.pairedResult?.slope, "0")
+        XCTAssertEqual(model.pairedResult?.correlation, "0")
+    }
     func testLargePairedInputProducesRegression() {
         var model = StatisticsModel()
         model.setMode(.paired)

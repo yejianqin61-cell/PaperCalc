@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testCovarianceCancelsLargeOppositeContributions() throws {
+        let large = "8000000000000000000"
+        for (x, y) in [(["4", "-4", "4", "-4"], [large, "-" + large, "-" + large, large]),
+                       (["4", "-4", "4", "-4"], ["-" + large, large, large, "-" + large])] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, "0")
+            XCTAssertEqual(result.sampleCovariance, "0")
+            XCTAssertEqual(result.slope, "0")
+            XCTAssertEqual(result.intercept, "0")
+            XCTAssertEqual(result.determination, "0")
+            XCTAssertEqual(result.correlation, "0")
+        }
+    }
     func testLargeYVarianceCanStillYieldExactCorrelation() throws {
         let x = ["-1", "0", "0", "0", "1"]
         let y = ["-4000000000", "0", "0", "0", "4000000000"]

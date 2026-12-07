@@ -187,7 +187,8 @@ public enum ExactStatistics {
                                 correlation: nil, correlationOutOfRange: false)
         }
         func centeredSums(divisor: Int) throws -> (String, String, String?) {
-            var sxx = "0", sxy = "0", syy: String? = "0"
+            var sxx = "0", syy: String? = "0"
+            var positiveXY: [String] = [], negativeXY: [String] = [], orderedXY: [String] = []
             func contribution(_ a: String, _ b: String) throws -> String {
                 do { return try calculate(calculate(a, "*", b), "/", String(divisor)) }
                 catch ExactCalculation.Failure.outOfRange {
@@ -198,10 +199,33 @@ public enum ExactStatistics {
                 try Task<Never, Never>.checkCancellation()
                 let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
                 sxx = try calculate(sxx, "+", contribution(dx, dx))
-                sxy = try calculate(sxy, "+", contribution(dx, dy))
+                let xy = try contribution(dx, dy)
+                orderedXY.append(xy)
+                if xy.hasPrefix("-") { negativeXY.append(xy) } else { positiveXY.append(xy) }
                 if let current = syy {
                     do { syy = try calculate(current, "+", contribution(dy, dy)) }
                     catch ExactCalculation.Failure.outOfRange { syy = nil }
+                }
+            }
+            // Opposite signed contributions can cancel even when the input
+            // order would make a representable final sum overflow midway.
+            var sxy = "0"
+            do {
+                var positiveIndex = 0, negativeIndex = 0
+                while positiveIndex < positiveXY.count || negativeIndex < negativeXY.count {
+                    try Task<Never, Never>.checkCancellation()
+                    let useNegative = negativeIndex < negativeXY.count &&
+                        (positiveIndex == positiveXY.count || (!sxy.hasPrefix("-") && sxy != "0"))
+                    let next: String
+                    if useNegative { next = negativeXY[negativeIndex]; negativeIndex += 1 }
+                    else { next = positiveXY[positiveIndex]; positiveIndex += 1 }
+                    sxy = try calculate(sxy, "+", next)
+                }
+            } catch ExactCalculation.Failure.outOfRange {
+                sxy = "0"
+                for next in orderedXY {
+                    try Task<Never, Never>.checkCancellation()
+                    sxy = try calculate(sxy, "+", next)
                 }
             }
             return (sxx, sxy, syy)
