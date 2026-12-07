@@ -20,6 +20,9 @@ public struct CalculatorScreen: View {
     @State private var isShowingExpansion = false
     @State private var expansionSnapshot: EditorSnapshot?
     @State private var expansionDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingFactorization = false
+    @State private var factorizationSnapshot: EditorSnapshot?
+    @State private var factorizationDisplaySnapshot: EditorSnapshot?
     @State private var isShowingPolynomialLimit = false
     @State private var limitSnapshot: EditorSnapshot?
     @State private var limitDisplaySnapshot: EditorSnapshot?
@@ -270,6 +273,11 @@ public struct CalculatorScreen: View {
                 PolynomialExpansionView(snapshot: snapshot, displaySnapshot: displaySnapshot, expand: asynchronousExpansion)
             }
         }
+        .sheet(isPresented: $isShowingFactorization) {
+            if let snapshot = factorizationSnapshot, let displaySnapshot = factorizationDisplaySnapshot {
+                QuadraticFactorizationView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
         .sheet(isPresented: $isShowingPolynomialLimit) {
             if let snapshot = limitSnapshot, let displaySnapshot = limitDisplaySnapshot {
                 PolynomialFiniteLimitView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: limitDegrees)
@@ -362,6 +370,11 @@ public struct CalculatorScreen: View {
                     }
                         .accessibilityIdentifier("expansion-open")
                 }
+                Button("因式分解") {
+                    factorizationSnapshot = model.graphSnapshot
+                    factorizationDisplaySnapshot = model.snapshot
+                    isShowingFactorization = true
+                }.accessibilityIdentifier("factorization-open")
                 Button("有限点极限") {
                     limitSnapshot = model.graphSnapshot
                     limitDisplaySnapshot = model.snapshot

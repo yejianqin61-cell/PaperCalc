@@ -4,6 +4,23 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testQuadraticFactorizationExpandsToInput() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let cases: [[FormulaNode]] = [
+            [square, .operatorSymbol("-"), .number("1")],
+            [.number("2"), square, .operatorSymbol("+"), .number("5"), x, .operatorSymbol("+"), .number("2")],
+            [square, .operatorSymbol("-"), .number("32"), x, .operatorSymbol("+"), .number("256")],
+            [.fraction([square], [.number("2")]), .operatorSymbol("-"), .number("2")],
+            [.operatorSymbol("-"), square, .operatorSymbol("+"), .number("4")]
+        ]
+        for nodes in cases {
+            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+            let factorized = try QuadraticFactorization.factor(snapshot).replacingOccurrences(of: "×", with: "*")
+            let original = try PolynomialExpansionRequest.compile(snapshot).expression
+            XCTAssertEqual(try SymEngineExpander.expand("(\(factorized))-(\(original))"), "0", factorized)
+        }
+    }
     func testThreeHundredLinearAntiderivativesAgainstRealKernel() throws {
         let x = FormulaNode.variable("x")
         var durations: [Double] = []
