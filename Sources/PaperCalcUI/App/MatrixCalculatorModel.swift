@@ -4,7 +4,7 @@ import MathEditorCore
 /// State for bounded rectangular matrix entry.
 public struct MatrixCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
-        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", power = "Aⁿ", transpose = "Aᵀ", rank = "rank(A)", determinant = "det(A)", inverse = "A⁻¹"
+        case add = "A + B", subtract = "A − B", multiply = "A × B", scale = "c × A", power = "Aⁿ", transpose = "Aᵀ", rank = "rank(A)", trace = "迹 tr(A)", determinant = "det(A)", inverse = "A⁻¹"
     }
     public enum Matrix: Sendable { case a, b }
     public struct Cell: Equatable, Sendable {
@@ -72,7 +72,7 @@ public struct MatrixCalculatorModel: Sendable {
         if operation == .multiply && columnCount(.a) != rowCount(.b) {
             error = "矩阵乘法要求 A 的列数等于 B 的行数"; return
         }
-        if (operation == .determinant || operation == .inverse || operation == .power) && rowCount(.a) != columnCount(.a) {
+        if (operation == .determinant || operation == .inverse || operation == .power || operation == .trace) && rowCount(.a) != columnCount(.a) {
             error = "此运算要求矩阵 A 为方阵"; return
         }
         let parsedExponent: Int?
@@ -115,6 +115,7 @@ public struct MatrixCalculatorModel: Sendable {
                 result = try first.raised(to: parsedExponent).rows
             case .transpose: result = try first.transposed().rows
             case .rank: result = [[String(try first.rank())]]
+            case .trace: result = [[try first.trace()]]
             case .determinant: result = [[try first.determinant()]]
             case .inverse: result = try first.inverted().rows
             }

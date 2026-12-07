@@ -2,6 +2,23 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testTraceThroughModelRequiresSquareAndInvalidatesResult() {
+        var model = MatrixCalculatorModel()
+        for (row, values) in [["1/2", "7"], ["-2", "-1/3"]].enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.trace)
+        model.calculate()
+        XCTAssertEqual(model.result, [["1/6"]])
+        model.setValue("2", matrix: .a, row: 0, column: 0)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result, [["5/3"]])
+        model.setShape(.a, rows: 2, columns: 3)
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.error, "此运算要求矩阵 A 为方阵")
+    }
     func testIntegerPowerInputAndErrors() {
         var model = MatrixCalculatorModel()
         for (row, values) in [["1", "1"], ["0", "1"]].enumerated() {

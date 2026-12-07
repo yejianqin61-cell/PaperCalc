@@ -25,6 +25,16 @@ final class ExactMatrixTests: XCTestCase {
             XCTAssertEqual(try matrix.rank(), expected, "\(a),\(b),\(c),\(d)")
         } } } }
     }
+    func testTraceOnSquareMatricesAndInvalidInputs() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["-2/3"]]).trace(), "-2/3")
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2", "7"], ["-2", "-1/3"]]).trace(), "1/6")
+        let diagonal = (0..<6).map { i in (0..<6).map { j in i == j ? String(i + 1) : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: diagonal).trace(), "21")
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).trace()) {
+            XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix)
+        }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["9223372036854775807", "0"], ["0", "1"]]).trace())
+    }
     func testExactInversePivotingAndSingularity() throws {
         XCTAssertEqual(try ExactMatrix(rows: [["1/2"]]).inverted().rows, [["2"]])
         let matrix = try ExactMatrix(rows: [["0", "2"], ["3", "4"]])

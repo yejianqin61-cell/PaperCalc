@@ -67,6 +67,17 @@ public struct ExactMatrix: Equatable, Sendable {
         return try ExactMatrix(rows: result)
     }
 
+    /// Sum of the diagonal entries of a square matrix.
+    public func trace() throws -> String {
+        guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
+        var total = "0"
+        for i in 0..<rowCount {
+            try Task<Never, Never>.checkCancellation()
+            total = try Self.calculate(total, "+", rows[i][i])
+        }
+        return total
+    }
+
     public func transposed() throws -> ExactMatrix {
         try ExactMatrix(rows: (0..<columnCount).map { j in (0..<rowCount).map { i in rows[i][j] } })
     }
