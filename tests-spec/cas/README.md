@@ -22,8 +22,10 @@
 | `reciprocal-power-antiderivative-bank-report.json` | 加入 1/x²、1/x³ 后 35 条的一次实测结果，其余题目跳过 |
 | `square-root-antiderivative-bank-report.json` | 加入 √x 和 1/√x 后 37 条的一次实测结果，其余题目跳过 |
 | `half-power-antiderivative-bank-report.json` | 加入 x^(3/2) 后 38 条的一次实测结果，其余题目跳过 |
+| `quadratic-reciprocal-antiderivative-bank-report.json` | 加入三个正二次分母倒数后 41 条的一次实测结果，其余题目跳过 |
 | `verify_reciprocal_antiderivatives.py` | 独立核对 1/xⁿ（n 为 1 至 16）的原函数及正负采样点 |
 | `verify_half_power_antiderivatives.py` | 核对受支持的正半整数幂原函数、零点及正数采样点 |
+| `verify_quadratic_reciprocal_antiderivatives.py` | 核对 1/(x²+a²)（a 为 1 至 9）原函数及实数采样点 |
 | `verification_report.json` | CAS 题库最近一次校验结果 |
 | `m2_verification_report.json` | M2 用例最近一次校验结果，含 9 条错误 mutation 的拒绝记录 |
 
@@ -50,9 +52,10 @@ python3 tests-spec/cas/verify_polynomial_antiderivative_bank.py \
   --output /tmp/papercalc-antiderivative-report.json
 python3 tests-spec/cas/verify_reciprocal_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
 python3 tests-spec/cas/verify_half_power_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
+python3 tests-spec/cas/verify_quadratic_reciprocal_antiderivatives.py --runner /tmp/papercalc-antiderivative-bank
 ```
 
-题库脚本选择原题 `x^0` 至 `x^10`、单独的 `1/x`、`1/x^2`、`1/x^3`、`sqrt(x)`、`1/sqrt(x)`、`x^(3/2)` 及有界线性参数的 `exp`、`sin`、`cos`、`sinh`、`cosh`，以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与题目比较。倒数按非零实数检查，平方根和半整数幂在正实数上核对导数；它不验证通用积分或界面输入。
+题库脚本选择原题 `x^0` 至 `x^10`、单独的 `1/x`、`1/x^2`、`1/x^3`、`sqrt(x)`、`1/sqrt(x)`、`x^(3/2)`、三个 `1/(x²+a²)` 及有界线性参数的 `exp`、`sin`、`cos`、`sinh`、`cosh`，以弧度制通过结构化公式调用项目接口，用 SymPy 对返回的原函数求导并与题目比较。倒数按非零实数检查，平方根和半整数幂在正实数上核对导数；它不验证通用积分或界面输入。
 
 | 分类 | 条数 | 覆盖 |
 |---|---:|---|

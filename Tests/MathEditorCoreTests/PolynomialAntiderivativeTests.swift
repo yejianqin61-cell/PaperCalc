@@ -2,6 +2,27 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalPositiveQuadraticAntiderivative() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        for root in 1...9 {
+            let constant = FormulaNode.number(String(root * root))
+            let expected = root == 1 ? "atan(x) + C" : "(1/\(root))×atan(x/\(root)) + C"
+            for terms: [FormulaNode] in [[constant, .operatorSymbol("+"), square], [square, .operatorSymbol("+"), constant]] {
+                let expressions: [[FormulaNode]] = [[.fraction([.number("1")], terms)], [.number("1"), .operatorSymbol("/"), .paren(terms, close: .real)]]
+                for expression in expressions {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        for constant in ["0", "2", "100"] {
+            let snapshot = EditorSnapshot(expression: [.fraction([.number("1")], [.number(constant), .operatorSymbol("+"), square])], cursor: Cursor())
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(snapshot))
+        }
+        let minus = EditorSnapshot(expression: [.fraction([.number("1")], [.number("1"), .operatorSymbol("-"), square])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(minus))
+    }
     func testPositiveHalfIntegerPowersAndBoundaries() throws {
         let x = FormulaNode.variable("x")
         for numerator in stride(from: 1, through: 15, by: 2) {

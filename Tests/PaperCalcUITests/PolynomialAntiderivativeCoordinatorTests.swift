@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialAntiderivativeCoordinatorTests: XCTestCase {
+    func testReciprocalPositiveQuadraticFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭", "4", "+", "x", "x²"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { PolynomialAntiderivativeCoordinator() }
+        for degrees in [false, true] {
+            await MainActor.run { coordinator.start(snapshot, degrees: degrees) }
+            try await Task.sleep(for: .milliseconds(100))
+            await MainActor.run { XCTAssertEqual(coordinator.state, .success("(1/2)×atan(x/2) + C")) }
+        }
+    }
     func testFractionalPowerFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

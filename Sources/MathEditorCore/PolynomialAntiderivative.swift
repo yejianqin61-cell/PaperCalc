@@ -29,6 +29,24 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            var quadraticDenominator: [FormulaNode]?
+            if snapshot.expression.count == 1,
+               case let .fraction(numerator, bottom) = snapshot.expression[0], numerator == [.number("1")] {
+                quadraticDenominator = bottom
+            } else if snapshot.expression.count == 3, snapshot.expression[0] == .number("1"),
+                      snapshot.expression[1] == .operatorSymbol("/"),
+                      case let .paren(content, _) = snapshot.expression[2] {
+                quadraticDenominator = content
+            }
+            if let terms = quadraticDenominator, terms.count == 3, terms[1] == .operatorSymbol("+") {
+                let square = FormulaNode.power([.variable("x")], [.number("2")])
+                let constant = terms[0] == square ? terms[2] : terms[2] == square ? terms[0] : nil
+                if let constant, case let .number(text) = constant, let value = Int(text), text == String(value),
+                   let root = (1...9).first(where: { $0 * $0 == value }) {
+                    if root == 1 { return "atan(x) + C" }
+                    return "(1/\(root))×atan(x/\(root)) + C"
+                }
+            }
             if snapshot.expression.count == 1,
                case let .power(base, exponent) = snapshot.expression[0], base == [.variable("x")],
                exponent.count == 1, case let .fraction(numerator, denominator) = exponent[0],
