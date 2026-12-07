@@ -343,7 +343,7 @@ public struct CalculatorScreen: View {
                     }
                         .accessibilityIdentifier("expansion-open")
                 }
-                Button("多项式极限") {
+                Button("有理函数极限") {
                     limitSnapshot = model.graphSnapshot
                     limitDisplaySnapshot = model.snapshot
                     isShowingPolynomialLimit = true

@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testPolynomialQuotientsAndRemovableSingularities() throws {
+        let x = FormulaNode.variable("x")
+        let xMinusOne: [FormulaNode] = [x, .operatorSymbol("-"), .number("1")]
+        let squared = FormulaNode.power([x], [.number("2")])
+        let numerator: [FormulaNode] = [squared, .operatorSymbol("-"), .number("1")]
+        let quotient = EditorSnapshot(expression: [.fraction(numerator, xMinusOne)], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(quotient, approaching: "1"), "2")
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(quotient, approaching: "2"), "3")
+        let repeated = EditorSnapshot(expression: [.fraction([.power(xMinusOne, [.number("3")])], [.power(xMinusOne, [.number("2")])])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialFiniteLimit.evaluate(repeated, approaching: "1"), "0")
+        let pole = EditorSnapshot(expression: [.fraction(xMinusOne, [.power(xMinusOne, [.number("2")])])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(pole, approaching: "1"))
+        let zeroDenominator = EditorSnapshot(expression: [.fraction([.number("0")], [x, .operatorSymbol("-"), x])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(zeroDenominator, approaching: "1"))
+    }
     func testExactFiniteLimits() throws {
         let x = FormulaNode.variable("x")
         let polynomial = EditorSnapshot(expression: [.power([x, .operatorSymbol("+"), .number("1")], [.number("2")])], cursor: Cursor())

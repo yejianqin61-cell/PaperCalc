@@ -13,8 +13,8 @@ struct PolynomialFiniteLimitView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("多项式有限点极限") {
-                    Text("计算打开此页面时的有理系数多项式，在有限有理数处的极限。")
+                Section("有理函数有限点极限") {
+                    Text("计算打开此页面时的有理系数多项式或单个多项式分式，在有限有理数处的有限极限。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待计算公式")
@@ -39,7 +39,7 @@ struct PolynomialFiniteLimitView: View {
                     }
                 }
             }
-            .navigationTitle("多项式极限")
+            .navigationTitle("有理函数极限")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear { coordinator.onStateChange = { state = $0 } }
             .onDisappear { coordinator.cancel(); coordinator.onStateChange = nil }
