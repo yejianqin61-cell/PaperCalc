@@ -17,6 +17,36 @@ final class HistorySyncReplicaStoreTests: XCTestCase {
         return root
     }
 
+    func testVisibleEntriesAndSearchAfterMergeAndDeletion() throws {
+        let root = try temporaryDirectory()
+        let first = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a"), deviceID: deviceA)
+        let second = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("b"), deviceID: deviceB)
+        let earlierID = UUID(uuidString: "20000000-0000-0000-0000-000000000002")!
+        let tieID = UUID(uuidString: "30000000-0000-0000-0000-000000000003")!
+        func make(_ id: UUID, _ date: Double, _ formula: String, _ result: String) -> CalculationHistoryEntry {
+            CalculationHistoryEntry(id: id, createdAt: Date(timeIntervalSince1970: date), snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: formula, result: result, angleUnit: "DEG", displayPrecision: 10)
+        }
+        let newest = make(id, 20, "SIN(30)", "1/2")
+        let earlier = make(earlierID, 10, "cos(0)", "1")
+        let tied = make(tieID, 20, "x²", "ZERO")
+        try first.upsert(earlier)
+        try first.upsert(tied)
+        try second.upsert(newest)
+        let firstSnapshot = try first.snapshot(), secondSnapshot = try second.snapshot()
+        try first.merge(secondSnapshot)
+        try second.merge(firstSnapshot)
+        XCTAssertEqual(try first.visibleEntries(), [newest, tied, earlier])
+        XCTAssertEqual(try second.visibleEntries(), try first.visibleEntries())
+        XCTAssertEqual(try first.search("  sin "), [newest])
+        XCTAssertEqual(try first.search("zero"), [tied])
+        XCTAssertEqual(try first.search("  "), [newest, tied, earlier])
+        try first.delete(id: id)
+        let reopened = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a"), deviceID: deviceA)
+        XCTAssertEqual(try reopened.visibleEntries(), [tied, earlier])
+        XCTAssertTrue(try reopened.search("sin").isEmpty)
+        XCTAssertEqual(try reopened.snapshot().count, 3)
+    }
+
     func testLegacyImportIsRepeatableAndPreservesTombstones() throws {
         let root = try temporaryDirectory()
         let legacyURL = root.appendingPathComponent("legacy.json")

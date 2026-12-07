@@ -28,6 +28,23 @@ public final class HistorySyncReplicaStore: @unchecked Sendable {
         try Self.lock.withLock { try loadUnlocked() }
     }
 
+    /// Visible entries sort by creation time descending; UUID breaks ties so
+    /// replicas converge on the same presentation order.
+    public func visibleEntries() throws -> [CalculationHistoryEntry] {
+        try snapshot().compactMap(\.entry).sorted { left, right in
+            left.createdAt == right.createdAt ? left.id.uuidString < right.id.uuidString : left.createdAt > right.createdAt
+        }
+    }
+
+    public func search(_ query: String) throws -> [CalculationHistoryEntry] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entries = try visibleEntries()
+        guard !term.isEmpty else { return entries }
+        return entries.filter {
+            $0.formulaText.localizedCaseInsensitiveContains(term) || $0.result.localizedCaseInsensitiveContains(term)
+        }
+    }
+
     /// Repeating the same save is a no-op; edits advance past observed versions.
     public func upsert(_ entry: CalculationHistoryEntry) throws {
         try change(id: entry.id, entry: entry)
