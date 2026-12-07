@@ -12,11 +12,27 @@ final class PaperCalcAppUITests: XCTestCase {
         guard UIDevice.current.userInterfaceIdiom == .pad, UIScreen.main.bounds.width >= 800 else {
             throw XCTSkip("需要至少 800 点宽的 iPad 屏幕")
         }
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        defer { device.orientation = .portrait }
+        let portrait = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let frame = app.windows.firstMatch.frame
+            return frame.height > frame.width
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [portrait], timeout: 10), .completed)
         XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.width, 800, "大屏 iPad 上应用窗口应支持宽布局")
         guard app.windows.firstMatch.frame.width >= 800 else { return }
         history.tap()
         let search = app.textFields["history-sidebar-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["math-editor-view"].firstMatch.exists)
+        let portraitWidth = app.windows.firstMatch.frame.width
+        device.orientation = .landscapeLeft
+        let rotated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.windows.firstMatch.frame.width > portraitWidth + 100
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 10), .completed)
+        XCTAssertTrue(search.exists)
         XCTAssertTrue(app.descendants(matching: .any)["math-editor-view"].firstMatch.exists)
         app.buttons["history-sidebar-close"].tap()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: search)
