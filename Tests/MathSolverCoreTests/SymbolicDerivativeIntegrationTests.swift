@@ -4,12 +4,32 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testCancelledConstantDivisorMatchesRealKernel() throws {
+        let x = FormulaNode.variable("x")
+        let divisor: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")]
+        let cases: [[FormulaNode]] = [
+            [.fraction([x], divisor)],
+            [x, .operatorSymbol("/"), .paren(divisor, close: .real)]
+        ]
+        for nodes in cases {
+            let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(coefficients, ["0", "1/2"])
+            XCTAssertEqual(try SymEngineExpander.expand("((\(coefficients[1]))*x)-(x/(x-x+2))"), "0")
+            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+            let expansion = try PolynomialExpansionRequest.compile(snapshot).expression
+            XCTAssertEqual(try SymEngineExpander.expand("(\(expansion))-(x/2)"), "0")
+            let derivative = EditorSnapshot(expression: [.derivative(variable: "x", body: nodes)], cursor: Cursor())
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(derivative, degrees: false).expression), "1/2")
+        }
+    }
     func testHigherDegreeFactorizationExpandsToInput() throws {
         let x = FormulaNode.variable("x")
         let cases: [[FormulaNode]] = [
+            [.number("9223372036854775807"), .power([x], [.number("2")]), .operatorSymbol("+"), .number("9223372036854775806"), x, .operatorSymbol("-"), .number("1")],
             [.power([x], [.number("3")]), .operatorSymbol("-"), .number("1")],
             [.power([x], [.number("4")]), .operatorSymbol("-"), .number("1")],
             [.power([x], [.number("16")]), .operatorSymbol("-"), .number("1")],
+            [.power([x], [.number("3")]), .operatorSymbol("-"), .power([x], [.number("3")]), .operatorSymbol("+"), .power([x], [.number("2")]), .operatorSymbol("-"), .number("1")],
             [.number("2"), .power([x], [.number("3")]), .operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .power([x], [.number("2")]), .operatorSymbol("+"), .number("2"), x, .operatorSymbol("-"), .number("1")]
         ]
         for nodes in cases {
@@ -106,8 +126,11 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         let sin = FormulaNode.function("sin", [x], close: .ghost)
         let cosh = FormulaNode.function("cosh", [.number("2"), x], close: .ghost)
         let exponential = FormulaNode.power([.variable("e")], [x])
+        let square = FormulaNode.power([x], [.number("2")])
+        let cancelled = FormulaNode.function("sin", [square, .operatorSymbol("-"), square, .operatorSymbol("+"), x], close: .real)
         let cases: [[FormulaNode]] = [
             [sin, .operatorSymbol("+"), x],
+            [cancelled, .operatorSymbol("+"), x],
             [sin, .operatorSymbol("-"), cosh, .operatorSymbol("+"), exponential],
             [.operatorSymbol("-"), sin, .operatorSymbol("-"), .operatorSymbol("-"), cosh],
             [x, .operatorSymbol("-"), .paren([sin, .operatorSymbol("+"), cosh], close: .real)],
@@ -190,6 +213,16 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.power([.variable("x"), .operatorSymbol("+"), .number("1")], [.number("2")])], cursor: Cursor())
         let request = try PolynomialExpansionRequest.compile(snapshot)
         XCTAssertEqual(try SymEngineExpander.expand(request.expression), "1 + 2*x + x**2")
+    }
+    func testTwoDigitPositiveQuadraticLogExplanationsMatchRealKernel() throws {
+        for constant in [10, 23, 99] {
+            let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
+            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), result)
+            }
+        }
     }
     func testTwoDigitPowerExplanationsMatchRealKernel() throws {
         for coefficient in [-99, -12, 10, 99] {
@@ -324,27 +357,32 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         }
     }
     func testPositiveQuadraticRootExplanationsMatchRealKernel() throws {
-        for constant in 1...9 {
+        for constant in 1...99 {
             let radicand: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
-            for index: [FormulaNode]? in [nil, [.number("2")]] {
-                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
-                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
-                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+            for radicand in [radicand, Array(radicand.reversed())] {
+                for index: [FormulaNode]? in [nil, [.number("2")]] {
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.radical(index: index, radicand: radicand)])], cursor: Cursor())
+                    let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+                }
             }
         }
     }
     func testPositiveQuadraticLogExplanationsMatchRealKernel() throws {
-        for constant in 1...9 {
+        for constant in 1...99 {
             let argument: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("+"), .number(String(constant))]
-            for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
-                let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
-                let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
-                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+            for argument in [argument, Array(argument.reversed())] {
+                for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [node])], cursor: Cursor())
+                    let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "constant \(constant): \(result)")
+                }
             }
         }
     }
     func testExponentialExplanationsMatchRealKernel() throws {
-        for base: FormulaNode in [.variable("e"), .number("10")] {
+        let bases: [FormulaNode] = [.variable("e")] + (2...10).map { .number(String($0)) }
+        for base in bases {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([base], [.variable("x")])])], cursor: Cursor())
             let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
             XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "\(base): \(result)")
@@ -357,6 +395,39 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
                 let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
                 let result = try SymEngineDifferentiator.differentiate(request.expression)
                 XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name) degrees=\(degrees) result=\(result)")
+            }
+        }
+        for name in ["sin", "cos"] {
+            for degrees in [false, true] {
+                let square = FormulaNode.power([.variable("x")], [.number("2")])
+                let squareSnapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [square], close: .real)])], cursor: Cursor())
+                let squareRequest = try SymbolicDerivativeRequest.compile(squareSnapshot, degrees: degrees)
+                let squareResult = try SymEngineDifferentiator.differentiate(squareRequest.expression)
+                XCTAssertNotNil(DerivativeExplanation.steps(for: squareSnapshot, kernelResult: squareResult, degrees: degrees), "\(name) x² degrees=\(degrees): \(squareResult)")
+                for power in 3...16 {
+                    let inner = FormulaNode.power([.variable("x")], [.number(String(power))])
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [inner], close: .real)])], cursor: Cursor())
+                    let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                    let result = try SymEngineDifferentiator.differentiate(request.expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name) x^\(power) degrees=\(degrees): \(result)")
+                }
+                for argument: [FormulaNode] in [[.operatorSymbol("-"), .variable("x")], [.operatorSymbol("-"), .number("1"), .variable("x")], [.operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .variable("x")]] {
+                    let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
+                    let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                    let result = try SymEngineDifferentiator.differentiate(request.expression)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name), degrees=\(degrees): \(result)")
+                }
+                for coefficient in 2...9 {
+                    for explicit in [false, true] {
+                        for negative in [false, true] {
+                            let argument: [FormulaNode] = (negative ? [.operatorSymbol("-")] : []) + [.number(String(coefficient))] + (explicit ? [.operatorSymbol("*")] : []) + [.variable("x")]
+                            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, argument, close: .real)])], cursor: Cursor())
+                            let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                            let result = try SymEngineDifferentiator.differentiate(request.expression)
+                            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees), "\(name) \(negative ? "-" : "")\(coefficient), degrees=\(degrees): \(result)")
+                        }
+                    }
+                }
             }
         }
     }
@@ -496,6 +567,23 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: body)], cursor: Cursor())
             let request = try SymbolicDerivativeRequest.compile(snapshot, degrees: false)
             XCTAssertEqual(try SymEngineDifferentiator.differentiate(request.expression), expected)
+            if ["sinh", "cosh", "tanh"].contains(name) {
+                for degrees in [false, true] {
+                    let modeRequest = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                    let result = try SymEngineDifferentiator.differentiate(modeRequest.expression)
+                    XCTAssertEqual(result, expected)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
+                }
+            }
+            if name == "asinh" || name == "atan" {
+                for degrees in [false, true] {
+                    let modeRequest = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                    let result = try SymEngineDifferentiator.differentiate(modeRequest.expression)
+                    let expectedMode = name == "atan" && degrees ? "180/(pi*(1 + x**2))" : expected
+                    XCTAssertEqual(result, expectedMode)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
+                }
+            }
         }
         let atan = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("atan", [.variable("x")], close: .real)])], cursor: Cursor())
         XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(atan, degrees: true).expression), "180/(pi*(1 + x**2))")

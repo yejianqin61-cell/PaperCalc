@@ -1,0 +1,1445 @@
+{
+  "schema": "papercalc.radical-unit-vector-reference/1",
+  "cases": [
+    {
+      "components": [
+        "-3",
+        "-3"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "-3/2"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "-9/7"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-3",
+        "-2"
+      ],
+      "normalized": [
+        "-3/13*sqrt(13)",
+        "-2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "-1"
+      ],
+      "normalized": [
+        "-3/13*sqrt(13)",
+        "-2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "-6/7"
+      ],
+      "normalized": [
+        "-3/13*sqrt(13)",
+        "-2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-3",
+        "-1"
+      ],
+      "normalized": [
+        "-3/10*sqrt(10)",
+        "-1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "-1/2"
+      ],
+      "normalized": [
+        "-3/10*sqrt(10)",
+        "-1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "-3/7"
+      ],
+      "normalized": [
+        "-3/10*sqrt(10)",
+        "-1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-3",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-3",
+        "1"
+      ],
+      "normalized": [
+        "-3/10*sqrt(10)",
+        "1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "1/2"
+      ],
+      "normalized": [
+        "-3/10*sqrt(10)",
+        "1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "3/7"
+      ],
+      "normalized": [
+        "-3/10*sqrt(10)",
+        "1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-3",
+        "2"
+      ],
+      "normalized": [
+        "-3/13*sqrt(13)",
+        "2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "1"
+      ],
+      "normalized": [
+        "-3/13*sqrt(13)",
+        "2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "6/7"
+      ],
+      "normalized": [
+        "-3/13*sqrt(13)",
+        "2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-3",
+        "3"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-3/2",
+        "3/2"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-9/7",
+        "9/7"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "-3"
+      ],
+      "normalized": [
+        "-2/13*sqrt(13)",
+        "-3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "-3/2"
+      ],
+      "normalized": [
+        "-2/13*sqrt(13)",
+        "-3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "-9/7"
+      ],
+      "normalized": [
+        "-2/13*sqrt(13)",
+        "-3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "-2"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "-1"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "-6/7"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "-1"
+      ],
+      "normalized": [
+        "-2/5*sqrt(5)",
+        "-1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "-1/2"
+      ],
+      "normalized": [
+        "-2/5*sqrt(5)",
+        "-1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "-3/7"
+      ],
+      "normalized": [
+        "-2/5*sqrt(5)",
+        "-1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "1"
+      ],
+      "normalized": [
+        "-2/5*sqrt(5)",
+        "1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "1/2"
+      ],
+      "normalized": [
+        "-2/5*sqrt(5)",
+        "1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "3/7"
+      ],
+      "normalized": [
+        "-2/5*sqrt(5)",
+        "1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "2"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "1"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "6/7"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-2",
+        "3"
+      ],
+      "normalized": [
+        "-2/13*sqrt(13)",
+        "3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "3/2"
+      ],
+      "normalized": [
+        "-2/13*sqrt(13)",
+        "3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-6/7",
+        "9/7"
+      ],
+      "normalized": [
+        "-2/13*sqrt(13)",
+        "3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "-3"
+      ],
+      "normalized": [
+        "-1/10*sqrt(10)",
+        "-3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "-3/2"
+      ],
+      "normalized": [
+        "-1/10*sqrt(10)",
+        "-3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "-9/7"
+      ],
+      "normalized": [
+        "-1/10*sqrt(10)",
+        "-3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "-2"
+      ],
+      "normalized": [
+        "-1/5*sqrt(5)",
+        "-2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "-1"
+      ],
+      "normalized": [
+        "-1/5*sqrt(5)",
+        "-2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "-6/7"
+      ],
+      "normalized": [
+        "-1/5*sqrt(5)",
+        "-2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "-1"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "-1/2"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "-3/7"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "0"
+      ],
+      "normalized": [
+        "-1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "1"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "1/2"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "3/7"
+      ],
+      "normalized": [
+        "-1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "2"
+      ],
+      "normalized": [
+        "-1/5*sqrt(5)",
+        "2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "1"
+      ],
+      "normalized": [
+        "-1/5*sqrt(5)",
+        "2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "6/7"
+      ],
+      "normalized": [
+        "-1/5*sqrt(5)",
+        "2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "-1",
+        "3"
+      ],
+      "normalized": [
+        "-1/10*sqrt(10)",
+        "3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-1/2",
+        "3/2"
+      ],
+      "normalized": [
+        "-1/10*sqrt(10)",
+        "3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "-3/7",
+        "9/7"
+      ],
+      "normalized": [
+        "-1/10*sqrt(10)",
+        "3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-3"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-3/2"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-9/7"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-2"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-1"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-6/7"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-1"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-1/2"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "-3/7"
+      ],
+      "normalized": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "1"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "1/2"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "3/7"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "2"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "1"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "6/7"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "3"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "3/2"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "0",
+        "9/7"
+      ],
+      "normalized": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "-3"
+      ],
+      "normalized": [
+        "1/10*sqrt(10)",
+        "-3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "-3/2"
+      ],
+      "normalized": [
+        "1/10*sqrt(10)",
+        "-3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "-9/7"
+      ],
+      "normalized": [
+        "1/10*sqrt(10)",
+        "-3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "-2"
+      ],
+      "normalized": [
+        "1/5*sqrt(5)",
+        "-2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "-1"
+      ],
+      "normalized": [
+        "1/5*sqrt(5)",
+        "-2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "-6/7"
+      ],
+      "normalized": [
+        "1/5*sqrt(5)",
+        "-2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "-1"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "-1/2"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "-3/7"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "1"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "1/2"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "3/7"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "2"
+      ],
+      "normalized": [
+        "1/5*sqrt(5)",
+        "2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "1"
+      ],
+      "normalized": [
+        "1/5*sqrt(5)",
+        "2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "6/7"
+      ],
+      "normalized": [
+        "1/5*sqrt(5)",
+        "2/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "3"
+      ],
+      "normalized": [
+        "1/10*sqrt(10)",
+        "3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "1/2",
+        "3/2"
+      ],
+      "normalized": [
+        "1/10*sqrt(10)",
+        "3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "3/7",
+        "9/7"
+      ],
+      "normalized": [
+        "1/10*sqrt(10)",
+        "3/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "-3"
+      ],
+      "normalized": [
+        "2/13*sqrt(13)",
+        "-3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "-3/2"
+      ],
+      "normalized": [
+        "2/13*sqrt(13)",
+        "-3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "-9/7"
+      ],
+      "normalized": [
+        "2/13*sqrt(13)",
+        "-3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "-2"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "-1"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "-6/7"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "-1"
+      ],
+      "normalized": [
+        "2/5*sqrt(5)",
+        "-1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "-1/2"
+      ],
+      "normalized": [
+        "2/5*sqrt(5)",
+        "-1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "-3/7"
+      ],
+      "normalized": [
+        "2/5*sqrt(5)",
+        "-1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "1"
+      ],
+      "normalized": [
+        "2/5*sqrt(5)",
+        "1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "1/2"
+      ],
+      "normalized": [
+        "2/5*sqrt(5)",
+        "1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "3/7"
+      ],
+      "normalized": [
+        "2/5*sqrt(5)",
+        "1/5*sqrt(5)"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "2"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "1"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "6/7"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "2",
+        "3"
+      ],
+      "normalized": [
+        "2/13*sqrt(13)",
+        "3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "1",
+        "3/2"
+      ],
+      "normalized": [
+        "2/13*sqrt(13)",
+        "3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "6/7",
+        "9/7"
+      ],
+      "normalized": [
+        "2/13*sqrt(13)",
+        "3/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "-3"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "-3/2"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "-9/7"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "-1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "-2"
+      ],
+      "normalized": [
+        "3/13*sqrt(13)",
+        "-2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "-1"
+      ],
+      "normalized": [
+        "3/13*sqrt(13)",
+        "-2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "-6/7"
+      ],
+      "normalized": [
+        "3/13*sqrt(13)",
+        "-2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "-1"
+      ],
+      "normalized": [
+        "3/10*sqrt(10)",
+        "-1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "-1/2"
+      ],
+      "normalized": [
+        "3/10*sqrt(10)",
+        "-1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "-3/7"
+      ],
+      "normalized": [
+        "3/10*sqrt(10)",
+        "-1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "0"
+      ],
+      "normalized": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "1"
+      ],
+      "normalized": [
+        "3/10*sqrt(10)",
+        "1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "1/2"
+      ],
+      "normalized": [
+        "3/10*sqrt(10)",
+        "1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "3/7"
+      ],
+      "normalized": [
+        "3/10*sqrt(10)",
+        "1/10*sqrt(10)"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "2"
+      ],
+      "normalized": [
+        "3/13*sqrt(13)",
+        "2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "1"
+      ],
+      "normalized": [
+        "3/13*sqrt(13)",
+        "2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "6/7"
+      ],
+      "normalized": [
+        "3/13*sqrt(13)",
+        "2/13*sqrt(13)"
+      ]
+    },
+    {
+      "components": [
+        "3",
+        "3"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "3/2",
+        "3/2"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    },
+    {
+      "components": [
+        "9/7",
+        "9/7"
+      ],
+      "normalized": [
+        "1/2*sqrt(2)",
+        "1/2*sqrt(2)"
+      ]
+    }
+  ]
+}

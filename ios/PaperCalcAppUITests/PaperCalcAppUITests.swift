@@ -1,6 +1,218 @@
 import XCTest
+import UIKit
 
 final class PaperCalcAppUITests: XCTestCase {
+
+    @MainActor
+    func testGeometricDistributionFromAdvancedTools() {
+        let app = XCUIApplication()
+        app.launch()
+        let tools = app.buttons["advanced-tools-open"]
+        XCTAssertTrue(tools.waitForExistence(timeout: 15))
+        tools.tap()
+        let open = app.buttons["geometric-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let trials = app.textFields["geometric-trials"]
+        let probability = app.textFields["geometric-probability"]
+        XCTAssertTrue(trials.waitForExistence(timeout: 5))
+        trials.tap(); trials.typeText("3")
+        XCTAssertTrue(probability.waitForExistence(timeout: 5))
+        probability.tap(); probability.typeText("1/3")
+        let calculate = app.buttons["geometric-calculate"]
+        for _ in 0..<5 where !calculate.isHittable { app.swipeUp() }
+        XCTAssertTrue(calculate.isHittable)
+        calculate.tap()
+        let result = app.staticTexts["geometric-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        XCTAssertTrue(result.label.contains("4/27"), "Unexpected result: \(result.label)")
+    }
+
+    @MainActor
+    func testMissingOperandRepairAndUndo() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-2"].waitForExistence(timeout: 15))
+        app.buttons["key-2"].tap()
+        app.buttons["key-+"].tap()
+        let diagnostic = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        XCTAssertEqual(diagnostic.label, "请补齐算式")
+        let repair = app.buttons["diagnostic-fill-one"]
+        XCTAssertTrue(repair.waitForExistence(timeout: 5))
+        repair.tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "3")
+        XCTAssertFalse(repair.exists)
+        app.buttons["撤销"].tap()
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        XCTAssertEqual(diagnostic.label, "请补齐算式")
+        XCTAssertTrue(repair.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testOversizedFormulaDisablesDependentTools() {
+        let app = XCUIApplication()
+        app.launch()
+        let openParen = app.buttons["key-("]
+        XCTAssertTrue(openParen.waitForExistence(timeout: 15))
+        for _ in 0..<64 { openParen.tap() }
+        let diagnostic = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        let tooComplex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "算式过于复杂"), object: diagnostic)
+        XCTAssertEqual(XCTWaiter.wait(for: [tooComplex], timeout: 10), .completed)
+        XCTAssertFalse(app.buttons["open-graph-demo-button"].isEnabled)
+        app.buttons["advanced-tools-open"].tap()
+        let factorization = app.buttons["factorization-open"]
+        XCTAssertTrue(factorization.waitForExistence(timeout: 5))
+        XCTAssertFalse(factorization.isEnabled)
+        XCTAssertTrue(app.buttons["matrix-open"].isEnabled)
+    }
+
+    @MainActor
+    func testDiagnosticLocationUpdatesFormulaAccessibility() {
+        let app = XCUIApplication()
+        app.launch()
+        let one = app.buttons["key-1"]
+        XCTAssertTrue(one.waitForExistence(timeout: 15))
+        one.tap()
+        app.buttons["key-▭/▭"].tap()
+        app.buttons["key-0"].tap()
+        let diagnostic = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        let zeroDenominator = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "分母不能为零"), object: diagnostic)
+        XCTAssertEqual(XCTWaiter.wait(for: [zeroDenominator], timeout: 5), .completed)
+        let locate = app.buttons["diagnostic-locate"]
+        XCTAssertEqual(locate.label, "定位到算式提示位置")
+        locate.tap()
+        let editor = app.descendants(matching: .any)["math-editor-view"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let cursorMoved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "分母，第1个插入位置"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [cursorMoved], timeout: 5), .completed, "Unexpected cursor location: \(editor.value ?? "nil")")
+    }
+
+    @MainActor
+    func testKeyboardAccessibilitySelectionAndPinState() {
+        let app = XCUIApplication()
+        app.launch()
+        let basic = app.buttons["tab-基础"]
+        let functions = app.buttons["tab-函数"]
+        XCTAssertTrue(basic.waitForExistence(timeout: 15))
+        XCTAssertTrue(basic.isSelected)
+        XCTAssertEqual(app.buttons["key-⌫"].label, "删除")
+        XCTAssertEqual(app.buttons["key-AC"].label, "清空")
+        XCTAssertEqual(app.buttons["key-▭/▭"].label, "插入分数")
+        XCTAssertFalse(functions.isSelected)
+        functions.tap()
+        XCTAssertTrue(functions.isSelected)
+        XCTAssertFalse(basic.isSelected)
+        functions.tap()
+        XCTAssertEqual(functions.value as? String, "已固定")
+        functions.tap()
+        XCTAssertNotEqual(functions.value as? String, "已固定")
+    }
+
+    @MainActor
+    func testWideWindowCanOpenHistorySidebar() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let history = app.buttons["history-open"]
+        XCTAssertTrue(history.waitForExistence(timeout: 15))
+        guard UIDevice.current.userInterfaceIdiom == .pad, UIScreen.main.bounds.width >= 800 else {
+            throw XCTSkip("需要至少 800 点宽的 iPad 屏幕")
+        }
+        let device = XCUIDevice.shared
+        device.orientation = .portrait
+        defer { device.orientation = .portrait }
+        let portrait = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let frame = app.windows.firstMatch.frame
+            return frame.height > frame.width
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [portrait], timeout: 10), .completed)
+        XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.width, 800, "大屏 iPad 上应用窗口应支持宽布局")
+        guard app.windows.firstMatch.frame.width >= 800 else { return }
+        history.tap()
+        let search = app.textFields["history-sidebar-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["math-editor-view"].firstMatch.exists)
+        let portraitWidth = app.windows.firstMatch.frame.width
+        device.orientation = .landscapeLeft
+        let rotated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.windows.firstMatch.frame.width > portraitWidth + 100
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 10), .completed)
+        XCTAssertTrue(search.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["math-editor-view"].firstMatch.exists)
+        app.buttons["history-sidebar-close"].tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed)
+    }
+
+    @MainActor
+    func testHistoryAndAnswerSurviveAppRelaunch() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 15))
+        for key in ["key-1", "key-2", "key-3", "key-+", "key-4", "key-5", "key-6", "key-="] {
+            app.buttons[key].tap()
+        }
+        let result = app.staticTexts["calculation-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "579")
+
+        app.terminate()
+        app.launch()
+        let answer = app.buttons["key-ANS"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 15))
+        answer.tap()
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "579")
+
+        app.buttons["history-open"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("123+456")
+        let formula = app.staticTexts["123+456"].firstMatch
+        XCTAssertTrue(formula.waitForExistence(timeout: 5))
+        formula.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "579")
+    }
+
+    @MainActor
+    func testNegativePowerWarningKeepsPreviewAndFormulaAccessibility() {
+        let app = XCUIApplication()
+        app.launch()
+        let negative = app.buttons["key-−"]
+        XCTAssertTrue(negative.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["libbf-demo-result"].exists)
+        XCTAssertFalse(app.staticTexts["formula-diagnostic"].exists)
+        XCTAssertFalse(app.staticTexts["trackpad-diagnostic"].exists)
+        negative.tap()
+        app.buttons["key-3"].tap()
+        app.buttons["key-x²"].tap()
+
+        let warning = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertEqual(warning.label, "负号在幂外，使用括号可明确底数")
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "-9")
+
+        let editor = app.descendants(matching: .any)["math-editor-view"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let value = editor.value as? String ?? ""
+        XCTAssertTrue(value.contains("幂，底数，3，指数，2"), "Unexpected editor accessibility value: \(value)")
+        XCTAssertTrue(value.contains("光标位于主公式"), "Missing cursor location: \(value)")
+
+        app.buttons["key-="].tap()
+        let result = app.staticTexts["calculation-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "-9")
+    }
 
     @MainActor
     func testVectorDotProductFromToolsMenu() {
@@ -404,6 +616,7 @@ final class PaperCalcAppUITests: XCTestCase {
 
     func testAppDisplaysLibBFPowerResult() {
         let app = XCUIApplication()
+        app.launchArguments = ["--engine-demo"]
         app.launch()
 
         let result = app.staticTexts["libbf-demo-result"]
@@ -469,6 +682,7 @@ private func runScenario(darkMode: Bool) throws -> [(String, Data)] {
     if darkMode {
         app.launchArguments = ["--dark-mode"]
     }
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
@@ -555,6 +769,7 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
     if darkMode {
         app.launchArguments = ["--dark-mode"]
     }
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
@@ -586,6 +801,8 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
         XCTAssertTrue(reciprocalBtn.exists)
         reciprocalBtn.tap()
         Thread.sleep(forTimeInterval: 0.45)
+        XCTAssertTrue(reciprocalBtn.isSelected)
+        XCTAssertFalse(app.buttons["func-quadratic"].isSelected)
         XCTAssertTrue(diag.label.contains("fn=reciprocal"))
         XCTAssertTrue(diag.label.contains("segments=2|f(-1)=-1.00,f(0)=nan,f(1)=1.00"))
         saveShot("a2-07-dark-mode-reciprocal.png")
@@ -696,6 +913,7 @@ private func parseXDomain(from diagnostic: String) -> (lower: Double, upper: Dou
 @MainActor
 private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, Data)] {
     let app = XCUIApplication()
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)
@@ -726,14 +944,15 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     // 1. P3-04 Case 5: DEG / RAD toggle above formula editor
     let angleBtn = app.buttons["angle-unit-button"]
     XCTAssertTrue(angleBtn.waitForExistence(timeout: 15), "DEG/RAD button should appear above editor")
-    XCTAssertEqual(angleBtn.label, "DEG")
+    XCTAssertEqual(angleBtn.label, "角度单位")
+    XCTAssertEqual(angleBtn.value as? String, "角度")
     angleBtn.tap()
     Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertEqual(angleBtn.label, "RAD")
+    XCTAssertEqual(angleBtn.value as? String, "弧度")
     saveShot("p3-01-angle-rad-and-tabs.png")
     angleBtn.tap()
     Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertEqual(angleBtn.label, "DEG")
+    XCTAssertEqual(angleBtn.value as? String, "角度")
 
     // 2. P3-04 Cases 1 & 2: Five tabs, locked 矩阵·统计 disabled, persistent row, and swipe skip across locked page
     for tabTitle in ["基础", "函数", "微积分", "矩阵·统计", "变量"] {
@@ -891,6 +1110,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
 @MainActor
 private func runPhase3CursorTapAndTrackpadScenario() throws -> [(String, Data)] {
     let app = XCUIApplication()
+    app.launchArguments.append("--ui-diagnostics")
     app.launch()
 
     let hostOutDir = URL(fileURLWithPath: "/tmp/papercalc-artifacts/simulator", isDirectory: true)

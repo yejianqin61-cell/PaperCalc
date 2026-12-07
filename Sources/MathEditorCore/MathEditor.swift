@@ -58,9 +58,9 @@ public struct EditorSettings: Equatable, Sendable {
     }
 }
 
-private struct EditorSelection: Equatable {
-    var path: [CursorPath]
-    var range: Range<Int>
+public struct EditorSelection: Equatable, Sendable {
+    public let path: [CursorPath]
+    public let range: Range<Int>
 }
 
 /// Structural IR. Calculation applies operator semantics when evaluating a snapshot.
@@ -107,7 +107,7 @@ public struct MathEditor {
     public private(set) var expression: [FormulaNode] = []
     public private(set) var cursor = Cursor()
     public var settings = EditorSettings()
-    private var selection: EditorSelection?
+    public private(set) var selection: EditorSelection?
     private var undoHistory: [EditorSnapshot] = []
     private var redoHistory: [EditorSnapshot] = []
 
@@ -119,6 +119,10 @@ public struct MathEditor {
     public mutating func input(_ key: String) {
         guard key != "undo", key != "redo" else {
             if key == "undo" { undo() } else { redo() }
+            return
+        }
+        if key == "left" || key == "right" {
+            applyInput(key)
             return
         }
         let before = snapshot
@@ -144,12 +148,32 @@ public struct MathEditor {
     /// Inserts a structured operand at the cursor as one undoable edit.
     public mutating func insertOperand(_ node: FormulaNode) {
         let before = snapshot
+        _ = selectedNodes(selection)
         selection = nil
         insert(node)
         guard snapshot != before else { return }
         undoHistory.append(before)
         if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
         redoHistory.removeAll()
+    }
+
+    /// Inserts at a validated location as one edit, restoring the original
+    /// expression and cursor if that edit is undone.
+    @discardableResult
+    public mutating func insertOperand(_ node: FormulaNode, at target: Cursor) -> Bool {
+        let before = snapshot
+        let previousSelection = selection
+        guard moveCursor(to: target) else { return false }
+        insert(node)
+        guard snapshot.expression != before.expression else {
+            restore(before)
+            selection = previousSelection
+            return false
+        }
+        undoHistory.append(before)
+        if undoHistory.count > Self.historyLimit { undoHistory.removeFirst() }
+        redoHistory.removeAll()
+        return true
     }
 
     public mutating func undo() {
@@ -172,9 +196,12 @@ public struct MathEditor {
 
     private mutating func applyInput(_ key: String) {
         guard !key.isEmpty else { return }
-        if key == ".", let list = cell(at: cursor.path), cursor.position > 0,
-           cursor.position <= list.count, case let .number(previous) = list[cursor.position - 1],
-           previous.contains(".") { return }
+        let insertionPosition = selection?.path == cursor.path ? (selection?.range.lowerBound ?? cursor.position) : cursor.position
+        if key == ".", let list = cell(at: cursor.path) {
+            for position in [cursor.position, insertionPosition] where position > 0 && position <= list.count {
+                if case let .number(previous) = list[position - 1], previous.contains(".") { return }
+            }
+        }
         if key == "ac" {
             expression = []
             cursor = Cursor()
@@ -183,9 +210,24 @@ public struct MathEditor {
         }
         let selected = selection
         selection = nil
-        if key == "left" { moveCursorLeft(); return }
-        if key == "right" { moveCursorRight(); return }
-        if key == "backspace" { deleteBackward(); return }
+        if key == "left" || key == "right" {
+            if let selected, selected.path == cursor.path {
+                cursor.position = key == "left" ? selected.range.lowerBound : selected.range.upperBound
+            } else if key == "left" {
+                moveCursorLeft()
+            } else {
+                moveCursorRight()
+            }
+            return
+        }
+        if key == "backspace" {
+            if selectedNodes(selected) == nil { deleteBackward() }
+            return
+        }
+        // These keys wrap the selected nodes; a closing delimiter only navigates.
+        if !["fraction", "pow", "sq", "reciprocal", "sqrt", "(", ")"].contains(key) {
+            _ = selectedNodes(selected)
+        }
         if key == "neg" { insert(.operatorSymbol("-")); return }
         if key == "fraction" { insertFraction(selection: selected); return }
         if key == "nPr" || key == "nCr" || key == "mod" {
@@ -256,6 +298,19 @@ public struct MathEditor {
         selection = EditorSelection(path: path, range: range)
         cursor.path = path
         cursor.position = range.upperBound
+        return true
+    }
+
+    /// Select whole atoms within one cell, retaining the focus endpoint as the cursor.
+    @discardableResult
+    public mutating func select(from anchor: Cursor, to focus: Cursor) -> Bool {
+        guard anchor.path == focus.path, let list = cell(at: anchor.path),
+              (0...list.count).contains(anchor.position),
+              (0...list.count).contains(focus.position) else { return false }
+        let lower = min(anchor.position, focus.position)
+        let upper = max(anchor.position, focus.position)
+        selection = lower == upper ? nil : EditorSelection(path: anchor.path, range: lower..<upper)
+        cursor = focus
         return true
     }
 
@@ -390,9 +445,13 @@ public struct MathEditor {
         if list.isEmpty, cursor.position == 0, unwrapEmptyStructure() { return }
         guard cursor.position > 0, cursor.position <= list.count else { return }
         var changed = list
-        changed.remove(at: cursor.position - 1)
+        if case let .number(text) = changed[cursor.position - 1], text.count > 1 {
+            changed[cursor.position - 1] = .number(String(text.dropLast()))
+        } else {
+            changed.remove(at: cursor.position - 1)
+            cursor.position -= 1
+        }
         if cursor.path.isEmpty { expression = changed } else { replaceCell(at: cursor.path, with: changed) }
-        cursor.position -= 1
     }
 
     private mutating func unwrapEmptyStructure() -> Bool {

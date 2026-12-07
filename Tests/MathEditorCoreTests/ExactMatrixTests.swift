@@ -2,6 +2,66 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testDeterminantCancelsAcrossFractionPivots() throws {
+        let a = "4000000007/4000000009"
+        let b = "4000000037/4000000087"
+        let c = "4000000087/4000000037"
+        let rows = [[a, "0", "0"], ["0", b, "0"], ["0", "0", c]]
+        XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), a)
+        var swapped = rows
+        swapped.swapAt(0, 1)
+        XCTAssertEqual(try ExactMatrix(rows: swapped).determinant(), "-" + a)
+    }
+    func testSixBySixFractionPivotBacktrackingAndOverflow() throws {
+        let diagonal = ["4000000007/4000000009", "4000000037/4000000087", "4000000087/4000000037", "1", "1", "1"]
+        let rows = (0..<6).map { row in (0..<6).map { column in row == column ? diagonal[row] : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), diagonal[0])
+        let overflow = ["2001", "2003", "2007", "2009", "2013", "2019"]
+        let overflowRows = (0..<6).map { row in (0..<6).map { column in row == column ? overflow[row] : "0" } }
+        XCTAssertThrowsError(try ExactMatrix(rows: overflowRows).determinant()) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
+    func testLargeReciprocalPivotPermutationsMatchKnownProduct() throws {
+        func permutations(_ values: [String]) -> [[String]] {
+            if values.isEmpty { return [[]] }
+            return values.indices.flatMap { index in
+                var rest = values
+                let first = rest.remove(at: index)
+                return permutations(rest).map { [first] + $0 }
+            }
+        }
+        let factors = ["3037000500", "3037000501", "1/3037000500", "1/3037000501"]
+        let arrangements = permutations(factors)
+        XCTAssertEqual(arrangements.count, 24)
+        for arrangement in arrangements {
+            for negative in [false, true] {
+                var diagonal = arrangement
+                if negative { diagonal[0] = "-" + diagonal[0] }
+                let rows = (0..<4).map { row in (0..<4).map { column in row == column ? diagonal[row] : "0" } }
+                XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), negative ? "-1" : "1", "\(diagonal)")
+            }
+        }
+    }
+    func testDeterminantCanCancelLargePivots() throws {
+        let value = "3037000500", reciprocal = "1/3037000500"
+        let rows = [[value, "0", "0", "0"], ["0", value, "0", "0"], ["0", "0", reciprocal, "0"], ["0", "0", "0", reciprocal]]
+        XCTAssertEqual(try ExactMatrix(rows: rows).determinant(), "1")
+        var swapped = rows
+        swapped.swapAt(0, 1)
+        XCTAssertEqual(try ExactMatrix(rows: swapped).determinant(), "-1")
+        let overflow = [[value, "0", "0"], ["0", value, "0"], ["0", "0", "1"]]
+        XCTAssertThrowsError(try ExactMatrix(rows: overflow).determinant()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange) }
+    }
+    func testSingularDeterminantDoesNotMultiplyLargePivotsFirst() throws {
+        let maximum = "9223372036854775807"
+        let singular = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "0"], ["0", "0", "0"]])
+        XCTAssertEqual(try singular.determinant(), "0")
+        let eliminated = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "1"], ["0", maximum, "1"]])
+        XCTAssertEqual(try eliminated.determinant(), "0")
+        let nonSingular = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "0"], ["0", "0", "1"]])
+        XCTAssertThrowsError(try nonSingular.determinant()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange) }
+    }
     func testIntegerPowersAndBounds() throws {
         let matrix = try ExactMatrix(rows: [["1", "1"], ["0", "1"]])
         XCTAssertEqual(try matrix.raised(to: 3).rows, [["1", "3"], ["0", "1"]])
@@ -24,6 +84,28 @@ final class ExactMatrixTests: XCTestCase {
             let matrix = try ExactMatrix(rows: [[String(a), String(b)], [String(c), String(d)]])
             XCTAssertEqual(try matrix.rank(), expected, "\(a),\(b),\(c),\(d)")
         } } } }
+    }
+    func testTraceRetainsOriginalRationalOrderWhenItAvoidsOverflow() throws {
+        let diagonal = ["-1/7", "2/3000000019", "-2/3000000019", "-1/4000000007", "-1/3", "2/4000000007"]
+        let rows = (0..<6).map { row in (0..<6).map { column in row == column ? diagonal[row] : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: rows).trace(), "-40000000049/84000000147")
+    }
+    func testTraceHandlesCancellationNearIntegerLimit() throws {
+        let maximum = "9223372036854775807"
+        let matrix = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", "1", "0"], ["0", "0", "-1"]])
+        XCTAssertEqual(try matrix.trace(), maximum)
+        let negative = try ExactMatrix(rows: [["-" + maximum, "0", "0"], ["0", "-1", "0"], ["0", "0", "1"]])
+        XCTAssertEqual(try negative.trace(), "-" + maximum)
+    }
+    func testTraceOnSquareMatricesAndInvalidInputs() throws {
+        XCTAssertEqual(try ExactMatrix(rows: [["-2/3"]]).trace(), "-2/3")
+        XCTAssertEqual(try ExactMatrix(rows: [["1/2", "7"], ["-2", "-1/3"]]).trace(), "1/6")
+        let diagonal = (0..<6).map { i in (0..<6).map { j in i == j ? String(i + 1) : "0" } }
+        XCTAssertEqual(try ExactMatrix(rows: diagonal).trace(), "21")
+        XCTAssertThrowsError(try ExactMatrix(rows: [["1", "2"]]).trace()) {
+            XCTAssertEqual($0 as? ExactMatrix.Failure, .requiresSquareMatrix)
+        }
+        XCTAssertThrowsError(try ExactMatrix(rows: [["9223372036854775807", "0"], ["0", "1"]]).trace())
     }
     func testExactInversePivotingAndSingularity() throws {
         XCTAssertEqual(try ExactMatrix(rows: [["1/2"]]).inverted().rows, [["2"]])

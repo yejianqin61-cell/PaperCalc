@@ -10,11 +10,11 @@ public enum ExactStatistics {
         public let range: String?
         public let median: String
         public let populationVariance: String
-        /// Undefined for a single observation.
+        /// Undefined for a single observation or nil if outside the exact range.
         public let sampleVariance: String?
         /// nil means the exact root exceeds the supported radical range.
         public let populationStandardDeviation: String?
-        /// nil means one observation or an unsupported exact root.
+        /// nil means one observation, an out-of-range variance, or an unsupported exact root.
         public let sampleStandardDeviation: String?
     }
     public struct PairedResult: Equatable, Sendable {
@@ -22,10 +22,14 @@ public enum ExactStatistics {
         public let meanX: String
         public let meanY: String
         public let populationCovariance: String
+        /// nil means one observation or the result exceeds the exact range.
         public let sampleCovariance: String?
-        /// Least-squares y = slope*x + intercept; nil when x has no variation.
+        /// Least-squares y = slope*x + intercept; nil when x has no variation
+        /// or the slope exceeds the exact arithmetic range.
         public let slope: String?
         public let intercept: String?
+        /// True when the slope or intercept exceeds the exact arithmetic range.
+        public let regressionOutOfRange: Bool
         /// R² is undefined when either variable has no variation.
         public let determination: String?
         /// True if R² could not be represented within the exact arithmetic range.
@@ -138,7 +142,10 @@ public enum ExactStatistics {
                 return total
             }
             population = try variance(divisor: values.count)
-            sample = values.count > 1 ? try variance(divisor: values.count - 1) : nil
+            if values.count > 1 {
+                do { sample = try variance(divisor: values.count - 1) }
+                catch ExactCalculation.Failure.outOfRange { sample = nil }
+            } else { sample = nil }
         }
         let populationDeviation = try standardDeviation(population)
         let sampleDeviation = try sample.flatMap { try standardDeviation($0) }
@@ -175,38 +182,107 @@ public enum ExactStatistics {
             try Task<Never, Never>.checkCancellation()
             return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
                                 populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
-                                slope: nil, intercept: nil, determination: nil, determinationOutOfRange: false,
+                                slope: nil, intercept: nil, regressionOutOfRange: false, determination: nil, determinationOutOfRange: false,
                                 correlation: nil, correlationOutOfRange: false)
         }
         if ys.dropFirst().allSatisfy({ $0 == ys[0] }) {
             try Task<Never, Never>.checkCancellation()
             return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
                                 populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
-                                slope: "0", intercept: meanY,
+                                slope: "0", intercept: meanY, regressionOutOfRange: false,
                                 determination: nil, determinationOutOfRange: false,
                                 correlation: nil, correlationOutOfRange: false)
         }
-        var sxx = "0", sxy = "0", syy: String? = "0"
-        for (a, b) in zip(xs, ys) {
-            try Task<Never, Never>.checkCancellation()
-            let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
-            sxx = try calculate(sxx, "+", calculate(dx, "*", dx))
-            sxy = try calculate(sxy, "+", calculate(dx, "*", dy))
-            if let current = syy {
-                do { syy = try calculate(current, "+", calculate(dy, "*", dy)) }
-                catch ExactCalculation.Failure.outOfRange { syy = nil }
+        func centeredSums(divisor: Int) throws -> (String, String, String?) {
+            var sxx = "0", syy: String? = "0"
+            var positiveXY: [String] = [], negativeXY: [String] = [], orderedXY: [String] = []
+            func contribution(_ a: String, _ b: String) throws -> String {
+                do { return try calculate(calculate(a, "*", b), "/", String(divisor)) }
+                catch ExactCalculation.Failure.outOfRange {
+                    return try calculate(calculate(a, "/", String(divisor)), "*", b)
+                }
+            }
+            for (a, b) in zip(xs, ys) {
+                try Task<Never, Never>.checkCancellation()
+                let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
+                sxx = try calculate(sxx, "+", contribution(dx, dx))
+                let xy = try contribution(dx, dy)
+                orderedXY.append(xy)
+                if xy.hasPrefix("-") { negativeXY.append(xy) } else { positiveXY.append(xy) }
+                if let current = syy {
+                    do { syy = try calculate(current, "+", contribution(dy, dy)) }
+                    catch ExactCalculation.Failure.outOfRange { syy = nil }
+                }
+            }
+            // Opposite signed contributions can cancel even when the input
+            // order would make a representable final sum overflow midway.
+            var sxy = "0"
+            do {
+                var positiveIndex = 0, negativeIndex = 0
+                while positiveIndex < positiveXY.count || negativeIndex < negativeXY.count {
+                    try Task<Never, Never>.checkCancellation()
+                    let useNegative = negativeIndex < negativeXY.count &&
+                        (positiveIndex == positiveXY.count || (!sxy.hasPrefix("-") && sxy != "0"))
+                    let next: String
+                    if useNegative { next = negativeXY[negativeIndex]; negativeIndex += 1 }
+                    else { next = positiveXY[positiveIndex]; positiveIndex += 1 }
+                    sxy = try calculate(sxy, "+", next)
+                }
+            } catch ExactCalculation.Failure.outOfRange {
+                sxy = "0"
+                for next in orderedXY {
+                    try Task<Never, Never>.checkCancellation()
+                    sxy = try calculate(sxy, "+", next)
+                }
+            }
+            return (sxx, sxy, syy)
+        }
+        let sxx: String, sxy: String, syy: String?
+        let normalized: Bool
+        do { (sxx, sxy, syy) = try centeredSums(divisor: 1); normalized = false }
+        catch ExactCalculation.Failure.outOfRange {
+            (sxx, sxy, syy) = try centeredSums(divisor: xs.count)
+            normalized = true
+        }
+        var correlationSums: (String, String, String?)?
+        if !normalized, syy == nil, sxy != "0" {
+            do {
+                let scaled = try centeredSums(divisor: xs.count)
+                if scaled.2 != nil { correlationSums = scaled }
+            } catch ExactCalculation.Failure.outOfRange {
+                // Retain the original covariance and regression when scaling
+                // introduces its own unrepresentable intermediate value.
             }
         }
-        let population = try calculate(sxy, "/", String(xs.count))
-        let sample = xs.count > 1 ? try calculate(sxy, "/", String(xs.count - 1)) : nil
-        let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)
-        let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
+        let population = normalized ? sxy : try calculate(sxy, "/", String(xs.count))
+        let sample: String?
+        if xs.count > 1 {
+            if normalized {
+                do {
+                    do { sample = try calculate(calculate(sxy, "/", String(xs.count - 1)), "*", String(xs.count)) }
+                    catch ExactCalculation.Failure.outOfRange {
+                        sample = try calculate(calculate(sxy, "*", String(xs.count)), "/", String(xs.count - 1))
+                    }
+                } catch ExactCalculation.Failure.outOfRange { sample = nil }
+            } else { sample = try calculate(sxy, "/", String(xs.count - 1)) }
+        } else { sample = nil }
+        var slope: String?, intercept: String?
+        var regressionOutOfRange = false
+        if sxx != "0" {
+            do { slope = try calculate(sxy, "/", sxx) }
+            catch ExactCalculation.Failure.outOfRange { regressionOutOfRange = true }
+            if let slope {
+                do { intercept = try calculate(meanY, "-", calculate(slope, "*", meanX)) }
+                catch ExactCalculation.Failure.outOfRange { regressionOutOfRange = true }
+            }
+        }
         var determination: String?
         var determinationOutOfRange = false
-        if sxx != "0" {
-            if let syy {
-                if syy != "0" {
-                    do { determination = try calculate(calculate(sxy, "/", sxx), "*", calculate(sxy, "/", syy)) }
+        let (correlationXX, correlationXY, correlationYY) = correlationSums ?? (sxx, sxy, syy)
+        if correlationXX != "0" {
+            if let correlationYY {
+                if correlationYY != "0" {
+                    do { determination = try calculate(calculate(correlationXY, "/", correlationXX), "*", calculate(correlationXY, "/", correlationYY)) }
                     catch ExactCalculation.Failure.outOfRange { determinationOutOfRange = true }
                 }
             } else if sxy == "0" {
@@ -223,7 +299,7 @@ public enum ExactStatistics {
             } else { correlationOutOfRange = true }
         }
         return PairedResult(count: xs.count, meanX: meanX, meanY: meanY, populationCovariance: population,
-                            sampleCovariance: sample, slope: slope, intercept: intercept, determination: determination,
+                            sampleCovariance: sample, slope: slope, intercept: intercept, regressionOutOfRange: regressionOutOfRange, determination: determination,
                             determinationOutOfRange: determinationOutOfRange, correlation: correlation,
                             correlationOutOfRange: correlationOutOfRange)
     }

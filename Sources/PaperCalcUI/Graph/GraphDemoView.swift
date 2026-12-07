@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(Charts) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import Foundation
 import Charts
 import MathEditorCore
 
@@ -119,6 +120,7 @@ private struct GraphDemoContentView: View {
                     magnifyBaseViewport = nil
                     model.showingEditorPolynomial = true
                 }
+                .accessibilityAddTraits(model.showingEditorPolynomial ? .isSelected : [])
                 .accessibilityIdentifier("func-editor-polynomial")
             }
             ForEach(DemoFunction.allCases) { fn in
@@ -147,6 +149,7 @@ private struct GraphDemoContentView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("func-\(fn.rawValue)")
             }
         }
@@ -276,11 +279,11 @@ private struct GraphDemoContentView: View {
                     }
             }
 
-            ForEach(Array(model.editorFeatures.enumerated()), id: \.offset) { _, feature in
+            ForEach(Array(model.editorFeatureAnnotations.enumerated()), id: \.offset) { _, feature in
                 PointMark(x: .value("x", feature.x), y: .value("y", feature.y))
                     .foregroundStyle(SemanticColors.accent)
                     .annotation(position: .top) {
-                        Text("\(feature.kind == .root ? "根" : feature.kind == .minimum ? "极小" : "极大") ≈ (\(feature.x, specifier: "%.3g"), \(feature.y, specifier: "%.3g"))")
+                        Text("\(feature.label) ≈ (\(feature.x, specifier: "%.3g"), \(feature.y, specifier: "%.3g"))")
                             .font(.caption2)
                     }
             }
@@ -430,12 +433,14 @@ private struct GraphDemoContentView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(SemanticColors.inkSecondary)
 
-            Text(model.diagnosticSummary)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityIdentifier("graph-diagnostic")
+            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                Text(model.diagnosticSummary)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityIdentifier("graph-diagnostic")
+            }
         }
     }
 }
@@ -445,11 +450,11 @@ private struct GraphUnavailableFallbackView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("函数图像验证需 iOS 18.0 或更高系统")
+            Text("当前系统版本不支持函数图像")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(SemanticColors.ink)
 
-            Text("Swift Charts LinePlot 仅在 iOS 18+ 可用；当前 M1 最低系统版本保持 iOS 17。")
+            Text("请使用 iOS 18、macOS 15 或更高版本。")
                 .font(.system(size: 13))
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .multilineTextAlignment(.center)

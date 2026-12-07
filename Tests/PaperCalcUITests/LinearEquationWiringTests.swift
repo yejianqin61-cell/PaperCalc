@@ -4,6 +4,117 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testSameBaseExponentialEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["eˣ", "x", "→", "方程＝", "eˣ", "2", "→", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2", "snapshot: \(model.snapshot)") }
+    }
+
+    func testNonintegerExponentialRootIsNotReportedAsNoSolution() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["2", "xⁿ", "x", "→", "方程＝", "3", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "暂不支持此算式")
+        }
+    }
+    func testIntegerExponentialEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["2", "xⁿ", "x", "→", "方程＝", "8", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3", "snapshot: \(model.snapshot)") }
+    }
+
+    func testAbsoluteEquationNegativeTargetFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["|x|", "x", "|x|", "方程＝", "(−)", "1", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解", "snapshot: \(model.snapshot)") }
+    }
+    func testAbsoluteEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["|x|", "x", "−", "2", "|x|", "方程＝", "5", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = -3, 7", "snapshot: \(model.snapshot)") }
+    }
+
+    func testSquareRootEquationRejectsNegativeTargetThroughModel() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["√", "x", "→", "方程＝", "(−)", "2", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解", "snapshot: \(model.snapshot)") }
+    }
+    func testSquareRootEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["√", "x", "+", "1", "→", "方程＝", "2", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 3", "snapshot: \(model.snapshot)") }
+    }
+
+    func testLinearRationalEquationFromKeyboardAndHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: history) }
+        await MainActor.run {
+            for key in ["▭/▭", "x", "−", "1", "→", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1", "snapshot: \(model.snapshot)") }
+        let saved = try history.load()
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.result, "x = 1")
+    }
+    func testZeroNumeratorRationalEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["0", "▭/▭", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无穷多解（x ≠ 2）", "snapshot: \(model.snapshot)") }
+    }
+    func testLinearRationalWithParenthesizedNumeratorFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["(", "x", "−", "1", ")", "▭/▭", "x", "−", "2", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1", "snapshot: \(model.snapshot)") }
+    }
+    func testLinearRationalExcludedRootFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["▭/▭", "x", "−", "1", "→", "x", "−", "1", "→", "方程＝", "0", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "无实数解") }
+    }
+    func testLinearRationalEquationThroughCalculatorModel() async throws {
+        let x = FormulaNode.variable("x")
+        let fraction = FormulaNode.fraction([x, .operatorSymbol("-"), .number("1")], [x, .operatorSymbol("-"), .number("2")])
+        let snapshot = EditorSnapshot(expression: [fraction, .operatorSymbol("="), .number("0")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "(x-1)/(x-2)=0", result: "", angleUnit: "DEG", displayPrecision: 10)
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run { model.restoreHistory(entry); model.sendKey("=") }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 1") }
+    }
+
     func testMixedLargeDecimalEquationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousEquationSolver: { expression, _ in

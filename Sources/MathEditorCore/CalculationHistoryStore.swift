@@ -30,7 +30,7 @@ public struct CalculationHistoryEntry: Codable, Equatable, Sendable, Identifiabl
 }
 
 /// Serializes access inside this process and replaces the file atomically.
-public final class CalculationHistoryStore: @unchecked Sendable {
+public final class CalculationHistoryStore: CalculationHistoryAccess, @unchecked Sendable {
     public enum Failure: Error, Equatable { case unsupportedVersion(Int), duplicateIdentifier, invalidBindings, invalidApproximation }
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable { let version: Int; let entries: [CalculationHistoryEntry] }
@@ -45,12 +45,7 @@ public final class CalculationHistoryStore: @unchecked Sendable {
     }
 
     public func search(_ query: String) throws -> [CalculationHistoryEntry] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entries = try load()
-        guard !term.isEmpty else { return entries }
-        return entries.filter {
-            $0.formulaText.localizedCaseInsensitiveContains(term) || $0.result.localizedCaseInsensitiveContains(term)
-        }
+        HistorySearch.filter(try load(), query: query)
     }
 
     /// A repeated identifier is a no-op, allowing safe retries after uncertain saves.
@@ -64,13 +59,27 @@ public final class CalculationHistoryStore: @unchecked Sendable {
                 return
             }
             entries.insert(entry, at: 0)
-            let hasApproximateBinding = entries.contains { entry in
-                entry.variableBindings?.values.contains(where: { $0.hasPrefix("≈") }) ?? false
-            }
-            let data = try JSONEncoder().encode(Archive(version: hasApproximateBinding ? 2 : 1, entries: entries))
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: fileURL, options: .atomic)
+            try saveUnlocked(entries)
         }
+    }
+
+    /// Removing an absent identifier is a no-op.
+    public func delete(id: UUID) throws {
+        try Self.lock.withLock {
+            var entries = try loadUnlocked()
+            guard entries.contains(where: { $0.id == id }) else { return }
+            entries.removeAll { $0.id == id }
+            try saveUnlocked(entries)
+        }
+    }
+
+    private func saveUnlocked(_ entries: [CalculationHistoryEntry]) throws {
+        let hasApproximateBinding = entries.contains { entry in
+            entry.variableBindings?.values.contains(where: { $0.hasPrefix("≈") }) ?? false
+        }
+        let data = try JSONEncoder().encode(Archive(version: hasApproximateBinding ? 2 : 1, entries: entries))
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: fileURL, options: .atomic)
     }
 
     public static func validBindings(_ bindings: [String: String]?) -> Bool {

@@ -1,10 +1,14 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import Foundation
 import MathEditorCore
 import SwiftMath
 
 public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
+    #if os(macOS)
+    @FocusState private var hardwareKeyboardFocused: Bool
+    #endif
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
@@ -17,12 +21,19 @@ public struct CalculatorScreen: View {
     @State private var isShowingUnitConversion = false
     @State private var unitConversionModel = UnitConversionModel()
     @State private var isShowingBinomial = false
+    @State private var isShowingGeometric = false
     @State private var isShowingExpansion = false
     @State private var expansionSnapshot: EditorSnapshot?
     @State private var expansionDisplaySnapshot: EditorSnapshot?
     @State private var isShowingFactorization = false
     @State private var factorizationSnapshot: EditorSnapshot?
     @State private var factorizationDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingTrigonometricIdentity = false
+    @State private var trigonometricIdentitySnapshot: EditorSnapshot?
+    @State private var trigonometricIdentityDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingRationalCancellation = false
+    @State private var rationalCancellationSnapshot: EditorSnapshot?
+    @State private var rationalCancellationDisplaySnapshot: EditorSnapshot?
     @State private var isShowingPolynomialLimit = false
     @State private var limitSnapshot: EditorSnapshot?
     @State private var limitDisplaySnapshot: EditorSnapshot?
@@ -37,6 +48,7 @@ public struct CalculatorScreen: View {
     @State private var antiderivativeDegrees = true
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
+    @State private var geometricModel = GeometricModel()
     @State private var isShowingComplex = false
     @State private var complexModel = ComplexCalculatorModel()
     @State private var isShowingNumericEquation = false
@@ -45,6 +57,9 @@ public struct CalculatorScreen: View {
     @State private var linearSystemModel = LinearSystemModel()
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
+    @State private var showHistorySidebar = false
+    @State private var loadedHistoryRevision: UInt64 = 0
+    @FocusState private var historySearchFocused: Bool
     @State private var isShowingGraphDemo: Bool
     @State private var graphHistoryPolynomial: PolynomialGraph?
     @State private var graphHistoryFormula: String?
@@ -76,7 +91,7 @@ public struct CalculatorScreen: View {
                 asynchronousIntegerPower: (@Sendable (String, Int) async throws -> String)? = nil,
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
-                historyStore: CalculationHistoryStore? = nil,
+                historyStore: (any CalculationHistoryAccess)? = nil,
                 variableStore: CalculationVariableStore? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
                 logarithm: ((String, String, Bool) throws -> String)? = nil,
@@ -108,8 +123,11 @@ public struct CalculatorScreen: View {
     public var body: some View {
         let _ = revision
         GeometryReader { proxy in
+            let isWide = CalculatorLayout.historySidebarWidth(availableWidth: Double(proxy.size.width), requested: true) > 0
+            let sidebarWidth = CGFloat(CalculatorLayout.historySidebarWidth(availableWidth: Double(proxy.size.width), requested: showHistorySidebar))
+            HStack(spacing: 0) {
             VStack(spacing: 0) {
-                topToolbar
+                topToolbar(isWide: isWide)
                     .padding(.horizontal, 14)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
@@ -190,8 +208,9 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("equation-explanation")
                 }
 
-                if (try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
-                    (try? NumericLogEquation.compile(model.snapshot)) != nil {
+                if !model.isFormulaTooComplex &&
+                    ((try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
+                     (try? NumericLogEquation.compile(model.snapshot)) != nil) {
                     Button("区间数值求解") { isShowingNumericEquation = true }
                         .font(.caption)
                         .accessibilityIdentifier("numeric-equation-open")
@@ -213,6 +232,18 @@ public struct CalculatorScreen: View {
                 if let error = model.historyError {
                     Text(error).font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("history-error")
+                    if model.needsHistoryReadRetry {
+                        Button("重试读取历史") { retryHistoryRead() }
+                            .font(.caption)
+                            .accessibilityIdentifier("history-retry-read")
+                    }
+                    if let notice = model.pendingHistoryNotice {
+                        Text(notice).font(.caption).foregroundStyle(.red)
+                            .accessibilityIdentifier("history-pending-notice")
+                        Button("重试保存历史") { _ = model.retryPendingHistorySaves() }
+                            .font(.caption)
+                            .accessibilityIdentifier("history-retry-save")
+                    }
                 }
 
                 Spacer(minLength: 4)
@@ -222,6 +253,7 @@ public struct CalculatorScreen: View {
                         model.handleTrackpad(event, in: labelHolder.label)
                     },
                     onKey: { keyLabel in
+                        focusEditor()
                         model.reduceMotion = reduceMotion
                         if keyLabel == "▭/▭" {
                             capturePreAbsorbRectIfNeeded()
@@ -230,15 +262,46 @@ public struct CalculatorScreen: View {
                         revision &+= 1
                     }
                 )
-                .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width))
+                .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width - sidebarWidth))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: proxy.size.width - sidebarWidth)
+            .frame(maxHeight: .infinity)
             .background(SemanticColors.screenBg.ignoresSafeArea())
+                if sidebarWidth > 0 {
+                    historySidebar.frame(width: sidebarWidth)
+                }
+            }
         }
+        #if os(macOS)
+        .focusable()
+        .focused($hardwareKeyboardFocused)
+        .onKeyPress(phases: [.down, .repeat]) { press in
+            let key: HardwareKeyboardKey
+            if press.key == .leftArrow { key = .left }
+            else if press.key == .rightArrow { key = .right }
+            else if press.key == .delete { key = .backspace }
+            else if press.key == .return { key = .enter }
+            else { key = .character(press.characters) }
+            var modifiers: HardwareKeyboardModifiers = []
+            if press.modifiers.contains(.command) { modifiers.insert(.command) }
+            if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
+            if press.modifiers.contains(.control) { modifiers.insert(.control) }
+            if press.modifiers.contains(.option) { modifiers.insert(.option) }
+            guard model.sendHardwareKey(key, modifiers: modifiers, isTextInputFocused: historySearchFocused) else { return .ignored }
+            revision &+= 1
+            return .handled
+        }
+        #endif
         .sheet(isPresented: $isShowingHistory) {
             NavigationStack {
                 List {
-                    if let error = model.historyError { Text(error).foregroundStyle(.red) }
+                    if let error = model.historyError {
+                        Text(error).foregroundStyle(.red)
+                        if model.needsHistoryReadRetry {
+                            Button("重试读取历史") { retryHistoryRead() }
+                                .accessibilityIdentifier("history-sheet-retry-read")
+                        }
+                    }
                     if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
                     ForEach(historyEntries) { entry in
                         Button {
@@ -250,6 +313,15 @@ public struct CalculatorScreen: View {
                                 Text(entry.formulaText).lineLimit(2)
                                 Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             }
+                        }
+                        .swipeActions {
+                            Button("删除", role: .destructive) {
+                                if model.deleteHistory(id: entry.id) {
+                                    historyEntries.removeAll { $0.id == entry.id }
+                                }
+                                revision &+= 1
+                            }
+                            .accessibilityLabel("删除历史记录")
                         }
                     }
                 }
@@ -278,6 +350,16 @@ public struct CalculatorScreen: View {
                 QuadraticFactorizationView(snapshot: snapshot, displaySnapshot: displaySnapshot)
             }
         }
+        .sheet(isPresented: $isShowingTrigonometricIdentity) {
+            if let snapshot = trigonometricIdentitySnapshot, let displaySnapshot = trigonometricIdentityDisplaySnapshot {
+                TrigonometricIdentityView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
+        .sheet(isPresented: $isShowingRationalCancellation) {
+            if let snapshot = rationalCancellationSnapshot, let displaySnapshot = rationalCancellationDisplaySnapshot {
+                RationalCancellationView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
         .sheet(isPresented: $isShowingPolynomialLimit) {
             if let snapshot = limitSnapshot, let displaySnapshot = limitDisplaySnapshot {
                 PolynomialFiniteLimitView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: limitDegrees)
@@ -296,6 +378,9 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingBinomial) {
             BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
         }
+        .sheet(isPresented: $isShowingGeometric) {
+            GeometricView(model: $geometricModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
+        }
         .sheet(isPresented: $isShowingComplex) { ComplexCalculatorView(model: $complexModel) }
         .sheet(isPresented: $isShowingUnitConversion) {
             UnitConversionView(model: $unitConversionModel) { precision in
@@ -304,16 +389,23 @@ public struct CalculatorScreen: View {
             }
         }
         .sheet(isPresented: $isShowingNumericEquation) {
-            if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
+            if !model.isFormulaTooComplex, let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
                 NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
-            } else if let equation = try? NumericLogEquation.compile(model.snapshot) {
+            } else if !model.isFormulaTooComplex, let equation = try? NumericLogEquation.compile(model.snapshot) {
                 NumericLogEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
             }
         }
         .onAppear {
             model.onStateChange = {
+                if (showHistorySidebar || isShowingHistory) && loadedHistoryRevision != model.historyRevision {
+                    historyEntries = model.historySearch(historyQuery)
+                    loadedHistoryRevision = model.historyRevision
+                }
                 revision &+= 1
             }
+            #if os(macOS)
+            hardwareKeyboardFocused = true
+            #endif
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingGraphDemo) {
@@ -338,7 +430,7 @@ public struct CalculatorScreen: View {
         #endif
     }
 
-    private var topToolbar: some View {
+    private func topToolbar(isWide: Bool) -> some View {
         HStack(spacing: 8) {
             AngleUnitButton(angleUnit: model.angleUnit) {
                 model.toggleAngleUnit()
@@ -362,37 +454,62 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("unit-open")
                 Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
                     .accessibilityIdentifier("binomial-open")
+                Button("几何分布") { geometricModel.setDisplayPrecision(model.displayPrecision); isShowingGeometric = true }
+                    .accessibilityIdentifier("geometric-open")
                 if asynchronousExpansion != nil {
                     Button("多项式展开") {
                         expansionSnapshot = model.graphSnapshot
                         expansionDisplaySnapshot = model.snapshot
                         isShowingExpansion = true
                     }
-                        .accessibilityIdentifier("expansion-open")
+                    .disabled(model.isFormulaTooComplex)
+                    .accessibilityIdentifier("expansion-open")
                 }
                 Button("因式分解") {
                     factorizationSnapshot = model.graphSnapshot
                     factorizationDisplaySnapshot = model.snapshot
                     isShowingFactorization = true
-                }.accessibilityIdentifier("factorization-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("factorization-open")
+                Button("恒等式化简") {
+                    trigonometricIdentitySnapshot = model.graphSnapshot
+                    trigonometricIdentityDisplaySnapshot = model.snapshot
+                    isShowingTrigonometricIdentity = true
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("trigonometric-identity-open")
+                Button("有理式化简") {
+                    rationalCancellationSnapshot = model.graphSnapshot
+                    rationalCancellationDisplaySnapshot = model.snapshot
+                    isShowingRationalCancellation = true
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("rational-cancellation-open")
                 Button("有限点极限") {
                     limitSnapshot = model.graphSnapshot
                     limitDisplaySnapshot = model.snapshot
                     limitDegrees = model.angleUnit == .deg
                     isShowingPolynomialLimit = true
-                }.accessibilityIdentifier("polynomial-limit-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("polynomial-limit-open")
                 Button("零点级数") {
                     seriesSnapshot = model.graphSnapshot
                     seriesDisplaySnapshot = model.snapshot
                     seriesDegrees = model.angleUnit == .deg
                     isShowingSeries = true
-                }.accessibilityIdentifier("series-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("series-open")
                 Button("不定积分") {
                     antiderivativeSnapshot = model.graphSnapshot
                     antiderivativeDisplaySnapshot = model.snapshot
                     antiderivativeDegrees = model.angleUnit == .deg
                     isShowingAntiderivative = true
-                }.accessibilityIdentifier("antiderivative-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("antiderivative-open")
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")
             } label: {
@@ -406,7 +523,7 @@ public struct CalculatorScreen: View {
                 graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
                 isShowingGraphDemo = true
             } label: {
-                Text("图像验证")
+                Text("函数图像")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(SemanticColors.accent)
                     .padding(.horizontal, 8)
@@ -417,6 +534,7 @@ public struct CalculatorScreen: View {
                     )
             }
             .buttonStyle(.plain)
+            .disabled(model.isFormulaTooComplex)
             .accessibilityIdentifier("open-graph-demo-button")
 
             Menu {
@@ -443,7 +561,14 @@ public struct CalculatorScreen: View {
             Button("历史") {
                 historyQuery = ""
                 historyEntries = model.historySearch("")
-                isShowingHistory = true
+                loadedHistoryRevision = model.historyRevision
+                if isWide {
+                    showHistorySidebar.toggle()
+                    if !showHistorySidebar { focusEditor() }
+                } else {
+                    showHistorySidebar = false
+                    isShowingHistory = true
+                }
             }
             .font(.system(size: 12))
             .foregroundStyle(SemanticColors.inkSecondary)
@@ -451,16 +576,87 @@ public struct CalculatorScreen: View {
         }
     }
 
+    private var historySidebar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("历史").font(.headline)
+                Spacer()
+                Button("关闭") { showHistorySidebar = false; focusEditor() }
+                    .accessibilityIdentifier("history-sidebar-close")
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 12)
+            TextField("搜索公式或结果", text: $historyQuery)
+                .textFieldStyle(.roundedBorder)
+                .focused($historySearchFocused)
+                .padding(.horizontal, 12)
+                .accessibilityIdentifier("history-sidebar-search")
+            if let error = model.historyError {
+                Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 12)
+                if model.needsHistoryReadRetry {
+                    Button("重试读取历史") { retryHistoryRead() }
+                        .padding(.horizontal, 12)
+                        .accessibilityIdentifier("history-sidebar-retry-read")
+                }
+            }
+            List {
+                if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
+                ForEach(historyEntries) { entry in
+                    Button {
+                        model.restoreHistory(entry)
+                        focusEditor()
+                        revision &+= 1
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(entry.formulaText).lineLimit(2)
+                            Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                    .swipeActions {
+                        Button("删除", role: .destructive) {
+                            if model.deleteHistory(id: entry.id) {
+                                historyEntries.removeAll { $0.id == entry.id }
+                            }
+                        }
+                        .accessibilityLabel("删除历史记录")
+                    }
+                }
+            }
+        }
+        .background(SemanticColors.screenBg)
+        .accessibilityIdentifier("history-sidebar")
+        .onChange(of: historyQuery) { _, query in
+            historyEntries = model.historySearch(query)
+            loadedHistoryRevision = model.historyRevision
+        }
+    }
+
+    private func retryHistoryRead() {
+        _ = model.refreshExternalHistory()
+        historyEntries = model.historySearch(historyQuery)
+        loadedHistoryRevision = model.historyRevision
+        revision &+= 1
+    }
+
     private var editorCard: some View {
         let displayed = displayedSnapshotAndOverlay()
         return MathEditorView(
             snapshot: displayed.snapshot,
+            selection: FormulaValidator.isWithinComplexityLimits(displayed.snapshot) && displayed.snapshot == model.snapshot ? model.editor.selection : nil,
             fontSize: 34,
             formulaOpacity: displayed.opacity,
             absorbOverlay: displayed.overlay,
             labelHolder: labelHolder,
             onSelectCursor: { cursor in
+                focusEditor()
                 _ = model.moveCursor(to: cursor)
+            },
+            onSelectRange: { anchor, focus in
+                focusEditor()
+                _ = model.select(from: anchor, to: focus)
+            },
+            onAccessibilityMove: { delta in
+                _ = model.moveCursorByAccessibilityStep(delta)
             }
         )
         .frame(height: 170)
@@ -470,23 +666,44 @@ public struct CalculatorScreen: View {
         )
     }
 
+    private func focusEditor() {
+        historySearchFocused = false
+        #if os(macOS)
+        hardwareKeyboardFocused = true
+        #endif
+    }
+
     private var previewRow: some View {
         HStack {
-            Text(diagnosticSummary(for: model.snapshot))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
-                .accessibilityIdentifier("formula-diagnostic")
-            Text(model.isTrackpadActive ? "trackpad" : "keys")
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
-                .accessibilityIdentifier("trackpad-diagnostic")
+            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                Text(diagnosticSummary(for: model.snapshot))
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                    .accessibilityIdentifier("formula-diagnostic")
+                Text(model.isTrackpadActive ? "trackpad" : "keys")
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                    .accessibilityIdentifier("trackpad-diagnostic")
+            }
             Spacer()
             if let diagnostic = model.diagnostics.first {
-                Text(diagnostic.message).font(.caption).foregroundStyle(.red)
+                Text(diagnostic.message).font(.caption).foregroundStyle(diagnostic.blocksCalculation ? .red : .orange)
                     .accessibilityIdentifier("calculation-diagnostic")
-                Button("定位") { model.locateFirstDiagnostic() }
+                Button("定位") { model.locateFirstDiagnostic(); focusEditor() }
                     .font(.caption)
+                    .disabled(diagnostic.kind == .tooComplex)
+                    .accessibilityLabel("定位到算式提示位置")
+                    .accessibilityHint("将光标移动到提示所在位置")
                     .accessibilityIdentifier("diagnostic-locate")
+                if model.canFillMissingOperandWithOne {
+                    Button("填入 1") { model.fillMissingOperandWithOne(); focusEditor() }
+                        .font(.caption)
+                        .accessibilityHint("在缺少操作数的位置填入 1，可撤销")
+                        .accessibilityIdentifier("diagnostic-fill-one")
+                }
+            }
+            if model.diagnostics.first?.blocksCalculation == true {
+                EmptyView()
             } else if model.isCalculationLoading {
                 ProgressView().controlSize(.small).accessibilityLabel("正在计算")
                 Button("取消") { model.cancelCalculation() }
@@ -508,8 +725,11 @@ public struct CalculatorScreen: View {
     }
 
     private func capturePreAbsorbRectIfNeeded() {
-        guard let label = labelHolder.label else { return }
         let snap = model.snapshot
+        guard FormulaValidator.isWithinComplexityLimits(snap), let label = labelHolder.label else {
+            cachedBeforeRect = .zero
+            return
+        }
         var previewEditor = model.editor
         previewEditor.input("fraction")
         guard let transition = AbsorbTransition.detect(before: snap, after: previewEditor.snapshot) else {
@@ -526,6 +746,7 @@ public struct CalculatorScreen: View {
     }
 
     private func displayedSnapshotAndOverlay() -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {
+        guard FormulaValidator.isWithinComplexityLimits(model.snapshot) else { return (model.snapshot, 1.0, nil) }
         switch model.animator.stage {
         case .idle:
             return (model.snapshot, 1.0, nil)
@@ -572,6 +793,7 @@ public struct CalculatorScreen: View {
     }
 
     private func diagnosticSummary(for snapshot: EditorSnapshot) -> String {
+        guard FormulaValidator.isWithinComplexityLimits(snapshot) else { return "formula-too-complex" }
         let latex = SnapshotToMathList.convert(snapshot).mathList
         let str = MTMathListBuilder.mathListToString(latex)
         let cursorDesc = snapshot.cursor.path.map { "\($0.atom):\($0.slot.rawValue)" }.joined(separator: "/")
@@ -580,6 +802,7 @@ public struct CalculatorScreen: View {
 
     private func previewHint(for snapshot: EditorSnapshot) -> String {
         guard !snapshot.expression.isEmpty else { return "" }
+        guard FormulaValidator.isWithinComplexityLimits(snapshot) else { return "算式过于复杂" }
         let converted = SnapshotToMathList.convert(snapshot)
         return MTMathListBuilder.mathListToString(converted.mathList)
     }

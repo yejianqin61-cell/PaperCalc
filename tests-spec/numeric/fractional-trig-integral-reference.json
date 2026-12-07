@@ -1,0 +1,805 @@
+{
+  "schema": "papercalc.fractional-trig-integral-reference/1",
+  "cases": [
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.72320386734010665286676130798727264850866029401336"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.18854204428478961537299296238267338773054944609049"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-1.0071938889584992477868474781060291721050487933453"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.0"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-2.3851970142738543659562342689298035657191432022958"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.66057220486685348514271161104624145562928333554055"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-2.7282388179668829449435950287404354689956311683273"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "1.321708685626531297978656670674780591125841183771"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-2.6960426641459505188321682397476406326566302827048"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "1.9042701468627947694629918248255985360310401383222"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.0"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "1.0071938889584992477868474781060291721050487933453"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.49540299192980420060039015890998652362889808377755"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.2103337894449856087349125476580420737189413460064"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-1.2433583966497525481446897022474838749807015717364"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.7104524585528267593248827122573085308646354056931"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-1.7144404633700202669746353682048503842872950786781"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.738710550418925338209845790247847945088057168069"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-2.0840703868440653346980652383053306056222882294866"
+    },
+    {
+      "name": "sin",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.6233245083785572303043106135852405430487023687487"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.10899656848324765099253245213432823237715710401611"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.021800973899931345724720008549285809119282195174199"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.08723434572305287953626146650224911240770338070151"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.0"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.069802927362727021322228416712610580894036412629742"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.01745126343213946429633735962079675893315251982788"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.059991576348468242774544606681669819004141639094793"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.027269417509502219190428457802080188590920508641381"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.051812956785053963631609877954648197359211306985275"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.035451307903482022757752486623072346638481185961642"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.0"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.08723434572305287953626146650224911240770338070151"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.014542338862971836812928008742099102302024329838066"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.072709233310825362551694439684467155951054318699665"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.026178490039181332523854190509215276461599742124271"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.061081902964077079327482741130564033059546788542522"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.032724040849046185073683224200242385088769662675877"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.054539375838452021585456962137529762297161770294357"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.038178517090519157764220687830146993017607740396887"
+    },
+    {
+      "name": "sin",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.049086353316441639788838222404873296620232233421415"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.24030142037278798322753313597988780109924291492492"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "-0.73839048199836539966200526303697645281392974885137"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.64671175891443458282135457109785173762166968998153"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "1.1969442882079129881037094043723245434071943431544"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.3165381656906853850967009384036995366807710376569"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "3.2587049931161026334124700478123841129147801041414"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "3.3224941327849453689285044945194134262019591556323"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.0908850461227956510770404298296791761799423347198"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "3.9941344095031649614412964938478237446453563068275"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.4266817070848386038360371931987763362977205624212"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "1.1969442882079129881037094043723245434071943431544"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "0.64671175891443458282135457109785173762166968998153"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.9448444605423312821258044432160239239239866534469"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "2.0079734959499903257429408449987618078142011714687"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.0194396816372100459349074535956874960196558397286"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "3.2179625427845204761286353608322575652116292072744"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.3554997762496777449974041059187527820638161647413"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "3.7959384774223448573939633881441970015120641380956"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.4557122131048518142063939525422837420043799121404"
+    },
+    {
+      "name": "cos",
+      "degrees": false,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.1611163438520328803018140976412049103972197953491"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.995242013832510970204114704276258334411804265449"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9963834666922451426085149130650541145487301845055"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.997652319358101990814074849702150336898382285367"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9984136019600404177401064959611439987691758632512"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9989415376296171331930014926026557371443162753493"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9993984036793656064244212826801639761539983648218"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9994169665863980172976025342392011218687578825131"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9997025285404138829108531446148890715044943931085"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9996757546197443678100022392079128265393454907081"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": -3,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9998185405663726625500488526316749079387239081848"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9984136019600404177401064959611439987691758632512"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 2,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.997652319358101990814074849702150336898382285367"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9992737459265492488188191201903099672720058706382"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 3,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9987661311289038096312814194192318105308084800992"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9996776207332380346932604513127848775609028271822"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 5,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9993730232631962079739055460811668278963590340502"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9997937517180766282120107586227944399933445441698"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 8,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9996033721738129691825988589413533544694779750269"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": -1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.999829447443700734073172917712284174277263636569"
+    },
+    {
+      "name": "cos",
+      "degrees": true,
+      "numerator": 2,
+      "denominator": 16,
+      "phase_numerator": 1,
+      "lower": "-2",
+      "upper": "3",
+      "expected": "4.9997342561990738592519643314084274498483144418249"
+    }
+  ]
+}

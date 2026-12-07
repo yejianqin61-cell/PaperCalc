@@ -1,7 +1,7 @@
 import Foundation
 import MathEditorCore
 
-public struct BinomialModel {
+public struct BinomialModel: Sendable {
     public enum Mode: String, CaseIterable, Sendable { case point = "恰好", cumulative = "至多", atLeast = "至少" }
     public private(set) var mode: Mode = .point
     public private(set) var trials = ""
@@ -17,6 +17,7 @@ public struct BinomialModel {
     public var canToggleFormat: Bool { exactValue.map { $0.exact != $0.decimal(significantDigits: displayPrecision) } ?? false }
     public init() {}
     private mutating func invalidate() { result = nil; expectedValue = nil; variance = nil; error = nil; exactValue = nil; isShowingDecimal = false }
+    public mutating func clearResult() { invalidate() }
     private mutating func render() {
         guard let exactValue else { return }
         result = isShowingDecimal ? "≈\(exactValue.decimal(significantDigits: displayPrecision))" : exactValue.exact

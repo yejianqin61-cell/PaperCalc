@@ -2,6 +2,33 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testPressureReferencesAndDimensionChecks() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .standardAtmosphere, to: .pascal), "101325")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .standardAtmosphere, to: .torr), "760")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .bar, to: .kilopascal), "100")
+        XCTAssertEqual(try ExactUnitConversion.convert("-2", from: .megapascal, to: .bar), "-20")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .pascal, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testSpeedReferencesAndDimensionChecks() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .metrePerSecond, to: .kilometrePerHour), "18/5")
+        XCTAssertEqual(try ExactUnitConversion.convert("60", from: .milePerHour, to: .kilometrePerHour), "301752/3125")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .knot, to: .kilometrePerHour), "463/250")
+        XCTAssertEqual(try ExactUnitConversion.convert("-10", from: .metrePerSecond, to: .kilometrePerHour), "-36")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .metrePerSecond, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testDaysAndWeeksUseExactFixedDurations() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .day, to: .hour), "24")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .week, to: .day), "7/2")
+        XCTAssertEqual(try ExactUnitConversion.convert("36", from: .hour, to: .day), "3/2")
+        XCTAssertEqual(try ExactUnitConversion.convert("-14", from: .day, to: .week), "-2")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .week, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
     func testLargeTemperatureConversionAvoidsKelvinIntermediate() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("5000000000000000000", from: .celsius, to: .fahrenheit), "9000000000000000032")
         XCTAssertEqual(try ExactUnitConversion.convert("9000000000000000032", from: .fahrenheit, to: .celsius), "5000000000000000000")
@@ -17,16 +44,28 @@ final class ExactUnitConversionTests: XCTestCase {
             (.gram, .kilogram, "1/1000"), (.milligram, .kilogram, "1/1000000"),
             (.pound, .kilogram, "45359237/100000000"), (.ounce, .kilogram, "45359237/1600000000"),
             (.minute, .second, "60"), (.hour, .second, "3600"),
+            (.day, .second, "86400"), (.week, .second, "604800"),
             (.squareCentimetre, .squareMetre, "1/10000"), (.squareKilometre, .squareMetre, "1000000"),
             (.hectare, .squareMetre, "10000"), (.acre, .squareMetre, "316160658/78125"),
             (.squareFoot, .squareMetre, "145161/1562500"),
-            (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000")
+            (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000"),
+            (.usLiquidGallon, .cubicMetre, "473176473/125000000000"),
+            (.usLiquidQuart, .cubicMetre, "473176473/500000000000"),
+            (.usLiquidPint, .cubicMetre, "473176473/1000000000000"),
+            (.usFluidOunce, .cubicMetre, "473176473/16000000000000"),
+            (.kilometrePerHour, .metrePerSecond, "5/18"), (.milePerHour, .metrePerSecond, "1397/3125"),
+            (.knot, .metrePerSecond, "463/900"),
+            (.kilopascal, .pascal, "1000"), (.megapascal, .pascal, "1000000"),
+            (.bar, .pascal, "100000"), (.standardAtmosphere, .pascal, "101325"), (.torr, .pascal, "20265/152"),
+            (.kilojoule, .joule, "1000"), (.wattHour, .joule, "3600"), (.kilowattHour, .joule, "3600000"),
+            (.thermochemicalCalorie, .joule, "523/125"), (.thermochemicalKilocalorie, .joule, "4184"),
+            (.kelvinDifference, .celsiusDifference, "1"), (.fahrenheitDifference, .celsiusDifference, "5/9")
         ]
         for (unit, base, expected) in anchors {
             XCTAssertEqual(try ExactUnitConversion.convert("1", from: unit, to: base), expected, "\(unit)")
             XCTAssertEqual(try ExactUnitConversion.convert(expected, from: base, to: unit), "1", "\(unit)")
         }
-        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 5)
+        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 9)
     }
     func testDirectScaleAvoidsCanonicalOverflow() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")
@@ -101,6 +140,39 @@ final class ExactUnitConversionTests: XCTestCase {
         }
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .squareMetre, to: .metre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .litre, to: .squareMetre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+    }
+    func testUSLiquidVolumeReferences() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usFluidOunce), "128")
+        XCTAssertEqual(try ExactUnitConversion.convert("16", from: .usFluidOunce, to: .usLiquidPint), "1")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usFluidOunce, to: .millilitre), "473176473/16000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .litre), "473176473/125000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidQuart), "4")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidPint), "8")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .usLiquidQuart, to: .usLiquidPint), "1")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testEnergyReferencesAndDimensionIsolation() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .kilowattHour, to: .kilojoule), "3600")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .thermochemicalKilocalorie, to: .joule), "4184")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .thermochemicalKilocalorie, to: .thermochemicalCalorie), "500")
+        XCTAssertEqual(try ExactUnitConversion.convert("523", from: .joule, to: .thermochemicalCalorie), "125")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .joule, to: .pascal)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testTemperatureDifferencesAreNotAbsoluteTemperatures() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("10", from: .celsiusDifference, to: .fahrenheitDifference), "18")
+        XCTAssertEqual(try ExactUnitConversion.convert("-18", from: .fahrenheitDifference, to: .kelvinDifference), "-10")
+        XCTAssertEqual(try ExactUnitConversion.convert("-300", from: .kelvinDifference, to: .celsiusDifference), "-300")
+        XCTAssertEqual(try ExactUnitConversion.convert("0", from: .celsiusDifference, to: .fahrenheitDifference), "0")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .celsiusDifference, to: .celsius)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .fahrenheit, to: .fahrenheitDifference)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
     }
     func testMassTimeAndRoundTrips() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilogram, to: .milligram), "500000")

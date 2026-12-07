@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import re
 import subprocess
@@ -10,9 +11,7 @@ def parse_ios_major(runtime: str) -> int:
     return int(match.group(1)) if match else 0
 
 
-def main() -> int:
-    raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
-    data = json.loads(raw)
+def select_device(data: dict, family: str):
     candidates = []
     for runtime, devices in data.get("devices", {}).items():
         if "iOS" not in runtime:
@@ -28,26 +27,41 @@ def main() -> int:
             if not dev.get("isAvailable"):
                 continue
             name = dev.get("name", "")
-            if "iPhone" not in name:
-                continue
-            if name == "iPhone 16":
-                score = 100
-            elif "iPhone 16" in name and "Pro" not in name:
-                score = 95
-            elif "iPhone 16" in name:
-                score = 90
-            elif "iPhone 15" in name:
-                score = 80
-            elif "SE" not in name:
-                score = 70
+            if family == "ipad":
+                if "iPad" not in name or not ("13-inch" in name or "12.9-inch" in name):
+                    continue
+                score = 100 if "Pro" in name else 80
             else:
-                score = 50
+                if "iPhone" not in name:
+                    continue
+                if name == "iPhone 16":
+                    score = 100
+                elif "iPhone 16" in name and "Pro" not in name:
+                    score = 95
+                elif "iPhone 16" in name:
+                    score = 90
+                elif "iPhone 15" in name:
+                    score = 80
+                elif "SE" not in name:
+                    score = 70
+                else:
+                    score = 50
             candidates.append((runtime_bonus + score, runtime, name, dev["udid"]))
     if not candidates:
-        print("No available iPhone simulator found", file=sys.stderr)
+        return None
+    return max(candidates)[1:]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--family", choices=("iphone", "ipad"), default="iphone")
+    args = parser.parse_args()
+    raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+    selected = select_device(json.loads(raw), args.family)
+    if selected is None:
+        print(f"No available {'large iPad' if args.family == 'ipad' else 'iPhone'} simulator found", file=sys.stderr)
         return 1
-    candidates.sort(reverse=True)
-    _, runtime, name, udid = candidates[0]
+    runtime, name, udid = selected
     print(f"{udid}|{name}|{runtime}")
     return 0
 

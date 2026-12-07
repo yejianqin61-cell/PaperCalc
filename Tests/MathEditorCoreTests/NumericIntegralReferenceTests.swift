@@ -3,6 +3,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericIntegralReferenceTests: XCTestCase {
+    private struct FractionalReference: Decodable {
+        struct Case: Decodable {
+            let name, lower, upper, expected: String
+            let degrees: Bool
+            let numerator, denominator, phase_numerator: Int
+        }
+        let schema: String
+        let cases: [Case]
+    }
     private struct Reference: Decodable {
         struct Case: Decodable {
             let name, lower, upper, expected: String
@@ -16,6 +25,24 @@ final class NumericIntegralReferenceTests: XCTestCase {
 
     private func bound(_ text: String) -> [FormulaNode] {
         text.hasPrefix("-") ? [.operatorSymbol("-"), .number(String(text.dropFirst()))] : [.number(text)]
+    }
+
+    func testFractionalFrequencyAgainstHighPrecisionReferences() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/fractional-trig-integral-reference.json"))
+        let reference = try JSONDecoder().decode(FractionalReference.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.fractional-trig-integral-reference/1")
+        XCTAssertEqual(reference.cases.count, 80)
+        for (index, item) in reference.cases.enumerated() {
+            let term: [FormulaNode] = [.fraction([.number(String(abs(item.numerator))), .variable("x")], [.number(String(item.denominator))])]
+            let sign: [FormulaNode] = item.numerator < 0 ? [.operatorSymbol("-")] : []
+            let phase: FormulaNode = .fraction([.number(String(abs(item.phase_numerator)))], [.number("2")])
+            let argument = sign + term + [.operatorSymbol(item.phase_numerator < 0 ? "-" : "+"), phase]
+            let integral = FormulaNode.integral(lower: bound(item.lower), upper: bound(item.upper), body: [.function(item.name, argument, close: .real)], variable: "x")
+            let actual = try XCTUnwrap(Double(NumericTrigonometricIntegral.evaluate(EditorSnapshot(expression: [integral], cursor: Cursor()), degrees: item.degrees)))
+            let expected = try XCTUnwrap(Double(item.expected))
+            XCTAssertEqual(actual, expected, accuracy: 1e-10 * max(1, abs(expected)), "case \(index)")
+        }
     }
 
     func testAgainstHighPrecisionAntiderivatives() throws {

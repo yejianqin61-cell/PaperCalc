@@ -6,6 +6,27 @@ final class PolynomialIntegralTests: XCTestCase {
         try PolynomialIntegral.evaluate(EditorSnapshot(expression: [.integral(lower: lower, upper: upper, body: body, variable: "x")], cursor: Cursor()))
     }
 
+    func testCancelledTermsInConstantDivisors() throws {
+        let x = FormulaNode.variable("x")
+        let divisor: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")]
+        let structured: [FormulaNode] = [.fraction([x], divisor)]
+        let explicit: [FormulaNode] = [x, .operatorSymbol("/"), .paren(divisor, close: .real)]
+        for body in [structured, explicit] {
+            XCTAssertEqual(try integral([.number("0")], [.number("2")], body), "1")
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: body, cursor: Cursor())), "(1/4)×x^2 + C")
+        }
+        let zero: [FormulaNode] = [x, .operatorSymbol("-"), x]
+        XCTAssertThrowsError(try integral([.number("0")], [.number("1")], [.fraction([x], zero)])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero)
+        }
+        XCTAssertThrowsError(try integral([.number("0")], [.number("1")], [x, .operatorSymbol("/"), .paren(zero, close: .real)])) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero)
+        }
+        XCTAssertThrowsError(try integral([.number("0")], [.number("1")], [.fraction([x], [x])]))
+        let invalid: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .fraction([.number("1")], [.number("0")])]
+        XCTAssertThrowsError(try integral([.number("0")], [.number("1")], [.fraction([x], invalid)]))
+    }
+
     func testEqualLargeBoundsAvoidOverflowButStillValidateIntegrand() throws {
         let large: [FormulaNode] = [.number("9223372036854775807")]
         let square = FormulaNode.power([.variable("x")], [.number("2")])

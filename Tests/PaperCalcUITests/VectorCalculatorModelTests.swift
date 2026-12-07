@@ -2,6 +2,24 @@ import XCTest
 import PaperCalcUI
 
 final class VectorCalculatorModelTests: XCTestCase {
+    func testUnitVectorUsesOnlyAAndReportsZeroOrIrrationalLength() {
+        var model = VectorCalculatorModel()
+        model.setDimension(2)
+        model.setOperation(.normalize)
+        model.setValue("3", vector: .a, index: 0)
+        model.setValue("4", vector: .a, index: 1)
+        model.calculate()
+        XCTAssertEqual(model.result, "(3/5, 4/5)")
+        model.setValue("0", vector: .a, index: 0)
+        model.setValue("0", vector: .a, index: 1)
+        model.calculate()
+        XCTAssertEqual(model.error, "零向量没有单位方向")
+        model.setValue("1", vector: .a, index: 0)
+        model.setValue("1", vector: .a, index: 1)
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.result, "(1/2*sqrt(2), 1/2*sqrt(2))")
+    }
     func testMagnitudeNeedsOnlyA() {
         var model = VectorCalculatorModel()
         model.setDimension(2)

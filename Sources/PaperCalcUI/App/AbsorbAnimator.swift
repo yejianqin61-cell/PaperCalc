@@ -209,10 +209,13 @@ public enum AngleUnit: String, CaseIterable, Equatable, Hashable, Sendable {
 public final class CalculatorScreenModel {
     /// ponytail: 18pt per writing-order cursor step when no MTMathUILabel layout is mounted.
     public static let trackpadPointsPerStep: Double = 18.0
+    private static let queuedShiftLeft = "\u{0}shift-left"
+    private static let queuedShiftRight = "\u{0}shift-right"
 
     public private(set) var editor = MathEditor()
     public private(set) var calculationResult: String?
     public private(set) var diagnostics: [FormulaDiagnostic] = []
+    public var isFormulaTooComplex: Bool { diagnostics.contains { $0.kind == .tooComplex } }
     public private(set) var isShowingDecimal = false
     public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
     private let settingsDefaults: UserDefaults?
@@ -243,8 +246,27 @@ public final class CalculatorScreenModel {
     private let asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)?
     private let asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)?
     private var scheduledApproximation = false
-    private let historyStore: CalculationHistoryStore?
+    private let historyStore: (any CalculationHistoryAccess)?
     public private(set) var historyError: String?
+    public private(set) var hasUnrefreshedHistoryAnswer = false
+    public private(set) var hasHistorySearchFailure = false
+    public var needsHistoryReadRetry: Bool { hasUnrefreshedHistoryAnswer || hasHistorySearchFailure }
+    public private(set) var historyRevision: UInt64 = 0
+    private struct PendingHistory {
+        let entry: CalculationHistoryEntry
+        let answer: String
+        let approximation: String?
+    }
+    private var pendingHistory: [PendingHistory] = []
+    public private(set) var hasDurableHistoryRecoveryFailure = false
+    public var pendingHistoryCount: Int { pendingHistory.count }
+    public var pendingHistoryNotice: String? {
+        if hasDurableHistoryRecoveryFailure {
+            return "历史恢复未完成；部分记录可能尚未写入日志，退出后可能无法恢复。"
+        }
+        guard !pendingHistory.isEmpty else { return nil }
+        return "\(pendingHistory.count) 条记录等待确认保存，退出应用后可能无法恢复。"
+    }
     public private(set) var answerError: String?
     private var lastAnswer: String?
     private var lastAnswerApproximation: String?
@@ -273,6 +295,8 @@ public final class CalculatorScreenModel {
     public var equationExplanation: [String]? {
         guard case let .success(value) = calculationScheduler.state, calculationResult != nil else { return nil }
         if calculationResult == value, let degenerate = try? DegenerateLinearEquation.classify(snapshot), value == degenerate.result { return degenerate.steps }
+        if let steps = BoundedEquationExplanation.steps(for: graphSnapshot, result: value),
+           calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedAbsoluteValues != nil)) { return steps }
         if let quadratic = try? QuadraticEquationRequest.compile(snapshot),
            let expected = try? quadratic.verifiedResult(roots: quadratic.roots), value == expected,
            calculationResult == value || (isShowingDecimal && (submittedEquationValue != nil || submittedQuadraticValues != nil || submittedQuadraticRadical != nil)) { return quadratic.steps }
@@ -292,6 +316,8 @@ public final class CalculatorScreenModel {
         } else if let request = try? QuadraticEquationRequest.compile(snapshot), request.roots.count == 1,
                   let single = request.roots.first, value == "x = \(single)" {
             root = single
+        } else if let answer = Self.reusableNewEquationAnswer(result: value, snapshot: graphSnapshot) {
+            root = answer
         } else { return nil }
         guard let operand = exactOperand(root) else { return nil }
         return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
@@ -306,6 +332,19 @@ public final class CalculatorScreenModel {
             return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
         }
         return values.count == request.roots.count ? values : nil
+    }
+
+    private var submittedAbsoluteValues: [ExactCalculation.Value]? {
+        guard calculationResult != nil, case let .success(value) = calculationScheduler.state,
+              value.hasPrefix("x = "), LinearAbsoluteEquation.isCandidate(graphSnapshot),
+              let expected = try? LinearAbsoluteEquation.solve(graphSnapshot), value == expected else { return nil }
+        let roots = String(value.dropFirst(4)).components(separatedBy: ", ")
+        guard roots.count == 2 else { return nil }
+        let values = roots.compactMap { root -> ExactCalculation.Value? in
+            guard let operand = exactOperand(root) else { return nil }
+            return try? ExactCalculation.value(for: EditorSnapshot(expression: [operand], cursor: Cursor()))
+        }
+        return values.count == 2 ? values : nil
     }
 
     private var submittedCubicValues: [ExactCalculation.Value]? {
@@ -369,6 +408,7 @@ public final class CalculatorScreenModel {
         if let values = submittedCubicValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
         if submittedQuadraticRadical != nil { return true }
         if let values = submittedQuadraticValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
+        if let values = submittedAbsoluteValues { return values.contains { $0.exact != $0.decimal(significantDigits: displayPrecision) } }
         if let value = submittedEquationValue { return value.exact != value.decimal(significantDigits: displayPrecision) }
         guard let value = submittedValue else { return false }
         return value.exact != value.decimal(significantDigits: displayPrecision)
@@ -437,7 +477,7 @@ public final class CalculatorScreenModel {
                 asynchronousLogarithm: (@Sendable (String, String, Bool) async throws -> String)? = nil,
                 asynchronousArbitraryLogarithm: (@Sendable (String, String, String, String) async throws -> String)? = nil,
                 calculationScheduler: CalculationScheduler? = nil,
-                historyStore: CalculationHistoryStore? = nil,
+                historyStore: (any CalculationHistoryAccess)? = nil,
                 variableStore: CalculationVariableStore? = nil,
                 precisionDefaults: UserDefaults? = nil,
                 combinatorial: ((Int, Int, Bool) throws -> String)? = nil,
@@ -489,15 +529,13 @@ public final class CalculatorScreenModel {
             catch { self.variableMessage = "变量读取失败" }
         }
         if let historyStore {
+            if let journaled = historyStore as? any RecoverableHistoryAccess {
+                do { try journaled.recover() }
+                catch { self.hasDurableHistoryRecoveryFailure = true; updateHistoryError(nil) }
+            }
             do {
-                let latest = try historyStore.load().first
-                self.lastAnswer = latest.map { entry in
-                    let valid = !FormulaValidator.validate(entry.snapshot).contains { $0.kind == .tooComplex }
-                    let resolved = valid ? self.resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:]) : entry.snapshot
-                    return Self.reusableAnswer(result: entry.result, snapshot: resolved)
-                }
-                self.lastAnswerApproximation = latest?.approximateValue
-            } catch { self.historyError = "历史读取失败" }
+                try refreshLastAnswer(from: historyStore)
+            } catch { updateHistoryError("历史读取失败") }
         }
         self.calculationScheduler.onStateChange = { [weak self] state in
             guard let self else { return }
@@ -584,6 +622,12 @@ public final class CalculatorScreenModel {
             onStateChange?()
             return
         }
+        if let values = submittedAbsoluteValues, canToggleCalculationFormat {
+            isShowingDecimal.toggle()
+            calculationResult = isShowingDecimal ? "x ≈ " + values.map { $0.decimal(significantDigits: displayPrecision) }.joined(separator: ", ") : "x = " + values.map(\.exact).joined(separator: ", ")
+            onStateChange?()
+            return
+        }
         if let value = submittedEquationValue, canToggleCalculationFormat {
             isShowingDecimal.toggle()
             calculationResult = isShowingDecimal ? "x ≈ " + value.decimal(significantDigits: displayPrecision) : "x = " + value.exact
@@ -618,6 +662,8 @@ public final class CalculatorScreenModel {
             calculationResult = "x ≈ -\(magnitude), \(magnitude)"
         } else if isShowingDecimal, let values = submittedQuadraticValues {
             calculationResult = "x ≈ " + values.map { $0.decimal(significantDigits: precision) }.joined(separator: ", ")
+        } else if isShowingDecimal, let values = submittedAbsoluteValues {
+            calculationResult = "x ≈ " + values.map { $0.decimal(significantDigits: precision) }.joined(separator: ", ")
         } else if isShowingDecimal, let value = submittedEquationValue {
             calculationResult = "x ≈ " + value.decimal(significantDigits: precision)
         } else if isShowingDecimal, rootSubmitted, let rootResult {
@@ -637,11 +683,32 @@ public final class CalculatorScreenModel {
     @discardableResult
     public func moveCursor(to cursor: Cursor) -> Bool {
         let before = editor.snapshot
+        let hadSelection = editor.selection != nil
         let moved = editor.moveCursor(to: cursor)
-        if moved && editor.snapshot != before {
+        if moved && (editor.snapshot != before || hadSelection) {
             onStateChange?()
         }
         return moved
+    }
+
+    /// Updates a direct-manipulation selection without adding an undo step.
+    @discardableResult
+    public func select(from anchor: Cursor, to focus: Cursor) -> Bool {
+        guard !animator.isAnimating else { return false }
+        let before = editor.snapshot
+        let previousSelection = editor.selection
+        guard editor.select(from: anchor, to: focus) else { return false }
+        if editor.snapshot != before || editor.selection != previousSelection {
+            onStateChange?()
+        }
+        return true
+    }
+
+    @discardableResult
+    public func moveCursorByAccessibilityStep(_ delta: Int) -> Bool {
+        guard !animator.isAnimating, delta == -1 || delta == 1 else { return false }
+        guard let target = FormulaAccessibility.cursorStep(in: editor.snapshot, delta: delta) else { return false }
+        return moveCursor(to: target)
     }
 
     public func handleTrackpad(_ event: TrackpadEvent) {
@@ -674,8 +741,57 @@ public final class CalculatorScreenModel {
         applyImmediate(uiLabel, allowStartingAnimation: enableAnimation)
     }
 
+    /// Returns false for keys that should remain available to the host system.
+    @discardableResult
+    public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = [], isTextInputFocused: Bool = false) -> Bool {
+        guard !isTextInputFocused else { return false }
+        if diagnostics.contains(where: { $0.kind == .tooComplex }), modifiers == [.shift], key == .left || key == .right {
+            answerError = "算式过于复杂，请先撤销或清空"
+            onStateChange?()
+            return true
+        }
+        if modifiers == [.shift], key == .left || key == .right {
+            if animator.isAnimating {
+                animator.enqueue(key == .left ? Self.queuedShiftLeft : Self.queuedShiftRight)
+                onStateChange?()
+                return true
+            }
+            var anchor = editor.cursor
+            if let selection = editor.selection, selection.path == editor.cursor.path {
+                anchor.position = editor.cursor.position == selection.range.lowerBound
+                    ? selection.range.upperBound : selection.range.lowerBound
+            }
+            var focus = editor.cursor
+            focus.position += key == .left ? -1 : 1
+            guard editor.select(from: anchor, to: focus) else { return true }
+            onStateChange?()
+            return true
+        }
+        guard let label = HardwareKeyboardMapping.label(for: key, modifiers: modifiers) else { return false }
+        sendKey(label)
+        return true
+    }
+
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
+        if diagnostics.contains(where: { $0.kind == .tooComplex }) {
+            variableAction = nil
+            variableMessage = nil
+            if mapped == "undo" || mapped == "ac" {
+                answerError = nil
+                restoredVariableBindings = nil
+                animator.cancel()
+                editor.input(mapped)
+                refreshCalculation(for: editor.snapshot)
+            } else if mapped == "=" {
+                answerError = nil
+                calculationResult = diagnostics.first(where: { $0.kind == .tooComplex })?.message
+            } else {
+                answerError = "算式过于复杂，请先撤销或清空"
+            }
+            onStateChange?()
+            return
+        }
         if ["STO→", "RCL", "Clr"].contains(uiLabel) {
             variableAction = uiLabel == "STO→" ? .store : uiLabel == "RCL" ? .recall : .clear
             variableMessage = "请选择变量 A–F"
@@ -724,12 +840,18 @@ public final class CalculatorScreenModel {
         }
         onStateChange?()
 
-        if allowStartingAnimation,
+        if allowStartingAnimation, !diagnostics.contains(where: { $0.kind == .tooComplex }),
            let transition = AbsorbTransition.detect(before: before, after: after) {
             animator.start(transition: transition, reduceMotion: reduceMotion) { [weak self] queued in
                 guard let self else { return }
                 for pending in queued {
-                    self.applyImmediate(pending, allowStartingAnimation: false)
+                    if pending == Self.queuedShiftLeft {
+                        _ = self.sendHardwareKey(.left, modifiers: .shift)
+                    } else if pending == Self.queuedShiftRight {
+                        _ = self.sendHardwareKey(.right, modifiers: .shift)
+                    } else {
+                        self.applyImmediate(pending, allowStartingAnimation: false)
+                    }
                 }
             }
         }
@@ -739,19 +861,21 @@ public final class CalculatorScreenModel {
         piDecimalScheduler.cancel()
         diagnostics = FormulaValidator.validate(original, degrees: angleUnit == .deg,
                                                 bindings: restoredVariableBindings ?? variableValues)
-        let snapshot = diagnostics.isEmpty ? resolvedSnapshot(original) : original
+        let blockingDiagnostic = diagnostics.first(where: \.blocksCalculation)
+        let snapshot = blockingDiagnostic == nil ? resolvedSnapshot(original) : original
         pendingCalculationSubmission = false
         calculationScheduler.cancel()
         scheduledApproximation = false
         scheduledIntegerProgram = false
         scheduledExactCalculus = false
         scheduledRootExact = nil
-        if let diagnostic = diagnostics.first {
+        if let diagnostic = blockingDiagnostic {
             switch diagnostic.kind {
             case .missingOperand: evaluation = .failure(ExactCalculation.Failure.incomplete)
             case .zeroDenominator, .zeroDivisor: evaluation = .failure(ExactCalculation.Failure.divisionByZero)
             case .invalidDomain: evaluation = .failure(ExactCalculation.Failure.undefined)
             case .tooComplex: evaluation = .failure(ExactCalculation.Failure.outOfRange)
+            case .ambiguousNegativePower, .nestedPower: break
             }
         } else {
             evaluation = snapshot.expression.isEmpty ? nil : Result { try ExactCalculation.value(for: snapshot) }
@@ -762,7 +886,7 @@ public final class CalculatorScreenModel {
         largeIntegerResult = nil
         approximateResult = nil
         approximateSubmitted = false
-        if !diagnostics.isEmpty {
+        if blockingDiagnostic != nil {
             calculationResult = nil
             isShowingDecimal = false
             return
@@ -1048,6 +1172,26 @@ public final class CalculatorScreenModel {
             calculationScheduler.start { degenerate.result }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, SameBaseExponentialEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try SameBaseExponentialEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, IntegerExponentialEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try IntegerExponentialEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, LinearAbsoluteEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try LinearAbsoluteEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, LinearSquareRootEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try LinearSquareRootEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, LinearRationalEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try LinearRationalEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, let asynchronousEquationSolver,
            let request = try? LinearEquationRequest.compile(snapshot) {
             calculationScheduler.start {
@@ -1079,6 +1223,11 @@ public final class CalculatorScreenModel {
             let degrees = angleUnit == .deg
             scheduledApproximation = true
             calculationScheduler.start { try NumericTrigonometricIntegral.evaluate(snapshot, degrees: degrees) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, NumericExponentialIntegral.isCandidate(snapshot) {
+            scheduledApproximation = true
+            calculationScheduler.start { try NumericExponentialIntegral.evaluate(snapshot) }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, snapshot.expression.count == 1,
@@ -1241,6 +1390,22 @@ public final class CalculatorScreenModel {
         }
     }
 
+    /// Verify a single new-equation root against its original expression before
+    /// reusing it as a number, including when reading persisted history.
+    private static func reusableNewEquationAnswer(result: String, snapshot: EditorSnapshot) -> String? {
+        guard result.hasPrefix("x = ") else { return nil }
+        let root = String(result.dropFirst(4))
+        guard CalculationVariableStore.validExactValue(root) else { return nil }
+        let verified: String?
+        if LinearRationalEquation.isCandidate(snapshot) { verified = try? LinearRationalEquation.solve(snapshot) }
+        else if LinearSquareRootEquation.isCandidate(snapshot) { verified = try? LinearSquareRootEquation.solve(snapshot) }
+        else if LinearAbsoluteEquation.isCandidate(snapshot) { verified = try? LinearAbsoluteEquation.solve(snapshot) }
+        else if IntegerExponentialEquation.isCandidate(snapshot) { verified = try? IntegerExponentialEquation.solve(snapshot) }
+        else if SameBaseExponentialEquation.isCandidate(snapshot) { verified = try? SameBaseExponentialEquation.solve(snapshot) }
+        else { return nil }
+        return verified == result ? root : nil
+    }
+
     private static func reusableAnswer(result: String, snapshot: EditorSnapshot) -> String {
         if let equation = try? LinearEquationRequest.compile(snapshot), result == "x = \(equation.root)" {
             return equation.root
@@ -1254,7 +1419,7 @@ public final class CalculatorScreenModel {
            let expected = try? equation.verifiedResult(roots: equation.roots), result == expected {
             return root
         }
-        return result
+        return reusableNewEquationAnswer(result: result, snapshot: snapshot) ?? result
     }
 
     private func recordHistory() {
@@ -1263,13 +1428,76 @@ public final class CalculatorScreenModel {
             (rootSubmitted && exactOperand(result) == nil ? rootResult?.decimal : nil)
         let approximation = candidate.flatMap { ApproximateLiteral($0) == nil ? nil : $0 }
         let answer = Self.reusableAnswer(result: result, snapshot: graphSnapshot)
-        guard let historyStore else { lastAnswer = answer; lastAnswerApproximation = approximation; return }
+        guard historyStore != nil else { lastAnswer = answer; lastAnswerApproximation = approximation; return }
         let entry = CalculationHistoryEntry(snapshot: snapshot,
             formulaText: AbsorbTransition.plainText(for: snapshot.expression), result: result,
             angleUnit: angleUnit.rawValue, displayPrecision: displayPrecision,
             variableBindings: restoredVariableBindings ?? variableValues, approximateValue: approximation)
-        do { try historyStore.append(entry); lastAnswer = answer; lastAnswerApproximation = approximation; historyError = nil }
-        catch { historyError = "历史保存失败" }
+        pendingHistory.append(PendingHistory(entry: entry, answer: answer, approximation: approximation))
+        _ = flushPendingHistory()
+    }
+
+    /// Retries in submission order, reusing identifiers so uncertain writes remain idempotent.
+    @discardableResult
+    public func retryPendingHistorySaves() -> Bool {
+        let succeeded = flushPendingHistory()
+        onStateChange?()
+        return succeeded
+    }
+
+    private func flushPendingHistory() -> Bool {
+        guard let historyStore else { return pendingHistory.isEmpty }
+        var savedAny = false
+        if pendingHistory.isEmpty, hasDurableHistoryRecoveryFailure,
+           let journaled = historyStore as? any RecoverableHistoryAccess {
+            do {
+                try journaled.recover()
+            } catch {
+                var refreshFailed = false
+                do { try refreshLastAnswer(from: journaled) }
+                catch { refreshFailed = true }
+                historyRevision &+= 1
+                updateHistoryError(refreshFailed ? "历史读取失败" : nil)
+                return false
+            }
+            historyRevision &+= 1
+            do {
+                try refreshLastAnswer(from: journaled)
+                hasDurableHistoryRecoveryFailure = false
+            } catch {
+                updateHistoryError("历史读取失败")
+                return false
+            }
+        }
+        while let pending = pendingHistory.first {
+            do {
+                try historyStore.append(pending.entry)
+                historyRevision &+= 1
+                hasDurableHistoryRecoveryFailure = false
+                lastAnswer = pending.answer
+                lastAnswerApproximation = pending.approximation
+                pendingHistory.removeFirst()
+                savedAny = true
+            } catch {
+                var refreshFailed = false
+                if savedAny || historyStore is any RecoverableHistoryAccess {
+                    do { try refreshLastAnswer(from: historyStore) }
+                    catch { refreshFailed = true }
+                }
+                if historyStore is any RecoverableHistoryAccess {
+                    hasDurableHistoryRecoveryFailure = true
+                    historyRevision &+= 1
+                }
+                updateHistoryError(refreshFailed ? "历史读取失败" : nil)
+                return false
+            }
+        }
+        if savedAny {
+            do { try refreshLastAnswer(from: historyStore) }
+            catch { updateHistoryError("历史读取失败"); return true }
+        }
+        updateHistoryError(nil)
+        return true
     }
 
     private func exactOperand(_ text: String) -> FormulaNode? {
@@ -1404,15 +1632,64 @@ public final class CalculatorScreenModel {
         } catch { variableMessage = "变量存储或读取失败" }
     }
 
+    /// Call after another component changes the history store. This does not
+    /// start synchronization or flush pending local saves.
+    @discardableResult
+    public func refreshExternalHistory() -> Bool {
+        guard let historyStore else { return false }
+        do {
+            try refreshLastAnswer(from: historyStore)
+            historyRevision &+= 1
+            updateHistoryError(nil)
+            onStateChange?()
+            return true
+        } catch {
+            updateHistoryError("历史读取失败")
+            onStateChange?()
+            return false
+        }
+    }
+
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
         guard let historyStore else { return [] }
-        do { let entries = try historyStore.search(query); historyError = nil; return entries }
-        catch { historyError = "历史读取失败"; return [] }
+        do {
+            let entries = try historyStore.search(query)
+            hasHistorySearchFailure = false
+            updateHistoryError(nil)
+            return entries
+        } catch {
+            hasHistorySearchFailure = true
+            updateHistoryError("历史读取失败")
+            return []
+        }
+    }
+
+    @discardableResult
+    public func deleteHistory(id: UUID) -> Bool {
+        guard let historyStore else { return false }
+        do {
+            try historyStore.delete(id: id)
+            historyRevision &+= 1
+            pendingHistory.removeAll { $0.entry.id == id }
+            updateHistoryError(nil)
+            onStateChange?()
+            return true
+        }
+        catch {
+            if let journaled = historyStore as? any RecoverableHistoryAccess {
+                hasDurableHistoryRecoveryFailure = true
+                historyRevision &+= 1
+                if (try? journaled.hasRecordedDeletion(id: id)) == true {
+                    pendingHistory.removeAll { $0.entry.id == id }
+                }
+            }
+            updateHistoryError("历史删除失败"); onStateChange?(); return false
+        }
     }
 
     public func restoreHistory(_ entry: CalculationHistoryEntry) {
         guard CalculationHistoryStore.validBindings(entry.variableBindings) else {
-            historyError = "历史变量值无效"
+            updateHistoryError("历史变量值无效")
             onStateChange?()
             return
         }
@@ -1420,8 +1697,6 @@ public final class CalculatorScreenModel {
         animator.cancel()
         calculationScheduler.cancel()
         editor.replaceExpression(entry.snapshot.expression)
-        diagnostics = FormulaValidator.validate(editor.snapshot, degrees: angleUnit == .deg,
-                                                bindings: restoredVariableBindings ?? variableValues)
         angleUnit = AngleUnit(rawValue: entry.angleUnit) ?? .deg
         if ExactCalculation.Value.displayPrecisionRange.contains(entry.displayPrecision) {
             displayPrecision = entry.displayPrecision
@@ -1430,9 +1705,61 @@ public final class CalculatorScreenModel {
         onStateChange?()
     }
 
+    private func updateHistoryError(_ detail: String?) {
+        let readFailure = needsHistoryReadRetry || detail == "历史读取失败"
+        historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", hasDurableHistoryRecoveryFailure ? "历史恢复失败" : nil,
+                         readFailure ? "历史读取失败" : nil, detail == "历史读取失败" ? nil : detail].compactMap { $0 }).joined(separator: "；")
+        if historyError?.isEmpty == true { historyError = nil }
+    }
+
+    private func refreshLastAnswer(from store: any CalculationHistoryAccess) throws {
+        let latest: CalculationHistoryEntry?
+        do {
+            latest = try store.load().first
+            hasUnrefreshedHistoryAnswer = false
+        } catch {
+            hasUnrefreshedHistoryAnswer = true
+            throw error
+        }
+        lastAnswer = latest.map { entry in
+            let valid = !FormulaValidator.validate(entry.snapshot).contains { $0.kind == .tooComplex }
+            let resolved = valid ? resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:]) : entry.snapshot
+            return Self.reusableAnswer(result: entry.result, snapshot: resolved)
+        }
+        lastAnswerApproximation = latest?.approximateValue
+    }
+
     public func locateFirstDiagnostic() {
         guard let diagnostic = diagnostics.first else { return }
         _ = moveCursor(to: diagnostic.cursor)
+    }
+
+    private func editorByFillingMissingOperand() -> MathEditor? {
+        guard !animator.isAnimating, let diagnostic = diagnostics.first,
+              diagnostic.kind == .missingOperand else { return nil }
+        var candidate = editor
+        guard candidate.insertOperand(.number("1"), at: diagnostic.cursor) else { return nil }
+        let updated = FormulaValidator.validate(candidate.snapshot, degrees: angleUnit == .deg,
+                                                bindings: variableValues)
+        guard updated.filter(\.blocksCalculation).count < diagnostics.filter(\.blocksCalculation).count else { return nil }
+        for item in updated where item.blocksCalculation && item.kind != .missingOperand {
+            let previousCount = diagnostics.filter { $0.blocksCalculation && $0.kind == item.kind }.count
+            let updatedCount = updated.filter { $0.blocksCalculation && $0.kind == item.kind }.count
+            guard updatedCount <= previousCount else { return nil }
+        }
+        return candidate
+    }
+
+    public var canFillMissingOperandWithOne: Bool { editorByFillingMissingOperand() != nil }
+
+    /// Applies an explicitly chosen value as one undoable edit.
+    public func fillMissingOperandWithOne() {
+        guard let candidate = editorByFillingMissingOperand() else { return }
+        editor = candidate
+        answerError = nil
+        restoredVariableBindings = nil
+        refreshCalculation(for: editor.snapshot)
+        onStateChange?()
     }
 
     public func cancelCalculation() {
@@ -1445,7 +1772,7 @@ public final class CalculatorScreenModel {
 
     /// A symbolic expression can still use equals to enter a relation.
     private func submitCalculation() -> Bool {
-        if let diagnostic = diagnostics.first {
+        if let diagnostic = diagnostics.first(where: \.blocksCalculation) {
             calculationResult = diagnostic.message
             return true
         }

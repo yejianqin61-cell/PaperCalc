@@ -2,6 +2,86 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testPopulationStatisticsSurviveSampleVarianceOverflow() throws {
+        let result = try ExactStatistics.summarize(["0", "5000000000"])
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result.mean, "2500000000")
+        XCTAssertEqual(result.median, "2500000000")
+        XCTAssertEqual(result.populationVariance, "6250000000000000000")
+        XCTAssertNil(result.sampleVariance)
+        XCTAssertNil(result.sampleStandardDeviation)
+    }
+
+    func testCovarianceSurvivesRegressionSlopeOverflow() throws {
+        let x = ["-1/2", "1/2"]
+        for (y, sign) in [(["-5000000000000000000", "5000000000000000000"], ""),
+                          (["5000000000000000000", "-5000000000000000000"], "-")] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, sign + "2500000000000000000")
+            XCTAssertEqual(result.sampleCovariance, sign + "5000000000000000000")
+            XCTAssertNil(result.slope)
+            XCTAssertNil(result.intercept)
+            XCTAssertTrue(result.regressionOutOfRange)
+        }
+        let constant = try ExactStatistics.summarizePairs(x: ["1", "1"], y: ["1", "2"])
+        XCTAssertFalse(constant.regressionOutOfRange)
+    }
+    func testCovarianceSurvivesRegressionInterceptOverflow() throws {
+        let result = try ExactStatistics.summarizePairs(x: ["1", "2"], y: ["-9000000000000000000", "0"])
+        XCTAssertEqual(result.populationCovariance, "2250000000000000000")
+        XCTAssertEqual(result.slope, "9000000000000000000")
+        XCTAssertNil(result.intercept)
+        XCTAssertTrue(result.regressionOutOfRange)
+    }
+    func testPopulationAndRegressionSurviveSampleCovarianceOverflow() throws {
+        let x = ["-2500000000", "2500000000"]
+        for (y, sign) in [(x, ""), (Array(x.reversed()), "-")] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, sign + "6250000000000000000")
+            XCTAssertNil(result.sampleCovariance)
+            XCTAssertEqual(result.slope, sign + "1")
+            XCTAssertEqual(result.intercept, "0")
+            XCTAssertEqual(result.correlation, sign + "1")
+        }
+    }
+    func testCovarianceCancelsLargeOppositeContributions() throws {
+        let large = "8000000000000000000"
+        for (x, y) in [(["4", "-4", "4", "-4"], [large, "-" + large, "-" + large, large]),
+                       (["4", "-4", "4", "-4"], ["-" + large, large, large, "-" + large])] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, "0")
+            XCTAssertEqual(result.sampleCovariance, "0")
+            XCTAssertEqual(result.slope, "0")
+            XCTAssertEqual(result.intercept, "0")
+            XCTAssertEqual(result.determination, "0")
+            XCTAssertEqual(result.correlation, "0")
+        }
+    }
+    func testLargeYVarianceCanStillYieldExactCorrelation() throws {
+        let x = ["-1", "0", "0", "0", "1"]
+        let y = ["-4000000000", "0", "0", "0", "4000000000"]
+        let result = try ExactStatistics.summarizePairs(x: x, y: y)
+        XCTAssertEqual(result.populationCovariance, "1600000000")
+        XCTAssertEqual(result.sampleCovariance, "2000000000")
+        XCTAssertEqual(result.slope, "4000000000")
+        XCTAssertEqual(result.intercept, "0")
+        XCTAssertEqual(result.determination, "1")
+        XCTAssertEqual(result.correlation, "1")
+        XCTAssertFalse(result.determinationOutOfRange)
+        XCTAssertFalse(result.correlationOutOfRange)
+    }
+    func testLargePairedValuesUseBoundedNormalizedSums() throws {
+        let x = ["-4000000000", "0", "0", "0", "4000000000"]
+        for (y, sign) in [(x, "1"), (x.reversed().map { $0 }, "-1")] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, sign == "1" ? "6400000000000000000" : "-6400000000000000000")
+            XCTAssertEqual(result.sampleCovariance, sign == "1" ? "8000000000000000000" : "-8000000000000000000")
+            XCTAssertEqual(result.slope, sign)
+            XCTAssertEqual(result.intercept, "0")
+            XCTAssertEqual(result.determination, "1")
+            XCTAssertEqual(result.correlation, sign)
+        }
+    }
     func testVarianceAvoidsOverflowingSquaredDeviationSum() throws {
         let result = try ExactStatistics.summarize(["-2400000000", "0", "2400000000"])
         XCTAssertEqual(result.mean, "0")
@@ -127,9 +207,16 @@ final class ExactStatisticsTests: XCTestCase {
         let largeY = try ExactStatistics.summarizePairs(x: ["0", "1"], y: ["3000000000", "-3000000000"])
         XCTAssertEqual(largeY.slope, "-6000000000")
         XCTAssertEqual(largeY.intercept, "3000000000")
-        XCTAssertNil(largeY.determination)
-        XCTAssertTrue(largeY.determinationOutOfRange)
-        XCTAssertTrue(largeY.correlationOutOfRange)
+        XCTAssertEqual(largeY.determination, "1")
+        XCTAssertEqual(largeY.correlation, "-1")
+        XCTAssertFalse(largeY.determinationOutOfRange)
+        XCTAssertFalse(largeY.correlationOutOfRange)
+        let tooLargeY = try ExactStatistics.summarizePairs(x: ["0", "1"], y: ["6000000000", "-6000000000"])
+        XCTAssertEqual(tooLargeY.slope, "-12000000000")
+        XCTAssertEqual(tooLargeY.intercept, "6000000000")
+        XCTAssertNil(tooLargeY.determination)
+        XCTAssertTrue(tooLargeY.determinationOutOfRange)
+        XCTAssertTrue(tooLargeY.correlationOutOfRange)
         let singleton = try ExactStatistics.summarizePairs(x: ["1"], y: ["2"])
         XCTAssertNil(singleton.sampleCovariance)
         XCTAssertNil(singleton.slope)

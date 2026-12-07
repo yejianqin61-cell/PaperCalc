@@ -3,6 +3,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class CalculationHistoryStoreTests: XCTestCase {
+    func testDeletePreservesOtherEntriesAndInvalidFiles() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        let snapshot = EditorSnapshot(expression: [.number("1")], cursor: Cursor())
+        let first = CalculationHistoryEntry(snapshot: snapshot, formulaText: "1", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        let second = CalculationHistoryEntry(snapshot: snapshot, formulaText: "2", result: "2", angleUnit: "DEG", displayPrecision: 10)
+        try store.append(first)
+        try store.append(second)
+        try store.delete(id: first.id)
+        try store.delete(id: first.id)
+        XCTAssertEqual(try CalculationHistoryStore(fileURL: url).load(), [second])
+        let unsupported = Data("{\"version\":99}".utf8)
+        try unsupported.write(to: url)
+        XCTAssertThrowsError(try store.delete(id: second.id))
+        XCTAssertEqual(try Data(contentsOf: url), unsupported)
+    }
     func testDuplicateIdentifiersInArchiveFailWithoutOverwriting() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

@@ -65,6 +65,7 @@ XCTMain([testCase([
     ("testTenthsEquationsMatchRealKernel", SymEnginePolynomialSolverTests.testTenthsEquationsMatchRealKernel),
 ]), testCase([
     ("testPolynomialAntiderivativeDifferentiatesToInput", SymbolicDerivativeIntegrationTests.testPolynomialAntiderivativeDifferentiatesToInput),
+    ("testCancelledConstantDivisorMatchesRealKernel", SymbolicDerivativeIntegrationTests.testCancelledConstantDivisorMatchesRealKernel),
     ("testQuadraticFactorizationExpandsToInput", SymbolicDerivativeIntegrationTests.testQuadraticFactorizationExpandsToInput),
     ("testHigherDegreeFactorizationExpandsToInput", SymbolicDerivativeIntegrationTests.testHigherDegreeFactorizationExpandsToInput),
     ("testThreeHundredQuadraticFactorizationsAgainstRealKernel", SymbolicDerivativeIntegrationTests.testThreeHundredQuadraticFactorizationsAgainstRealKernel),
@@ -84,6 +85,7 @@ XCTMain([testCase([
     ("testPositiveBasePowersThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testPositiveBasePowersThroughRealSymEngine),
     ("testConstantBaseLogsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testConstantBaseLogsThroughRealSymEngine),
     ("testNegativeVariableDenominatorsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testNegativeVariableDenominatorsThroughRealSymEngine),
+    ("testTwoDigitPositiveQuadraticLogExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testTwoDigitPositiveQuadraticLogExplanationsMatchRealKernel),
     ("testEveryPowerExplanationMatchesRealKernel", SymbolicDerivativeIntegrationTests.testEveryPowerExplanationMatchesRealKernel),
     ("testSignedConstantExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testSignedConstantExplanationsMatchRealKernel),
     ("testVariableAndConstantExplanationsMatchRealKernel", SymbolicDerivativeIntegrationTests.testVariableAndConstantExplanationsMatchRealKernel),
@@ -133,3 +135,9 @@ swiftc -parse-as-library -I "$build_dir" -I "$build_dir/module" -L "$build_dir" 
   "$repo_root/tests-spec/integration/RealExpansionIntegration.swift" \
   -o "$build_dir/real-expansion-integration"
 "$build_dir/real-expansion-integration"
+swiftc -parse-as-library -I "$build_dir" -I "$build_dir/module" -L "$build_dir" \
+  -lPaperCalcUI -lMathEditorCore -lMathSolverCore \
+  -Xlinker -rpath -Xlinker "$build_dir" \
+  "$repo_root/tests-spec/integration/RealDerivativeModelIntegration.swift" \
+  -o "$build_dir/real-derivative-model-integration"
+"$build_dir/real-derivative-model-integration"

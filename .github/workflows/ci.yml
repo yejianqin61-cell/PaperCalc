@@ -23,11 +23,44 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Check simulator selection logic
+        run: python -m unittest discover -s scripts/tests -p 'test_select_ios_simulator.py'
+
       - name: Install pinned reference-case dependencies
         run: python -m pip install --disable-pip-version-check sympy==1.14.0 mpmath==1.3.0
 
       - name: Verify CAS and M2 reference cases
         run: python -I tests-spec/cas/verify_cas.py
+
+      - name: Verify fractional trigonometric integral references
+        run: |
+          python -I tests-spec/numeric/generate_fractional_trig_integral_cases.py \
+            --check tests-spec/numeric/fractional-trig-integral-reference.json
+
+      - name: Verify exponential integral references
+        run: |
+          python -I tests-spec/numeric/generate_exponential_integral_cases.py \
+            --check tests-spec/numeric/exponential-integral-reference.json
+
+      - name: Verify paired statistics references
+        run: |
+          python -I tests-spec/numeric/generate_paired_statistics_cases.py \
+            --check tests-spec/numeric/paired-statistics-reference.json
+
+      - name: Verify geometric distribution references
+        run: |
+          python -I tests-spec/numeric/generate_geometric_cases.py \
+            --check tests-spec/numeric/geometric-reference.json
+
+      - name: Verify unit vector references
+        run: |
+          python -I tests-spec/numeric/generate_unit_vector_cases.py \
+            --check tests-spec/numeric/unit-vector-reference.json
+
+      - name: Verify radical unit vector references
+        run: |
+          python -I tests-spec/numeric/generate_radical_unit_vector_cases.py \
+            --check tests-spec/numeric/radical-unit-vector-reference.json
 
       - name: Verify numeric references and percentage precedence
         run: |
@@ -112,6 +145,144 @@ jobs:
       - name: Build and test with Swift on Linux
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build --force-resolved-versions && swift test --force-resolved-versions && bash scripts/test-libbf-linux.sh'
 
+      - name: Compile integral model runner
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/PolynomialAntiderivativeBankRunner.swift -o .build/cas-antiderivative-runner
+          '
+
+      - name: Compare integral model against reference bank
+        run: |
+          python -I tests-spec/cas/verify_polynomial_antiderivative_bank.py \
+            --runner "$PWD/.build/cas-antiderivative-runner" \
+            --output "$RUNNER_TEMP/papercalc-integral-report.json"
+
+      - name: Check integral model with numerical quadrature
+        run: |
+          python -I tests-spec/cas/verify_antiderivative_quadrature.py \
+            --report "$RUNNER_TEMP/papercalc-integral-report.json" \
+            --output "$RUNNER_TEMP/papercalc-integral-quadrature.json"
+
+      - name: Check numerical verifier against mutations
+        run: python -I tests-spec/cas/verify_quadrature_mutations.py --report "$RUNNER_TEMP/papercalc-integral-report.json"
+
+      - name: Compile rational cancellation model runner
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalCancellationBankRunner.swift -o .build/cas-rational-cancellation-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalReductionBankRunner.swift -o .build/cas-rational-reduction-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RationalSumBankRunner.swift -o .build/cas-rational-sum-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/PolynomialFactorBankRunner.swift -o .build/cas-polynomial-factor-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/TrigonometricIdentityBankRunner.swift -o .build/cas-trigonometric-identity-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/TrigonometricDomainBankRunner.swift -o .build/cas-trigonometric-domain-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/ExponentialLogIdentityBankRunner.swift -o .build/cas-exponential-log-identity-runner
+            swiftc -static-stdlib -parse-as-library Sources/MathEditorCore/*.swift tests-spec/cas/RadicalIdentityBankRunner.swift -o .build/cas-radical-identity-runner
+          '
+
+      - name: Compare rational cancellation model against reference bank
+        run: |
+          python -I tests-spec/cas/verify_rational_cancellation_bank.py \
+            --runner "$PWD/.build/cas-rational-cancellation-runner" \
+            --output "$RUNNER_TEMP/papercalc-rational-cancellation-report.json"
+
+      - name: Compare higher-degree rational reduction against reference bank
+        run: |
+          python -I tests-spec/cas/verify_rational_reduction_bank.py \
+            --runner "$PWD/.build/cas-rational-reduction-runner" \
+            --output "$RUNNER_TEMP/papercalc-rational-reduction-report.json"
+
+      - name: Compare bounded rational sums against reference bank
+        run: |
+          python -I tests-spec/cas/verify_rational_sum_bank.py \
+            --runner "$PWD/.build/cas-rational-sum-runner" \
+            --output "$RUNNER_TEMP/papercalc-rational-sum-report.json"
+
+      - name: Compare polynomial factorization against reference bank
+        run: |
+          python -I tests-spec/cas/verify_polynomial_factor_bank.py \
+            --runner "$PWD/.build/cas-polynomial-factor-runner" \
+            --output "$RUNNER_TEMP/papercalc-polynomial-factor-report.json"
+
+      - name: Compare trigonometric identities against reference bank
+        run: |
+          python -I tests-spec/cas/verify_trigonometric_identity_bank.py \
+            --runner "$PWD/.build/cas-trigonometric-identity-runner" \
+            --output "$RUNNER_TEMP/papercalc-trigonometric-identity-report.json"
+
+      - name: Compare trigonometric identities with original domain
+        run: |
+          python -I tests-spec/cas/verify_trigonometric_domain_bank.py \
+            --runner "$PWD/.build/cas-trigonometric-domain-runner" \
+            --output "$RUNNER_TEMP/papercalc-trigonometric-domain-report.json"
+
+      - name: Compare exponential/log identities against reference bank
+        run: |
+          python -I tests-spec/cas/verify_exponential_log_identity_bank.py \
+            --runner "$PWD/.build/cas-exponential-log-identity-runner" \
+            --output "$RUNNER_TEMP/papercalc-exponential-log-identity-report.json"
+
+      - name: Compare radical identities against reference bank
+        run: |
+          python -I tests-spec/cas/verify_radical_identity_bank.py \
+            --runner "$PWD/.build/cas-radical-identity-runner" \
+            --output "$RUNNER_TEMP/papercalc-radical-identity-report.json"
+
+      - name: Compare constant radicals against reference bank
+        run: |
+          python -I tests-spec/cas/verify_constant_radical_bank.py \
+            --runner "$PWD/.build/cas-radical-identity-runner" \
+            --output "$RUNNER_TEMP/papercalc-constant-radical-report.json"
+
+      - name: Check trigonometric identities with numerical samples
+        run: |
+          python -I tests-spec/cas/verify_trigonometric_identity_samples.py \
+            --runner "$PWD/.build/cas-trigonometric-identity-runner"
+
+      - name: Check higher-degree rational reduction with exact samples
+        run: |
+          python -I tests-spec/cas/verify_rational_reduction_samples.py \
+            --runner "$PWD/.build/cas-rational-reduction-runner"
+
+      - name: Check rational cancellation with exact samples
+        run: |
+          python -I tests-spec/cas/verify_rational_cancellation_samples.py \
+            --runner "$PWD/.build/cas-rational-cancellation-runner"
+
+      - name: Upload rational cancellation model report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rational-cancellation-model-report
+          path: |
+            ${{ runner.temp }}/papercalc-rational-cancellation-report.json
+            ${{ runner.temp }}/papercalc-rational-reduction-report.json
+            ${{ runner.temp }}/papercalc-trigonometric-identity-report.json
+            ${{ runner.temp }}/papercalc-exponential-log-identity-report.json
+            ${{ runner.temp }}/papercalc-radical-identity-report.json
+            ${{ runner.temp }}/papercalc-constant-radical-report.json
+          if-no-files-found: ignore
+
+      - name: Upload integral model report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integral-model-report
+          path: |
+            ${{ runner.temp }}/papercalc-integral-report.json
+            ${{ runner.temp }}/papercalc-integral-quadrature.json
+          if-no-files-found: ignore
+
+  symengine-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned SymEngine and run native integration
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
+            apt-get update && apt-get install -y --no-install-recommends ca-certificates cmake git g++ make libgmp-dev &&
+            bash scripts/ci-symengine-linux.sh
+          '
+
   macos:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request'
     runs-on: macos-latest
@@ -174,12 +345,28 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -only-testing:MathSolverCoreTests
 
-      - name: Generate Xcode project and run Simulator vertical slice with recording
+      - name: Generate Xcode project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
           fi
           xcodegen generate --spec ios/project.yml --project ios
+
+      - name: Build unsigned macOS prototype
+        run: xcodebuild -project ios/PaperCalcApp.xcodeproj -scheme PaperCalcMac -destination 'platform=macOS' -configuration Debug build CODE_SIGNING_ALLOWED=NO
+
+      - name: Run macOS keyboard and focus UI tests
+        run: |
+          mkdir -p /tmp/papercalc-artifacts
+          xcodebuild test \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcMac \
+            -destination 'platform=macOS' \
+            -resultBundlePath /tmp/papercalc-artifacts/macos-keyboard.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Run Simulator vertical slice with recording
+        run: |
           xcodebuild -project ios/PaperCalcApp.xcodeproj -scheme PaperCalcApp -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -configuration Debug build CODE_SIGNING_ALLOWED=NO
           mkdir -p /tmp/papercalc-artifacts/simulator
 
@@ -248,6 +435,21 @@ jobs:
           ls -la /tmp/papercalc-artifacts /tmp/papercalc-artifacts/simulator || true
           exit "$P3_EXIT"
 
+      - name: Run wide history sidebar on iPad Simulator
+        run: |
+          xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
+          IPAD_INFO=$(python3 scripts/select_ios_simulator.py --family ipad)
+          IPAD_UDID="${IPAD_INFO%%|*}"
+          echo "Selected iPad: $IPAD_INFO" | tee -a /tmp/papercalc-artifacts/simulator-env.txt
+          xcrun simctl boot "$IPAD_UDID" || true
+          xcrun simctl bootstatus "$IPAD_UDID" -b
+          xcodebuild test \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -destination "platform=iOS Simulator,id=$IPAD_UDID" \
+            -only-testing:PaperCalcAppUITests/PaperCalcAppUITests/testWideWindowCanOpenHistorySidebar \
+            -resultBundlePath /tmp/papercalc-artifacts/ipad-sidebar.xcresult
+
       - name: Upload Simulator screenshots and video
         if: always()
         uses: actions/upload-artifact@v4
@@ -260,3 +462,5 @@ jobs:
             /tmp/papercalc-artifacts/prototype-demo.mp4
             /tmp/papercalc-artifacts/simulator-env.txt
             /tmp/papercalc-artifacts/recordVideo*.log
+            /tmp/papercalc-artifacts/ipad-sidebar.xcresult
+            /tmp/papercalc-artifacts/macos-keyboard.xcresult

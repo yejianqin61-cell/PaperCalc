@@ -4,6 +4,109 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class FormulaDiagnosticWiringTests: XCTestCase {
+    func testZeroSquaredDenominatorFromCalculatorInput() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["1", "▭/▭", "0", "x²"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "分母不能为零")
+            model.locateFirstDiagnostic()
+            XCTAssertEqual(model.snapshot.cursor.path.last?.slot, .denominator)
+        }
+    }
+    func testRepairDoesNotTurnMissingExponentIntoDivisionByZero() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["0", "xⁿ", "(−)"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertFalse(model.canFillMissingOperandWithOne)
+            let before = model.snapshot
+            model.fillMissingOperandWithOne()
+            XCTAssertEqual(model.snapshot, before)
+        }
+    }
+    func testFillMissingOperandIsUndoableAndUpdatesPreview() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "+"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+            XCTAssertFalse(model.canFillMissingOperandWithOne)
+            XCTAssertTrue(model.diagnostics.isEmpty)
+            XCTAssertEqual(model.calculationPreview, "3")
+            model.sendKey("undo")
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+        }
+    }
+
+    func testUndoRepairRestoresOriginalCursor() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "+"] { model.sendKey(key) }
+            XCTAssertTrue(model.moveCursor(to: Cursor(position: 0)))
+            let before = model.snapshot
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+            model.sendKey("undo")
+            XCTAssertEqual(model.snapshot, before)
+        }
+    }
+
+    func testRepairDoesNotRestoreStaleAsyncResult() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousFactorial: { _ in
+                try? await Task.sleep(for: .milliseconds(40)); return "stale"
+            }, calculationScheduler: CalculationScheduler(loadingDelay: .milliseconds(5), timeout: .seconds(1)))
+        }
+        await MainActor.run {
+            for key in ["2", "1", "n!", "=", "+"] { model.sendKey(key) }
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertNotEqual(model.calculationResult, "stale") }
+    }
+
+    func testFillMissingFractionDenominatorAndRejectOtherDiagnostic() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "▭/▭"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .missingOperand)
+            XCTAssertTrue(model.canFillMissingOperandWithOne)
+            model.fillMissingOperandWithOne()
+            XCTAssertEqual(model.calculationPreview, "2")
+            model.sendKey("AC")
+            for key in ["1", "/", "0"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .zeroDenominator)
+            XCTAssertFalse(model.canFillMissingOperandWithOne)
+            let before = model.snapshot
+            model.fillMissingOperandWithOne()
+            XCTAssertEqual(model.snapshot, before)
+        }
+    }
+    func testNestedPowerWarningPreservesPreviewAndSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["2", "xⁿ", "3", "xⁿ", "2"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .nestedPower)
+            XCTAssertEqual(model.calculationPreview, "512")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "512")
+        }
+    }
+    func testNegativePowerWarningDoesNotBlockPreviewOrSubmission() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["-", "3", "x²"] { model.sendKey(key) }
+            XCTAssertEqual(model.diagnostics.first?.kind, .ambiguousNegativePower)
+            XCTAssertEqual(model.calculationPreview, "-9")
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "-9")
+        }
+    }
     func testFractionZeroPercentDenominatorIsLocated() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
@@ -145,6 +248,55 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
             model.sendKey("AC")
             XCTAssertTrue(model.diagnostics.isEmpty)
         }
+    }
+
+    func testOversizedFormulaBlocksUnsafeEditsButAllowsUndoAndClear() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for _ in 0..<64 { model.sendKey("(") }
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            XCTAssertTrue(model.isFormulaTooComplex)
+            let original = model.snapshot
+            for key in ["1", "⌫", "→", "▭/▭", "ANS"] {
+                model.sendKey(key)
+                XCTAssertEqual(model.snapshot, original)
+                XCTAssertEqual(model.answerError, "算式过于复杂，请先撤销或清空")
+            }
+            XCTAssertTrue(model.sendHardwareKey(.left, modifiers: .shift))
+            XCTAssertNil(model.editor.selection)
+            model.sendKey("=")
+            XCTAssertEqual(model.calculationResult, "算式过于复杂")
+            model.sendKey("↶")
+            XCTAssertFalse(model.diagnostics.contains { $0.kind == .tooComplex })
+            XCTAssertFalse(model.isFormulaTooComplex)
+            XCTAssertNil(model.answerError)
+            model.sendKey("1")
+            XCTAssertFalse(model.snapshot.expression.isEmpty)
+            model.sendKey("AC")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+        }
+    }
+
+    func testClearingOversizedRestoredFormulaPreservesSavedHistory() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("history.json")
+        let store = CalculationHistoryStore(fileURL: url)
+        var node: FormulaNode = .number("1")
+        for _ in 0..<64 { node = .paren([node], close: .real) }
+        let entry = CalculationHistoryEntry(snapshot: EditorSnapshot(expression: [node], cursor: Cursor()), formulaText: "deep", result: "1", angleUnit: "DEG", displayPrecision: 10)
+        try store.append(entry)
+        let saved = try Data(contentsOf: url)
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false, historyStore: store)
+            model.restoreHistory(entry)
+            XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            model.sendKey("1")
+            XCTAssertEqual(model.answerError, "算式过于复杂，请先撤销或清空")
+            model.sendKey("AC")
+            XCTAssertTrue(model.snapshot.expression.isEmpty)
+        }
+        XCTAssertEqual(try Data(contentsOf: url), saved)
     }
 
     func testDeepHistoryIsCheckedBeforeRestoringVariablesOrMode() async {

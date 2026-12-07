@@ -3,6 +3,39 @@ import XCTest
 @testable import MathEditorCore
 
 final class NumericLogEquationTests: XCTestCase {
+    func testCASBankLogarithmsThroughBoundedNumericSolver() throws {
+        struct Bank: Decodable {
+            struct Problem: Decodable {
+                let id, input: String
+                let expected: [String]?
+                enum CodingKeys: String, CodingKey { case id, input, expected }
+                init(from decoder: Decoder) throws {
+                    let values = try decoder.container(keyedBy: CodingKeys.self)
+                    id = try values.decode(String.self, forKey: .id)
+                    input = try values.decode(String.self, forKey: .input)
+                    expected = try? values.decode([String].self, forKey: .expected)
+                }
+            }
+            let problems: [Problem]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let bank = try JSONDecoder().decode(Bank.self, from: Data(contentsOf: root.appendingPathComponent("tests-spec/cas/cas_cases.json")))
+        let cases: [(String, String, String, FormulaNode, String, Double, Double, Double)] = [
+            ("CAS-SOL-057", "log(x,10)=2", "100", .log(base: [.number("10")], argument: [.variable("x")]), "2", 1, 200, 100),
+            ("CAS-SOL-058", "ln(x)=1", "E", .function("ln", [.variable("x")], close: .real), "1", 1, 4, Foundation.exp(1))
+        ]
+        for (id, input, expectedText, logarithm, rhs, lower, upper, expected) in cases {
+            let problem = try XCTUnwrap(bank.problems.first { $0.id == id })
+            XCTAssertEqual(problem.input, input)
+            XCTAssertEqual(problem.expected, [expectedText])
+            let snapshot = EditorSnapshot(expression: [logarithm, .operatorSymbol("="), .number(rhs)], cursor: Cursor())
+            let equation = try NumericLogEquation.compile(snapshot)
+            guard case let .root(value, residual) = equation.solve(lower: lower, upper: upper) else { return XCTFail("missing root: \(id)") }
+            XCTAssertEqual(value, expected, accuracy: 1e-8, id)
+            XCTAssertLessThanOrEqual(residual, 1e-10, id)
+        }
+    }
+
     func testReciprocalBaseUpperBoundAndSwappedSides() throws {
         let logarithm = FormulaNode.log(base: [.fraction([.number("1")], [.number("1000")])], argument: [.variable("x")])
         for expression: [FormulaNode] in [[logarithm, .operatorSymbol("="), .number("1")], [.number("1"), .operatorSymbol("="), logarithm]] {

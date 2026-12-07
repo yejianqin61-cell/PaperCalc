@@ -3,6 +3,52 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactVectorTests: XCTestCase {
+    func testRadicalUnitVectorsAgainstSymbolicReferences() throws {
+        struct References: Decodable {
+            struct Case: Decodable { let components, normalized: [String] }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/radical-unit-vector-reference.json"))
+        let reference = try JSONDecoder().decode(References.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.radical-unit-vector-reference/1")
+        XCTAssertEqual(reference.cases.count, 144)
+        for item in reference.cases {
+            XCTAssertEqual(try ExactVector(item.components).normalizedComponents(), item.normalized, "\(item.components)")
+        }
+    }
+    func testUnitVectorsAgainstExactCoordinateReferences() throws {
+        struct References: Decodable {
+            struct Case: Decodable { let components, normalized: [String] }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/unit-vector-reference.json"))
+        let reference = try JSONDecoder().decode(References.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.unit-vector-reference/1")
+        XCTAssertEqual(reference.cases.count, 128)
+        for item in reference.cases {
+            XCTAssertEqual(try ExactVector(item.components).normalized().values, item.normalized, "\(item.components)")
+        }
+    }
+    func testRationalUnitVectorAndUnsupportedDirections() throws {
+        XCTAssertEqual(try ExactVector(["3", "4"]).normalized().values, ["3/5", "4/5"])
+        XCTAssertEqual(try ExactVector(["3/10", "-2/5"]).normalized().values, ["3/5", "-4/5"])
+        XCTAssertEqual(try ExactVector(["-9", "0", "0"]).normalized().values, ["-1", "0", "0"])
+        XCTAssertThrowsError(try ExactVector(["0", "0"]).normalized()) { XCTAssertEqual($0 as? ExactVector.Failure, .zeroMagnitude) }
+        XCTAssertThrowsError(try ExactVector(["1", "1"]).normalized()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .unsupported) }
+    }
+    func testRadicalUnitVectorComponents() throws {
+        XCTAssertEqual(try ExactVector(["1", "1"]).normalizedComponents(), ["1/2*sqrt(2)", "1/2*sqrt(2)"])
+        XCTAssertEqual(try ExactVector(["1/2", "-1/2"]).normalizedComponents(), ["1/2*sqrt(2)", "-1/2*sqrt(2)"])
+        XCTAssertEqual(try ExactVector(["1/2", "1/3"]).normalizedComponents(), ["3/13*sqrt(13)", "2/13*sqrt(13)"])
+        XCTAssertEqual(try ExactVector(["3000000000", "-3000000000"]).normalizedComponents(), ["1/2*sqrt(2)", "-1/2*sqrt(2)"])
+        XCTAssertEqual(try ExactVector(["1", "2", "0"]).normalizedComponents(), ["1/5*sqrt(5)", "2/5*sqrt(5)", "0"])
+        XCTAssertEqual(try ExactVector(["3", "4"]).normalizedComponents(), ["3/5", "4/5"])
+        XCTAssertThrowsError(try ExactVector(["0", "0"]).normalizedComponents()) { XCTAssertEqual($0 as? ExactVector.Failure, .zeroMagnitude) }
+    }
     func testIndependentScaledPythagoreanReferences() throws {
         struct References: Decodable {
             struct Case: Decodable { let components: [String]; let norm: String }
@@ -16,6 +62,8 @@ final class ExactVectorTests: XCTestCase {
         XCTAssertEqual(references.cases.count, 128)
         for item in references.cases {
             XCTAssertEqual(try ExactVector(item.components).magnitude(), item.norm, "\(item.components)")
+            let unit = try ExactVector(item.components).normalized()
+            XCTAssertEqual(try unit.dot(unit), "1", "\(item.components)")
         }
     }
     func testCancelledSingleComponentMagnitudeStops() async throws {

@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.papercalc
   deploymentTarget:
     iOS: "17.0"
+    macOS: "14.0"
 settings:
   base:
     "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
@@ -10,6 +11,42 @@ packages:
   MathEditorCore:
     path: ..
 targets:
+  PaperCalcMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: PaperCalcApp
+    dependencies:
+      - package: MathEditorCore
+        product: PaperCalcUI
+      - package: MathEditorCore
+        product: MathEditorCore
+      - package: MathEditorCore
+        product: MathSolverCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.mac
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+  PaperCalcMacUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: PaperCalcMacUITests
+    dependencies:
+      - target: PaperCalcMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.mac.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PaperCalcMac
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
   PaperCalcApp:
     type: application
     platform: iOS
@@ -25,11 +62,13 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype
+        TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         SWIFT_VERSION: "6.0"
         "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         CODE_SIGNING_ALLOWED: NO
@@ -53,6 +92,14 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
 schemes:
+  PaperCalcMac:
+    build:
+      targets:
+        PaperCalcMac: all
+        PaperCalcMacUITests: [test]
+    test:
+      targets:
+        - PaperCalcMacUITests
   PaperCalcApp:
     build:
       targets:

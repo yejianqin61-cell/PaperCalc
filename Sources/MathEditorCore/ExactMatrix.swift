@@ -67,6 +67,36 @@ public struct ExactMatrix: Equatable, Sendable {
         return try ExactMatrix(rows: result)
     }
 
+    /// Sum of the diagonal entries of a square matrix.
+    public func trace() throws -> String {
+        guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
+        let diagonal = (0..<rowCount).map { rows[$0][$0] }
+        do {
+            var total = "0"
+            for value in diagonal {
+                try Task<Never, Never>.checkCancellation()
+                total = try Self.calculate(total, "+", value)
+            }
+            return total
+        } catch ExactCalculation.Failure.outOfRange {
+            // Try an equivalent order that can avoid integer cancellation overflow.
+        }
+        let nonnegative = diagonal.filter { !$0.hasPrefix("-") }
+        let negative = diagonal.filter { $0.hasPrefix("-") }
+        var positiveIndex = 0, negativeIndex = 0
+        var total = "0"
+        while positiveIndex < nonnegative.count || negativeIndex < negative.count {
+            try Task<Never, Never>.checkCancellation()
+            let takeNegative = negativeIndex < negative.count &&
+                (positiveIndex == nonnegative.count || (total != "0" && !total.hasPrefix("-")))
+            let value: String
+            if takeNegative { value = negative[negativeIndex]; negativeIndex += 1 }
+            else { value = nonnegative[positiveIndex]; positiveIndex += 1 }
+            total = try Self.calculate(total, "+", value)
+        }
+        return total
+    }
+
     public func transposed() throws -> ExactMatrix {
         try ExactMatrix(rows: (0..<columnCount).map { j in (0..<rowCount).map { i in rows[i][j] } })
     }
@@ -118,14 +148,14 @@ public struct ExactMatrix: Equatable, Sendable {
     public func determinant() throws -> String {
         guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
         var work = rows
-        var product = "1"
+        var pivots: [String] = []
         var swapped = false
         for column in 0..<columnCount {
             try Task<Never, Never>.checkCancellation()
             guard let pivotRow = (column..<rowCount).first(where: { work[$0][column] != "0" }) else { return "0" }
             if pivotRow != column { work.swapAt(pivotRow, column); swapped.toggle() }
             let pivot = work[column][column]
-            product = try Self.calculate(product, "*", pivot)
+            pivots.append(pivot)
             if column + 1 < rowCount {
                 for row in (column + 1)..<rowCount where work[row][column] != "0" {
                     let factor = try Self.calculate(work[row][column], "/", pivot)
@@ -136,7 +166,31 @@ public struct ExactMatrix: Equatable, Sendable {
                 }
             }
         }
-        return swapped ? try Self.calculate("0", "-", product) : product
+        // Detect singularity before multiplying pivots, so a later zero pivot
+        // cannot be hidden by overflow in an earlier partial product.
+        // At most six pivots: backtrack when a representable intermediate
+        // blocks all remaining factors, allowing reciprocal factors to cancel.
+        func product(_ current: String, _ remaining: [String]) throws -> String? {
+            try Task<Never, Never>.checkCancellation()
+            if remaining.isEmpty {
+                do { return swapped ? try Self.calculate("0", "-", current) : current }
+                catch ExactCalculation.Failure.outOfRange { return nil }
+            }
+            var tried = Set<String>()
+            for (index, pivot) in remaining.enumerated() where tried.insert(pivot).inserted {
+                do {
+                    let next = try Self.calculate(current, "*", pivot)
+                    var rest = remaining
+                    rest.remove(at: index)
+                    if let result = try product(next, rest) { return result }
+                } catch ExactCalculation.Failure.outOfRange {
+                    // Try another order; other errors, including cancellation, propagate.
+                }
+            }
+            return nil
+        }
+        guard let result = try product("1", pivots) else { throw ExactCalculation.Failure.outOfRange }
+        return result
     }
 
     /// Exact Gauss–Jordan elimination, checked against the original matrix.

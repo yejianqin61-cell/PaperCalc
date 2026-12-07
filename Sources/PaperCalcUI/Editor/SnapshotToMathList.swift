@@ -54,6 +54,9 @@ public struct ConvertedFormula {
 @MainActor
 public enum SnapshotToMathList {
     public static func convert(_ snapshot: EditorSnapshot) -> ConvertedFormula {
+        guard FormulaValidator.isWithinComplexityLimits(snapshot) else {
+            return ConvertedFormula(mathList: MTMathList(), cells: [], ghostParens: [])
+        }
         var cells: [CellDescriptor] = []
         var ghostParens: [GhostParenLocation] = []
         let rootList = buildCell(

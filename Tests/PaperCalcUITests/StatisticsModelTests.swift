@@ -2,6 +2,60 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testRegressionOverflowRetainsCovariance() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("-1/2,1/2")
+        model.setPairedInput("-5000000000000000000,5000000000000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.populationCovariance, "2500000000000000000")
+        XCTAssertEqual(model.pairedResult?.regressionOutOfRange, true)
+    }
+
+    func testSampleCovarianceOverflowRetainsRegression() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("-2500000000,2500000000")
+        model.setPairedInput("-2500000000,2500000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.populationCovariance, "6250000000000000000")
+        XCTAssertNil(model.pairedResult?.sampleCovariance)
+        XCTAssertEqual(model.pairedResult?.slope, "1")
+    }
+
+    func testSampleVarianceOverflowRetainsPopulationResult() {
+        var model = StatisticsModel()
+        model.setInput("0,5000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.result?.populationVariance, "6250000000000000000")
+        XCTAssertNil(model.result?.sampleVariance)
+        XCTAssertEqual(model.result?.count, 2)
+    }
+
+    func testLargeOppositeCovarianceContributionsThroughModel() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("4,-4,4,-4")
+        model.setPairedInput("8000000000000000000,-8000000000000000000,-8000000000000000000,8000000000000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.populationCovariance, "0")
+        XCTAssertEqual(model.pairedResult?.slope, "0")
+        XCTAssertEqual(model.pairedResult?.correlation, "0")
+    }
+    func testLargePairedInputProducesRegression() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("-4000000000,0,0,0,4000000000")
+        model.setPairedInput("4000000000,0,0,0,-4000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.slope, "-1")
+        XCTAssertEqual(model.pairedResult?.correlation, "-1")
+    }
     func testExactRangeAndResultInvalidation() {
         var model = StatisticsModel()
         model.setInput("-1/2, 1/4, 3/2")

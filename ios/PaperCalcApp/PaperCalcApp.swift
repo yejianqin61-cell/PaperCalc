@@ -7,6 +7,18 @@ import MathEditorCore
 @main
 struct PaperCalcPrototypeApp: App {
     private let forceDark = CommandLine.arguments.contains("--dark-mode")
+    private let showEngineDemo = CommandLine.arguments.contains("--engine-demo")
+
+    private func makeHistoryStore() -> any CalculationHistoryAccess {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return UnavailableHistoryStore()
+        }
+        let folder = support.appendingPathComponent("PaperCalc", isDirectory: true)
+        return RetryableLocalHistoryStore(
+            historyURL: folder.appendingPathComponent("history.json"),
+            journalURL: folder.appendingPathComponent("pending-history.json")
+        )
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -70,19 +82,19 @@ struct PaperCalcPrototypeApp: App {
                     try CalcEngine.logarithm(numerator: $0, denominator: $1,
                                              baseNumerator: $2, baseDenominator: $3)
                 },
-                historyStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
-                    CalculationHistoryStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
-                        .appendingPathComponent("history.json"))
-                },
+                historyStore: makeHistoryStore(),
                 variableStore: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first.map {
                     CalculationVariableStore(fileURL: $0.appendingPathComponent("PaperCalc", isDirectory: true)
                         .appendingPathComponent("variables.json"))
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    LibBFCalculationDemoView()
+                    if showEngineDemo { LibBFCalculationDemoView() }
                 }
                 .preferredColorScheme(forceDark ? .dark : nil)
         }
+        #if os(macOS)
+        .defaultSize(width: 1100, height: 800)
+        #endif
     }
 }

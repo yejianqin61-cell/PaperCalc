@@ -1,8 +1,8 @@
 import Foundation
 
-/// Approximate finite integrals of sin(k*x+c) and cos(k*x+c), with bounded work.
+/// Approximate finite integrals of constants and bounded linear sin/cos arguments.
 public enum NumericTrigonometricIntegral {
-    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Int, Double)? {
+    private static func integrand(_ snapshot: EditorSnapshot) -> (String, Double, Double)? {
         guard snapshot.expression.count == 1,
               case let .integral(_, _, body, variable) = snapshot.expression[0], variable == "x",
               body.count == 1, case let .function(name, argument, _) = body[0],
@@ -10,6 +10,45 @@ public enum NumericTrigonometricIntegral {
         var nodes = argument[...]
         var sign = 1
         if nodes.first == .operatorSymbol("-") { sign = -1; nodes = nodes.dropFirst() }
+        // A fraction cell can hold the same bounded linear term as x / n.
+        if let first = nodes.first, case let .fraction(top, bottom) = first, bottom.count == 1 {
+            let isVariable = top == [.variable("x")]
+            let startsWithNumber: Bool
+            if let node = top.first, case .number = node { startsWithNumber = true } else { startsWithNumber = false }
+            let isScaledVariable = startsWithNumber && top.count == 2 && top[1] == .variable("x")
+            let isExplicitProduct = startsWithNumber && top.count == 3 && top[1] == .operatorSymbol("*") && top[2] == .variable("x")
+            if isVariable || isScaledVariable || isExplicitProduct {
+                nodes = (top + [.operatorSymbol("/"), bottom[0]] + nodes.dropFirst())[...]
+            }
+        }
+        func phaseMagnitude(_ node: FormulaNode) -> Double? {
+            func validNumber(_ node: FormulaNode) -> Bool {
+                guard case let .number(text) = node, !text.isEmpty, text.utf8.count <= 128 else { return false }
+                return text.utf8.allSatisfy { (48...57).contains($0) || $0 == 46 }
+            }
+            switch node {
+            case .number: guard validNumber(node) else { return nil }
+            case let .fraction(top, bottom):
+                guard top.count == 1, bottom.count == 1, validNumber(top[0]), validNumber(bottom[0]) else { return nil }
+            default: return nil
+            }
+            guard let exact = try? ExactCalculation.evaluate(EditorSnapshot(expression: [node], cursor: Cursor())) else { return nil }
+            let parts = exact.split(separator: "/")
+            guard let numerator = Double(parts[0]),
+                  let denominator = parts.count == 2 ? Double(parts[1]) : 1.0 else { return nil }
+            let value = numerator / denominator
+            guard value.isFinite, value >= 0, value <= 10_000 else { return nil }
+            return value
+        }
+        func phaseMagnitude(_ nodes: ArraySlice<FormulaNode>) -> Double? {
+            if nodes.count == 1, let node = nodes.first { return phaseMagnitude(node) }
+            let values = Array(nodes)
+            guard values.count == 3, values[1] == .operatorSymbol("/") else { return nil }
+            return phaseMagnitude(.fraction([values[0]], [values[2]]))
+        }
+        if let magnitude = phaseMagnitude(nodes) {
+            return (name, 0, Double(sign) * magnitude)
+        }
         var coefficient = 1
         if let first = nodes.first, case let .number(text) = first {
             guard !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
@@ -20,14 +59,20 @@ public enum NumericTrigonometricIntegral {
         }
         guard nodes.first == .variable("x") else { return nil }
         nodes = nodes.dropFirst()
-        if nodes.isEmpty { return (name, sign * coefficient, 0) }
-        guard nodes.count == 2,
-              nodes.first == .operatorSymbol("+") || nodes.first == .operatorSymbol("-"),
-              case let .number(text) = nodes.last, !text.isEmpty, text.utf8.count <= 128,
-              text.utf8.allSatisfy({ (48...57).contains($0) || $0 == 46 }),
-              (try? ExactCalculation.evaluate(EditorSnapshot(expression: [.number(text)], cursor: Cursor()))) != nil,
-              let magnitude = Double(text), magnitude.isFinite, magnitude <= 10_000 else { return nil }
-        return (name, sign * coefficient, nodes.first == .operatorSymbol("-") ? -magnitude : magnitude)
+        var divisor = 1
+        if nodes.first == .operatorSymbol("/") {
+            nodes = nodes.dropFirst()
+            guard let node = nodes.first, case let .number(text) = node,
+                  !text.isEmpty, text.utf8.count <= 2, text.utf8.allSatisfy({ (48...57).contains($0) }),
+                  let parsed = Int(text), (1...16).contains(parsed) else { return nil }
+            divisor = parsed
+            nodes = nodes.dropFirst()
+        }
+        let slope = Double(sign * coefficient) / Double(divisor)
+        if nodes.isEmpty { return (name, slope, 0) }
+        guard nodes.first == .operatorSymbol("+") || nodes.first == .operatorSymbol("-"),
+              let magnitude = phaseMagnitude(nodes.dropFirst()) else { return nil }
+        return (name, slope, nodes.first == .operatorSymbol("-") ? -magnitude : magnitude)
     }
 
     public static func supports(_ snapshot: EditorSnapshot) -> Bool { integrand(snapshot) != nil }
@@ -57,7 +102,7 @@ public enum NumericTrigonometricIntegral {
         guard a != b else { throw ExactCalculation.Failure.outOfRange }
         guard abs(width) >= max(a.ulp, b.ulp) * 128 else { throw ExactCalculation.Failure.outOfRange }
         let unit = degrees ? Double.pi / 180 : 1.0
-        let factor = unit * Double(coefficient)
+        let factor = unit * coefficient
         let offset = unit * phase
         let startPhase = offset.addingProduct(a, factor)
         let phaseWidth = width * factor

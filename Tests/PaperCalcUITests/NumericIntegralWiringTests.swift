@@ -2,6 +2,39 @@ import XCTest
 @testable import PaperCalcUI
 
 final class NumericIntegralWiringTests: XCTestCase {
+    func testFractionCellVariableArgumentFromEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            model.toggleAngleUnit()
+            for key in ["∫", "0", "→", "2", "→", "sin", "x", "▭/▭", "2", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.9193953883") }
+    }
+    func testDividedVariableArgumentFromEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            model.toggleAngleUnit()
+            for key in ["∫", "0", "→", "2", "→", "sin", "x", "÷", "2", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.9193953883") }
+    }
+    func testFractionalTrigonometricArgumentFromEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            model.toggleAngleUnit()
+            for key in ["∫", "0", "→", "2", "→", "sin", "1", "÷", "2", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈0.9588510772") }
+    }
+    func testConstantTrigonometricArgumentFromEditor() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run { for key in ["∫", "0", "→", "2", "→", "sin", "3", "0", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "≈1") }
+    }
     func testConstantPhaseEditorInput() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run {

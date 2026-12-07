@@ -1,6 +1,6 @@
 import MathEditorCore
 
-public struct ComplexCalculatorModel {
+public struct ComplexCalculatorModel: Sendable {
     public enum Operation: String, CaseIterable, Sendable { case add = "A + B", subtract = "A − B", multiply = "A × B", divide = "A ÷ B", squareRoot = "√实数", complexSquareRoot = "√复数 A" }
     public enum Field: String, CaseIterable, Sendable { case realA, imaginaryA, realB, imaginaryB }
     public private(set) var operation: Operation = .add
@@ -10,6 +10,7 @@ public struct ComplexCalculatorModel {
     public private(set) var error: String?
     public init() {}
     private mutating func invalidate() { invalidField = nil; result = nil; error = nil }
+    public mutating func clearResult() { invalidate() }
     public func value(_ field: Field) -> String { values[field] ?? "" }
     public mutating func setValue(_ value: String, field: Field) { values[field] = value; invalidate() }
     public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }

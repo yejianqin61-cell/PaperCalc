@@ -2,6 +2,74 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testFractionPivotBacktrackingThroughModel() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 3, columns: 3)
+        let a = "4000000007/4000000009"
+        let rows = [[a, "0", "0"], ["0", "4000000037/4000000087", "0"], ["0", "0", "4000000087/4000000037"]]
+        for (row, values) in rows.enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.determinant)
+        model.calculate()
+        XCTAssertEqual(model.result, [[a]])
+        XCTAssertNil(model.error)
+    }
+    func testDeterminantCancelsLargePivotsThroughModel() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 4, columns: 4)
+        let value = "3037000500", reciprocal = "1/3037000500"
+        let rows = [[value, "0", "0", "0"], ["0", value, "0", "0"], ["0", "0", reciprocal, "0"], ["0", "0", "0", reciprocal]]
+        for (row, values) in rows.enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.determinant)
+        model.calculate()
+        XCTAssertEqual(model.result, [["1"]])
+        XCTAssertNil(model.error)
+    }
+    func testLargeSingularDeterminantDisplaysZero() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 3, columns: 3)
+        let maximum = "9223372036854775807"
+        let rows = [[maximum, "0", "0"], ["0", maximum, "0"], ["0", "0", "0"]]
+        for (row, values) in rows.enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.determinant)
+        model.calculate()
+        XCTAssertEqual(model.result, [["0"]])
+        XCTAssertNil(model.error)
+    }
+    func testTraceCancellationThroughModel() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 3, columns: 3)
+        let values = [["9223372036854775807", "0", "0"], ["0", "1", "0"], ["0", "0", "-1"]]
+        for (row, entries) in values.enumerated() {
+            for (column, value) in entries.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.trace)
+        model.calculate()
+        XCTAssertEqual(model.result, [["9223372036854775807"]])
+        XCTAssertNil(model.error)
+    }
+    func testTraceThroughModelRequiresSquareAndInvalidatesResult() {
+        var model = MatrixCalculatorModel()
+        for (row, values) in [["1/2", "7"], ["-2", "-1/3"]].enumerated() {
+            for (column, value) in values.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.trace)
+        model.calculate()
+        XCTAssertEqual(model.result, [["1/6"]])
+        model.setValue("2", matrix: .a, row: 0, column: 0)
+        XCTAssertNil(model.result)
+        model.calculate()
+        XCTAssertEqual(model.result, [["5/3"]])
+        model.setShape(.a, rows: 2, columns: 3)
+        model.calculate()
+        XCTAssertNil(model.result)
+        XCTAssertEqual(model.error, "此运算要求矩阵 A 为方阵")
+    }
     func testIntegerPowerInputAndErrors() {
         var model = MatrixCalculatorModel()
         for (row, values) in [["1", "1"], ["0", "1"]].enumerated() {

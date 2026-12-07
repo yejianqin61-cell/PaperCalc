@@ -3,6 +3,55 @@ import MathEditorCore
 import PaperCalcUI
 
 final class GraphDemoTests: XCTestCase {
+    func testCancelledHighDegreeTrigonometricArgumentsUseTheirTrueDegree() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let argument: [FormulaNode] = [x, .operatorSymbol("+"), square, .operatorSymbol("-"), square]
+        let normalized = try PolynomialGraph(snapshot: EditorSnapshot(expression: argument, cursor: Cursor()))
+        XCTAssertEqual(normalized.exactCoefficients, ["0", "1"])
+        let viewport = GraphViewport(xMin: -100, xMax: 100, yMin: -10, yMax: 10)
+        let snapshot = EditorSnapshot(expression: [.function("tan", argument, close: .real)], cursor: Cursor())
+        let tangent = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
+        XCTAssertFalse(tangent.hasNonlinearArgument)
+        XCTAssertEqual(tangent.plotDomains(in: viewport).count, 3)
+        XCTAssertEqual(tangent.features(in: viewport).map(\.x), [0])
+
+        let invalid: [FormulaNode] = [x, .operatorSymbol("+"), .number("0"), .operatorSymbol("*"), .fraction([.number("1")], [.number("0")])]
+        XCTAssertNil(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("tan", invalid, close: .real)], cursor: Cursor()), degrees: true))
+    }
+    func testNonlinearSineMarksRootAndExtremumAtSamePoint() throws {
+        let square = FormulaNode.power([.variable("x")], [.number("2")])
+        let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
+        let viewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1)
+        for (argument, extremum): ([FormulaNode], PolynomialGraphFeature.Kind) in [([square], .minimum), ([.operatorSymbol("-"), square], .maximum)] {
+            for degrees in [false, true] {
+                let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real)], cursor: Cursor())
+                let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: degrees))
+                let features = graph.features(in: viewport)
+                XCTAssertEqual(Set(features.map(\.kind)), Set([.root, extremum]))
+                XCTAssertEqual(features.count, 2)
+                XCTAssertTrue(features.allSatisfy { $0.x == 0 && $0.y == 0 })
+                let model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+                let annotations = model.editorFeatureAnnotations
+                XCTAssertEqual(annotations.count, 1)
+                XCTAssertEqual(Set(annotations[0].kinds), Set([.root, extremum]))
+                XCTAssertTrue(annotations[0].label.contains("根"))
+                XCTAssertTrue(annotations[0].label.contains(extremum == .minimum ? "极小" : "极大"))
+                let intersections = graph.intersections(with: zero, in: viewport)
+                XCTAssertEqual(intersections.count, 1)
+                XCTAssertEqual(intersections.first?.x, 0)
+            }
+        }
+    }
+    func testDistinctGraphFeatureAnnotationsStaySeparate() throws {
+        let expression: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
+        let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: expression, cursor: Cursor()))
+        let model = GraphDemoModel(editorPolynomial: graph, showingEditorPolynomial: true)
+        let annotations = model.editorFeatureAnnotations
+        XCTAssertEqual(annotations.count, 3)
+        XCTAssertEqual(annotations.filter { $0.kinds == [.root] }.count, 2)
+        XCTAssertEqual(annotations.filter { $0.kinds == [.minimum] }.count, 1)
+    }
     func testExactSampledTrigonometricIntersectionsAreIsolatedAndNotDuplicated() throws {
         let viewport = GraphViewport(xMin: -1, xMax: 1, yMin: -1, yMax: 1)
         let sine = try XCTUnwrap(TrigonometricGraph(snapshot: EditorSnapshot(expression: [.function("sin", [.variable("x")], close: .real)], cursor: Cursor()), degrees: false))
@@ -99,9 +148,9 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertTrue(nonlinear.hasNonlinearArgument)
         XCTAssertEqual(nonlinear.value(at: 30.0.squareRoot()), 0.5, accuracy: 1e-12)
         let nonlinearFeatures = nonlinear.features(in: .defaultViewport)
-        XCTAssertEqual(nonlinearFeatures.count, 1)
-        XCTAssertEqual(nonlinearFeatures.first?.kind, .root)
-        XCTAssertEqual(nonlinearFeatures.first?.x, 0)
+        XCTAssertEqual(nonlinearFeatures.count, 2)
+        XCTAssertEqual(Set(nonlinearFeatures.map(\.kind)), Set([.root, .minimum]))
+        XCTAssertTrue(nonlinearFeatures.allSatisfy { $0.x == 0 && $0.y == 0 })
         XCTAssertTrue(nonlinear.features(in: GraphViewport(xMin: 0.5, xMax: 2, yMin: -1, yMax: 1)).isEmpty)
         XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.power([.variable("x")], [.number("17")])]), degrees: true))
         XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.paren([.variable("x")], close: .ghost)]), degrees: true))

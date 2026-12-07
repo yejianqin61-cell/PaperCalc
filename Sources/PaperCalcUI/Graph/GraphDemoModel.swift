@@ -220,9 +220,9 @@ public struct TrigonometricGraph: Equatable, Sendable {
                     let left = value(at: x - step), right = value(at: x + step)
                     guard y.isFinite, derivative.isFinite, abs(derivative) > 1e-8,
                           y >= viewport.yMin, y <= viewport.yMax,
-                          left.isFinite, right.isFinite,
-                          !result.contains(where: { abs($0.x - x) <= max(viewport.xSpan * 1e-12, 1e-12) }) else { continue }
+                          left.isFinite, right.isFinite else { continue }
                     let kind: PolynomialGraphFeature.Kind = (feature.kind == .minimum) == (derivative > 0) ? .minimum : .maximum
+                    guard !result.contains(where: { $0.kind == kind && abs($0.x - x) <= max(viewport.xSpan * 1e-12, 1e-12) }) else { continue }
                     guard kind == .minimum ? (y < left && y < right) : (y > left && y > right) else { continue }
                     result.append(PolynomialGraphFeature(kind: kind, x: x, y: y))
                 }
@@ -336,6 +336,22 @@ public struct GraphViewport: Equatable, Sendable {
     }
 }
 
+public struct GraphFeatureAnnotation: Equatable, Sendable {
+    public let x: Double
+    public let y: Double
+    public let kinds: [PolynomialGraphFeature.Kind]
+
+    public var label: String {
+        kinds.map { kind in
+            switch kind {
+            case .root: return "根"
+            case .minimum: return "极小"
+            case .maximum: return "极大"
+            }
+        }.joined(separator: "、")
+    }
+}
+
 public struct GraphDemoModel: Equatable, Sendable {
     public var selectedFunction: DemoFunction
     public var viewport: GraphViewport
@@ -394,6 +410,21 @@ public struct GraphDemoModel: Equatable, Sendable {
         guard showingEditorPolynomial else { return [] }
         if let editorPolynomial { return editorPolynomial.features(in: viewport) }
         return editorTrigonometric?.features(in: viewport) ?? []
+    }
+
+    /// Combine only exactly coincident points, retaining each feature type.
+    public var editorFeatureAnnotations: [GraphFeatureAnnotation] {
+        var groups: [GraphFeatureAnnotation] = []
+        for feature in editorFeatures {
+            if let index = groups.firstIndex(where: { $0.x == feature.x && $0.y == feature.y }) {
+                let current = groups[index]
+                guard !current.kinds.contains(feature.kind) else { continue }
+                groups[index] = GraphFeatureAnnotation(x: current.x, y: current.y, kinds: current.kinds + [feature.kind])
+            } else {
+                groups.append(GraphFeatureAnnotation(x: feature.x, y: feature.y, kinds: [feature.kind]))
+            }
+        }
+        return groups
     }
 
     public func evaluate(at x: Double) -> Double {
