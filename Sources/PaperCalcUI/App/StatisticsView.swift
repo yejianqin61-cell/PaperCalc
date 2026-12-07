@@ -69,7 +69,7 @@ struct StatisticsView: View {
                         Text("样本协方差：\(result.sampleCovariance ?? (result.count < 2 ? "至少需要两个数据" : "超出精确支持范围"))")
                         if let slope = result.slope, let intercept = result.intercept {
                             Text("回归：y = (\(slope))x + (\(intercept))")
-                        } else { Text("回归不可确定：X 数据没有变化") }
+                        } else { Text(result.regressionOutOfRange ? "回归超出精确支持范围" : "回归不可确定：X 数据没有变化") }
                         Text("决定系数 R²：\(result.determination ?? (result.determinationOutOfRange ? "超出支持范围" : "数据没有变化，无法计算"))")
                         Text("Pearson 相关系数 r：\(result.correlation ?? (result.correlationOutOfRange ? "超出精确支持范围" : "数据没有变化，无法计算"))")
                     }.accessibilityIdentifier("statistics-paired-result")

@@ -24,9 +24,12 @@ public enum ExactStatistics {
         public let populationCovariance: String
         /// nil means one observation or the result exceeds the exact range.
         public let sampleCovariance: String?
-        /// Least-squares y = slope*x + intercept; nil when x has no variation.
+        /// Least-squares y = slope*x + intercept; nil when x has no variation
+        /// or the slope exceeds the exact arithmetic range.
         public let slope: String?
         public let intercept: String?
+        /// True when the slope or intercept exceeds the exact arithmetic range.
+        public let regressionOutOfRange: Bool
         /// R² is undefined when either variable has no variation.
         public let determination: String?
         /// True if R² could not be represented within the exact arithmetic range.
@@ -179,14 +182,14 @@ public enum ExactStatistics {
             try Task<Never, Never>.checkCancellation()
             return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
                                 populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
-                                slope: nil, intercept: nil, determination: nil, determinationOutOfRange: false,
+                                slope: nil, intercept: nil, regressionOutOfRange: false, determination: nil, determinationOutOfRange: false,
                                 correlation: nil, correlationOutOfRange: false)
         }
         if ys.dropFirst().allSatisfy({ $0 == ys[0] }) {
             try Task<Never, Never>.checkCancellation()
             return PairedResult(count: xs.count, meanX: meanX, meanY: meanY,
                                 populationCovariance: "0", sampleCovariance: xs.count > 1 ? "0" : nil,
-                                slope: "0", intercept: meanY,
+                                slope: "0", intercept: meanY, regressionOutOfRange: false,
                                 determination: nil, determinationOutOfRange: false,
                                 correlation: nil, correlationOutOfRange: false)
         }
@@ -263,8 +266,16 @@ public enum ExactStatistics {
                 } catch ExactCalculation.Failure.outOfRange { sample = nil }
             } else { sample = try calculate(sxy, "/", String(xs.count - 1)) }
         } else { sample = nil }
-        let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)
-        let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
+        var slope: String?, intercept: String?
+        var regressionOutOfRange = false
+        if sxx != "0" {
+            do { slope = try calculate(sxy, "/", sxx) }
+            catch ExactCalculation.Failure.outOfRange { regressionOutOfRange = true }
+            if let slope {
+                do { intercept = try calculate(meanY, "-", calculate(slope, "*", meanX)) }
+                catch ExactCalculation.Failure.outOfRange { regressionOutOfRange = true }
+            }
+        }
         var determination: String?
         var determinationOutOfRange = false
         let (correlationXX, correlationXY, correlationYY) = correlationSums ?? (sxx, sxy, syy)
@@ -288,7 +299,7 @@ public enum ExactStatistics {
             } else { correlationOutOfRange = true }
         }
         return PairedResult(count: xs.count, meanX: meanX, meanY: meanY, populationCovariance: population,
-                            sampleCovariance: sample, slope: slope, intercept: intercept, determination: determination,
+                            sampleCovariance: sample, slope: slope, intercept: intercept, regressionOutOfRange: regressionOutOfRange, determination: determination,
                             determinationOutOfRange: determinationOutOfRange, correlation: correlation,
                             correlationOutOfRange: correlationOutOfRange)
     }

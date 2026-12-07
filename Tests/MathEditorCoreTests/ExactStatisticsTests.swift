@@ -12,6 +12,27 @@ final class ExactStatisticsTests: XCTestCase {
         XCTAssertNil(result.sampleStandardDeviation)
     }
 
+    func testCovarianceSurvivesRegressionSlopeOverflow() throws {
+        let x = ["-1/2", "1/2"]
+        for (y, sign) in [(["-5000000000000000000", "5000000000000000000"], ""),
+                          (["5000000000000000000", "-5000000000000000000"], "-")] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, sign + "2500000000000000000")
+            XCTAssertEqual(result.sampleCovariance, sign + "5000000000000000000")
+            XCTAssertNil(result.slope)
+            XCTAssertNil(result.intercept)
+            XCTAssertTrue(result.regressionOutOfRange)
+        }
+        let constant = try ExactStatistics.summarizePairs(x: ["1", "1"], y: ["1", "2"])
+        XCTAssertFalse(constant.regressionOutOfRange)
+    }
+    func testCovarianceSurvivesRegressionInterceptOverflow() throws {
+        let result = try ExactStatistics.summarizePairs(x: ["1", "2"], y: ["-9000000000000000000", "0"])
+        XCTAssertEqual(result.populationCovariance, "2250000000000000000")
+        XCTAssertEqual(result.slope, "9000000000000000000")
+        XCTAssertNil(result.intercept)
+        XCTAssertTrue(result.regressionOutOfRange)
+    }
     func testPopulationAndRegressionSurviveSampleCovarianceOverflow() throws {
         let x = ["-2500000000", "2500000000"]
         for (y, sign) in [(x, ""), (Array(x.reversed()), "-")] {

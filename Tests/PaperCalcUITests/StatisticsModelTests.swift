@@ -2,6 +2,17 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testRegressionOverflowRetainsCovariance() {
+        var model = StatisticsModel()
+        model.setMode(.paired)
+        model.setInput("-1/2,1/2")
+        model.setPairedInput("-5000000000000000000,5000000000000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.pairedResult?.populationCovariance, "2500000000000000000")
+        XCTAssertEqual(model.pairedResult?.regressionOutOfRange, true)
+    }
+
     func testSampleCovarianceOverflowRetainsRegression() {
         var model = StatisticsModel()
         model.setMode(.paired)
