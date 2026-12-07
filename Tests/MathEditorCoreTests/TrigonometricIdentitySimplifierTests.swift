@@ -20,6 +20,16 @@ final class TrigonometricIdentitySimplifierTests: XCTestCase {
             }
         }
     }
+    func testDoubleAngleProductAndDifference() throws {
+        let argument: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1")]
+        let sine = function("sin", argument), cosine = function("cos", argument)
+        XCTAssertEqual(try TrigonometricIdentitySimplifier.simplify(snapshot([sine, .operatorSymbol("*"), cosine])), "(1/2)×sin((2)×x + 2)")
+        XCTAssertEqual(try TrigonometricIdentitySimplifier.simplify(snapshot([cosine, .operatorSymbol("*"), sine])), "(1/2)×sin((2)×x + 2)")
+        XCTAssertEqual(try TrigonometricIdentitySimplifier.simplify(snapshot([square(cosine), .operatorSymbol("-"), square(sine)])), "cos((2)×x + 2)")
+        let other = function("sin", [.variable("x")])
+        XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([sine, .operatorSymbol("*"), function("cos", [.variable("x")])])))
+        XCTAssertThrowsError(try TrigonometricIdentitySimplifier.simplify(snapshot([square(other), .operatorSymbol("-"), square(function("cos", [.variable("x")]))])))
+    }
     func testDoubleAngleChecksTheOffsetExactly() throws {
         let sine: [FormulaNode] = [.variable("x"), .operatorSymbol("+"), .number("1")]
         let valid: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("+"), .number("2")]

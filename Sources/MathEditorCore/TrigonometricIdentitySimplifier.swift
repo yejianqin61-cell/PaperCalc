@@ -43,6 +43,25 @@ public enum TrigonometricIdentitySimplifier {
                 }
             }
         }
+        if nodes.count == 3 {
+            if nodes[1] == .operatorSymbol("*") {
+                for (first, second) in [(nodes[0], nodes[2]), (nodes[2], nodes[0])] {
+                    if let sine = argument(first, name: "sin", squared: false),
+                       let cosine = argument(second, name: "cos", squared: false), sine == cosine {
+                        let doubled = try coefficients(sine).map(twice)
+                        try Task<Never, Never>.checkCancellation()
+                        return "(1/2)×sin(\(RationalPolynomialReduction.format(doubled)))"
+                    }
+                }
+            }
+            if nodes[1] == .operatorSymbol("-"),
+               let cosine = argument(nodes[0], name: "cos", squared: true),
+               let sine = argument(nodes[2], name: "sin", squared: true), cosine == sine {
+                let doubled = try coefficients(sine).map(twice)
+                try Task<Never, Never>.checkCancellation()
+                return "cos(\(RationalPolynomialReduction.format(doubled)))"
+            }
+        }
         func doubleAngle(_ cosine: FormulaNode, _ tail: [FormulaNode]) throws -> Bool {
             guard let cosArgument = argument(cosine, name: "cos", squared: false) else { return false }
             let sineNode: FormulaNode
