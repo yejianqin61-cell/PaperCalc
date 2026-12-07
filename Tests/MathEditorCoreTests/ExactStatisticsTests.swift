@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testLargeYVarianceCanStillYieldExactCorrelation() throws {
+        let x = ["-1", "0", "0", "0", "1"]
+        let y = ["-4000000000", "0", "0", "0", "4000000000"]
+        let result = try ExactStatistics.summarizePairs(x: x, y: y)
+        XCTAssertEqual(result.populationCovariance, "1600000000")
+        XCTAssertEqual(result.sampleCovariance, "2000000000")
+        XCTAssertEqual(result.slope, "4000000000")
+        XCTAssertEqual(result.intercept, "0")
+        XCTAssertEqual(result.determination, "1")
+        XCTAssertEqual(result.correlation, "1")
+        XCTAssertFalse(result.determinationOutOfRange)
+        XCTAssertFalse(result.correlationOutOfRange)
+    }
     func testLargePairedValuesUseBoundedNormalizedSums() throws {
         let x = ["-4000000000", "0", "0", "0", "4000000000"]
         for (y, sign) in [(x, "1"), (x.reversed().map { $0 }, "-1")] {
@@ -139,9 +152,16 @@ final class ExactStatisticsTests: XCTestCase {
         let largeY = try ExactStatistics.summarizePairs(x: ["0", "1"], y: ["3000000000", "-3000000000"])
         XCTAssertEqual(largeY.slope, "-6000000000")
         XCTAssertEqual(largeY.intercept, "3000000000")
-        XCTAssertNil(largeY.determination)
-        XCTAssertTrue(largeY.determinationOutOfRange)
-        XCTAssertTrue(largeY.correlationOutOfRange)
+        XCTAssertEqual(largeY.determination, "1")
+        XCTAssertEqual(largeY.correlation, "-1")
+        XCTAssertFalse(largeY.determinationOutOfRange)
+        XCTAssertFalse(largeY.correlationOutOfRange)
+        let tooLargeY = try ExactStatistics.summarizePairs(x: ["0", "1"], y: ["6000000000", "-6000000000"])
+        XCTAssertEqual(tooLargeY.slope, "-12000000000")
+        XCTAssertEqual(tooLargeY.intercept, "6000000000")
+        XCTAssertNil(tooLargeY.determination)
+        XCTAssertTrue(tooLargeY.determinationOutOfRange)
+        XCTAssertTrue(tooLargeY.correlationOutOfRange)
         let singleton = try ExactStatistics.summarizePairs(x: ["1"], y: ["2"])
         XCTAssertNil(singleton.sampleCovariance)
         XCTAssertNil(singleton.slope)

@@ -213,6 +213,16 @@ public enum ExactStatistics {
             (sxx, sxy, syy) = try centeredSums(divisor: xs.count)
             normalized = true
         }
+        var correlationSums: (String, String, String?)?
+        if !normalized, syy == nil, sxy != "0" {
+            do {
+                let scaled = try centeredSums(divisor: xs.count)
+                if scaled.2 != nil { correlationSums = scaled }
+            } catch ExactCalculation.Failure.outOfRange {
+                // Retain the original covariance and regression when scaling
+                // introduces its own unrepresentable intermediate value.
+            }
+        }
         let population = normalized ? sxy : try calculate(sxy, "/", String(xs.count))
         let sample: String?
         if xs.count > 1 {
@@ -227,10 +237,11 @@ public enum ExactStatistics {
         let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
         var determination: String?
         var determinationOutOfRange = false
-        if sxx != "0" {
-            if let syy {
-                if syy != "0" {
-                    do { determination = try calculate(calculate(sxy, "/", sxx), "*", calculate(sxy, "/", syy)) }
+        let (correlationXX, correlationXY, correlationYY) = correlationSums ?? (sxx, sxy, syy)
+        if correlationXX != "0" {
+            if let correlationYY {
+                if correlationYY != "0" {
+                    do { determination = try calculate(calculate(correlationXY, "/", correlationXX), "*", calculate(correlationXY, "/", correlationYY)) }
                     catch ExactCalculation.Failure.outOfRange { determinationOutOfRange = true }
                 }
             } else if sxy == "0" {
