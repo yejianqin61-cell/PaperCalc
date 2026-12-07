@@ -48,10 +48,7 @@ public final class JournaledHistoryStore: RecoverableHistoryAccess, @unchecked S
     }
 
     public func search(_ query: String) throws -> [CalculationHistoryEntry] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entries = try load()
-        guard !term.isEmpty else { return entries }
-        return entries.filter { $0.formulaText.localizedCaseInsensitiveContains(term) || $0.result.localizedCaseInsensitiveContains(term) }
+        HistorySearch.filter(try load(), query: query)
     }
 
     public func append(_ entry: CalculationHistoryEntry) throws {

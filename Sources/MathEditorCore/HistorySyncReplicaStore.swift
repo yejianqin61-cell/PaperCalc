@@ -60,12 +60,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     }
 
     public func search(_ query: String) throws -> [CalculationHistoryEntry] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entries = try visibleEntries()
-        guard !term.isEmpty else { return entries }
-        return entries.filter {
-            $0.formulaText.localizedCaseInsensitiveContains(term) || $0.result.localizedCaseInsensitiveContains(term)
-        }
+        HistorySearch.filter(try visibleEntries(), query: query)
     }
 
     /// Repeating the same save is a no-op; edits advance past observed versions.
