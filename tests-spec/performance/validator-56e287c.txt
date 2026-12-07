@@ -1,0 +1,6 @@
+ordinary: n=1000 p50=0.000401ms p95=0.000411ms p99=0.000411ms max=0.000551ms
+wide-3999-nodes: n=100 p50=0.176415ms p95=0.208663ms p99=0.219579ms max=0.240872ms
+500-radian-tangents: n=100 p50=1.250646ms p95=1.904807ms p99=2.500660ms max=2.508733ms
+500-reduced-fractional-powers: n=100 p50=1.854241ms p95=1.997086ms p99=2.036925ms max=2.056915ms
+depth-limit: n=300 p50=0.004427ms p95=0.004607ms p99=0.006390ms max=0.026139ms
+diagnostic checksum: 310

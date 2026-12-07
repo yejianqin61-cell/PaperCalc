@@ -14,3 +14,5 @@ Observed 2026-12-06 in this Linux x86_64 workspace, Swift 6.0.3, AMD EPYC 9V45, 
 These are local observations of the validator only, not iPhone measurements or proof of the project's device, UI, or end-to-end latency requirements.
 
 After fractional-power diagnostics, measured 2026-12-06 in the same Linux workspace with an optimized build: 500 valid negative-base powers with exponent 2/6, 100 iterations, p50 1.470450 ms, p95 1.519413 ms, p99 1.581117 ms, max 1.800388 ms. The benchmark asserts that this scenario has no diagnostics so it does not stop at the diagnostic limit. This is not an iPhone or end-to-end measurement.
+
+Current candidate local benchmark on 2026-12-07 is recorded in [T-B-129](../../docs/summary/T-B-129.md), with [raw output](validator-56e287c.txt). It measures the validator alone on Linux and does not replace Apple device or end-to-end acceptance.
