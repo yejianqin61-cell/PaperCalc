@@ -4,6 +4,21 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class NumericExponentialIntegralWiringTests: XCTestCase {
+    func testComplexExponentialInputRoutesToBackground() async {
+        let x = FormulaNode.variable("x")
+        let term = FormulaNode.power([x, .operatorSymbol("+"), .number("1")], [.number("16")])
+        let sum = (0..<50).flatMap { $0 == 0 ? [term] : [.operatorSymbol("+"), term] }
+        let body: [FormulaNode] = [.power([.variable("e")], [.paren(sum, close: .real)])]
+        let snapshot = EditorSnapshot(expression: [.integral(lower: [.number("0")], upper: [.number("1")], body: body, variable: "x")], cursor: Cursor())
+        let entry = CalculationHistoryEntry(snapshot: snapshot, formulaText: "test", result: "0", angleUnit: "DEG", displayPrecision: 10)
+        await MainActor.run {
+            let scheduler = CalculationScheduler()
+            let model = CalculatorScreenModel(enableAnimation: false, calculationScheduler: scheduler)
+            model.restoreHistory(entry)
+            XCTAssertEqual(scheduler.state, .working)
+            scheduler.cancel()
+        }
+    }
     func testExponentialIntegralHistoryAndAnswerSurviveRestart() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
