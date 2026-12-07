@@ -56,6 +56,7 @@ struct VectorCalculatorView: View {
                     Section("精确结果") { Text(result).textSelection(.enabled).accessibilityIdentifier("vector-result") }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("向量")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear {

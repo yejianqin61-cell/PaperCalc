@@ -225,7 +225,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
         func reveal(_ element: XCUIElement) {
-            for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+            for _ in 0..<8 where !element.isHittable { app.collectionViews.firstMatch.swipeUp() }
             XCTAssertTrue(element.waitForExistence(timeout: 5))
             XCTAssertTrue(element.isHittable)
         }
@@ -298,7 +298,7 @@ final class PaperCalcAppUITests: XCTestCase {
         open.tap()
 
         func reveal(_ element: XCUIElement) {
-            for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+            for _ in 0..<8 where !element.isHittable { app.collectionViews.firstMatch.swipeUp() }
             XCTAssertTrue(element.waitForExistence(timeout: 5))
             XCTAssertTrue(element.isHittable)
         }
@@ -323,6 +323,7 @@ final class PaperCalcAppUITests: XCTestCase {
 
         app.buttons["完成"].tap()
         precision.tap()
+        app.buttons["21–30 位"].tap()
         app.buttons["30 位"].tap()
         open.tap()
         reveal(result)
@@ -335,6 +336,7 @@ final class PaperCalcAppUITests: XCTestCase {
     @MainActor
     func testInverseHyperbolicSineLongPressAndResult() {
         let app = XCUIApplication()
+        app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
         XCTAssertTrue(app.buttons["tab-函数"].waitForExistence(timeout: 15))
         app.buttons["tab-函数"].tap()
@@ -344,6 +346,7 @@ final class PaperCalcAppUITests: XCTestCase {
         let inverse = app.buttons["variant-sinh⁻¹"]
         XCTAssertTrue(inverse.waitForExistence(timeout: 5))
         inverse.tap()
+        if !app.buttons["key-1"].exists { app.buttons["tab-基础"].tap() }
         XCTAssertTrue(app.buttons["key-1"].waitForExistence(timeout: 5))
         app.buttons["key-1"].tap()
         let preview = app.staticTexts["calculation-preview"]
@@ -569,6 +572,7 @@ final class PaperCalcAppUITests: XCTestCase {
     @MainActor
     func testSquareRootPreviewAndDecimalResult() {
         let app = XCUIApplication()
+        app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
         XCTAssertTrue(app.buttons["key-√"].waitForExistence(timeout: 15))
         app.buttons["key-√"].tap()
@@ -605,6 +609,7 @@ final class PaperCalcAppUITests: XCTestCase {
         format.tap()
         XCTAssertEqual(result.label, "0.8333333333")
         app.buttons["calculation-precision"].tap()
+        app.buttons["21–30 位"].tap()
         app.buttons["30 位"].tap()
         XCTAssertEqual(result.label, "0.833333333333333333333333333333")
         format.tap()

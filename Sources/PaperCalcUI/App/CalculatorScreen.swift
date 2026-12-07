@@ -538,10 +538,9 @@ public struct CalculatorScreen: View {
             .accessibilityIdentifier("open-graph-demo-button")
 
             Menu {
-                ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { precision in
-                    Button("\(precision) 位") {
-                        model.setDisplayPrecision(precision)
-                    }
+                precisionOptions(10...20)
+                Menu("21–30 位") {
+                    precisionOptions(21...30)
                 }
             } label: {
                 Text("\(model.displayPrecision) 位")
@@ -573,6 +572,14 @@ public struct CalculatorScreen: View {
             .font(.system(size: 12))
             .foregroundStyle(SemanticColors.inkSecondary)
             .accessibilityIdentifier("history-open")
+        }
+    }
+
+    private func precisionOptions(_ range: ClosedRange<Int>) -> some View {
+        ForEach(range, id: \.self) { precision in
+            Button("\(precision) 位") {
+                model.setDisplayPrecision(precision)
+            }
         }
     }
 

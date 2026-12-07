@@ -60,6 +60,7 @@ struct LinearSystemView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("一次方程组")
             .toolbar { Button("完成") { dismiss() } }
         }
