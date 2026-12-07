@@ -253,8 +253,12 @@ public final class CalculatorScreenModel {
         let approximation: String?
     }
     private var pendingHistory: [PendingHistory] = []
+    public private(set) var hasDurableHistoryRecoveryFailure = false
     public var pendingHistoryCount: Int { pendingHistory.count }
     public var pendingHistoryNotice: String? {
+        if hasDurableHistoryRecoveryFailure {
+            return "历史恢复未完成；部分记录可能尚未写入日志，退出后可能无法恢复。"
+        }
         guard !pendingHistory.isEmpty else { return nil }
         return "\(pendingHistory.count) 条记录等待确认保存，退出应用后可能无法恢复。"
     }
@@ -502,15 +506,13 @@ public final class CalculatorScreenModel {
             catch { self.variableMessage = "变量读取失败" }
         }
         if let historyStore {
+            if let journaled = historyStore as? JournaledHistoryStore {
+                do { try journaled.recover() }
+                catch { self.hasDurableHistoryRecoveryFailure = true; updateHistoryError(nil) }
+            }
             do {
-                let latest = try historyStore.load().first
-                self.lastAnswer = latest.map { entry in
-                    let valid = !FormulaValidator.validate(entry.snapshot).contains { $0.kind == .tooComplex }
-                    let resolved = valid ? self.resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:]) : entry.snapshot
-                    return Self.reusableAnswer(result: entry.result, snapshot: resolved)
-                }
-                self.lastAnswerApproximation = latest?.approximateValue
-            } catch { self.historyError = "历史读取失败" }
+                try refreshLastAnswer(from: historyStore)
+            } catch { updateHistoryError("历史读取失败") }
         }
         self.calculationScheduler.onStateChange = { [weak self] state in
             guard let self else { return }
@@ -1349,13 +1351,26 @@ public final class CalculatorScreenModel {
 
     private func flushPendingHistory() -> Bool {
         guard let historyStore else { return pendingHistory.isEmpty }
+        if pendingHistory.isEmpty, hasDurableHistoryRecoveryFailure,
+           let journaled = historyStore as? JournaledHistoryStore {
+            do {
+                try journaled.recover()
+                try refreshLastAnswer(from: journaled)
+                hasDurableHistoryRecoveryFailure = false
+            } catch {
+                updateHistoryError(nil)
+                return false
+            }
+        }
         while let pending = pendingHistory.first {
             do {
                 try historyStore.append(pending.entry)
+                hasDurableHistoryRecoveryFailure = false
                 lastAnswer = pending.answer
                 lastAnswerApproximation = pending.approximation
                 pendingHistory.removeFirst()
             } catch {
+                if historyStore is JournaledHistoryStore { hasDurableHistoryRecoveryFailure = true }
                 updateHistoryError(nil)
                 return false
             }
@@ -1512,7 +1527,15 @@ public final class CalculatorScreenModel {
             onStateChange?()
             return true
         }
-        catch { updateHistoryError("历史删除失败"); onStateChange?(); return false }
+        catch {
+            if let journaled = historyStore as? JournaledHistoryStore {
+                hasDurableHistoryRecoveryFailure = true
+                if (try? journaled.hasRecordedDeletion(id: id)) == true {
+                    pendingHistory.removeAll { $0.entry.id == id }
+                }
+            }
+            updateHistoryError("历史删除失败"); onStateChange?(); return false
+        }
     }
 
     public func restoreHistory(_ entry: CalculationHistoryEntry) {
@@ -1536,8 +1559,18 @@ public final class CalculatorScreenModel {
     }
 
     private func updateHistoryError(_ detail: String?) {
-        historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", detail].compactMap { $0 }).joined(separator: "；")
+        historyError = ([pendingHistory.isEmpty ? nil : "历史保存失败", hasDurableHistoryRecoveryFailure ? "历史恢复失败" : nil, detail].compactMap { $0 }).joined(separator: "；")
         if historyError?.isEmpty == true { historyError = nil }
+    }
+
+    private func refreshLastAnswer(from store: any CalculationHistoryAccess) throws {
+        let latest = try store.load().first
+        lastAnswer = latest.map { entry in
+            let valid = !FormulaValidator.validate(entry.snapshot).contains { $0.kind == .tooComplex }
+            let resolved = valid ? resolvedSnapshot(entry.snapshot, bindings: entry.variableBindings ?? [:]) : entry.snapshot
+            return Self.reusableAnswer(result: entry.result, snapshot: resolved)
+        }
+        lastAnswerApproximation = latest?.approximateValue
     }
 
     public func locateFirstDiagnostic() {

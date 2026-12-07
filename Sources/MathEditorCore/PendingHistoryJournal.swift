@@ -56,6 +56,13 @@ public final class PendingHistoryJournal: @unchecked Sendable {
         try HistorySyncFileLock.withLock(for: fileURL) { try loadUnlocked().deletions ?? [] }
     }
 
+    func hasDeletion(id: UUID) throws -> Bool {
+        try HistorySyncFileLock.withLock(for: fileURL) {
+            let archive = try loadUnlocked()
+            return (archive.deletions ?? []).contains(id) || (archive.deletedIDs ?? []).contains(id)
+        }
+    }
+
     func stageDeletion(id: UUID) throws {
         try HistorySyncFileLock.withLock(for: fileURL) {
             var archive = try loadUnlocked()

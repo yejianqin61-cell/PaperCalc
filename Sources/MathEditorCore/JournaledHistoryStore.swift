@@ -68,4 +68,5 @@ public final class JournaledHistoryStore: CalculationHistoryAccess, @unchecked S
 
     public func pendingWriteCount() throws -> Int { try journal.load().count }
     public func pendingDeletionCount() throws -> Int { try journal.pendingDeletions().count }
+    public func hasRecordedDeletion(id: UUID) throws -> Bool { try journal.hasDeletion(id: id) }
 }
