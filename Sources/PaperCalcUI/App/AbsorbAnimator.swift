@@ -1143,6 +1143,10 @@ public final class CalculatorScreenModel {
             calculationScheduler.start { degenerate.result }
         }
         if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
+           calculationScheduler.state == .idle, SameBaseExponentialEquation.isCandidate(snapshot) {
+            calculationScheduler.start { try SameBaseExponentialEquation.solve(snapshot) }
+        }
+        if case .failure(ExactCalculation.Failure.unsupported) = evaluation,
            calculationScheduler.state == .idle, IntegerExponentialEquation.isCandidate(snapshot) {
             calculationScheduler.start { try IntegerExponentialEquation.solve(snapshot) }
         }

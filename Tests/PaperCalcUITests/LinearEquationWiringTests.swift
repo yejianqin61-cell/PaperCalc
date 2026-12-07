@@ -4,6 +4,15 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class LinearEquationWiringTests: XCTestCase {
+    func testSameBaseExponentialEquationFromKeyboard() async throws {
+        let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
+        await MainActor.run {
+            for key in ["eˣ", "x", "→", "方程＝", "eˣ", "2", "→", "="] { model.sendKey(key) }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(model.calculationResult, "x = 2", "snapshot: \(model.snapshot)") }
+    }
+
     func testNonintegerExponentialRootIsNotReportedAsNoSolution() async throws {
         let model = await MainActor.run { CalculatorScreenModel(enableAnimation: false) }
         await MainActor.run {
