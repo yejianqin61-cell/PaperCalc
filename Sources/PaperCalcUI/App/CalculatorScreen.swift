@@ -20,6 +20,9 @@ public struct CalculatorScreen: View {
     @State private var isShowingExpansion = false
     @State private var expansionSnapshot: EditorSnapshot?
     @State private var expansionDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingPolynomialLimit = false
+    @State private var limitSnapshot: EditorSnapshot?
+    @State private var limitDisplaySnapshot: EditorSnapshot?
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
     @State private var isShowingComplex = false
@@ -258,6 +261,11 @@ public struct CalculatorScreen: View {
                 PolynomialExpansionView(snapshot: snapshot, displaySnapshot: displaySnapshot, expand: asynchronousExpansion)
             }
         }
+        .sheet(isPresented: $isShowingPolynomialLimit) {
+            if let snapshot = limitSnapshot, let displaySnapshot = limitDisplaySnapshot {
+                PolynomialFiniteLimitView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
         .sheet(isPresented: $isShowingBinomial) {
             BinomialView(model: $binomialModel) { precision in model.setDisplayPrecision(precision); revision &+= 1 }
         }
@@ -335,6 +343,11 @@ public struct CalculatorScreen: View {
                     }
                         .accessibilityIdentifier("expansion-open")
                 }
+                Button("多项式极限") {
+                    limitSnapshot = model.graphSnapshot
+                    limitDisplaySnapshot = model.snapshot
+                    isShowingPolynomialLimit = true
+                }.accessibilityIdentifier("polynomial-limit-open")
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")
             } label: {
