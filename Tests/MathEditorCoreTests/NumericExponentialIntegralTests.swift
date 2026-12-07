@@ -26,7 +26,8 @@ final class NumericExponentialIntegralTests: XCTestCase {
             let input = integral(exponent, number(item.lower), number(item.upper))
             let actual = try XCTUnwrap(Double(NumericExponentialIntegral.evaluate(input)))
             let expected = try XCTUnwrap(Double(item.expected))
-            XCTAssertEqual(actual, expected, accuracy: 1e-12 * max(1, abs(expected)), "case \(index)")
+            XCTAssertNotEqual(expected, 0, "case \(index) must use an absolute tolerance for a zero reference")
+            XCTAssertEqual(actual / expected, 1, accuracy: 1e-12, "case \(index)")
         }
     }
     private func integral(_ exponent: [FormulaNode], _ lower: [FormulaNode], _ upper: [FormulaNode]) -> EditorSnapshot {
@@ -58,6 +59,17 @@ final class NumericExponentialIntegralTests: XCTestCase {
         let wide = integral(x, [.operatorSymbol("-"), .number("500")], [.number("500")])
         let result = try XCTUnwrap(Double(NumericExponentialIntegral.evaluate(wide)))
         XCTAssertEqual(result / 1.4035922178528375e217, 1, accuracy: 1e-12)
+    }
+    func testTinyIntegralRetainsRelativeAccuracyInBothDirections() throws {
+        let exponent: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("100")]
+        let lower: [FormulaNode] = [.operatorSymbol("-"), .number("600")]
+        let upper: [FormulaNode] = [.operatorSymbol("-"), .number("599")]
+        // Decimal with 60 digits: exp(-699) - exp(-700).
+        let reference = 1.69417030396262986001273440130213636507511902623666255738230e-304
+        let forward = try XCTUnwrap(Double(NumericExponentialIntegral.evaluate(integral(exponent, lower, upper))))
+        let backward = try XCTUnwrap(Double(NumericExponentialIntegral.evaluate(integral(exponent, upper, lower))))
+        XCTAssertEqual(forward / reference, 1, accuracy: 1e-12)
+        XCTAssertEqual(backward / reference, -1, accuracy: 1e-12)
     }
     func testRejectsUnsupportedAndUnsafeInputs() {
         let x = FormulaNode.variable("x")
