@@ -39,6 +39,22 @@ final class FormulaValidatorTests: XCTestCase {
         for text in [".5", "1.", "0.0"] { XCTAssertTrue(validate([.number(text)]).isEmpty) }
     }
 
+    func testZeroPositivePowerAsDivisor() {
+        for exponent in ["1", "2", "10"] {
+            let power = FormulaNode.power([.number("0")], [.number(exponent)])
+            XCTAssertEqual(validate([.number("1"), .operatorSymbol("/"), power]).first?.kind, .zeroDenominator)
+            XCTAssertEqual(validate([.fraction([.number("1")], [power])]).first?.kind, .zeroDenominator)
+            XCTAssertEqual(validate([.number("1"), .operatorSymbol("mod"), power]).first?.kind, .zeroDivisor)
+        }
+        for exponent: [FormulaNode] in [[.number("0")], [.variable("x")], [.operatorSymbol("-"), .number("1")]] {
+            let power = FormulaNode.power([.number("0")], exponent)
+            let result = validate([.number("1"), .operatorSymbol("/"), power])
+            XCTAssertFalse(result.contains { $0.kind == .zeroDenominator && $0.cursor.path.isEmpty })
+        }
+        let factorial = FormulaNode.power([.number("0"), .operatorSymbol("!")], [.number("2")])
+        XCTAssertTrue(validate([.number("1"), .operatorSymbol("/"), factorial]).isEmpty)
+    }
+
     func testZeroToNegativePowerIsDiagnosedConservatively() {
         let bad: [[FormulaNode]] = [
             [.power([.number("0")], [.operatorSymbol("-"), .number("1")])],

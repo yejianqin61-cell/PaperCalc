@@ -163,6 +163,11 @@ public enum FormulaValidator {
             guard depth < 8 else { return false }
             if literal(nodes)?.isZero == true { return true }
             if nodes.count == 1, case let .paren(content, _) = nodes[0] { return zero(content, depth: depth + 1) }
+            if nodes.count == 1, case let .power(base, exponent) = nodes[0],
+               let value = literal(exponent), value.integerKnown, value.isInteger,
+               !value.negative, !value.isZero {
+                return zero(base, depth: depth + 1)
+            }
             var end = nodes.count
             while end > 0 && nodes[end - 1] == .operatorSymbol("%") { end -= 1 }
             if end < nodes.count { return zero(Array(nodes[..<end]), depth: depth + 1) }
