@@ -3,6 +3,35 @@ import XCTest
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testNegativePowerWarningKeepsPreviewAndFormulaAccessibility() {
+        let app = XCUIApplication()
+        app.launch()
+        let negative = app.buttons["key-−"]
+        XCTAssertTrue(negative.waitForExistence(timeout: 15))
+        negative.tap()
+        app.buttons["key-3"].tap()
+        app.buttons["key-x²"].tap()
+
+        let warning = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertEqual(warning.label, "负号在幂外，使用括号可明确底数")
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "-9")
+
+        let editor = app.descendants(matching: .any)["math-editor-view"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let value = editor.value as? String ?? ""
+        XCTAssertTrue(value.contains("幂，底数，3，指数，2"), "Unexpected editor accessibility value: \(value)")
+        XCTAssertTrue(value.contains("光标位于主公式"), "Missing cursor location: \(value)")
+
+        app.buttons["key-="].tap()
+        let result = app.staticTexts["calculation-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "-9")
+    }
+
+    @MainActor
     func testVectorDotProductFromToolsMenu() {
         let app = XCUIApplication()
         app.launch()
