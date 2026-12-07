@@ -3,7 +3,12 @@ import Foundation
 /// Local sync metadata only; the caller supplies and retains a stable device ID.
 /// Access is serialized within this process, not across processes.
 public final class HistorySyncReplicaStore: @unchecked Sendable {
-    public enum Failure: Error, Equatable { case unsupportedVersion(Int), deviceMismatch, duplicateIdentifier, counterOverflow }
+    public enum Failure: Error, Equatable { case unsupportedVersion(Int), deviceMismatch, duplicateIdentifier, counterOverflow, legacyConflict(UUID) }
+    public struct ImportResult: Equatable, Sendable {
+        public let imported: Int
+        public let alreadyPresent: Int
+        public let tombstonesPreserved: Int
+    }
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable {
         let version: Int
@@ -39,6 +44,33 @@ public final class HistorySyncReplicaStore: @unchecked Sendable {
             let merged = try HistorySyncMerge.merge(current, remote)
             guard merged != current else { return }
             try saveUnlocked(merged)
+        }
+    }
+
+    /// Imports one snapshot without changing the legacy store. Repeating this
+    /// method imports entries added since the prior snapshot; tombstones win.
+    public func importLegacy(from legacy: CalculationHistoryStore) throws -> ImportResult {
+        let entries = try legacy.load()
+        return try Self.lock.withLock {
+            let current = try loadUnlocked()
+            let existing = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
+            var added: [HistorySyncRecord] = []
+            var present = 0, deleted = 0
+            for entry in entries {
+                try Task<Never, Never>.checkCancellation()
+                if let prior = existing[entry.id] {
+                    guard let priorEntry = prior.entry else { deleted += 1; continue }
+                    guard priorEntry == entry else { throw Failure.legacyConflict(entry.id) }
+                    present += 1
+                } else {
+                    added.append(HistorySyncRecord(id: entry.id, version: HistorySyncVersion(counter: 1, deviceID: deviceID), entry: entry))
+                }
+            }
+            if !added.isEmpty {
+                let merged = try HistorySyncMerge.merge(current, added)
+                try saveUnlocked(merged)
+            }
+            return ImportResult(imported: added.count, alreadyPresent: present, tombstonesPreserved: deleted)
         }
     }
 

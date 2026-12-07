@@ -17,6 +17,63 @@ final class HistorySyncReplicaStoreTests: XCTestCase {
         return root
     }
 
+    func testLegacyImportIsRepeatableAndPreservesTombstones() throws {
+        let root = try temporaryDirectory()
+        let legacyURL = root.appendingPathComponent("legacy.json")
+        let replicaURL = root.appendingPathComponent("replica.json")
+        let legacy = CalculationHistoryStore(fileURL: legacyURL)
+        let replica = HistorySyncReplicaStore(fileURL: replicaURL, deviceID: deviceA)
+        let first = entry("1")
+        let secondID = UUID(uuidString: "20000000-0000-0000-0000-000000000002")!
+        let second = CalculationHistoryEntry(id: secondID, createdAt: Date(timeIntervalSince1970: 11), snapshot: first.snapshot, formulaText: "2", result: "2", angleUnit: "RAD", displayPrecision: 20)
+        try legacy.append(first)
+        try legacy.append(second)
+        let original = try Data(contentsOf: legacyURL)
+        let initial = try replica.importLegacy(from: legacy)
+        XCTAssertEqual(initial.imported, 2)
+        XCTAssertEqual(initial.alreadyPresent, 0)
+        XCTAssertEqual(try Data(contentsOf: legacyURL), original)
+        let again = try replica.importLegacy(from: legacy)
+        XCTAssertEqual(again.imported, 0)
+        XCTAssertEqual(again.alreadyPresent, 2)
+        try replica.delete(id: id)
+        let reopened = HistorySyncReplicaStore(fileURL: replicaURL, deviceID: deviceA)
+        let afterDelete = try reopened.importLegacy(from: legacy)
+        XCTAssertEqual(afterDelete.tombstonesPreserved, 1)
+        XCTAssertEqual(afterDelete.alreadyPresent, 1)
+        XCTAssertNil(try reopened.snapshot().first(where: { $0.id == id })?.entry)
+        XCTAssertEqual(try Data(contentsOf: legacyURL), original)
+        let thirdID = UUID(uuidString: "30000000-0000-0000-0000-000000000003")!
+        let third = CalculationHistoryEntry(id: thirdID, snapshot: first.snapshot, formulaText: "3", result: "3", angleUnit: "DEG", displayPrecision: 10)
+        try legacy.append(third)
+        let incremental = try reopened.importLegacy(from: legacy)
+        XCTAssertEqual(incremental.imported, 1)
+        XCTAssertEqual(incremental.tombstonesPreserved, 1)
+        XCTAssertEqual(try reopened.snapshot().first(where: { $0.id == thirdID })?.entry, third)
+    }
+
+    func testLegacyImportConflictsAndInvalidFilesDoNotModifyReplica() throws {
+        let root = try temporaryDirectory()
+        let legacyURL = root.appendingPathComponent("legacy.json"), replicaURL = root.appendingPathComponent("replica.json")
+        let legacy = CalculationHistoryStore(fileURL: legacyURL)
+        let replica = HistorySyncReplicaStore(fileURL: replicaURL, deviceID: deviceA)
+        try legacy.append(entry("1"))
+        let otherID = UUID(uuidString: "20000000-0000-0000-0000-000000000002")!
+        let other = CalculationHistoryEntry(id: otherID, snapshot: EditorSnapshot(expression: [.number("2")], cursor: Cursor()), formulaText: "2", result: "2", angleUnit: "DEG", displayPrecision: 10)
+        try legacy.append(other)
+        try replica.upsert(entry("different"))
+        let before = try Data(contentsOf: replicaURL)
+        XCTAssertThrowsError(try replica.importLegacy(from: legacy)) {
+            XCTAssertEqual($0 as? HistorySyncReplicaStore.Failure, .legacyConflict(self.id))
+        }
+        XCTAssertEqual(try Data(contentsOf: replicaURL), before)
+        let unsupported = Data("{\"version\":99}".utf8)
+        try unsupported.write(to: legacyURL)
+        XCTAssertThrowsError(try replica.importLegacy(from: legacy))
+        XCTAssertEqual(try Data(contentsOf: replicaURL), before)
+        XCTAssertEqual(try Data(contentsOf: legacyURL), unsupported)
+    }
+
     func testOfflineReplicasConvergeAndRetainDeletesAfterRestart() throws {
         let root = try temporaryDirectory()
         let urlA = root.appendingPathComponent("a.json"), urlB = root.appendingPathComponent("b.json")
