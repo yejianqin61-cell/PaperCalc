@@ -16,6 +16,15 @@ final class LinearRationalEquationTests: XCTestCase {
             XCTAssertEqual(try LinearRationalEquation.solve(equation(top, top)), "无实数解")
         }
     }
+    func testConstantNumeratorsRetainDenominatorDomain() throws {
+        let denominator: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("1")]
+        for reversed in [false, true] {
+            XCTAssertEqual(try LinearRationalEquation.solve(equation([.number("0")], denominator, reversed: reversed)), "无穷多解（x ≠ 1/2）")
+            XCTAssertEqual(try LinearRationalEquation.solve(equation([.number("2")], denominator, reversed: reversed)), "无实数解")
+        }
+        XCTAssertEqual(try LinearRationalEquation.solve(equation([.number("0")], [.number("3")])), "无穷多解")
+        XCTAssertThrowsError(try LinearRationalEquation.solve(equation([.number("0")], [.number("0")])))
+    }
     func testWholeParenthesesAndUnclosedInput() throws {
         let top: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("1")]
         let bottom: [FormulaNode] = [.variable("x"), .operatorSymbol("-"), .number("2")]
@@ -30,7 +39,7 @@ final class LinearRationalEquationTests: XCTestCase {
         let top: [FormulaNode] = [.number("2"), .variable("x"), .operatorSymbol("-"), .number("1")]
         XCTAssertEqual(try LinearRationalEquation.solve(equation(top, [.variable("x"), .operatorSymbol("+"), .number("1")])), "x = 1/2")
         XCTAssertThrowsError(try LinearRationalEquation.solve(equation(top, [.number("0")])))
-        XCTAssertThrowsError(try LinearRationalEquation.solve(equation([.number("0")], [.variable("x")])))
+        XCTAssertEqual(try LinearRationalEquation.solve(equation([.number("0")], [.variable("x")])), "无穷多解（x ≠ 0）")
         XCTAssertThrowsError(try LinearRationalEquation.solve(equation(top, [.fraction([.number("1")], [.variable("x")])])))
         let quadratic = equation([.power([.variable("x")], [.number("2")])], [.number("2")])
         XCTAssertFalse(LinearRationalEquation.isCandidate(quadratic))

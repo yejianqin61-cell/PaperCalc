@@ -1,4 +1,4 @@
-/// A bounded linear-over-linear equation equal to zero.
+/// A bounded linear-or-constant over linear-or-constant equation equal to zero.
 public enum LinearRationalEquation {
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -39,7 +39,7 @@ public enum LinearRationalEquation {
         else { return false }
         guard case let .fraction(rawTop, rawBottom) = fraction,
               let top = unwrapped(rawTop), let bottom = unwrapped(rawBottom), flat(top), flat(bottom) else { return false }
-        return top.filter { $0 == .variable("x") }.count == 1 && bottom.filter { $0 == .variable("x") }.count <= 1
+        return top.filter { $0 == .variable("x") }.count <= 1 && bottom.filter { $0 == .variable("x") }.count <= 1
     }
     public static func solve(_ snapshot: EditorSnapshot) throws -> String {
         try Task<Never, Never>.checkCancellation()
@@ -50,8 +50,15 @@ public enum LinearRationalEquation {
               let top = unwrapped(rawTop), let bottom = unwrapped(rawBottom) else { throw ExactCalculation.Failure.unsupported }
         let numerator = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: top, cursor: Cursor()))
         let denominator = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
-        guard numerator.count == 2, numerator[1] != "0", denominator.count <= 2, denominator != ["0"] else {
+        guard numerator.count <= 2, denominator.count <= 2, denominator != ["0"] else {
             throw ExactCalculation.Failure.unsupported
+        }
+        if numerator.count == 1 {
+            try Task<Never, Never>.checkCancellation()
+            guard numerator[0] == "0" else { return "无实数解" }
+            guard denominator.count == 2 else { return "无穷多解" }
+            let excluded = try calculate(calculate("0", "-", denominator[0]), "/", denominator[1])
+            return "无穷多解（x ≠ \(excluded)）"
         }
         let root = try calculate(calculate("0", "-", numerator[0]), "/", numerator[1])
         let denominatorAtRoot = denominator.count == 2 ? try calculate(denominator[0], "+", calculate(denominator[1], "*", root)) : denominator[0]
