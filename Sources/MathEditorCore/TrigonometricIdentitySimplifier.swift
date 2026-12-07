@@ -1,0 +1,63 @@
+/// Exact trigonometric identities for bounded, everywhere-defined linear arguments.
+public enum TrigonometricIdentitySimplifier {
+    private static func argument(_ node: FormulaNode, name: String, squared: Bool) -> [FormulaNode]? {
+        let function: FormulaNode
+        if squared {
+            guard case let .power(base, exponent) = node, base.count == 1, exponent == [.number("2")] else { return nil }
+            function = base[0]
+        } else { function = node }
+        guard case let .function(actual, body, close: .real) = function, actual == name,
+              body.count <= 32, body.filter({ $0 == .variable("x") }).count == 1,
+              body.allSatisfy({ node in
+                  switch node {
+                  case .number, .variable("x"): return true
+                  case let .operatorSymbol(op): return ["+", "-", "*"].contains(op)
+                  default: return false
+                  }
+              }) else { return nil }
+        return body
+    }
+    private static func coefficients(_ nodes: [FormulaNode]) throws -> [String] {
+        let value = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+        guard value.count == 2, value[1] != "0" else { throw ExactCalculation.Failure.unsupported }
+        return value
+    }
+    private static func twice(_ value: String) throws -> String {
+        let negative = value.hasPrefix("-")
+        let parts = (negative ? String(value.dropFirst()) : value).split(separator: "/")
+        let node: FormulaNode = parts.count == 1 ? .number(String(parts[0])) : .fraction([.number(String(parts[0]))], [.number(String(parts[1]))])
+        let operand = FormulaNode.paren(negative ? [.operatorSymbol("-"), node] : [node], close: .real)
+        return try ExactCalculation.evaluate(EditorSnapshot(expression: [operand, .operatorSymbol("*"), .number("2")], cursor: Cursor()))
+    }
+    public static func simplify(_ snapshot: EditorSnapshot) throws -> String {
+        try Task<Never, Never>.checkCancellation()
+        try CalculusInputLimits.check(snapshot)
+        let nodes = snapshot.expression
+        if nodes.count == 3, nodes[1] == .operatorSymbol("+") {
+            for (first, second) in [(nodes[0], nodes[2]), (nodes[2], nodes[0])] {
+                if let sine = argument(first, name: "sin", squared: true),
+                   let cosine = argument(second, name: "cos", squared: true), sine == cosine {
+                    _ = try coefficients(sine)
+                    try Task<Never, Never>.checkCancellation()
+                    return "1"
+                }
+            }
+        }
+        func doubleAngle(_ cosine: FormulaNode, _ tail: [FormulaNode]) throws -> Bool {
+            guard let cosArgument = argument(cosine, name: "cos", squared: false) else { return false }
+            let sineNode: FormulaNode
+            if tail.count == 2, tail[0] == .number("2") { sineNode = tail[1] }
+            else if tail.count == 3, tail[0] == .number("2"), tail[1] == .operatorSymbol("*") { sineNode = tail[2] }
+            else { return false }
+            guard let sinArgument = argument(sineNode, name: "sin", squared: true) else { return false }
+            let cosineCoefficients = try coefficients(cosArgument), sineCoefficients = try coefficients(sinArgument)
+            return try cosineCoefficients == sineCoefficients.map(twice)
+        }
+        if (nodes.count == 4 || nodes.count == 5), nodes[1] == .operatorSymbol("+"),
+           try doubleAngle(nodes[0], Array(nodes.dropFirst(2))) {
+            try Task<Never, Never>.checkCancellation()
+            return "1"
+        }
+        throw ExactCalculation.Failure.unsupported
+    }
+}

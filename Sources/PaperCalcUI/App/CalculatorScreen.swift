@@ -28,6 +28,9 @@ public struct CalculatorScreen: View {
     @State private var isShowingFactorization = false
     @State private var factorizationSnapshot: EditorSnapshot?
     @State private var factorizationDisplaySnapshot: EditorSnapshot?
+    @State private var isShowingTrigonometricIdentity = false
+    @State private var trigonometricIdentitySnapshot: EditorSnapshot?
+    @State private var trigonometricIdentityDisplaySnapshot: EditorSnapshot?
     @State private var isShowingRationalCancellation = false
     @State private var rationalCancellationSnapshot: EditorSnapshot?
     @State private var rationalCancellationDisplaySnapshot: EditorSnapshot?
@@ -336,6 +339,11 @@ public struct CalculatorScreen: View {
                 QuadraticFactorizationView(snapshot: snapshot, displaySnapshot: displaySnapshot)
             }
         }
+        .sheet(isPresented: $isShowingTrigonometricIdentity) {
+            if let snapshot = trigonometricIdentitySnapshot, let displaySnapshot = trigonometricIdentityDisplaySnapshot {
+                TrigonometricIdentityView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+            }
+        }
         .sheet(isPresented: $isShowingRationalCancellation) {
             if let snapshot = rationalCancellationSnapshot, let displaySnapshot = rationalCancellationDisplaySnapshot {
                 RationalCancellationView(snapshot: snapshot, displaySnapshot: displaySnapshot)
@@ -453,6 +461,13 @@ public struct CalculatorScreen: View {
                 }
                 .disabled(model.isFormulaTooComplex)
                 .accessibilityIdentifier("factorization-open")
+                Button("三角恒等式") {
+                    trigonometricIdentitySnapshot = model.graphSnapshot
+                    trigonometricIdentityDisplaySnapshot = model.snapshot
+                    isShowingTrigonometricIdentity = true
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("trigonometric-identity-open")
                 Button("有理式约分") {
                     rationalCancellationSnapshot = model.graphSnapshot
                     rationalCancellationDisplaySnapshot = model.snapshot
