@@ -29,6 +29,27 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let rationalNodes = snapshot.expression
+            let squaredDenominator: FormulaNode?
+            if rationalNodes.count == 1, case let .fraction(top, bottom) = rationalNodes[0],
+               top == [.number("1")], bottom.count == 1 { squaredDenominator = bottom[0] }
+            else if rationalNodes.count == 3, rationalNodes[0] == .number("1"),
+                    rationalNodes[1] == .operatorSymbol("/") { squaredDenominator = rationalNodes[2] }
+            else { squaredDenominator = nil }
+            if case let .power(rawBase, exponent) = squaredDenominator, exponent == [.number("2")] {
+                let base: [FormulaNode]
+                if rawBase.count == 1, case let .paren(content, _) = rawBase[0] { base = content }
+                else { base = rawBase }
+                let square = FormulaNode.power([.variable("x")], [.number("2")])
+                if base.count == 3, base[1] == .operatorSymbol("+") {
+                    let constant = base[0] == square ? base[2] : base[2] == square ? base[0] : nil
+                    if case let .number(text) = constant, let value = Int(text), text == String(value),
+                       let a = (1...9).first(where: { $0 * $0 == value }) {
+                        let angle = a == 1 ? "x" : "x/\(a)"
+                        return "x/(\(2 * value)×(x^2 + \(value))) + (1/\(2 * a * value))×atan(\(angle)) + C"
+                    }
+                }
+            }
             let powerProduct = snapshot.expression
             if (powerProduct.count == 2 || (powerProduct.count == 3 && powerProduct[1] == .operatorSymbol("*"))),
                case let .power(base, exponent) = powerProduct[0], base == [.variable("x")],

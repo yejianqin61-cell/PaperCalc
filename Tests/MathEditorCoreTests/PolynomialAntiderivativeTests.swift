@@ -2,6 +2,27 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testSquaredPositiveQuadraticReciprocal() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for a in 1...9 {
+            let c = a * a
+            for body: [FormulaNode] in [[square, .operatorSymbol("+"), .number(String(c))], [.number(String(c)), .operatorSymbol("+"), square]] {
+                for base: [FormulaNode] in [body, [.paren(body, close: .real)]] {
+                    let denominator = FormulaNode.power(base, [.number("2")])
+                    for expression: [FormulaNode] in [[.fraction([.number("1")], [denominator])], [.number("1"), .operatorSymbol("/"), denominator]] {
+                        for degrees in [false, true] {
+                            let angle = a == 1 ? "x" : "x/\(a)"
+                            let expected = "x/(\(2 * c)×(x^2 + \(c))) + (1/\(2 * a * c))×atan(\(angle)) + C"
+                            XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), expected)
+                        }
+                    }
+                }
+            }
+        }
+        let nonSquare = FormulaNode.power([square, .operatorSymbol("+"), .number("2")], [.number("2")])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], [nonSquare])], cursor: Cursor())))
+    }
     func testPowerTimesTrigonometricAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
