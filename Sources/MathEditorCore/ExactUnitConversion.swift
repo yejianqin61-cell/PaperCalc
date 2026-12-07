@@ -6,7 +6,7 @@ public enum ExactUnitConversion {
         case inch = "英寸", foot = "英尺", yard = "码", mile = "英里"
         case celsius = "摄氏度", fahrenheit = "华氏度", kelvin = "开尔文"
         case kilogram = "千克", gram = "克", milligram = "毫克", pound = "磅", ounce = "盎司"
-        case second = "秒", minute = "分钟", hour = "小时"
+        case second = "秒", minute = "分钟", hour = "小时", day = "天", week = "周"
         case squareMetre = "平方米", squareCentimetre = "平方厘米", squareKilometre = "平方千米"
         case hectare = "公顷", acre = "英亩", squareFoot = "平方英尺"
         case cubicMetre = "立方米", litre = "升", millilitre = "毫升"
@@ -15,7 +15,7 @@ public enum ExactUnitConversion {
             case .metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile: return .length
             case .celsius, .fahrenheit, .kelvin: return .temperature
             case .kilogram, .gram, .milligram, .pound, .ounce: return .mass
-            case .second, .minute, .hour: return .time
+            case .second, .minute, .hour, .day, .week: return .time
             case .squareMetre, .squareCentimetre, .squareKilometre, .hectare, .acre, .squareFoot: return .area
             case .cubicMetre, .litre, .millilitre: return .volume
             }
@@ -46,6 +46,8 @@ public enum ExactUnitConversion {
         case .ounce: return "45359237/1600000000"
         case .minute: return "60"
         case .hour: return "3600"
+        case .day: return "86400"
+        case .week: return "604800"
         case .squareCentimetre: return "1/10000"
         case .squareKilometre: return "1000000"
         case .hectare: return "10000"
@@ -103,6 +105,8 @@ public enum ExactUnitConversion {
         case .ounce: canonical = try calculate(value, "*", "45359237/1600000000")
         case .minute: canonical = try calculate(value, "*", "60")
         case .hour: canonical = try calculate(value, "*", "3600")
+        case .day: canonical = try calculate(value, "*", "86400")
+        case .week: canonical = try calculate(value, "*", "604800")
         case .squareCentimetre: canonical = try calculate(value, "/", "10000")
         case .squareKilometre: canonical = try calculate(value, "*", "1000000")
         case .hectare: canonical = try calculate(value, "*", "10000")
@@ -127,6 +131,8 @@ public enum ExactUnitConversion {
         case .ounce: return try calculate(canonical, "/", "45359237/1600000000")
         case .minute: return try calculate(canonical, "/", "60")
         case .hour: return try calculate(canonical, "/", "3600")
+        case .day: return try calculate(canonical, "/", "86400")
+        case .week: return try calculate(canonical, "/", "604800")
         case .squareCentimetre: return try calculate(canonical, "*", "10000")
         case .squareKilometre: return try calculate(canonical, "/", "1000000")
         case .hectare: return try calculate(canonical, "/", "10000")

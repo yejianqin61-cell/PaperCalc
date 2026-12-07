@@ -66,6 +66,22 @@ final class UnitConversionModelTests: XCTestCase {
         model.setTo(.squareMetre)
         XCTAssertEqual(model.to, .millilitre)
     }
+    func testWeekAndDayConversionThroughModel() {
+        var model = UnitConversionModel()
+        model.setCategory(.time)
+        XCTAssertTrue(model.units.contains(.week))
+        XCTAssertTrue(model.units.contains(.day))
+        model.setFrom(.week)
+        model.setTo(.day)
+        model.setInput("1/2")
+        model.calculate()
+        XCTAssertEqual(model.result, "7/2")
+        model.swapUnits()
+        XCTAssertNil(model.result)
+        model.setInput("7")
+        model.calculate()
+        XCTAssertEqual(model.result, "1")
+    }
     func testMassAndTimeCategorySwitch() {
         var model = UnitConversionModel()
         model.setCategory(.mass)

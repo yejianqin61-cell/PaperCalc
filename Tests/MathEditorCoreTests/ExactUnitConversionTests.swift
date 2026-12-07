@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactUnitConversionTests: XCTestCase {
+    func testDaysAndWeeksUseExactFixedDurations() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .day, to: .hour), "24")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .week, to: .day), "7/2")
+        XCTAssertEqual(try ExactUnitConversion.convert("36", from: .hour, to: .day), "3/2")
+        XCTAssertEqual(try ExactUnitConversion.convert("-14", from: .day, to: .week), "-2")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .week, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
     func testLargeTemperatureConversionAvoidsKelvinIntermediate() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("5000000000000000000", from: .celsius, to: .fahrenheit), "9000000000000000032")
         XCTAssertEqual(try ExactUnitConversion.convert("9000000000000000032", from: .fahrenheit, to: .celsius), "5000000000000000000")
@@ -17,6 +26,7 @@ final class ExactUnitConversionTests: XCTestCase {
             (.gram, .kilogram, "1/1000"), (.milligram, .kilogram, "1/1000000"),
             (.pound, .kilogram, "45359237/100000000"), (.ounce, .kilogram, "45359237/1600000000"),
             (.minute, .second, "60"), (.hour, .second, "3600"),
+            (.day, .second, "86400"), (.week, .second, "604800"),
             (.squareCentimetre, .squareMetre, "1/10000"), (.squareKilometre, .squareMetre, "1000000"),
             (.hectare, .squareMetre, "10000"), (.acre, .squareMetre, "316160658/78125"),
             (.squareFoot, .squareMetre, "145161/1562500"),
