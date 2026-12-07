@@ -127,12 +127,20 @@ jobs:
             --runner "$PWD/.build/cas-antiderivative-runner" \
             --output "$RUNNER_TEMP/papercalc-integral-report.json"
 
+      - name: Check integral model with numerical quadrature
+        run: |
+          python -I tests-spec/cas/verify_antiderivative_quadrature.py \
+            --report "$RUNNER_TEMP/papercalc-integral-report.json" \
+            --output "$RUNNER_TEMP/papercalc-integral-quadrature.json"
+
       - name: Upload integral model report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: integral-model-report
-          path: ${{ runner.temp }}/papercalc-integral-report.json
+          path: |
+            ${{ runner.temp }}/papercalc-integral-report.json
+            ${{ runner.temp }}/papercalc-integral-quadrature.json
           if-no-files-found: ignore
 
   symengine-linux:
