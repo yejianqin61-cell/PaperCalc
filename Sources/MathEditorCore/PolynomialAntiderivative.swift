@@ -18,17 +18,33 @@ public enum PolynomialAntiderivative {
     }
 
     public static func integrate(_ snapshot: EditorSnapshot, degrees: Bool = false) throws -> String {
-        try integrate(snapshot, degrees: degrees, allowReciprocal: true)
+        try integrate(snapshot, degrees: degrees, allowRestrictedDomain: true)
     }
 
-    private static func integrate(_ snapshot: EditorSnapshot, degrees: Bool, allowReciprocal: Bool) throws -> String {
+    private static func integrate(_ snapshot: EditorSnapshot, degrees: Bool, allowRestrictedDomain: Bool) throws -> String {
         try CalculusInputLimits.check(snapshot)
         let reciprocal: [FormulaNode] = [.number("1"), .operatorSymbol("/"), .variable("x")]
         let fraction = FormulaNode.fraction([.number("1")], [.variable("x")])
-        if allowReciprocal && (snapshot.expression == reciprocal || snapshot.expression == [fraction]) {
+        if allowRestrictedDomain && (snapshot.expression == reciprocal || snapshot.expression == [fraction]) {
             return "ln(|x|) + C"
         }
-        if allowReciprocal {
+        if allowRestrictedDomain {
+            func isSquareRootOfX(_ node: FormulaNode) -> Bool {
+                guard case let .radical(index, radicand) = node else { return false }
+                return (index == nil || index == [.number("2")]) && radicand == [.variable("x")]
+            }
+            if snapshot.expression.count == 1, isSquareRootOfX(snapshot.expression[0]) {
+                return "(2/3)×x×sqrt(x) + C"
+            }
+            if snapshot.expression.count == 1,
+               case let .fraction(numerator, denominator) = snapshot.expression[0],
+               numerator == [.number("1")], denominator.count == 1, isSquareRootOfX(denominator[0]) {
+                return "2×sqrt(x) + C"
+            }
+            if snapshot.expression.count == 3, snapshot.expression[0] == .number("1"),
+               snapshot.expression[1] == .operatorSymbol("/"), isSquareRootOfX(snapshot.expression[2]) {
+                return "2×sqrt(x) + C"
+            }
             let denominator: FormulaNode?
             if snapshot.expression.count == 1,
                case let .fraction(numerator, bottom) = snapshot.expression[0],
@@ -59,7 +75,7 @@ public enum PolynomialAntiderivative {
         let hasSpecialTerm = snapshot.expression.contains(where: containsSpecialTerm)
         if hasSpecialTerm {
             if snapshot.expression.count == 1, case let .paren(nodes, _) = snapshot.expression[0] {
-                return try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                return try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
             }
             var pieces: [([FormulaNode], Bool)] = []
             var current: [FormulaNode] = []
@@ -82,14 +98,14 @@ public enum PolynomialAntiderivative {
                 var result = ""
                 for (nodes, subtract) in pieces {
                     try Task<Never, Never>.checkCancellation()
-                    let primitive = try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                    let primitive = try integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
                     let body = String(primitive.dropLast(4))
                     result += result.isEmpty ? (subtract ? "-(\(body))" : "(\(body))") : (subtract ? " - (\(body))" : " + (\(body))")
                 }
                 return result + " + C"
             }
             if snapshot.expression.count > 1, case let .operatorSymbol(sign) = snapshot.expression[0], sign == "+" || sign == "-" {
-                let primitive = try integrate(EditorSnapshot(expression: Array(snapshot.expression.dropFirst()), cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                let primitive = try integrate(EditorSnapshot(expression: Array(snapshot.expression.dropFirst()), cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
                 return (sign == "-" ? "-(\(primitive.dropLast(4)))" : String(primitive.dropLast(4))) + " + C"
             }
             let nodes = snapshot.expression
@@ -97,7 +113,7 @@ public enum PolynomialAntiderivative {
                 let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: denominator, cursor: Cursor()))
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 let reciprocal = try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor()))
-                let primitive = try integrate(EditorSnapshot(expression: numerator, cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                let primitive = try integrate(EditorSnapshot(expression: numerator, cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
                 return "(\(reciprocal))×(\(primitive.dropLast(4))) + C"
             }
             let implicit = nodes.count == 2
@@ -105,7 +121,7 @@ public enum PolynomialAntiderivative {
             if (implicit || explicit), let last = nodes.last, containsSpecialTerm(last) {
                 let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: [nodes[0]], cursor: Cursor()))
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
-                let primitive = try integrate(EditorSnapshot(expression: [last], cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                let primitive = try integrate(EditorSnapshot(expression: [last], cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
                 return "(\(coefficients[0]))×(\(primitive.dropLast(4))) + C"
             }
             let divide = nodes.count == 3 && nodes[1] == .operatorSymbol("/")
@@ -113,7 +129,7 @@ public enum PolynomialAntiderivative {
                 let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: [last], cursor: Cursor()))
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 let factor = divide ? try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor())) : coefficients[0]
-                let primitive = try integrate(EditorSnapshot(expression: [nodes[0]], cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                let primitive = try integrate(EditorSnapshot(expression: [nodes[0]], cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
                 return "(\(factor))×(\(primitive.dropLast(4))) + C"
             }
             if nodes.count > 3 {
@@ -151,7 +167,7 @@ public enum PolynomialAntiderivative {
                     }
                 }
                 guard let special else { throw ExactCalculation.Failure.unsupported }
-                let primitive = try integrate(EditorSnapshot(expression: [special], cursor: Cursor()), degrees: degrees, allowReciprocal: false)
+                let primitive = try integrate(EditorSnapshot(expression: [special], cursor: Cursor()), degrees: degrees, allowRestrictedDomain: false)
                 return "(\(factor))×(\(primitive.dropLast(4))) + C"
             }
         }

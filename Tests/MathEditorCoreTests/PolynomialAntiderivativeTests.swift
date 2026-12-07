@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testSquareRootAndReciprocalSquareRootBoundaries() throws {
+        let x = FormulaNode.variable("x")
+        for index: [FormulaNode]? in [nil, [.number("2")]] {
+            let root = FormulaNode.radical(index: index, radicand: [x])
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [root], cursor: Cursor())), "(2/3)×x×sqrt(x) + C")
+            for expression: [FormulaNode] in [[.number("1"), .operatorSymbol("/"), root], [.fraction([.number("1")], [root])]] {
+                XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())), "2×sqrt(x) + C")
+            }
+        }
+        let cube = FormulaNode.radical(index: [.number("3")], radicand: [x])
+        let shifted = FormulaNode.radical(index: nil, radicand: [x, .operatorSymbol("+"), .number("1")])
+        for expression: [FormulaNode] in [[cube], [shifted], [.fraction([.number("2")], [.radical(index: nil, radicand: [x])])]] {
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
+        }
+    }
     func testReciprocalPowersUseBoundedPowerRule() throws {
         for power in 1...16 {
             let denominator = FormulaNode.power([.variable("x")], [.number(String(power))])
