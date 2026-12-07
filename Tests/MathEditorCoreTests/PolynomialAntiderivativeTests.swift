@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testLinearTrigonometricAntiderivativesAndAngleModes() throws {
+        let x = FormulaNode.variable("x")
+        func integrate(_ name: String, _ argument: [FormulaNode], degrees: Bool = false) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.function(name, argument, close: .ghost)], cursor: Cursor()), degrees: degrees)
+        }
+        XCTAssertEqual(try integrate("sin", [x]), "-cos(x) + C")
+        XCTAssertEqual(try integrate("cos", [.number("2"), x, .operatorSymbol("+"), .number("1")]), "(1/2)×sin((2)×x + 1) + C")
+        XCTAssertEqual(try integrate("sin", [.operatorSymbol("-"), x]), "cos(-x) + C")
+        XCTAssertEqual(try integrate("sin", [x], degrees: true), "-(180/π)×cos((x)°) + C")
+        XCTAssertEqual(try integrate("cos", [.number("2"), x], degrees: true), "(90/π)×sin(((2)×x)°) + C")
+        XCTAssertEqual(try integrate("sin", [.number("0")]), "0 + C")
+        XCTAssertEqual(try integrate("cos", [.number("0")]), "x + C")
+        XCTAssertEqual(try integrate("sin", [.number("30")], degrees: true), "(sin((30)°))×x + C")
+        XCTAssertThrowsError(try integrate("sin", [.power([x], [.number("2")])]))
+    }
     func testLinearExponentialAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         func integrate(_ exponent: [FormulaNode]) throws -> String {

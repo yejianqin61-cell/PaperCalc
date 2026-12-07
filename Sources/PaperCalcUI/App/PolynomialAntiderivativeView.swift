@@ -8,17 +8,18 @@ struct PolynomialAntiderivativeView: View {
     @State private var state: CalculationScheduler.State = .idle
     let snapshot: EditorSnapshot
     let displaySnapshot: EditorSnapshot
+    let degrees: Bool
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("不定积分") {
-                    Text("支持关于 x 的有理系数多项式（最多 16 次）及 e^(ax+b)（a、b 为有理数）。C 为任意常数。")
+                    Text("支持有理多项式、e^(ax+b)、sin(ax+b) 和 cos(ax+b)（a、b 为有理数）。C 为任意常数。当前角度模式：\(degrees ? "DEG" : "RAD")。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待积分公式")
                     switch state {
-                    case .idle: Button("计算") { coordinator.start(snapshot) }
+                    case .idle: Button("计算") { coordinator.start(snapshot, degrees: degrees) }
                     case .working, .loading:
                         ProgressView("正在计算")
                         Button("取消") { coordinator.cancel() }
@@ -35,7 +36,7 @@ struct PolynomialAntiderivativeView: View {
             }
             .navigationTitle("不定积分")
             .toolbar { Button("完成") { dismiss() } }
-            .onAppear { coordinator.onStateChange = { state = $0 }; coordinator.start(snapshot) }
+            .onAppear { coordinator.onStateChange = { state = $0 }; coordinator.start(snapshot, degrees: degrees) }
             .onDisappear { coordinator.cancel(); coordinator.onStateChange = nil }
         }
     }

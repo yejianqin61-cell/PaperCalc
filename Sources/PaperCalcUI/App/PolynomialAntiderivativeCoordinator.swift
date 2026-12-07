@@ -10,8 +10,8 @@ public final class PolynomialAntiderivativeCoordinator {
         set { scheduler.onStateChange = newValue }
     }
     public init(timeout: Duration = .seconds(5)) { scheduler = CalculationScheduler(timeout: timeout) }
-    public func start(_ snapshot: EditorSnapshot) {
-        scheduler.start { try PolynomialAntiderivative.integrate(snapshot) }
+    public func start(_ snapshot: EditorSnapshot, degrees: Bool = false) {
+        scheduler.start { try PolynomialAntiderivative.integrate(snapshot, degrees: degrees) }
     }
     public func cancel() { scheduler.cancel() }
 }

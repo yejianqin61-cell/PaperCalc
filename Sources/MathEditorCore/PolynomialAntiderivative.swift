@@ -1,4 +1,4 @@
-/// Exact antiderivatives of bounded rational polynomials and linear exponentials.
+/// Exact antiderivatives of bounded polynomials and selected linear functions.
 public enum PolynomialAntiderivative {
     private static func operand(_ text: String) -> FormulaNode {
         let negative = text.hasPrefix("-")
@@ -17,8 +17,30 @@ public enum PolynomialAntiderivative {
         return prefix + (offset.hasPrefix("-") ? " - " + String(offset.dropFirst()) : " + " + offset)
     }
 
-    public static func integrate(_ snapshot: EditorSnapshot) throws -> String {
+    public static func integrate(_ snapshot: EditorSnapshot, degrees: Bool = false) throws -> String {
         try CalculusInputLimits.check(snapshot)
+        if snapshot.expression.count == 1,
+           case let .function(name, argument, _) = snapshot.expression[0], name == "sin" || name == "cos" {
+            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
+            let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
+            if scale == "0" {
+                if offset == "0" { return name == "sin" ? "0 + C" : "x + C" }
+                let constant = degrees ? "(\(offset))°" : offset
+                return "(\(name)(\(constant)))×x + C"
+            }
+            let expression: [FormulaNode] = [.number(degrees ? "180" : "1"), .operatorSymbol("/"), operand(scale)]
+            let factor = try ExactCalculation.evaluate(EditorSnapshot(expression: expression, cursor: Cursor()))
+            let negative = factor.hasPrefix("-") != (name == "sin")
+            let magnitude = factor.hasPrefix("-") ? String(factor.dropFirst()) : factor
+            let phase = linearText(scale: scale, offset: offset)
+            let angle = degrees ? "(\(phase))°" : phase
+            let function = (name == "sin" ? "cos" : "sin") + "(\(angle))"
+            let prefix: String
+            if degrees { prefix = "(\(magnitude)/π)×" }
+            else { prefix = magnitude == "1" ? "" : "(\(magnitude))×" }
+            return (negative ? "-" : "") + prefix + function + " + C"
+        }
         if snapshot.expression.count == 1,
            case let .power(base, exponent) = snapshot.expression[0], base == [.variable("e")] {
             let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))

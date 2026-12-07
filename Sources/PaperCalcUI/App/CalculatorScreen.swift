@@ -31,6 +31,7 @@ public struct CalculatorScreen: View {
     @State private var isShowingAntiderivative = false
     @State private var antiderivativeSnapshot: EditorSnapshot?
     @State private var antiderivativeDisplaySnapshot: EditorSnapshot?
+    @State private var antiderivativeDegrees = true
     private let asynchronousExpansion: (@Sendable (String) async throws -> String)?
     @State private var binomialModel = BinomialModel()
     @State private var isShowingComplex = false
@@ -281,7 +282,7 @@ public struct CalculatorScreen: View {
         }
         .sheet(isPresented: $isShowingAntiderivative) {
             if let snapshot = antiderivativeSnapshot, let displaySnapshot = antiderivativeDisplaySnapshot {
-                PolynomialAntiderivativeView(snapshot: snapshot, displaySnapshot: displaySnapshot)
+                PolynomialAntiderivativeView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: antiderivativeDegrees)
             }
         }
         .sheet(isPresented: $isShowingBinomial) {
@@ -376,6 +377,7 @@ public struct CalculatorScreen: View {
                 Button("不定积分") {
                     antiderivativeSnapshot = model.graphSnapshot
                     antiderivativeDisplaySnapshot = model.snapshot
+                    antiderivativeDegrees = model.angleUnit == .deg
                     isShowingAntiderivative = true
                 }.accessibilityIdentifier("antiderivative-open")
                 Button("复数") { isShowingComplex = true }

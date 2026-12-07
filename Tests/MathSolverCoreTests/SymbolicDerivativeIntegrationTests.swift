@@ -4,6 +4,30 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testTrigonometricAntiderivativesMatchRealKernel() throws {
+        let x = FormulaNode.variable("x")
+        let arguments: [[FormulaNode]] = [
+            [x], [.number("2"), x, .operatorSymbol("+"), .number("1")],
+            [.operatorSymbol("-"), x], [.number("30")], [.number("0")]
+        ]
+        for degrees in [false, true] {
+            for name in ["sin", "cos"] {
+                for argument in arguments {
+                    let function = FormulaNode.function(name, argument, close: .ghost)
+                    let snapshot = EditorSnapshot(expression: [function], cursor: Cursor())
+                    let result = try PolynomialAntiderivative.integrate(snapshot, degrees: degrees)
+                    let expression = String(result.dropLast(4))
+                        .replacingOccurrences(of: "×", with: "*")
+                        .replacingOccurrences(of: "π", with: "pi")
+                        .replacingOccurrences(of: "°", with: "*pi/180")
+                    let derivative = try SymEngineDifferentiator.differentiate(expression)
+                    let request = EditorSnapshot(expression: [.derivative(variable: "x", body: [function])], cursor: Cursor())
+                    let original = try SymbolicDerivativeRequest.compile(request, degrees: degrees).expression
+                    XCTAssertEqual(try SymEngineExpander.expand("(\(derivative))-(\(original))"), "0", result)
+                }
+            }
+        }
+    }
     func testPolynomialAntiderivativeDifferentiatesToInput() throws {
         let x = FormulaNode.variable("x")
         let cases: [([FormulaNode], String)] = [
