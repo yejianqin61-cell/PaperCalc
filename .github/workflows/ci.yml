@@ -185,6 +185,11 @@ jobs:
             --runner "$PWD/.build/cas-rational-reduction-runner" \
             --output "$RUNNER_TEMP/papercalc-rational-reduction-report.json"
 
+      - name: Check higher-degree rational reduction with exact samples
+        run: |
+          python -I tests-spec/cas/verify_rational_reduction_samples.py \
+            --runner "$PWD/.build/cas-rational-reduction-runner"
+
       - name: Check rational cancellation with exact samples
         run: |
           python -I tests-spec/cas/verify_rational_cancellation_samples.py \
