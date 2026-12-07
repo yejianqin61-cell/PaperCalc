@@ -40,6 +40,7 @@ final class UnitConversionModelTests: XCTestCase {
         XCTAssertTrue(model.units.contains(.usLiquidGallon))
         XCTAssertTrue(model.units.contains(.usLiquidQuart))
         XCTAssertTrue(model.units.contains(.usLiquidPint))
+        XCTAssertTrue(model.units.contains(.usFluidOunce))
         model.setFrom(.usLiquidGallon)
         model.setTo(.usLiquidPint)
         model.setInput("2")
@@ -49,6 +50,15 @@ final class UnitConversionModelTests: XCTestCase {
         model.setInput("16")
         model.calculate()
         XCTAssertEqual(model.result, "2")
+        model.setFrom(.usFluidOunce)
+        model.setTo(.usLiquidPint)
+        model.setInput("16")
+        model.calculate()
+        XCTAssertEqual(model.result, "1")
+        model.swapUnits()
+        model.setInput("1")
+        model.calculate()
+        XCTAssertEqual(model.result, "16")
     }
     func testPressureCategorySelectionAndSwap() {
         var model = UnitConversionModel()

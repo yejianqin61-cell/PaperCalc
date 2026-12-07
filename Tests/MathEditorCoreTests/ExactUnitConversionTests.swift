@@ -52,6 +52,7 @@ final class ExactUnitConversionTests: XCTestCase {
             (.usLiquidGallon, .cubicMetre, "473176473/125000000000"),
             (.usLiquidQuart, .cubicMetre, "473176473/500000000000"),
             (.usLiquidPint, .cubicMetre, "473176473/1000000000000"),
+            (.usFluidOunce, .cubicMetre, "473176473/16000000000000"),
             (.kilometrePerHour, .metrePerSecond, "5/18"), (.milePerHour, .metrePerSecond, "1397/3125"),
             (.knot, .metrePerSecond, "463/900"),
             (.kilopascal, .pascal, "1000"), (.megapascal, .pascal, "1000000"),
@@ -141,6 +142,9 @@ final class ExactUnitConversionTests: XCTestCase {
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .litre, to: .squareMetre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
     }
     func testUSLiquidVolumeReferences() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usFluidOunce), "128")
+        XCTAssertEqual(try ExactUnitConversion.convert("16", from: .usFluidOunce, to: .usLiquidPint), "1")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usFluidOunce, to: .millilitre), "473176473/16000000")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .litre), "473176473/125000000")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidQuart), "4")
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidPint), "8")

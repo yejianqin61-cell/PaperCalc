@@ -11,7 +11,7 @@ public enum ExactUnitConversion {
         case squareMetre = "平方米", squareCentimetre = "平方厘米", squareKilometre = "平方千米"
         case hectare = "公顷", acre = "英亩", squareFoot = "平方英尺"
         case cubicMetre = "立方米", litre = "升", millilitre = "毫升"
-        case usLiquidGallon = "美制液体加仑", usLiquidQuart = "美制液体夸脱", usLiquidPint = "美制液体品脱"
+        case usLiquidGallon = "美制液体加仑", usLiquidQuart = "美制液体夸脱", usLiquidPint = "美制液体品脱", usFluidOunce = "美制液体盎司"
         case metrePerSecond = "米/秒", kilometrePerHour = "千米/小时", milePerHour = "英里/小时", knot = "节"
         case pascal = "帕", kilopascal = "千帕", megapascal = "兆帕", bar = "巴", standardAtmosphere = "标准大气压", torr = "托"
         case joule = "焦耳", kilojoule = "千焦", wattHour = "瓦时", kilowattHour = "千瓦时"
@@ -24,7 +24,7 @@ public enum ExactUnitConversion {
             case .kilogram, .gram, .milligram, .pound, .ounce: return .mass
             case .second, .minute, .hour, .day, .week: return .time
             case .squareMetre, .squareCentimetre, .squareKilometre, .hectare, .acre, .squareFoot: return .area
-            case .cubicMetre, .litre, .millilitre, .usLiquidGallon, .usLiquidQuart, .usLiquidPint: return .volume
+            case .cubicMetre, .litre, .millilitre, .usLiquidGallon, .usLiquidQuart, .usLiquidPint, .usFluidOunce: return .volume
             case .metrePerSecond, .kilometrePerHour, .milePerHour, .knot: return .speed
             case .pascal, .kilopascal, .megapascal, .bar, .standardAtmosphere, .torr: return .pressure
             case .joule, .kilojoule, .wattHour, .kilowattHour, .thermochemicalCalorie, .thermochemicalKilocalorie: return .energy
@@ -69,6 +69,7 @@ public enum ExactUnitConversion {
         case .usLiquidGallon: return "473176473/125000000000"
         case .usLiquidQuart: return "473176473/500000000000"
         case .usLiquidPint: return "473176473/1000000000000"
+        case .usFluidOunce: return "473176473/16000000000000"
         case .kilometrePerHour: return "5/18"
         case .milePerHour: return "1397/3125"
         case .knot: return "463/900"
@@ -145,6 +146,7 @@ public enum ExactUnitConversion {
         case .usLiquidGallon: canonical = try calculate(value, "*", "473176473/125000000000")
         case .usLiquidQuart: canonical = try calculate(value, "*", "473176473/500000000000")
         case .usLiquidPint: canonical = try calculate(value, "*", "473176473/1000000000000")
+        case .usFluidOunce: canonical = try calculate(value, "*", "473176473/16000000000000")
         case .kilometrePerHour: canonical = try calculate(value, "*", "5/18")
         case .milePerHour: canonical = try calculate(value, "*", "1397/3125")
         case .knot: canonical = try calculate(value, "*", "463/900")
@@ -188,6 +190,7 @@ public enum ExactUnitConversion {
         case .usLiquidGallon: return try calculate(canonical, "/", "473176473/125000000000")
         case .usLiquidQuart: return try calculate(canonical, "/", "473176473/500000000000")
         case .usLiquidPint: return try calculate(canonical, "/", "473176473/1000000000000")
+        case .usFluidOunce: return try calculate(canonical, "/", "473176473/16000000000000")
         case .kilometrePerHour: return try calculate(canonical, "/", "5/18")
         case .milePerHour: return try calculate(canonical, "/", "1397/3125")
         case .knot: return try calculate(canonical, "/", "463/900")
