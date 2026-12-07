@@ -88,9 +88,10 @@ swiftc -parse-as-library Sources/MathEditorCore/*.swift \
   tests-spec/cas/TrigonometricIdentityBankRunner.swift -o /tmp/papercalc-trig-identity-bank
 python3 tests-spec/cas/verify_trigonometric_identity_bank.py \
   --runner /tmp/papercalc-trig-identity-bank --output /tmp/papercalc-trig-identity-report.json
+python3 tests-spec/cas/verify_trigonometric_identity_samples.py --runner /tmp/papercalc-trig-identity-bank
 ```
 
-脚本从化简题中筛选两类有界恒等式，核对模型输出及 SymPy 化简；题库参考答案也由 SymPy 生成，不构成独立双来源验证。其他题目跳过，Apple 设备尚未验收。
+脚本从化简题中筛选两类有界恒等式，核对模型输出及 SymPy 化简；题库参考答案也由 SymPy 生成，不构成独立双来源验证。其他题目跳过。另用 mpmath 高精度按弧度和角度计算有限采样值，并检查错误系数被模型拒绝；这不是设备角度模式验收。Apple 设备尚未验收。
 
 运行不定积分题库模型对照（需 Swift、Python 和 SymPy）：
 

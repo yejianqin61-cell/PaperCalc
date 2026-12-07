@@ -192,6 +192,11 @@ jobs:
             --runner "$PWD/.build/cas-trigonometric-identity-runner" \
             --output "$RUNNER_TEMP/papercalc-trigonometric-identity-report.json"
 
+      - name: Check trigonometric identities with numerical samples
+        run: |
+          python -I tests-spec/cas/verify_trigonometric_identity_samples.py \
+            --runner "$PWD/.build/cas-trigonometric-identity-runner"
+
       - name: Check higher-degree rational reduction with exact samples
         run: |
           python -I tests-spec/cas/verify_rational_reduction_samples.py \
