@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testAdditionalPositiveIntegerExponentialExplanations() {
+        for base in 2...9 {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([.number(String(base))], [.variable("x")])])], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "\(base)**x*log(\(base))"))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0"))
+        }
+        for base in ["0", "1", "11", "2.5"] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([.number(base)], [.variable("x")])])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "\(base)**x*log(\(base))"))
+        }
+    }
     func testScaledPowerExplanationAndBounds() throws {
         let x = FormulaNode.variable("x"), square = FormulaNode.power([.variable("x")], [.number("2")])
         let body: [FormulaNode] = [.operatorSymbol("-"), .number("2"), square, .operatorSymbol("+"), .number("3")]

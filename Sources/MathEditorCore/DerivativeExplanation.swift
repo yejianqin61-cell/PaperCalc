@@ -179,6 +179,12 @@ public enum DerivativeExplanation {
             guard kernelResult == "10**x*log(10)" else { return nil }
             return ["正底数指数函数的求导公式：(aˣ)′ = aˣ·ln(a)。",
                     "代入 a = 10，导数为 10ˣ·ln(10)。"]
+        case let .power(base, exponent) where exponent == [.variable("x")]:
+            guard base.count == 1, case let .number(text) = base[0],
+                  ["2", "3", "4", "5", "6", "7", "8", "9"].contains(text),
+                  kernelResult == "\(text)**x*log(\(text))" else { return nil }
+            return ["正底数指数函数的求导公式：(aˣ)′ = aˣ·ln(a)。",
+                    "代入 a = \(text)，导数为 \(text)ˣ·ln(\(text))。"]
         case let .function(name, argument, _) where (name == "sin" || name == "cos") && argument == [.variable("x")]:
             let sine = name == "sin"
             if degrees {

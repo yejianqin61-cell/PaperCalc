@@ -381,7 +381,8 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         }
     }
     func testExponentialExplanationsMatchRealKernel() throws {
-        for base: FormulaNode in [.variable("e"), .number("10")] {
+        let bases: [FormulaNode] = [.variable("e")] + (2...10).map { .number(String($0)) }
+        for base in bases {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([base], [.variable("x")])])], cursor: Cursor())
             let result = try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(snapshot).expression)
             XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result), "\(base): \(result)")
