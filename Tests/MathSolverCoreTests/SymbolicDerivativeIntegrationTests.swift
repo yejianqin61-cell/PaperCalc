@@ -3,6 +3,11 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testPolynomialExpansionRequestThroughRealKernel() throws {
+        let snapshot = EditorSnapshot(expression: [.power([.variable("x"), .operatorSymbol("+"), .number("1")], [.number("2")])], cursor: Cursor())
+        let request = try PolynomialExpansionRequest.compile(snapshot)
+        XCTAssertEqual(try SymEngineExpander.expand(request.expression), "1 + 2*x + x**2")
+    }
     func testTwoDigitPowerExplanationsMatchRealKernel() throws {
         for coefficient in [-99, -12, 10, 99] {
             for power in [1, 2, 3, 16] {

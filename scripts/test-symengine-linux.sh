@@ -63,6 +63,7 @@ XCTMain([testCase([
     ("testHundredthsEquationsMatchRealKernel", SymEnginePolynomialSolverTests.testHundredthsEquationsMatchRealKernel),
     ("testTenthsEquationsMatchRealKernel", SymEnginePolynomialSolverTests.testTenthsEquationsMatchRealKernel),
 ]), testCase([
+    ("testPolynomialExpansionRequestThroughRealKernel", SymbolicDerivativeIntegrationTests.testPolynomialExpansionRequestThroughRealKernel),
     ("testEditorPolynomialThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testEditorPolynomialThroughRealSymEngine),
     ("testPolynomialSemanticsThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testPolynomialSemanticsThroughRealSymEngine),
     ("testTrigonometricAnglesThroughRealSymEngine", SymbolicDerivativeIntegrationTests.testTrigonometricAnglesThroughRealSymEngine),
