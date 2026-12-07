@@ -115,6 +115,17 @@ jobs:
       - name: Build and test with Swift on Linux
         run: docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc 'swift build --force-resolved-versions && swift test --force-resolved-versions && bash scripts/test-libbf-linux.sh'
 
+  symengine-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned SymEngine and run native integration
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace swift:6.0 bash -lc '
+            apt-get update && apt-get install -y --no-install-recommends ca-certificates cmake git g++ make libgmp-dev &&
+            bash scripts/ci-symengine-linux.sh
+          '
+
   macos:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request'
     runs-on: macos-latest
