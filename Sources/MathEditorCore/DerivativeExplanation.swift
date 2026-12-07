@@ -165,6 +165,36 @@ public enum DerivativeExplanation {
                     "应用链式法则：(√u)′ = u′/(2√u)。",
                     "代入并约分得到导数：x/√(x² + \(constant))。"]
         }
+        if case let .function(name, argument, _) = body[0],
+           (name == "sin" || name == "cos"),
+           argument.count == 2 || argument.count == 3,
+           case let .number(text) = argument[0],
+           ["2", "3", "4", "5", "6", "7", "8", "9"].contains(text),
+           argument.last == .variable("x"),
+           argument.count == 2 || argument[1] == .operatorSymbol("*"),
+           let coefficient = Int(text) {
+            let sine = name == "sin"
+            let outer = sine ? "cos" : "−sin"
+            let expected: String
+            if degrees {
+                func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+                let common = gcd(coefficient, 180)
+                let fraction = "\(coefficient / common)/\(180 / common)"
+                let signed = sine ? fraction : "-" + fraction
+                expected = "(\(signed))*pi*\(sine ? "cos" : "sin")((\(fraction))*x*pi)"
+            } else {
+                expected = "\(sine ? "" : "-")\(coefficient)*\(sine ? "cos" : "sin")(\(coefficient)*x)"
+            }
+            guard kernelResult == expected else { return nil }
+            if degrees {
+                return ["角度制先换算为弧度：u = \(coefficient)πx/180。",
+                        "应用链式法则：\(name)(u)′ = \(outer)(u)·u′。",
+                        "因为 u′ = \(coefficient)π/180，导数为 \(outer)(\(coefficient)πx/180)·\(coefficient)π/180。"]
+            }
+            return ["令 u = \(coefficient)x，则 u′ = \(coefficient)。",
+                    "应用链式法则：(\(name) u)′ = \(outer)(u)·u′。",
+                    "代入得到导数：\(coefficient)·\(outer)(\(coefficient)x)。"]
+        }
         switch body[0] {
         case .variable("x"):
             guard kernelResult == "1" else { return nil }

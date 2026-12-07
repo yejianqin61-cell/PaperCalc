@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testLinearTrigonometricChainRuleRequiresMatchingModeAndResult() {
+        for (name, degrees, result) in [("sin", false, "2*cos(2*x)"), ("cos", false, "-2*sin(2*x)"),
+                                        ("sin", true, "(1/90)*pi*cos((1/90)*x*pi)"),
+                                        ("cos", true, "(-1/90)*pi*sin((1/90)*x*pi)")] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
+            XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: !degrees))
+            XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0", degrees: degrees))
+        }
+    }
     func testAdditionalPositiveIntegerExponentialExplanations() {
         for base in 2...9 {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.power([.number(String(base))], [.variable("x")])])], cursor: Cursor())
@@ -194,7 +204,9 @@ final class DerivativeExplanationTests: XCTestCase {
             XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: degrees, degrees: false))
         }
         let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
-        XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
+        XCTAssertNotNil(DerivativeExplanation.steps(for: composed, kernelResult: "2*cos(2*x)", degrees: false))
+        let nonlinear = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("sin", [.power([.variable("x")], [.number("2")])], close: .real)])], cursor: Cursor())
+        XCTAssertNil(DerivativeExplanation.steps(for: nonlinear, kernelResult: "2*x*cos(x**2)", degrees: false))
     }
     func testPositiveQuadraticLogSupportsTwoDigitConstants() throws {
         for constant in [10, 23, 99] {
