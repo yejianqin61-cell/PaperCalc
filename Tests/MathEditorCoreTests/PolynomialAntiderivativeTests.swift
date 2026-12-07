@@ -2,6 +2,29 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testQuadraticRadicalProductsAndQuotients() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        for constant in 1...9 {
+            for body: [FormulaNode] in [[.number(String(constant)), .operatorSymbol("+"), square], [square, .operatorSymbol("+"), .number(String(constant))]] {
+                let root = FormulaNode.radical(index: nil, radicand: body)
+                for degrees in [false, true] {
+                    for product: [FormulaNode] in [[x, root], [x, .operatorSymbol("*"), root]] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: product, cursor: Cursor()), degrees: degrees), "(1/3)×(x^2 + \(constant))×sqrt(x^2 + \(constant)) + C")
+                    }
+                    for quotient: [FormulaNode] in [[x, .operatorSymbol("/"), root], [.fraction([x], [root])]] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: quotient, cursor: Cursor()), degrees: degrees), "sqrt(x^2 + \(constant)) + C")
+                    }
+                }
+            }
+        }
+        for constant in [0, 10] {
+            let root = FormulaNode.radical(index: nil, radicand: [.number(String(constant)), .operatorSymbol("+"), square])
+            for expression: [FormulaNode] in [[x, root], [.fraction([x], [root])]] {
+                XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())))
+            }
+        }
+    }
     func testSquaredTrigonometricAntiderivativeAndModes() throws {
         let x = FormulaNode.variable("x")
         for name in ["sin", "cos"] {

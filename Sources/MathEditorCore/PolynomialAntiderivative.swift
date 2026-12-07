@@ -29,6 +29,30 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            func quadraticRadicalConstant(_ node: FormulaNode) -> Int? {
+                guard case let .radical(index, radicand) = node,
+                      index == nil || index == [.number("2")], radicand.count == 3,
+                      radicand[1] == .operatorSymbol("+") else { return nil }
+                let square = FormulaNode.power([.variable("x")], [.number("2")])
+                let constant = radicand[0] == square ? radicand[2] : radicand[2] == square ? radicand[0] : nil
+                guard case let .number(text) = constant, let value = Int(text),
+                      (1...9).contains(value), text == String(value) else { return nil }
+                return value
+            }
+            let nodes = snapshot.expression
+            if (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
+               nodes[0] == .variable("x"), let last = nodes.last,
+               let constant = quadraticRadicalConstant(last) {
+                return "(1/3)×(x^2 + \(constant))×sqrt(x^2 + \(constant)) + C"
+            }
+            let divisor: FormulaNode?
+            if nodes.count == 1, case let .fraction(numerator, denominator) = nodes[0],
+               numerator == [.variable("x")], denominator.count == 1 { divisor = denominator[0] }
+            else if nodes.count == 3, nodes[0] == .variable("x"), nodes[1] == .operatorSymbol("/") { divisor = nodes[2] }
+            else { divisor = nil }
+            if let divisor, let constant = quadraticRadicalConstant(divisor) {
+                return "sqrt(x^2 + \(constant)) + C"
+            }
             if snapshot.expression.count == 1,
                case let .power(base, exponent) = snapshot.expression[0],
                exponent == [.number("2")], base.count == 1,
@@ -69,7 +93,6 @@ public enum PolynomialAntiderivative {
             if snapshot.expression.count == 1, let coefficient = logarithmCoefficient(snapshot.expression[0]) {
                 return "x×\(logarithmText(coefficient)) - x + C"
             }
-            let nodes = snapshot.expression
             if (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
                let last = nodes.last, case let .power(base, rawExponent) = last, base == [.variable("e")] {
                 let degree: Int?
