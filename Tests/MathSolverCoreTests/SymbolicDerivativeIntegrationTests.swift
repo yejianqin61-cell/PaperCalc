@@ -7,6 +7,7 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
     func testHigherDegreeFactorizationExpandsToInput() throws {
         let x = FormulaNode.variable("x")
         let cases: [[FormulaNode]] = [
+            [.number("9223372036854775807"), .power([x], [.number("2")]), .operatorSymbol("+"), .number("9223372036854775806"), x, .operatorSymbol("-"), .number("1")],
             [.power([x], [.number("3")]), .operatorSymbol("-"), .number("1")],
             [.power([x], [.number("4")]), .operatorSymbol("-"), .number("1")],
             [.power([x], [.number("16")]), .operatorSymbol("-"), .number("1")],

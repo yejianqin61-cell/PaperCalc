@@ -26,17 +26,24 @@ public enum PolynomialFactorization {
         let fractions = (2...8).flatMap { denominator in
             (1...16).filter { gcd($0, denominator) == 1 }.flatMap { [($0, denominator), (-$0, denominator)] }
         }
+        var skippedOutOfRangeCandidate = false
         for (numerator, denominator) in integers + fractions {
             try Task<Never, Never>.checkCancellation()
             let magnitude = denominator == 1 ? String(abs(numerator)) : "\(abs(numerator))/\(denominator)"
             let r = (numerator < 0 ? "-" : "") + magnitude
             var quotient = Array(repeating: "0", count: degree)
             quotient[degree - 1] = coefficients[degree]
-            for index in stride(from: degree - 1, through: 1, by: -1) {
-                try Task<Never, Never>.checkCancellation()
-                quotient[index - 1] = try calculate(coefficients[index], "+", calculate(quotient[index], "*", r))
+            let remainder: String
+            do {
+                for index in stride(from: degree - 1, through: 1, by: -1) {
+                    try Task<Never, Never>.checkCancellation()
+                    quotient[index - 1] = try calculate(coefficients[index], "+", calculate(quotient[index], "*", r))
+                }
+                remainder = try calculate(coefficients[0], "+", calculate(quotient[0], "*", r))
+            } catch ExactCalculation.Failure.outOfRange {
+                skippedOutOfRangeCandidate = true
+                continue
             }
-            let remainder = try calculate(coefficients[0], "+", calculate(quotient[0], "*", r))
             if remainder == "0" {
                 let displayed = denominator == 1 ? magnitude : "(\(magnitude))"
                 let first = numerator == 0 ? "x" : numerator > 0 ? "x - \(displayed)" : "x + \(displayed)"
@@ -47,6 +54,6 @@ public enum PolynomialFactorization {
                 return "(\(first))×(\(terms.joined(separator: " + ")))"
             }
         }
-        throw ExactCalculation.Failure.unsupported
+        throw skippedOutOfRangeCandidate ? ExactCalculation.Failure.outOfRange : ExactCalculation.Failure.unsupported
     }
 }

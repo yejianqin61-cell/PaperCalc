@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFactorizationTests: XCTestCase {
+    func testCandidateOverflowDoesNotHideLaterRoot() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let nodes: [FormulaNode] = [.number("9223372036854775807"), square, .operatorSymbol("+"), .number("9223372036854775806"), x, .operatorSymbol("-"), .number("1")]
+        let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+        XCTAssertEqual(try PolynomialFactorization.factor(snapshot), "(x + 1)×((9223372036854775807)×x + (-1))")
+        let noRoot: [FormulaNode] = [.number("9223372036854775807"), square, .operatorSymbol("+"), .number("9223372036854775807"), x, .operatorSymbol("+"), .number("1")]
+        XCTAssertThrowsError(try PolynomialFactorization.factor(EditorSnapshot(expression: noRoot, cursor: Cursor()))) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
+        }
+    }
     func testHigherDegreeFactorizationAndBounds() throws {
         let x = FormulaNode.variable("x")
         func power(_ n: Int) -> FormulaNode { .power([x], [.number(String(n))]) }
