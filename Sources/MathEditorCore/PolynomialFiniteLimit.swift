@@ -71,6 +71,21 @@ public enum PolynomialFiniteLimit {
             var phase = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             let denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
             let phaseAtPoint = try value(phase, at: point)
+            if degrees, let angle = Int64(phaseAtPoint), angle.isMultiple(of: 30), !angle.isMultiple(of: 180) {
+                let residue = ((angle / 30) % 12 + 12) % 12
+                let sine: String
+                switch residue {
+                case 1, 5: sine = "1/2"
+                case 3: sine = "1"
+                case 7, 11: sine = "-1/2"
+                case 9: sine = "-1"
+                default: throw ExactCalculation.Failure.unsupported
+                }
+                guard !denominator.allSatisfy({ $0 == "0" }) else { throw ExactCalculation.Failure.divisionByZero }
+                let divisor = try value(denominator, at: point)
+                guard divisor != "0" else { throw Failure.pole }
+                return try calculate(sine, "/", divisor)
+            }
             var negative = false
             if phaseAtPoint != "0" {
                 guard degrees, let phaseInteger = Int64(phaseAtPoint), phaseInteger.isMultiple(of: 180) else {

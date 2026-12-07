@@ -2,6 +2,25 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testDegreeSineRationalValuesAtRegularPointsAndPoles() throws {
+        let x = FormulaNode.variable("x")
+        let sine = FormulaNode.function("sin", [x], close: .real)
+        let half = EditorSnapshot(expression: [.fraction([sine], [.number("2")])], cursor: Cursor())
+        for (point, expected) in [("30", "1/4"), ("90", "1/2"), ("150", "1/4"),
+                                  ("-30", "-1/4"), ("270", "-1/2"), ("-270", "1/2")] {
+            XCTAssertEqual(try PolynomialFiniteLimit.evaluate(half, approaching: point, degrees: true), expected)
+        }
+        let pole = EditorSnapshot(expression: [.fraction([sine], [x, .operatorSymbol("-"), .number("90")])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(pole, approaching: "90", degrees: true)) {
+            XCTAssertEqual($0 as? PolynomialFiniteLimit.Failure, .pole)
+        }
+        let invalid = EditorSnapshot(expression: [.fraction([sine], [.number("0")])], cursor: Cursor())
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(invalid, approaching: "90", degrees: true)) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .divisionByZero)
+        }
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(half, approaching: "60", degrees: true))
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(half, approaching: "90", degrees: false))
+    }
     func testDegreeSineLimitsAtNonzeroZeros() throws {
         let x = FormulaNode.variable("x")
         func quotient(_ zero: Int) -> EditorSnapshot {
