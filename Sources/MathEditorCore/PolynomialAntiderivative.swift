@@ -39,6 +39,9 @@ public enum PolynomialAntiderivative {
                 do { coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: body, cursor: Cursor())) }
                 catch is CancellationError { throw CancellationError() }
                 catch { coefficients = nil }
+                if let coefficients, let a = (1...9).first(where: { coefficients == ["0", String($0), "1"] }) {
+                    return "(1/\(a))×(ln(|x|) - ln(|x + \(a)|)) + C"
+                }
                 if let coefficients, let a = (1...9).first(where: { coefficients == [String($0 * $0), String(2 * $0), "1"] }) {
                     return "-1/(x + \(a)) + C"
                 }

@@ -1,0 +1,706 @@
+{
+  "schema": "papercalc.antiderivative-bank/32",
+  "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
+  "sympy_version": "1.14.0",
+  "total": 100,
+  "passed": 97,
+  "failed": 0,
+  "skipped": 3,
+  "p95_integrate_ms": 0.480717,
+  "results": [
+    {
+      "id": "CAS-INT-001",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x + C",
+      "elapsed_ms": 0.414488
+    },
+    {
+      "id": "CAS-INT-002",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x^2 + C",
+      "elapsed_ms": 0.067732
+    },
+    {
+      "id": "CAS-INT-003",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×x^3 + C",
+      "elapsed_ms": 0.126721
+    },
+    {
+      "id": "CAS-INT-004",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×x^4 + C",
+      "elapsed_ms": 0.194274
+    },
+    {
+      "id": "CAS-INT-005",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/5)×x^5 + C",
+      "elapsed_ms": 0.307526
+    },
+    {
+      "id": "CAS-INT-006",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/6)×x^6 + C",
+      "elapsed_ms": 0.480717
+    },
+    {
+      "id": "CAS-INT-007",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/7)×x^7 + C",
+      "elapsed_ms": 0.617885
+    },
+    {
+      "id": "CAS-INT-008",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/8)×x^8 + C",
+      "elapsed_ms": 0.83225
+    },
+    {
+      "id": "CAS-INT-009",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/9)×x^9 + C",
+      "elapsed_ms": 1.057129
+    },
+    {
+      "id": "CAS-INT-010",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/10)×x^10 + C",
+      "elapsed_ms": 1.333148
+    },
+    {
+      "id": "CAS-INT-011",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/11)×x^11 + C",
+      "elapsed_ms": 1.618259
+    },
+    {
+      "id": "CAS-INT-012",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "ln(|x|) + C",
+      "elapsed_ms": 0.002214
+    },
+    {
+      "id": "CAS-INT-013",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-1/x + C",
+      "elapsed_ms": 0.161164
+    },
+    {
+      "id": "CAS-INT-014",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/2)×(1/x^2) + C",
+      "elapsed_ms": 0.193563
+    },
+    {
+      "id": "CAS-INT-015",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "2×sqrt(x) + C",
+      "elapsed_ms": 0.011678
+    },
+    {
+      "id": "CAS-INT-016",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(2/3)×x×sqrt(x) + C",
+      "elapsed_ms": 0.002845
+    },
+    {
+      "id": "CAS-INT-017",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(2/5)×x^2×sqrt(x) + C",
+      "elapsed_ms": 0.007191
+    },
+    {
+      "id": "CAS-INT-018",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(x) + C",
+      "elapsed_ms": 0.064427
+    },
+    {
+      "id": "CAS-INT-019",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×e^((2)×x) + C",
+      "elapsed_ms": 0.050777
+    },
+    {
+      "id": "CAS-INT-020",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×e^((3)×x) + C",
+      "elapsed_ms": 0.070146
+    },
+    {
+      "id": "CAS-INT-021",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×e^((4)×x) + C",
+      "elapsed_ms": 0.048063
+    },
+    {
+      "id": "CAS-INT-022",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/5)×e^((5)×x) + C",
+      "elapsed_ms": 0.047632
+    },
+    {
+      "id": "CAS-INT-023",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(1×x)×((1)×x - (1)) + C",
+      "elapsed_ms": 0.024046
+    },
+    {
+      "id": "CAS-INT-024",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(2×x)×((1/2)×x - (1/4)) + C",
+      "elapsed_ms": 0.007521
+    },
+    {
+      "id": "CAS-INT-025",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(3×x)×((1/3)×x - (1/9)) + C",
+      "elapsed_ms": 0.00627
+    },
+    {
+      "id": "CAS-INT-026",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(1×x)×((1)×x^2 - (2)×x + (2)) + C",
+      "elapsed_ms": 0.009254
+    },
+    {
+      "id": "CAS-INT-027",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(2×x)×((1/2)×x^2 - (1/2)×x + (1/4)) + C",
+      "elapsed_ms": 0.007812
+    },
+    {
+      "id": "CAS-INT-028",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-cos(x) + C",
+      "elapsed_ms": 0.053721
+    },
+    {
+      "id": "CAS-INT-029",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/2)×cos((2)×x) + C",
+      "elapsed_ms": 0.048183
+    },
+    {
+      "id": "CAS-INT-030",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/3)×cos((3)×x) + C",
+      "elapsed_ms": 0.047812
+    },
+    {
+      "id": "CAS-INT-031",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/4)×cos((4)×x) + C",
+      "elapsed_ms": 0.047361
+    },
+    {
+      "id": "CAS-INT-032",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/5)×cos((5)×x) + C",
+      "elapsed_ms": 0.047061
+    },
+    {
+      "id": "CAS-INT-033",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "sin(x) + C",
+      "elapsed_ms": 0.047151
+    },
+    {
+      "id": "CAS-INT-034",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sin((2)×x) + C",
+      "elapsed_ms": 0.047162
+    },
+    {
+      "id": "CAS-INT-035",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×sin((3)×x) + C",
+      "elapsed_ms": 0.047312
+    },
+    {
+      "id": "CAS-INT-036",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×sin((4)×x) + C",
+      "elapsed_ms": 0.047351
+    },
+    {
+      "id": "CAS-INT-037",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/5)×sin((5)×x) + C",
+      "elapsed_ms": 0.047151
+    },
+    {
+      "id": "CAS-INT-038",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x - (1/4)×sin(2×x) + C",
+      "elapsed_ms": 0.007181
+    },
+    {
+      "id": "CAS-INT-039",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x - (1/8)×sin(4×x) + C",
+      "elapsed_ms": 0.004517
+    },
+    {
+      "id": "CAS-INT-040",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x - (1/12)×sin(6×x) + C",
+      "elapsed_ms": 0.004487
+    },
+    {
+      "id": "CAS-INT-041",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x + (1/4)×sin(2×x) + C",
+      "elapsed_ms": 0.004556
+    },
+    {
+      "id": "CAS-INT-042",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x + (1/8)×sin(4×x) + C",
+      "elapsed_ms": 0.004347
+    },
+    {
+      "id": "CAS-INT-043",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x + (1/12)×sin(6×x) + C",
+      "elapsed_ms": 0.004286
+    },
+    {
+      "id": "CAS-INT-044",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/1)×tan(1×x) - x + C",
+      "elapsed_ms": 0.005688
+    },
+    {
+      "id": "CAS-INT-045",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×tan(2×x) - x + C",
+      "elapsed_ms": 0.003746
+    },
+    {
+      "id": "CAS-INT-046",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/1)×tan(1×x) + C",
+      "elapsed_ms": 0.010095
+    },
+    {
+      "id": "CAS-INT-047",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/4)×cos(2×x) + C",
+      "elapsed_ms": 0.008063
+    },
+    {
+      "id": "CAS-INT-048",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/10)×cos(5×x) + (1/2)×cos(1×x) + C",
+      "elapsed_ms": 0.006821
+    },
+    {
+      "id": "CAS-INT-049",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sin(1×x) - (1/6)×sin(3×x) + C",
+      "elapsed_ms": 0.005969
+    },
+    {
+      "id": "CAS-INT-050",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sin(1×x) + (1/6)×sin(3×x) + C",
+      "elapsed_ms": 0.004697
+    },
+    {
+      "id": "CAS-INT-051",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/1)×x×cos(1×x) + (1/1)×sin(1×x) + C",
+      "elapsed_ms": 0.007191
+    },
+    {
+      "id": "CAS-INT-052",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/1)×x×sin(1×x) + (1/1)×cos(1×x) + C",
+      "elapsed_ms": 0.004797
+    },
+    {
+      "id": "CAS-INT-053",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/(1))×x^2×cos(1×x) + (2/(1))×x×sin(1×x) + (2/(1))×cos(1×x) + C",
+      "elapsed_ms": 0.014012
+    },
+    {
+      "id": "CAS-INT-054",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "atan(x) + C",
+      "elapsed_ms": 0.154774
+    },
+    {
+      "id": "CAS-INT-055",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×atan(x/2) + C",
+      "elapsed_ms": 0.143748
+    },
+    {
+      "id": "CAS-INT-056",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×atan(x/3) + C",
+      "elapsed_ms": 0.137188
+    },
+    {
+      "id": "CAS-INT-057",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "asin(x) + C",
+      "elapsed_ms": 0.009083
+    },
+    {
+      "id": "CAS-INT-058",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "asin(x/2) + C",
+      "elapsed_ms": 0.008272
+    },
+    {
+      "id": "CAS-INT-059",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "asin(x/3) + C",
+      "elapsed_ms": 0.008002
+    },
+    {
+      "id": "CAS-INT-060",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×ln(x^2 + 1) + C",
+      "elapsed_ms": 0.00631
+    },
+    {
+      "id": "CAS-INT-061",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×ln(x^2 + 4) + C",
+      "elapsed_ms": 0.005157
+    },
+    {
+      "id": "CAS-INT-062",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x - atan(x) + C",
+      "elapsed_ms": 0.007361
+    },
+    {
+      "id": "CAS-INT-063",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x×ln(x) - x + C",
+      "elapsed_ms": 0.005238
+    },
+    {
+      "id": "CAS-INT-064",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x^2×ln(x) - (1/4)×x^2 + C",
+      "elapsed_ms": 0.007342
+    },
+    {
+      "id": "CAS-INT-065",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×x^3×ln(x) - (1/9)×x^3 + C",
+      "elapsed_ms": 0.00681
+    },
+    {
+      "id": "CAS-INT-066",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x×ln(2×x) - x + C",
+      "elapsed_ms": 0.003275
+    },
+    {
+      "id": "CAS-INT-067",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×(ln(|x - 1|) - ln(|x + 1|)) + C",
+      "elapsed_ms": 0.135615
+    },
+    {
+      "id": "CAS-INT-068",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/4)×(ln(|x - 2|) - ln(|x + 2|)) + C",
+      "elapsed_ms": 0.159391
+    },
+    {
+      "id": "CAS-INT-069",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-1/(x + 1) + C",
+      "elapsed_ms": 0.186332
+    },
+    {
+      "id": "CAS-INT-070",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/1)×(ln(|x|) - ln(|x + 1|)) + C",
+      "elapsed_ms": 0.089626
+    },
+    {
+      "id": "CAS-INT-071",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-072",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/1)×atan((x + 2)/1) + C",
+      "elapsed_ms": 0.23805
+    },
+    {
+      "id": "CAS-INT-073",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(2/3)×(x + 1)×sqrt(x + 1) + C",
+      "elapsed_ms": 0.004376
+    },
+    {
+      "id": "CAS-INT-074",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-075",
+      "outcome": "skipped",
+      "reason": "outside selected bounded antiderivative subset"
+    },
+    {
+      "id": "CAS-INT-076",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×(x^2 + 1)×sqrt(x^2 + 1) + C",
+      "elapsed_ms": 0.00694
+    },
+    {
+      "id": "CAS-INT-077",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "sqrt(x^2 + 1) + C",
+      "elapsed_ms": 0.006039
+    },
+    {
+      "id": "CAS-INT-078",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "cosh(x) + C",
+      "elapsed_ms": 0.05262
+    },
+    {
+      "id": "CAS-INT-079",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×cosh((2)×x) + C",
+      "elapsed_ms": 0.049184
+    },
+    {
+      "id": "CAS-INT-080",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×cosh((3)×x) + C",
+      "elapsed_ms": 0.047832
+    },
+    {
+      "id": "CAS-INT-081",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "sinh(x) + C",
+      "elapsed_ms": 0.051418
+    },
+    {
+      "id": "CAS-INT-082",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sinh((2)×x) + C",
+      "elapsed_ms": 0.048203
+    },
+    {
+      "id": "CAS-INT-083",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/3)×sinh((3)×x) + C",
+      "elapsed_ms": 0.047862
+    },
+    {
+      "id": "CAS-INT-084",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/1)×ln(cosh(1×x)) + C",
+      "elapsed_ms": 0.004226
+    },
+    {
+      "id": "CAS-INT-085",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(1×x)×(1×sin(1×x) - 1×cos(1×x))/(2) + C",
+      "elapsed_ms": 0.008053
+    },
+    {
+      "id": "CAS-INT-086",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(1×x)×(1×cos(1×x) + 1×sin(1×x))/(2) + C",
+      "elapsed_ms": 0.005338
+    },
+    {
+      "id": "CAS-INT-087",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(2×x)×(2×sin(3×x) - 3×cos(3×x))/(13) + C",
+      "elapsed_ms": 0.005278
+    },
+    {
+      "id": "CAS-INT-088",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×x^2 - (1/2)×ln(x^2 + 1) + C",
+      "elapsed_ms": 0.008463
+    },
+    {
+      "id": "CAS-INT-089",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×ln(x^2 + 1) + (1/1)×atan(x) + C",
+      "elapsed_ms": 0.007992
+    },
+    {
+      "id": "CAS-INT-090",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "ln(|ln(x)|) + C",
+      "elapsed_ms": 0.0066
+    },
+    {
+      "id": "CAS-INT-091",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/10)×cos(5×x) - (1/2)×cos(1×x) + C",
+      "elapsed_ms": 0.007802
+    },
+    {
+      "id": "CAS-INT-092",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sin(1×x) + (1/10)×sin(5×x) + C",
+      "elapsed_ms": 0.005458
+    },
+    {
+      "id": "CAS-INT-093",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×(-cos(2×x) + (1/3)×cos(2×x)^3) + C",
+      "elapsed_ms": 0.004947
+    },
+    {
+      "id": "CAS-INT-094",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(1×x)×((1)×x^3 - (3)×x^2 + (6)×x - (6)) + C",
+      "elapsed_ms": 0.012709
+    },
+    {
+      "id": "CAS-INT-095",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "-(1/(2))×x^2×cos(2×x) + (2/(4))×x×sin(2×x) + (2/(8))×cos(2×x) + C",
+      "elapsed_ms": 0.009545
+    },
+    {
+      "id": "CAS-INT-096",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/(1))×x^3×sin(1×x) + (3/(1))×x^2×cos(1×x) - (6/(1))×x×sin(1×x) - (6/(1))×cos(1×x) + C",
+      "elapsed_ms": 0.007412
+    },
+    {
+      "id": "CAS-INT-097",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x/(2×(x^2 + 1)) + (1/2)×atan(x) + C",
+      "elapsed_ms": 0.327155
+    },
+    {
+      "id": "CAS-INT-098",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x/(8×(x^2 + 4)) + (1/16)×atan(x/2) + C",
+      "elapsed_ms": 0.342318
+    },
+    {
+      "id": "CAS-INT-099",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x/(18×(x^2 + 9)) + (1/54)×atan(x/3) + C",
+      "elapsed_ms": 0.314235
+    },
+    {
+      "id": "CAS-INT-100",
+      "outcome": "passed",
+      "reason": null,
+      "actual": "e^(-1×x)×(-(1)×x - (1)) + C",
+      "elapsed_ms": 0.008903
+    }
+  ]
+}

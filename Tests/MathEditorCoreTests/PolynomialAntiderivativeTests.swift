@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalXTimesShiftedX() throws {
+        let x = FormulaNode.variable("x")
+        for a in 1...9 {
+            let body: [FormulaNode] = [x, .operatorSymbol("*"), .paren([x, .operatorSymbol("+"), .number(String(a))], close: .ghost)]
+            for expression: [FormulaNode] in [[.fraction([.number("1")], body)], [.number("1"), .operatorSymbol("/"), .paren(body, close: .real)]] {
+                for degrees in [false, true] {
+                    XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor()), degrees: degrees), "(1/\(a))×(ln(|x|) - ln(|x + \(a)|)) + C")
+                }
+            }
+        }
+        let body: [FormulaNode] = [x, .operatorSymbol("*"), .paren([x, .operatorSymbol("+"), .number("10")], close: .real)]
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], body)], cursor: Cursor())))
+    }
     func testReciprocalShiftedPositiveQuadratic() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
