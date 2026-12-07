@@ -59,9 +59,18 @@ public enum PolynomialAntiderivative {
                 }
                 return result + " + C"
             }
-            if snapshot.expression.count == 2, case let .operatorSymbol(sign) = snapshot.expression[0], sign == "+" || sign == "-" {
-                let primitive = try integrate(EditorSnapshot(expression: [snapshot.expression[1]], cursor: Cursor()), degrees: degrees)
+            if snapshot.expression.count > 1, case let .operatorSymbol(sign) = snapshot.expression[0], sign == "+" || sign == "-" {
+                let primitive = try integrate(EditorSnapshot(expression: Array(snapshot.expression.dropFirst()), cursor: Cursor()), degrees: degrees)
                 return (sign == "-" ? "-(\(primitive.dropLast(4)))" : String(primitive.dropLast(4))) + " + C"
+            }
+            let nodes = snapshot.expression
+            let implicit = nodes.count == 2
+            let explicit = nodes.count == 3 && nodes[1] == .operatorSymbol("*")
+            if (implicit || explicit), let last = nodes.last, containsSpecialTerm(last) {
+                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [nodes[0]], cursor: Cursor()))
+                guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                let primitive = try integrate(EditorSnapshot(expression: [last], cursor: Cursor()), degrees: degrees)
+                return "(\(coefficients[0]))×(\(primitive.dropLast(4))) + C"
             }
         }
         if snapshot.expression.count == 1,
