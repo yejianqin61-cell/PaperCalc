@@ -1,0 +1,645 @@
+{
+  "schema": "papercalc.shifted-exponential-reference/1",
+  "cases": [
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(-1) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(-1) - (2×e^(-1))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(-1) - (2×e^(-1))×x + (2×e^(-1))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(-1) - (2×e^(-1))×x + (2×e^(-1))×x^2 - (4/3×e^(-1))×x^3 + (2/3×e^(-1))×x^4 - (4/15×e^(-1))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(-1) - (2×e^(-1))×x + (2×e^(-1))×x^2 - (4/3×e^(-1))×x^3 + (2/3×e^(-1))×x^4 - (4/15×e^(-1))×x^5 + (4/45×e^(-1))×x^6 - (8/315×e^(-1))×x^7 + (2/315×e^(-1))×x^8 - (4/2835×e^(-1))×x^9 + (4/14175×e^(-1))×x^10 - (8/155925×e^(-1))×x^11 + (4/467775×e^(-1))×x^12 - (8/6081075×e^(-1))×x^13 + (8/42567525×e^(-1))×x^14 - (16/638512875×e^(-1))×x^15 + (2/638512875×e^(-1))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(-1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(-1/2) - (2×e^(-1/2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(-1/2) - (2×e^(-1/2))×x + (2×e^(-1/2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(-1/2) - (2×e^(-1/2))×x + (2×e^(-1/2))×x^2 - (4/3×e^(-1/2))×x^3 + (2/3×e^(-1/2))×x^4 - (4/15×e^(-1/2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(-1/2) - (2×e^(-1/2))×x + (2×e^(-1/2))×x^2 - (4/3×e^(-1/2))×x^3 + (2/3×e^(-1/2))×x^4 - (4/15×e^(-1/2))×x^5 + (4/45×e^(-1/2))×x^6 - (8/315×e^(-1/2))×x^7 + (2/315×e^(-1/2))×x^8 - (4/2835×e^(-1/2))×x^9 + (4/14175×e^(-1/2))×x^10 - (8/155925×e^(-1/2))×x^11 + (4/467775×e^(-1/2))×x^12 - (8/6081075×e^(-1/2))×x^13 + (8/42567525×e^(-1/2))×x^14 - (16/638512875×e^(-1/2))×x^15 + (2/638512875×e^(-1/2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(1/2) - (2×e^(1/2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(1/2) - (2×e^(1/2))×x + (2×e^(1/2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(1/2) - (2×e^(1/2))×x + (2×e^(1/2))×x^2 - (4/3×e^(1/2))×x^3 + (2/3×e^(1/2))×x^4 - (4/15×e^(1/2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(1/2) - (2×e^(1/2))×x + (2×e^(1/2))×x^2 - (4/3×e^(1/2))×x^3 + (2/3×e^(1/2))×x^4 - (4/15×e^(1/2))×x^5 + (4/45×e^(1/2))×x^6 - (8/315×e^(1/2))×x^7 + (2/315×e^(1/2))×x^8 - (4/2835×e^(1/2))×x^9 + (4/14175×e^(1/2))×x^10 - (8/155925×e^(1/2))×x^11 + (4/467775×e^(1/2))×x^12 - (8/6081075×e^(1/2))×x^13 + (8/42567525×e^(1/2))×x^14 - (16/638512875×e^(1/2))×x^15 + (2/638512875×e^(1/2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(2) - (2×e^(2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(2) - (2×e^(2))×x + (2×e^(2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(2) - (2×e^(2))×x + (2×e^(2))×x^2 - (4/3×e^(2))×x^3 + (2/3×e^(2))×x^4 - (4/15×e^(2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(2) - (2×e^(2))×x + (2×e^(2))×x^2 - (4/3×e^(2))×x^3 + (2/3×e^(2))×x^4 - (4/15×e^(2))×x^5 + (4/45×e^(2))×x^6 - (8/315×e^(2))×x^7 + (2/315×e^(2))×x^8 - (4/2835×e^(2))×x^9 + (4/14175×e^(2))×x^10 - (8/155925×e^(2))×x^11 + (4/467775×e^(2))×x^12 - (8/6081075×e^(2))×x^13 + (8/42567525×e^(2))×x^14 - (16/638512875×e^(2))×x^15 + (2/638512875×e^(2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(-1) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(-1) - (1/2×e^(-1))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(-1) - (1/2×e^(-1))×x + (1/8×e^(-1))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(-1) - (1/2×e^(-1))×x + (1/8×e^(-1))×x^2 - (1/48×e^(-1))×x^3 + (1/384×e^(-1))×x^4 - (1/3840×e^(-1))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(-1) - (1/2×e^(-1))×x + (1/8×e^(-1))×x^2 - (1/48×e^(-1))×x^3 + (1/384×e^(-1))×x^4 - (1/3840×e^(-1))×x^5 + (1/46080×e^(-1))×x^6 - (1/645120×e^(-1))×x^7 + (1/10321920×e^(-1))×x^8 - (1/185794560×e^(-1))×x^9 + (1/3715891200×e^(-1))×x^10 - (1/81749606400×e^(-1))×x^11 + (1/1961990553600×e^(-1))×x^12 - (1/51011754393600×e^(-1))×x^13 + (1/1428329123020800×e^(-1))×x^14 - (1/42849873690624000×e^(-1))×x^15 + (1/1371195958099968000×e^(-1))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(-1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(-1/2) - (1/2×e^(-1/2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(-1/2) - (1/2×e^(-1/2))×x + (1/8×e^(-1/2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(-1/2) - (1/2×e^(-1/2))×x + (1/8×e^(-1/2))×x^2 - (1/48×e^(-1/2))×x^3 + (1/384×e^(-1/2))×x^4 - (1/3840×e^(-1/2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(-1/2) - (1/2×e^(-1/2))×x + (1/8×e^(-1/2))×x^2 - (1/48×e^(-1/2))×x^3 + (1/384×e^(-1/2))×x^4 - (1/3840×e^(-1/2))×x^5 + (1/46080×e^(-1/2))×x^6 - (1/645120×e^(-1/2))×x^7 + (1/10321920×e^(-1/2))×x^8 - (1/185794560×e^(-1/2))×x^9 + (1/3715891200×e^(-1/2))×x^10 - (1/81749606400×e^(-1/2))×x^11 + (1/1961990553600×e^(-1/2))×x^12 - (1/51011754393600×e^(-1/2))×x^13 + (1/1428329123020800×e^(-1/2))×x^14 - (1/42849873690624000×e^(-1/2))×x^15 + (1/1371195958099968000×e^(-1/2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(1/2) - (1/2×e^(1/2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(1/2) - (1/2×e^(1/2))×x + (1/8×e^(1/2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(1/2) - (1/2×e^(1/2))×x + (1/8×e^(1/2))×x^2 - (1/48×e^(1/2))×x^3 + (1/384×e^(1/2))×x^4 - (1/3840×e^(1/2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(1/2) - (1/2×e^(1/2))×x + (1/8×e^(1/2))×x^2 - (1/48×e^(1/2))×x^3 + (1/384×e^(1/2))×x^4 - (1/3840×e^(1/2))×x^5 + (1/46080×e^(1/2))×x^6 - (1/645120×e^(1/2))×x^7 + (1/10321920×e^(1/2))×x^8 - (1/185794560×e^(1/2))×x^9 + (1/3715891200×e^(1/2))×x^10 - (1/81749606400×e^(1/2))×x^11 + (1/1961990553600×e^(1/2))×x^12 - (1/51011754393600×e^(1/2))×x^13 + (1/1428329123020800×e^(1/2))×x^14 - (1/42849873690624000×e^(1/2))×x^15 + (1/1371195958099968000×e^(1/2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(2) - (1/2×e^(2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(2) - (1/2×e^(2))×x + (1/8×e^(2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(2) - (1/2×e^(2))×x + (1/8×e^(2))×x^2 - (1/48×e^(2))×x^3 + (1/384×e^(2))×x^4 - (1/3840×e^(2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": -1,
+      "scaleDenominator": 2,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(2) - (1/2×e^(2))×x + (1/8×e^(2))×x^2 - (1/48×e^(2))×x^3 + (1/384×e^(2))×x^4 - (1/3840×e^(2))×x^5 + (1/46080×e^(2))×x^6 - (1/645120×e^(2))×x^7 + (1/10321920×e^(2))×x^8 - (1/185794560×e^(2))×x^9 + (1/3715891200×e^(2))×x^10 - (1/81749606400×e^(2))×x^11 + (1/1961990553600×e^(2))×x^12 - (1/51011754393600×e^(2))×x^13 + (1/1428329123020800×e^(2))×x^14 - (1/42849873690624000×e^(2))×x^15 + (1/1371195958099968000×e^(2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(-1) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(-1) + O(x^2)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(-1) + O(x^3)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(-1) + O(x^6)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(-1) + O(x^17)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(-1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(-1/2) + O(x^2)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(-1/2) + O(x^3)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(-1/2) + O(x^6)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(-1/2) + O(x^17)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(1/2) + O(x^2)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(1/2) + O(x^3)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(1/2) + O(x^6)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(1/2) + O(x^17)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(2) + O(x^2)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(2) + O(x^3)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(2) + O(x^6)"
+    },
+    {
+      "scaleNumerator": 0,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(2) + O(x^17)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(-1) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(-1) + (2×e^(-1))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(-1) + (2×e^(-1))×x + (2×e^(-1))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(-1) + (2×e^(-1))×x + (2×e^(-1))×x^2 + (4/3×e^(-1))×x^3 + (2/3×e^(-1))×x^4 + (4/15×e^(-1))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(-1) + (2×e^(-1))×x + (2×e^(-1))×x^2 + (4/3×e^(-1))×x^3 + (2/3×e^(-1))×x^4 + (4/15×e^(-1))×x^5 + (4/45×e^(-1))×x^6 + (8/315×e^(-1))×x^7 + (2/315×e^(-1))×x^8 + (4/2835×e^(-1))×x^9 + (4/14175×e^(-1))×x^10 + (8/155925×e^(-1))×x^11 + (4/467775×e^(-1))×x^12 + (8/6081075×e^(-1))×x^13 + (8/42567525×e^(-1))×x^14 + (16/638512875×e^(-1))×x^15 + (2/638512875×e^(-1))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(-1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(-1/2) + (2×e^(-1/2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(-1/2) + (2×e^(-1/2))×x + (2×e^(-1/2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(-1/2) + (2×e^(-1/2))×x + (2×e^(-1/2))×x^2 + (4/3×e^(-1/2))×x^3 + (2/3×e^(-1/2))×x^4 + (4/15×e^(-1/2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": -1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(-1/2) + (2×e^(-1/2))×x + (2×e^(-1/2))×x^2 + (4/3×e^(-1/2))×x^3 + (2/3×e^(-1/2))×x^4 + (4/15×e^(-1/2))×x^5 + (4/45×e^(-1/2))×x^6 + (8/315×e^(-1/2))×x^7 + (2/315×e^(-1/2))×x^8 + (4/2835×e^(-1/2))×x^9 + (4/14175×e^(-1/2))×x^10 + (8/155925×e^(-1/2))×x^11 + (4/467775×e^(-1/2))×x^12 + (8/6081075×e^(-1/2))×x^13 + (8/42567525×e^(-1/2))×x^14 + (16/638512875×e^(-1/2))×x^15 + (2/638512875×e^(-1/2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 0,
+      "expected": "e^(1/2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 1,
+      "expected": "e^(1/2) + (2×e^(1/2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 2,
+      "expected": "e^(1/2) + (2×e^(1/2))×x + (2×e^(1/2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 5,
+      "expected": "e^(1/2) + (2×e^(1/2))×x + (2×e^(1/2))×x^2 + (4/3×e^(1/2))×x^3 + (2/3×e^(1/2))×x^4 + (4/15×e^(1/2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 1,
+      "offsetDenominator": 2,
+      "order": 16,
+      "expected": "e^(1/2) + (2×e^(1/2))×x + (2×e^(1/2))×x^2 + (4/3×e^(1/2))×x^3 + (2/3×e^(1/2))×x^4 + (4/15×e^(1/2))×x^5 + (4/45×e^(1/2))×x^6 + (8/315×e^(1/2))×x^7 + (2/315×e^(1/2))×x^8 + (4/2835×e^(1/2))×x^9 + (4/14175×e^(1/2))×x^10 + (8/155925×e^(1/2))×x^11 + (4/467775×e^(1/2))×x^12 + (8/6081075×e^(1/2))×x^13 + (8/42567525×e^(1/2))×x^14 + (16/638512875×e^(1/2))×x^15 + (2/638512875×e^(1/2))×x^16 + O(x^17)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 0,
+      "expected": "e^(2) + O(x^1)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 1,
+      "expected": "e^(2) + (2×e^(2))×x + O(x^2)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 2,
+      "expected": "e^(2) + (2×e^(2))×x + (2×e^(2))×x^2 + O(x^3)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 5,
+      "expected": "e^(2) + (2×e^(2))×x + (2×e^(2))×x^2 + (4/3×e^(2))×x^3 + (2/3×e^(2))×x^4 + (4/15×e^(2))×x^5 + O(x^6)"
+    },
+    {
+      "scaleNumerator": 2,
+      "scaleDenominator": 1,
+      "offsetNumerator": 2,
+      "offsetDenominator": 1,
+      "order": 16,
+      "expected": "e^(2) + (2×e^(2))×x + (2×e^(2))×x^2 + (4/3×e^(2))×x^3 + (2/3×e^(2))×x^4 + (4/15×e^(2))×x^5 + (4/45×e^(2))×x^6 + (8/315×e^(2))×x^7 + (2/315×e^(2))×x^8 + (4/2835×e^(2))×x^9 + (4/14175×e^(2))×x^10 + (8/155925×e^(2))×x^11 + (4/467775×e^(2))×x^12 + (8/6081075×e^(2))×x^13 + (8/42567525×e^(2))×x^14 + (16/638512875×e^(2))×x^15 + (2/638512875×e^(2))×x^16 + O(x^17)"
+    }
+  ]
+}
