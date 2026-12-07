@@ -66,7 +66,7 @@ public enum PolynomialAntiderivative {
             }
             let nodes = snapshot.expression
             if nodes.count == 1, case let .fraction(numerator, denominator) = nodes[0] {
-                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: denominator, cursor: Cursor()))
+                let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: denominator, cursor: Cursor()))
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 let reciprocal = try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor()))
                 let primitive = try integrate(EditorSnapshot(expression: numerator, cursor: Cursor()), degrees: degrees)
@@ -75,14 +75,14 @@ public enum PolynomialAntiderivative {
             let implicit = nodes.count == 2
             let explicit = nodes.count == 3 && nodes[1] == .operatorSymbol("*")
             if (implicit || explicit), let last = nodes.last, containsSpecialTerm(last) {
-                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [nodes[0]], cursor: Cursor()))
+                let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: [nodes[0]], cursor: Cursor()))
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 let primitive = try integrate(EditorSnapshot(expression: [last], cursor: Cursor()), degrees: degrees)
                 return "(\(coefficients[0]))×(\(primitive.dropLast(4))) + C"
             }
             let divide = nodes.count == 3 && nodes[1] == .operatorSymbol("/")
             if (implicit || explicit || divide), containsSpecialTerm(nodes[0]), let last = nodes.last {
-                let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [last], cursor: Cursor()))
+                let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: [last], cursor: Cursor()))
                 guard coefficients.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 let factor = divide ? try ExactCalculation.evaluate(EditorSnapshot(expression: [.number("1"), .operatorSymbol("/"), operand(coefficients[0])], cursor: Cursor())) : coefficients[0]
                 let primitive = try integrate(EditorSnapshot(expression: [nodes[0]], cursor: Cursor()), degrees: degrees)
@@ -108,7 +108,7 @@ public enum PolynomialAntiderivative {
                         special = node
                         if sign { factor = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(factor), .operatorSymbol("*"), operand("-1")], cursor: Cursor())) }
                     } else {
-                        let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [node], cursor: Cursor()))
+                        let parts = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: [node], cursor: Cursor()))
                         guard parts.count == 1 else { throw ExactCalculation.Failure.unsupported }
                         let value = sign ? try ExactCalculation.evaluate(EditorSnapshot(expression: [operand("-1"), .operatorSymbol("*"), operand(parts[0])], cursor: Cursor())) : parts[0]
                         factor = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(factor), .operatorSymbol(operation), operand(value)], cursor: Cursor()))
@@ -131,7 +131,7 @@ public enum PolynomialAntiderivative {
            case let .function(name, argument, _) = snapshot.expression[0], ["sin", "cos", "sinh", "cosh"].contains(name) {
             let hyperbolic = name == "sinh" || name == "cosh"
             let useDegrees = degrees && !hyperbolic
-            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            let parts = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
             let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
             if scale == "0" {
@@ -154,7 +154,7 @@ public enum PolynomialAntiderivative {
         }
         if snapshot.expression.count == 1,
            case let .power(base, exponent) = snapshot.expression[0], base == [.variable("e")] {
-            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+            let parts = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
             guard parts.count <= 2 else { throw ExactCalculation.Failure.unsupported }
             let offset = parts[0], scale = parts.count == 2 ? parts[1] : "0"
             if scale == "0" { return offset == "0" ? "x + C" : "(e^(\(offset)))×x + C" }
@@ -165,7 +165,7 @@ public enum PolynomialAntiderivative {
             if factor == "-1" { return "-" + body + " + C" }
             return "(\(factor))×" + body + " + C"
         }
-        let coefficients = try PolynomialIntegral.coefficients(for: snapshot)
+        let coefficients = try PolynomialIntegral.normalizedCoefficients(for: snapshot)
         var terms: [String] = []
         for (index, coefficient) in coefficients.enumerated() where coefficient != "0" {
             try Task<Never, Never>.checkCancellation()

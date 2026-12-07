@@ -10,7 +10,7 @@ public enum MaclaurinSeries {
         if snapshot.expression.count == 1,
            case let .power(base, exponent) = snapshot.expression[0],
            base == [.variable("e")] {
-            let exponentCoefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
+            let exponentCoefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
             guard exponentCoefficients.count <= 2 else { throw Failure.unsupported }
             let offset = exponentCoefficients[0]
             let scale = exponentCoefficients.count == 2 ? exponentCoefficients[1] : "0"
@@ -29,7 +29,7 @@ public enum MaclaurinSeries {
         } else if snapshot.expression.count == 1,
                   case let .function(name, argument, _) = snapshot.expression[0],
                   name == "sin" || name == "cos" {
-            let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
+            let parts = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             guard parts.count <= 2 else { throw Failure.unsupported }
             let scale = parts.count == 2 ? parts[1] : "0"
             var kind: Kind = name == "sin" ? .sine : .cosine
@@ -51,7 +51,7 @@ public enum MaclaurinSeries {
                 return coefficient.hasPrefix("-") ? String(coefficient.dropFirst()) : "-" + coefficient
             } : baseCoefficients
         } else {
-            coefficients = try PolynomialIntegral.coefficients(for: snapshot)
+            coefficients = try PolynomialIntegral.normalizedCoefficients(for: snapshot)
         }
         var terms: [String] = []
         for degree in 0...order {

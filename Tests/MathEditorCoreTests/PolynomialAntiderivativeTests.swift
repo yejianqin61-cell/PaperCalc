@@ -2,6 +2,22 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testCancelledHighDegreeTermsInArgumentsAndConstants() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let linear: [FormulaNode] = [square, .operatorSymbol("-"), square, .operatorSymbol("+"), x]
+        let constant: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")]
+        func integrate(_ nodes: [FormulaNode], degrees: Bool = false) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()), degrees: degrees)
+        }
+        let sine = FormulaNode.function("sin", linear, close: .real)
+        XCTAssertEqual(try integrate([sine]), "-cos(x) + C")
+        XCTAssertEqual(try integrate([sine], degrees: true), "-(180/π)×cos((x)°) + C")
+        XCTAssertEqual(try integrate([.power([.variable("e")], linear)]), "e^(x) + C")
+        XCTAssertEqual(try integrate([.fraction([sine], constant)]), "(1/2)×(-cos(x)) + C")
+        XCTAssertThrowsError(try integrate([.fraction([sine], [x, .operatorSymbol("-"), x])]))
+        XCTAssertThrowsError(try integrate([.function("sin", [square, .operatorSymbol("+"), x], close: .real)]))
+    }
     func testRationalFactorChains() throws {
         let x = FormulaNode.variable("x")
         let sin = FormulaNode.function("sin", [x], close: .ghost)

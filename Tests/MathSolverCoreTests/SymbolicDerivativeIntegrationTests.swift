@@ -107,8 +107,11 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
         let sin = FormulaNode.function("sin", [x], close: .ghost)
         let cosh = FormulaNode.function("cosh", [.number("2"), x], close: .ghost)
         let exponential = FormulaNode.power([.variable("e")], [x])
+        let square = FormulaNode.power([x], [.number("2")])
+        let cancelled = FormulaNode.function("sin", [square, .operatorSymbol("-"), square, .operatorSymbol("+"), x], close: .real)
         let cases: [[FormulaNode]] = [
             [sin, .operatorSymbol("+"), x],
+            [cancelled, .operatorSymbol("+"), x],
             [sin, .operatorSymbol("-"), cosh, .operatorSymbol("+"), exponential],
             [.operatorSymbol("-"), sin, .operatorSymbol("-"), .operatorSymbol("-"), cosh],
             [x, .operatorSymbol("-"), .paren([sin, .operatorSymbol("+"), cosh], close: .real)],

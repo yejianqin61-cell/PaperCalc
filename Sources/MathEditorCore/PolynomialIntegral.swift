@@ -116,6 +116,13 @@ public enum PolynomialIntegral {
         return try parse(snapshot.expression)
     }
 
+    /// Canonical degree after the entire original expression has been validated.
+    static func normalizedCoefficients(for snapshot: EditorSnapshot) throws -> [String] {
+        var coefficients = try coefficients(for: snapshot)
+        while coefficients.count > 1 && coefficients.last == "0" { coefficients.removeLast() }
+        return coefficients
+    }
+
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
         try CalculusInputLimits.check(snapshot)
         guard snapshot.expression.count == 1,

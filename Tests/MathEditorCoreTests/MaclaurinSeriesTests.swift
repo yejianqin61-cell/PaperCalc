@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class MaclaurinSeriesTests: XCTestCase {
+    func testCancelledHighDegreeTermsInLinearArguments() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let argument: [FormulaNode] = [square, .operatorSymbol("-"), square, .operatorSymbol("+"), x]
+        let sine = EditorSnapshot(expression: [.function("sin", argument, close: .real)], cursor: Cursor())
+        let simpleSine = EditorSnapshot(expression: [.function("sin", [x], close: .real)], cursor: Cursor())
+        let exponential = EditorSnapshot(expression: [.power([.variable("e")], argument)], cursor: Cursor())
+        let simpleExponential = EditorSnapshot(expression: [.power([.variable("e")], [x])], cursor: Cursor())
+        for degrees in [false, true] {
+            XCTAssertEqual(try MaclaurinSeries.expand(sine, order: 3, degrees: degrees), try MaclaurinSeries.expand(simpleSine, order: 3, degrees: degrees))
+            XCTAssertEqual(try MaclaurinSeries.expand(exponential, order: 3, degrees: degrees), try MaclaurinSeries.expand(simpleExponential, order: 3, degrees: degrees))
+        }
+    }
     func testDegreeTrigonometricQuadrantOffsets() throws {
         let x = FormulaNode.variable("x")
         func function(_ name: String, _ offset: Int) -> EditorSnapshot {
