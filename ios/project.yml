@@ -31,6 +31,22 @@ targets:
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
+  PaperCalcMacUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: PaperCalcMacUITests
+    dependencies:
+      - target: PaperCalcMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.mac.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PaperCalcMac
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
   PaperCalcApp:
     type: application
     platform: iOS
@@ -80,6 +96,10 @@ schemes:
     build:
       targets:
         PaperCalcMac: all
+        PaperCalcMacUITests: [test]
+    test:
+      targets:
+        - PaperCalcMacUITests
   PaperCalcApp:
     build:
       targets:

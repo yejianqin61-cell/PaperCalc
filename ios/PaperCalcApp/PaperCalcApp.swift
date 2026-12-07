@@ -92,5 +92,8 @@ struct PaperCalcPrototypeApp: App {
                 }
                 .preferredColorScheme(forceDark ? .dark : nil)
         }
+        #if os(macOS)
+        .defaultSize(width: 1100, height: 800)
+        #endif
     }
 }
