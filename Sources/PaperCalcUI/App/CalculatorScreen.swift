@@ -6,9 +6,6 @@ import SwiftMath
 
 public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
-    #if os(macOS)
-    @FocusState private var hardwareKeyboardFocused: Bool
-    #endif
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
@@ -59,7 +56,8 @@ public struct CalculatorScreen: View {
     @State private var historyEntries: [CalculationHistoryEntry] = []
     @State private var showHistorySidebar = false
     @State private var loadedHistoryRevision: UInt64 = 0
-    @FocusState private var historySearchFocused: Bool
+    private enum FocusTarget: Hashable { case editor, historySearch }
+    @FocusState private var focusTarget: FocusTarget?
     @State private var isShowingGraphDemo: Bool
     @State private var graphHistoryPolynomial: PolynomialGraph?
     @State private var graphHistoryFormula: String?
@@ -274,7 +272,7 @@ public struct CalculatorScreen: View {
         }
         #if os(macOS)
         .focusable()
-        .focused($hardwareKeyboardFocused)
+        .focused($focusTarget, equals: .editor)
         .onKeyPress(phases: [.down, .repeat]) { press in
             let key: HardwareKeyboardKey
             if press.key == .leftArrow { key = .left }
@@ -287,7 +285,7 @@ public struct CalculatorScreen: View {
             if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
             if press.modifiers.contains(.control) { modifiers.insert(.control) }
             if press.modifiers.contains(.option) { modifiers.insert(.option) }
-            guard model.sendHardwareKey(key, modifiers: modifiers, isTextInputFocused: historySearchFocused) else { return .ignored }
+            guard model.sendHardwareKey(key, modifiers: modifiers, isTextInputFocused: focusTarget == .historySearch) else { return .ignored }
             revision &+= 1
             return .handled
         }
@@ -404,7 +402,7 @@ public struct CalculatorScreen: View {
                 revision &+= 1
             }
             #if os(macOS)
-            hardwareKeyboardFocused = true
+            focusTarget = .editor
             #endif
         }
         #if os(iOS)
@@ -588,14 +586,14 @@ public struct CalculatorScreen: View {
             HStack {
                 Text("历史").font(.headline)
                 Spacer()
-                Button("关闭") { showHistorySidebar = false; focusEditor() }
+                Button("关闭") { focusEditor(); showHistorySidebar = false }
                     .accessibilityIdentifier("history-sidebar-close")
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
             TextField("搜索公式或结果", text: $historyQuery)
                 .textFieldStyle(.roundedBorder)
-                .focused($historySearchFocused)
+                .focused($focusTarget, equals: .historySearch)
                 .padding(.horizontal, 12)
                 .accessibilityIdentifier("history-sidebar-search")
             if let error = model.historyError {
@@ -675,9 +673,10 @@ public struct CalculatorScreen: View {
     }
 
     private func focusEditor() {
-        historySearchFocused = false
         #if os(macOS)
-        hardwareKeyboardFocused = true
+        focusTarget = .editor
+        #else
+        focusTarget = nil
         #endif
     }
 
