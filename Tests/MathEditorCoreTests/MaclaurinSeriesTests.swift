@@ -2,6 +2,22 @@ import XCTest
 @testable import MathEditorCore
 
 final class MaclaurinSeriesTests: XCTestCase {
+    func testTrigonometricRationalLinearArguments() throws {
+        let x = FormulaNode.variable("x")
+        func function(_ name: String, _ argument: [FormulaNode]) -> EditorSnapshot {
+            EditorSnapshot(expression: [.function(name, argument, close: .ghost)], cursor: Cursor())
+        }
+        let sine = function("sin", [.number("2"), x])
+        XCTAssertEqual(try MaclaurinSeries.expand(sine, order: 3), "(2)×x - (4/3)×x^3 + O(x^4)")
+        XCTAssertEqual(try MaclaurinSeries.expand(sine, order: 3, degrees: true), "(2×π/180)×x - (4/3×(π/180)^3)×x^3 + O(x^4)")
+        let cosine = function("cos", [.operatorSymbol("-"), .number("2"), x])
+        XCTAssertEqual(try MaclaurinSeries.expand(cosine, order: 2), "1 - (2)×x^2 + O(x^3)")
+        let fractional = function("sin", [.operatorSymbol("-"), .fraction([x], [.number("2")])])
+        XCTAssertEqual(try MaclaurinSeries.expand(fractional, order: 3), "-(1/2)×x + (1/48)×x^3 + O(x^4)")
+        XCTAssertEqual(try MaclaurinSeries.expand(function("sin", [.number("0")]), order: 3), "0 + O(x^4)")
+        XCTAssertThrowsError(try MaclaurinSeries.expand(function("sin", [x, .operatorSymbol("+"), .number("1")]), order: 3))
+        XCTAssertThrowsError(try MaclaurinSeries.expand(function("cos", [.power([x], [.number("2")])]), order: 3))
+    }
     func testExponentialOfRationalLinearArgument() throws {
         let x = FormulaNode.variable("x")
         func exponential(_ argument: [FormulaNode]) -> EditorSnapshot {

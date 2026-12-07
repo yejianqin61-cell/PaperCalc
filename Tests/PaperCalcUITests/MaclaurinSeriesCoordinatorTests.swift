@@ -3,6 +3,19 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class MaclaurinSeriesCoordinatorTests: XCTestCase {
+    func testScaledDegreeSineFromCalculatorInput() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["sin", "2", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { MaclaurinSeriesCoordinator() }
+        await MainActor.run { coordinator.start(snapshot, order: 3, degrees: true) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run {
+            XCTAssertEqual(coordinator.state, .success("(2×π/180)×x - (4/3×(π/180)^3)×x^3 + O(x^4)"))
+        }
+    }
     func testScaledExponentialFromCalculatorInput() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

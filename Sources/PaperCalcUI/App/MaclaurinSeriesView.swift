@@ -15,7 +15,7 @@ struct MaclaurinSeriesView: View {
         NavigationStack {
             Form {
                 Section("零点级数展开") {
-                    Text("支持有理多项式、e^(ax)（a 为有理数）、sin(x) 和 cos(x)。结果在 x=0 附近截断。当前角度模式：\(degrees ? "DEG" : "RAD")。")
+                    Text("支持有理多项式、e^(ax)、sin(ax) 和 cos(ax)（a 为有理数）。结果在 x=0 附近截断。当前角度模式：\(degrees ? "DEG" : "RAD")。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待展开公式")

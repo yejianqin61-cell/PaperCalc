@@ -10,14 +10,13 @@ public enum MaclaurinSeries {
         if snapshot.expression.count == 1,
            case let .power(base, exponent) = snapshot.expression[0],
            base == [.variable("e")] {
-            let exponentCoefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: exponent, cursor: Cursor()))
-            guard exponentCoefficients.count <= 2, exponentCoefficients[0] == "0" else { throw Failure.unsupported }
-            let scale = exponentCoefficients.count == 2 ? exponentCoefficients[1] : "0"
+            let scale = try linearScale(exponent)
             coefficients = try exponentialCoefficients(order: order, scale: scale)
         } else if snapshot.expression.count == 1,
                   case let .function(name, argument, _) = snapshot.expression[0],
-                  argument == [.variable("x")], name == "sin" || name == "cos" {
-            coefficients = try elementaryCoefficients(order: order, kind: name == "sin" ? .sine : .cosine, degrees: degrees)
+                  name == "sin" || name == "cos" {
+            let scale = try linearScale(argument)
+            coefficients = try elementaryCoefficients(order: order, kind: name == "sin" ? .sine : .cosine, scale: scale, degrees: degrees)
         } else {
             coefficients = try PolynomialIntegral.coefficients(for: snapshot)
         }
@@ -50,6 +49,12 @@ public enum MaclaurinSeries {
         return .paren(negative ? [.operatorSymbol("-"), number] : [number], close: .real)
     }
 
+    private static func linearScale(_ nodes: [FormulaNode]) throws -> String {
+        let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+        guard coefficients.count <= 2, coefficients[0] == "0" else { throw Failure.unsupported }
+        return coefficients.count == 2 ? coefficients[1] : "0"
+    }
+
     private static func exponentialCoefficients(order: Int, scale: String) throws -> [String] {
         var coefficients = ["1"]
         guard order > 0 else { return coefficients }
@@ -63,21 +68,25 @@ public enum MaclaurinSeries {
     }
 
     private enum Kind { case sine, cosine }
-    private static func elementaryCoefficients(order: Int, kind: Kind, degrees: Bool) throws -> [String] {
-        var factorial: Int64 = 1
+    private static func elementaryCoefficients(order: Int, kind: Kind, scale: String, degrees: Bool) throws -> [String] {
+        let base = try exponentialCoefficients(order: order, scale: scale)
         var result: [String] = []
         for degree in 0...order {
             try Task<Never, Never>.checkCancellation()
-            if degree > 0 { factorial *= Int64(degree) }
             let included = (kind == .sine && !degree.isMultiple(of: 2)) || (kind == .cosine && degree.isMultiple(of: 2))
             guard included else { result.append("0"); continue }
-            let negative = (degree / 2).isMultiple(of: 2) == false
+            let raw = base[degree]
+            guard raw != "0" else { result.append("0"); continue }
+            let negative = raw.hasPrefix("-") != !(degree / 2).isMultiple(of: 2)
+            let magnitude = raw.hasPrefix("-") ? String(raw.dropFirst()) : raw
             let coefficient: String
             if degrees && degree > 0 {
                 let angle = degree == 1 ? "π/180" : "(π/180)^\(degree)"
-                coefficient = factorial == 1 ? angle : "\(angle)/\(factorial)"
+                if magnitude == "1" { coefficient = angle }
+                else if magnitude.hasPrefix("1/") { coefficient = "\(angle)/\(magnitude.dropFirst(2))" }
+                else { coefficient = "\(magnitude)×\(angle)" }
             } else {
-                coefficient = factorial == 1 ? "1" : "1/\(factorial)"
+                coefficient = magnitude
             }
             result.append((negative ? "-" : "") + coefficient)
         }
