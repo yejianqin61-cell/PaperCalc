@@ -2,6 +2,16 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testPopulationStatisticsSurviveSampleVarianceOverflow() throws {
+        let result = try ExactStatistics.summarize(["0", "5000000000"])
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result.mean, "2500000000")
+        XCTAssertEqual(result.median, "2500000000")
+        XCTAssertEqual(result.populationVariance, "6250000000000000000")
+        XCTAssertNil(result.sampleVariance)
+        XCTAssertNil(result.sampleStandardDeviation)
+    }
+
     func testCovarianceCancelsLargeOppositeContributions() throws {
         let large = "8000000000000000000"
         for (x, y) in [(["4", "-4", "4", "-4"], [large, "-" + large, "-" + large, large]),

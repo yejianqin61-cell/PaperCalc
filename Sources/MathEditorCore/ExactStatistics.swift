@@ -10,11 +10,11 @@ public enum ExactStatistics {
         public let range: String?
         public let median: String
         public let populationVariance: String
-        /// Undefined for a single observation.
+        /// Undefined for a single observation or nil if outside the exact range.
         public let sampleVariance: String?
         /// nil means the exact root exceeds the supported radical range.
         public let populationStandardDeviation: String?
-        /// nil means one observation or an unsupported exact root.
+        /// nil means one observation, an out-of-range variance, or an unsupported exact root.
         public let sampleStandardDeviation: String?
     }
     public struct PairedResult: Equatable, Sendable {
@@ -138,7 +138,10 @@ public enum ExactStatistics {
                 return total
             }
             population = try variance(divisor: values.count)
-            sample = values.count > 1 ? try variance(divisor: values.count - 1) : nil
+            if values.count > 1 {
+                do { sample = try variance(divisor: values.count - 1) }
+                catch ExactCalculation.Failure.outOfRange { sample = nil }
+            } else { sample = nil }
         }
         let populationDeviation = try standardDeviation(population)
         let sampleDeviation = try sample.flatMap { try standardDeviation($0) }

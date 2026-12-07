@@ -2,6 +2,16 @@ import XCTest
 import PaperCalcUI
 
 final class StatisticsModelTests: XCTestCase {
+    func testSampleVarianceOverflowRetainsPopulationResult() {
+        var model = StatisticsModel()
+        model.setInput("0,5000000000")
+        model.calculate()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.result?.populationVariance, "6250000000000000000")
+        XCTAssertNil(model.result?.sampleVariance)
+        XCTAssertEqual(model.result?.count, 2)
+    }
+
     func testLargeOppositeCovarianceContributionsThroughModel() {
         var model = StatisticsModel()
         model.setMode(.paired)

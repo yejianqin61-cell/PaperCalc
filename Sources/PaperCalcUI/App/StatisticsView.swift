@@ -55,9 +55,9 @@ struct StatisticsView: View {
                         Text("最大值：\(result.maximum)")
                         Text("极差：\(result.range ?? "超出精确支持范围")")
                         Text("总体方差：\(result.populationVariance)")
-                        Text("样本方差：\(result.sampleVariance ?? "至少需要两个数据")")
+                        Text("样本方差：\(result.sampleVariance ?? (result.count < 2 ? "至少需要两个数据" : "超出精确支持范围"))")
                         Text("总体标准差：\(result.populationStandardDeviation ?? "根式超出精确支持范围")")
-                        Text("样本标准差：\(result.sampleStandardDeviation ?? (result.sampleVariance == nil ? "至少需要两个数据" : "根式超出精确支持范围"))")
+                        Text("样本标准差：\(result.sampleStandardDeviation ?? (result.count < 2 ? "至少需要两个数据" : result.sampleVariance == nil ? "方差超出精确支持范围" : "根式超出精确支持范围"))")
                     }.accessibilityIdentifier("statistics-result")
                 }
                 if let result = model.pairedResult {
