@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testPrecancelledLimitStopsBeforeInputParsing() async {
+        let gate = DispatchSemaphore(value: 0)
+        let snapshot = EditorSnapshot(expression: [.variable("x")], cursor: Cursor())
+        let task = Task.detached {
+            gate.wait()
+            return try PolynomialFiniteLimit.evaluate(snapshot, approaching: String(repeating: " ", count: 1025))
+        }
+        task.cancel()
+        gate.signal()
+        do { _ = try await task.value; XCTFail("expected cancellation") }
+        catch is CancellationError { }
+        catch { XCTFail("expected cancellation, got \(error)") }
+    }
     func testIndependentCommonRootMultiplicityReferences() throws {
         let x = FormulaNode.variable("x")
         func linear(root: Int) -> [FormulaNode] {
@@ -84,6 +97,9 @@ final class PolynomialFiniteLimitTests: XCTestCase {
         let valid = EditorSnapshot(expression: [x], cursor: Cursor())
         for point in ["", "1/0", "infinity", "x"] {
             XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(valid, approaching: point), point)
+        }
+        XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(valid, approaching: String(repeating: " ", count: 1024) + "1")) {
+            XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange)
         }
     }
 }

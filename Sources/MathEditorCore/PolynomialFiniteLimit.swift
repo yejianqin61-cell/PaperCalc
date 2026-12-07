@@ -44,6 +44,8 @@ public enum PolynomialFiniteLimit {
 
     /// Evaluates a polynomial, or cancels common zeros in one polynomial quotient.
     public static func evaluate(_ snapshot: EditorSnapshot, approaching input: String) throws -> String {
+        try Task<Never, Never>.checkCancellation()
+        guard input.utf8.count <= 1024 else { throw ExactCalculation.Failure.outOfRange }
         let point = try LinearSystemSolver.normalizedCoefficient(input)
         try CalculusInputLimits.check(snapshot)
         guard snapshot.expression.count == 1,
