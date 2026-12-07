@@ -78,6 +78,7 @@ final class PaperCalcAppUITests: XCTestCase {
         app.launch()
         let negative = app.buttons["key-−"]
         XCTAssertTrue(negative.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["libbf-demo-result"].exists)
         negative.tap()
         app.buttons["key-3"].tap()
         app.buttons["key-x²"].tap()
@@ -503,6 +504,7 @@ final class PaperCalcAppUITests: XCTestCase {
 
     func testAppDisplaysLibBFPowerResult() {
         let app = XCUIApplication()
+        app.launchArguments = ["--engine-demo"]
         app.launch()
 
         let result = app.staticTexts["libbf-demo-result"]

@@ -7,6 +7,7 @@ import MathEditorCore
 @main
 struct PaperCalcPrototypeApp: App {
     private let forceDark = CommandLine.arguments.contains("--dark-mode")
+    private let showEngineDemo = CommandLine.arguments.contains("--engine-demo")
 
     private func makeHistoryStore() -> any CalculationHistoryAccess {
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -88,7 +89,7 @@ struct PaperCalcPrototypeApp: App {
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    LibBFCalculationDemoView()
+                    if showEngineDemo { LibBFCalculationDemoView() }
                 }
                 .preferredColorScheme(forceDark ? .dark : nil)
         }
