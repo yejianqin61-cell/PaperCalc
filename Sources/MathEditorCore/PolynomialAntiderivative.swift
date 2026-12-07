@@ -29,6 +29,25 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            var logarithmArgument: [FormulaNode]?
+            if snapshot.expression.count == 1 {
+                switch snapshot.expression[0] {
+                case let .log(base, argument) where base == nil: logarithmArgument = argument
+                case let .function("ln", argument, _): logarithmArgument = argument
+                default: break
+                }
+            }
+            if let argument = logarithmArgument {
+                if argument == [.variable("x")] { return "x×ln(x) - x + C" }
+                if (argument.count == 2 || argument.count == 3),
+                   case let .number(text) = argument[0], let coefficient = Int(text),
+                   (1...9).contains(coefficient), text == String(coefficient),
+                   argument.last == .variable("x"),
+                   argument.count == 2 || argument[1] == .operatorSymbol("*") {
+                    if coefficient == 1 { return "x×ln(x) - x + C" }
+                    return "x×ln(\(coefficient)×x) - x + C"
+                }
+            }
             var quadraticDenominator: [FormulaNode]?
             var quadraticNumerator: [FormulaNode]?
             if snapshot.expression.count == 1,

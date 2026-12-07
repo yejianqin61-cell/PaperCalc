@@ -48,6 +48,10 @@ for case in cases:
     if case['input'] == 'x^3/(1+x^2)' and case['variable'] == 'x':
         requests.append({'id': case['id'], 'kind': 'quadraticCubic', 'value': 1})
         continue
+    logarithm = {'ln(x)': 1, 'ln(2*x)': 2}
+    if case['input'] in logarithm and case['variable'] == 'x':
+        requests.append({'id': case['id'], 'kind': 'naturalLog', 'value': logarithm[case['input']]})
+        continue
     match = re.fullmatch(r'1/x\^(2|3)', case['input'])
     if match and case['variable'] == 'x':
         requests.append({'id': case['id'], 'kind': 'reciprocalPower', 'value': int(match.group(1))})
@@ -59,8 +63,8 @@ for case in cases:
             requests.append({'id': case['id'], 'kind': match.group(1), 'value': coefficient})
 if sorted(item['value'] for item in requests if item['kind'] == 'monomial') != list(range(11)) or len({item['id'] for item in requests}) != len(requests):
     raise SystemExit('Expected one distinct monomial for each power from 0 through 10')
-if len(requests) != 45 or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1:
-    raise SystemExit('Expected 45 selected cases, including seven positive quadratic fractions')
+if len(requests) != 47 or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3] or sum(item['kind'] in ('squareRoot', 'reciprocalSquareRoot') for item in requests) != 2 or sum(item['kind'] == 'halfPower' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'quadraticReciprocal') != [1, 2, 3] or sorted(item['value'] for item in requests if item['kind'] == 'quadraticLog') != [1, 4] or sum(item['kind'] == 'quadraticRatio' for item in requests) != 1 or sum(item['kind'] == 'quadraticCubic' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'naturalLog') != [1, 2]:
+    raise SystemExit('Expected 47 selected cases, including two natural logarithms')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {item['id'] for item in responses} != {item['id'] for item in requests}:
@@ -72,7 +76,7 @@ for case in cases:
         results.append({'id': case['id'], 'outcome': 'skipped', 'reason': 'outside selected bounded antiderivative subset'})
         continue
     response = by_id[case['id']]
-    if case['input'] in ('sqrt(x)', '1/sqrt(x)', 'x^(3/2)'):
+    if case['input'] in ('sqrt(x)', '1/sqrt(x)', 'x^(3/2)', 'ln(x)', 'ln(2*x)'):
         x = sympy.Symbol('x', positive=True)
     elif case['input'] in ('1/x', '1/x^2', '1/x^3'):
         x = sympy.Symbol('x', real=True, nonzero=True)
@@ -100,7 +104,7 @@ for case in cases:
                     'reason': failure, 'actual': actual, 'elapsed_ms': response['elapsedMilliseconds']})
 counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
 times = sorted(row['elapsed_ms'] for row in results if 'elapsed_ms' in row)
-report = {'schema': 'papercalc.antiderivative-bank/10',
+report = {'schema': 'papercalc.antiderivative-bank/11',
           'cases_sha256': hashlib.sha256(source).hexdigest(), 'sympy_version': sympy.__version__,
           'total': len(results), **counts,
           'p95_integrate_ms': times[int((len(times) - 1) * .95)] if times else None, 'results': results}

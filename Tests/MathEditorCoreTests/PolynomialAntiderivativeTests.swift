@@ -2,6 +2,26 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testNaturalLogarithmOfPositiveLinearMultiple() throws {
+        let x = FormulaNode.variable("x")
+        for coefficient in 1...9 {
+            let text = String(coefficient)
+            let expected = coefficient == 1 ? "x×ln(x) - x + C" : "x×ln(\(coefficient)×x) - x + C"
+            for argument: [FormulaNode] in [[.number(text), x], [.number(text), .operatorSymbol("*"), x]] {
+                for node: FormulaNode in [.log(base: nil, argument: argument), .function("ln", argument, close: .real)] {
+                    for degrees in [false, true] {
+                        XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [node], cursor: Cursor()), degrees: degrees), expected)
+                    }
+                }
+            }
+        }
+        let direct = EditorSnapshot(expression: [.log(base: nil, argument: [x])], cursor: Cursor())
+        XCTAssertEqual(try PolynomialAntiderivative.integrate(direct), "x×ln(x) - x + C")
+        for argument: [FormulaNode] in [[.number("0"), x], [.number("10"), x], [.operatorSymbol("-"), x], [x, .operatorSymbol("+"), .number("1")]] {
+            let snapshot = EditorSnapshot(expression: [.log(base: nil, argument: argument)], cursor: Cursor())
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(snapshot))
+        }
+    }
     func testCubicNumeratorOverPositiveQuadraticAntiderivative() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
