@@ -1,0 +1,86 @@
+import Foundation
+import XCTest
+@testable import MathEditorCore
+
+final class HistorySyncFileCASBackendTests: XCTestCase {
+    private func root() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+    private func record(_ suffix: Int) -> HistorySyncRecord {
+        let id = UUID(uuidString: String(format: "10000000-0000-0000-0000-%012d", suffix))!
+        let device = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let entry = CalculationHistoryEntry(id: id, snapshot: EditorSnapshot(expression: [.number("1")], cursor: Cursor()), formulaText: String(suffix), result: String(suffix), angleUnit: "DEG", displayPrecision: 10)
+        return HistorySyncRecord(id: id, version: HistorySyncVersion(counter: 1, deviceID: device), entry: entry)
+    }
+
+    func testConditionalWriteAndInvalidFilesFailClosed() async throws {
+        let directory = try root(), url = directory.appendingPathComponent("remote.json")
+        let first = try HistorySyncFileCASBackend(fileURL: url)
+        let second = try HistorySyncFileCASBackend(fileURL: url)
+        let absent = try await first.read()
+        XCTAssertNil(absent.revision)
+        let saved = try await first.compareAndSwap(expectedRevision: nil, records: [record(1)])
+        XCTAssertTrue(saved)
+        let stale = try await second.compareAndSwap(expectedRevision: nil, records: [record(2)])
+        XCTAssertFalse(stale)
+        let snapshot = try await second.read()
+        XCTAssertEqual(snapshot.records.count, 1)
+        let updated = try await second.compareAndSwap(expectedRevision: snapshot.revision, records: [record(1), record(2)])
+        XCTAssertTrue(updated)
+        let after = try await first.read()
+        XCTAssertNotEqual(snapshot.revision, after.revision)
+        XCTAssertEqual(after.records.count, 2)
+        let unsupported = Data("{\"version\":99}".utf8)
+        try unsupported.write(to: url)
+        do { _ = try await first.compareAndSwap(expectedRevision: nil, records: []); XCTFail("expected unsupported archive") }
+        catch HistorySyncFileCASBackend.Failure.unsupportedVersion(99) { }
+        XCTAssertEqual(try Data(contentsOf: url), unsupported)
+    }
+
+    func testCapacityFailureDoesNotCreateArchive() async throws {
+        let directory = try root(), url = directory.appendingPathComponent("remote.json")
+        let backend = try HistorySyncFileCASBackend(fileURL: url, maxArchiveBytes: 64)
+        do { _ = try await backend.compareAndSwap(expectedRevision: nil, records: [record(1)]); XCTFail("expected capacity error") }
+        catch HistorySyncFileCASBackend.Failure.capacityExceeded { }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    #if os(Linux)
+    func testIndependentProcessesMergeWithoutLostRecords() async throws {
+        let env = ProcessInfo.processInfo.environment
+        if let path = env["PAPERCALC_CAS_CHILD_ROOT"], let text = env["PAPERCALC_CAS_CHILD_NUMBER"], let index = Int(text) {
+            let backend = try HistorySyncFileCASBackend(fileURL: URL(fileURLWithPath: path).appendingPathComponent("remote.json"))
+            let transport = try HistorySyncCASTransport(backend: backend, maxAttempts: 16)
+            _ = try await transport.exchange([record(index + 1)])
+            return
+        }
+        let directory = try root()
+        var children: [(Process, Pipe)] = []
+        for index in 0..<8 {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+            process.arguments = ["MathEditorCoreTests.HistorySyncFileCASBackendTests/testIndependentProcessesMergeWithoutLostRecords"]
+            var childEnvironment = env
+            childEnvironment["PAPERCALC_CAS_CHILD_ROOT"] = directory.path
+            childEnvironment["PAPERCALC_CAS_CHILD_NUMBER"] = String(index)
+            process.environment = childEnvironment
+            let output = Pipe()
+            process.standardOutput = output
+            process.standardError = output
+            try process.run()
+            children.append((process, output))
+        }
+        for (process, output) in children {
+            process.waitUntilExit()
+            let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            XCTAssertEqual(process.terminationStatus, 0, text)
+        }
+        let backend = try HistorySyncFileCASBackend(fileURL: directory.appendingPathComponent("remote.json"))
+        let result = try await backend.read()
+        XCTAssertEqual(Set(result.records.compactMap { $0.entry?.result }), Set((1...8).map(String.init)))
+    }
+    #endif
+}

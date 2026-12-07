@@ -3,14 +3,6 @@ import XCTest
 import MathEditorCore
 @testable import PaperCalcUI
 
-private actor IntegrationHistoryTransport: HistorySyncTransport {
-    private var records: [HistorySyncRecord] = []
-    func exchange(_ incoming: [HistorySyncRecord]) async throws -> [HistorySyncRecord] {
-        records = try HistorySyncMerge.merge(records, incoming)
-        return records
-    }
-}
-
 final class HistorySyncCalculatorIntegrationTests: XCTestCase {
     func testLegacyCalculatorHistoryAcrossSimulatedReplicas() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -28,7 +20,8 @@ final class HistorySyncCalculatorIntegrationTests: XCTestCase {
         let second = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("second.json"), deviceID: secondID)
         XCTAssertEqual(try first.load().count, 1)
         XCTAssertEqual(try Data(contentsOf: legacyURL), original)
-        let remote = IntegrationHistoryTransport()
+        let backend = try HistorySyncFileCASBackend(fileURL: root.appendingPathComponent("remote.json"))
+        let remote = try HistorySyncCASTransport(backend: backend)
         let firstSync = HistorySyncCoordinator(store: first, transport: remote)
         let secondSync = HistorySyncCoordinator(store: second, transport: remote)
         let firstModel = await MainActor.run { CalculatorScreenModel(enableAnimation: false, historyStore: first) }
