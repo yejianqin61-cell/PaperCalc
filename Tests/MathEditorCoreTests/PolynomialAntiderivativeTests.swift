@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testSameTrigonometricProductsAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        func fn(_ name: String, _ a: Int) -> FormulaNode { .function(name, [.number(String(a)), x], close: .ghost) }
+        let cases: [([FormulaNode], String, String)] = [
+            ([fn("sin", 1), fn("sin", 1)], "(1/2)×x - (1/4)×sin(2×x) + C", "(1/2)×x - (180/(4×π))×sin((2×x)°) + C"),
+            ([fn("cos", 2), .operatorSymbol("*"), fn("cos", 2)], "(1/2)×x + (1/8)×sin(4×x) + C", "(1/2)×x + (180/(8×π))×sin((4×x)°) + C"),
+            ([fn("sin", 3), fn("sin", 2)], "(1/2)×sin(1×x) - (1/10)×sin(5×x) + C", "(180/(2×π))×sin((1×x)°) - (180/(10×π))×sin((5×x)°) + C")
+        ]
+        for (expression, radians, degrees) in cases {
+            let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), radians)
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), degrees)
+        }
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [fn("cos", 1), fn("cos", 6)], cursor: Cursor())))
+    }
     func testSineTimesCosineAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         func fn(_ name: String, _ a: Int) -> FormulaNode { .function(name, [.number(String(a)), x], close: .ghost) }
