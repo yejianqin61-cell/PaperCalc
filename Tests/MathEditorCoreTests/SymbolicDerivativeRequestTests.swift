@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class SymbolicDerivativeRequestTests: XCTestCase {
+    func testCancelledNonzeroConstantDivisors() throws {
+        let x = FormulaNode.variable("x")
+        let positive: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")]
+        let negative: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("-"), .number("2")]
+        for divisor in [positive, negative] {
+            XCTAssertNoThrow(try request([.fraction([x], divisor)]))
+            XCTAssertNoThrow(try request([x, .operatorSymbol("/"), .paren(divisor, close: .real)]))
+        }
+        let zero: [FormulaNode] = [x, .operatorSymbol("-"), x]
+        XCTAssertThrowsError(try request([.fraction([x], zero)]))
+        XCTAssertThrowsError(try request([x, .operatorSymbol("/"), .paren(zero, close: .real)]))
+        let invalid: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .fraction([.number("1")], [x])]
+        XCTAssertThrowsError(try request([.fraction([x], invalid)]))
+    }
     func testPiIsExactConstantInProductsFractionsAndPowers() throws {
         for pi in [FormulaNode.variable("pi"), .variable("π")] {
             XCTAssertEqual(try request([pi, .variable("x")]).expression, "(pi*x)")

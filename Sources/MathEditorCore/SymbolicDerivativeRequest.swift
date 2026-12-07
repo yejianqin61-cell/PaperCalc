@@ -40,6 +40,21 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
         }
     }
 
+    /// Prove a denominator is a nonzero constant only after polynomial parsing
+    /// has validated all of its original subexpressions and domains.
+    private static func refineConstantDenominator(_ term: Term, nodes: [FormulaNode]) throws -> Term {
+        guard !term.nonzeroConstant, term.sign != .positive, term.sign != .negative else { return term }
+        do {
+            let coefficients = try PolynomialIntegral.normalizedCoefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+            guard coefficients.count == 1, coefficients[0] != "0" else { return term }
+            return Term(text: term.text, nonzeroConstant: true, sign: coefficients[0].hasPrefix("-") ? .negative : .positive)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return term
+        }
+    }
+
     private static func sequence(_ nodes: [FormulaNode], depth: Int, budget: inout Int, degrees: Bool) throws -> Term {
         guard depth < 32 else { throw Failure.tooComplex }
         guard !nodes.isEmpty else { throw Failure.incomplete }
@@ -75,7 +90,7 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
             return Term(text: "(\(value.text))", nonzeroConstant: value.nonzeroConstant, sign: value.sign)
         case let .fraction(top, bottom):
             let numerator = try sequence(top, depth: depth + 1, budget: &budget, degrees: degrees)
-            let denominator = try sequence(bottom, depth: depth + 1, budget: &budget, degrees: degrees)
+            let denominator = try refineConstantDenominator(sequence(bottom, depth: depth + 1, budget: &budget, degrees: degrees), nodes: bottom)
             guard denominator.nonzeroConstant || denominator.sign == .positive || denominator.sign == .negative else { throw Failure.unsupported }
             return Term(text: "(\(numerator.text)/\(denominator.text))", nonzeroConstant: false,
                         sign: denominator.sign == .positive ? numerator.sign : .unknown)
@@ -168,7 +183,9 @@ public struct SymbolicDerivativeRequest: Equatable, Sendable {
                 if node == .operatorSymbol("*") || node == .operatorSymbol("/") {
                     let divide = node == .operatorSymbol("/")
                     position += 1
-                    let right = try operand()
+                    let start = position
+                    var right = try operand()
+                    if divide { right = try SymbolicDerivativeRequest.refineConstantDenominator(right, nodes: Array(nodes[start..<position])) }
                     if divide && !right.nonzeroConstant && right.sign != .positive && right.sign != .negative { throw Failure.unsupported }
                     result = Term(text: "(\(result.text)\(divide ? "/" : "*")\(right.text))", nonzeroConstant: false,
                                   sign: divide ? (right.sign == .positive ? result.sign : .unknown) : Sign.multiplying(result.sign, right.sign))

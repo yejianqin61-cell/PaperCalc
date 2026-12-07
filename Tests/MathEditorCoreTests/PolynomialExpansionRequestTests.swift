@@ -2,6 +2,13 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialExpansionRequestTests: XCTestCase {
+    func testCancelledConstantDivisors() throws {
+        let x = FormulaNode.variable("x")
+        let divisor: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")]
+        for nodes: [FormulaNode] in [[.fraction([x], divisor)], [x, .operatorSymbol("/"), .paren(divisor, close: .real)]] {
+            XCTAssertNoThrow(try PolynomialExpansionRequest.compile(EditorSnapshot(expression: nodes, cursor: Cursor())))
+        }
+    }
     func testDegreeLimitAcrossImplicitFactors() throws {
         let factor = FormulaNode.paren([.variable("x"), .operatorSymbol("+"), .number("1")], close: .real)
         let allowed = EditorSnapshot(expression: Array(repeating: factor, count: 16), cursor: Cursor())

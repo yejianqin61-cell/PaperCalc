@@ -15,6 +15,11 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
             XCTAssertEqual(coefficients, ["0", "1/2"])
             XCTAssertEqual(try SymEngineExpander.expand("((\(coefficients[1]))*x)-(x/(x-x+2))"), "0")
+            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+            let expansion = try PolynomialExpansionRequest.compile(snapshot).expression
+            XCTAssertEqual(try SymEngineExpander.expand("(\(expansion))-(x/2)"), "0")
+            let derivative = EditorSnapshot(expression: [.derivative(variable: "x", body: nodes)], cursor: Cursor())
+            XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(derivative, degrees: false).expression), "1/2")
         }
     }
     func testHigherDegreeFactorizationExpandsToInput() throws {
