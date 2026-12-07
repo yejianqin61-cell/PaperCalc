@@ -10,6 +10,32 @@ final class HistorySyncDeviceIdentityTests: XCTestCase {
         return root
     }
 
+    func testFileSymlinkIsRejectedButDirectorySymlinkWorks() throws {
+        let root = try temporaryDirectory()
+        let realDirectory = root.appendingPathComponent("real")
+        try FileManager.default.createDirectory(at: realDirectory, withIntermediateDirectories: true)
+        let target = realDirectory.appendingPathComponent("identity.json")
+        let id = try HistorySyncDeviceIdentity(fileURL: target).loadOrCreate()
+        let bytes = try Data(contentsOf: target)
+        let alias = root.appendingPathComponent("alias.json")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target)
+        XCTAssertThrowsError(try HistorySyncDeviceIdentity(fileURL: alias).loadOrCreate()) {
+            XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink)
+        }
+        XCTAssertEqual(try Data(contentsOf: target), bytes)
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: alias.path), target.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("alias.json.sync-lock").path))
+        let directoryAlias = root.appendingPathComponent("linked-directory")
+        try FileManager.default.createSymbolicLink(at: directoryAlias, withDestinationURL: realDirectory)
+        XCTAssertEqual(try HistorySyncDeviceIdentity(fileURL: directoryAlias.appendingPathComponent("identity.json")).loadOrCreate(), id)
+        let dangling = root.appendingPathComponent("dangling.json")
+        try FileManager.default.createSymbolicLink(at: dangling, withDestinationURL: root.appendingPathComponent("missing.json"))
+        XCTAssertThrowsError(try HistorySyncDeviceIdentity(fileURL: dangling).loadOrCreate()) {
+            XCTAssertEqual($0 as? HistorySyncFileLock.Failure, .symbolicLink)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("missing.json").path))
+    }
+
     func testHardLinkedLockDoesNotAlterIdentity() throws {
         let root = try temporaryDirectory(), url = root.appendingPathComponent("identity.json")
         let identity = HistorySyncDeviceIdentity(fileURL: url)

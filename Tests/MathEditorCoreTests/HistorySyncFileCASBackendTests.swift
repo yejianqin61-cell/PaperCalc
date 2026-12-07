@@ -16,6 +16,26 @@ final class HistorySyncFileCASBackendTests: XCTestCase {
         return HistorySyncRecord(id: id, version: HistorySyncVersion(counter: 1, deviceID: device), entry: entry)
     }
 
+    func testFileSymlinkCannotRedirectCASWrites() async throws {
+        let directory = try root(), target = directory.appendingPathComponent("remote.json")
+        let backend = try HistorySyncFileCASBackend(fileURL: target)
+        let original = record(1)
+        let created = try await backend.compareAndSwap(expectedRevision: nil, records: [original])
+        XCTAssertTrue(created)
+        let revision = try await backend.read().revision
+        let bytes = try Data(contentsOf: target)
+        let alias = directory.appendingPathComponent("alias.json")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target)
+        let aliasedBackend = try HistorySyncFileCASBackend(fileURL: alias)
+        do {
+            _ = try await aliasedBackend.compareAndSwap(expectedRevision: revision, records: [record(2)])
+            XCTFail("expected symbolic link rejection")
+        } catch HistorySyncFileLock.Failure.symbolicLink { }
+        XCTAssertEqual(try Data(contentsOf: target), bytes)
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: alias.path), target.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("alias.json.sync-lock").path))
+    }
+
     func testHardLinkedLockDoesNotOverwriteCASArchive() async throws {
         let directory = try root(), url = directory.appendingPathComponent("remote.json")
         let backend = try HistorySyncFileCASBackend(fileURL: url)
