@@ -2,6 +2,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testExponentialTimesTrigonometricAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let exponential = FormulaNode.power([.variable("e")], [x])
+        let sine = FormulaNode.function("sin", [x], close: .ghost)
+        let cosine = FormulaNode.function("cos", [.number("2"), x], close: .ghost)
+        for expression: [FormulaNode] in [[exponential, sine], [exponential, .operatorSymbol("*"), sine]] {
+            let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), "e^(1×x)×(1×sin(1×x) - 1×cos(1×x))/(2) + C")
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), "e^(1×x)×(1×sin((1×x)°) - (1×π/180)×cos((1×x)°))/((1 + ((1×π/180))^2)) + C")
+        }
+        let snapshot = EditorSnapshot(expression: [exponential, cosine], cursor: Cursor())
+        XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), "e^(1×x)×(1×cos(2×x) + 2×sin(2×x))/(5) + C")
+        let shifted = FormulaNode.power([.variable("e")], [x, .operatorSymbol("+"), .number("1")])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [shifted, sine], cursor: Cursor())))
+    }
     func testSameTrigonometricProductsAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         func fn(_ name: String, _ a: Int) -> FormulaNode { .function(name, [.number(String(a)), x], close: .ghost) }

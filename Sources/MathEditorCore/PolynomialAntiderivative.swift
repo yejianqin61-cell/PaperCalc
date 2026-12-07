@@ -29,6 +29,27 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            func positiveLinearCoefficient(_ nodes: [FormulaNode]) -> Int? {
+                if nodes == [.variable("x")] { return 1 }
+                guard (nodes.count == 2 || (nodes.count == 3 && nodes[1] == .operatorSymbol("*"))),
+                      case let .number(text) = nodes[0], let value = Int(text), (1...5).contains(value),
+                      text == String(value), nodes.last == .variable("x") else { return nil }
+                return value
+            }
+            let exponentialProduct = snapshot.expression
+            if (exponentialProduct.count == 2 || (exponentialProduct.count == 3 && exponentialProduct[1] == .operatorSymbol("*"))),
+               case let .power(base, exponent) = exponentialProduct[0], base == [.variable("e")],
+               let a = positiveLinearCoefficient(exponent), let last = exponentialProduct.last,
+               case let .function(name, argument, _) = last, ["sin", "cos"].contains(name),
+               let b = positiveLinearCoefficient(argument) {
+                let phase = degrees ? "(\(b)×x)°" : "\(b)×x"
+                let k = degrees ? "(\(b)×π/180)" : "\(b)"
+                let divisor = degrees ? "(\(a * a) + (\(k))^2)" : "\(a * a + b * b)"
+                let first = name == "sin" ? "sin" : "cos"
+                let second = name == "sin" ? "cos" : "sin"
+                let sign = name == "sin" ? " - " : " + "
+                return "e^(\(a)×x)×(\(a)×\(first)(\(phase))\(sign)\(k)×\(second)(\(phase)))/(\(divisor)) + C"
+            }
             func trigCoefficient(_ node: FormulaNode, function: String) -> Int? {
                 guard case let .function(name, argument, _) = node, name == function else { return nil }
                 if argument == [.variable("x")] { return 1 }
