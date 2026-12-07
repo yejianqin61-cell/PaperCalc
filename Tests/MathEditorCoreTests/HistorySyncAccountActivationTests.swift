@@ -95,6 +95,85 @@ final class HistorySyncAccountActivationTests: XCTestCase {
         let count = await backend.count()
         XCTAssertEqual(count, 0)
     }
+    func testPendingIntentRecoversAfterMarkerButRejectsOtherAccount() async throws {
+        let root = root(), legacy = root.appendingPathComponent("legacy.json"), replica = root.appendingPathComponent("replica.json")
+        let marker = root.appendingPathComponent("marker.json"), binding = root.appendingPathComponent("binding.json")
+        let intentURL = marker.appendingPathExtension("account-intent")
+        let record = entry()
+        try CalculationHistoryStore(fileURL: legacy).append(record)
+        let original = try Data(contentsOf: legacy)
+        let intent: [String: Any] = ["version": 1, "account": "A", "replicaPath": replica.standardizedFileURL.resolvingSymlinksInPath().path, "completed": false]
+        let bytes = try JSONSerialization.data(withJSONObject: intent)
+        try bytes.write(to: intentURL, options: .atomic)
+        _ = try HistorySyncActivation(legacyURL: legacy, identityURL: root.appendingPathComponent("identity.json"), replicaURL: replica, markerURL: marker).activateAfterQuiescingLegacyWrites()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: binding.path))
+        let provider = ActivationAccount("B"), backendB = ActivationBackend("B")
+        do { _ = try await activation(root, provider: provider, backend: backendB).activateAfterQuiescingLegacyWrites(); XCTFail("expected account mismatch") }
+        catch HistorySyncAccountBindingStore.Failure.accountMismatch { }
+        XCTAssertEqual(try Data(contentsOf: intentURL), bytes)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: binding.path))
+        await provider.set("A")
+        let backendA = ActivationBackend("A")
+        let operation = activation(root, provider: provider, backend: backendA)
+        let session = try await operation.activateAfterQuiescingLegacyWrites()
+        XCTAssertEqual(try session.store.load(), [record])
+        let completed = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: intentURL)) as? [String: Any])
+        XCTAssertEqual(completed["completed"] as? Bool, true)
+        let reopened = try await operation.activateAfterQuiescingLegacyWrites()
+        XCTAssertEqual(try reopened.store.load(), [record])
+        XCTAssertEqual(try Data(contentsOf: legacy), original)
+        let aCount = await backendA.count(), bCount = await backendB.count()
+        XCTAssertEqual(aCount, 0)
+        XCTAssertEqual(bCount, 0)
+    }
+
+    func testCompletedIntentWithMissingMarkerAndCorruptIntentFailClosed() async throws {
+        let root = root(), legacy = root.appendingPathComponent("legacy.json"), marker = root.appendingPathComponent("marker.json")
+        let intentURL = marker.appendingPathExtension("account-intent")
+        let record = entry()
+        try CalculationHistoryStore(fileURL: legacy).append(record)
+        let provider = ActivationAccount("A"), backend = ActivationBackend("A")
+        let operation = activation(root, provider: provider, backend: backend)
+        let session = try await operation.activateAfterQuiescingLegacyWrites()
+        let replica = root.appendingPathComponent("replica.json"), binding = root.appendingPathComponent("binding.json")
+        let replicaBytes = try Data(contentsOf: replica), bindingBytes = try Data(contentsOf: binding)
+        try FileManager.default.removeItem(at: marker)
+        do { _ = try await operation.activateAfterQuiescingLegacyWrites(); XCTFail("expected missing activated state") }
+        catch HistorySyncAccountActivation.Failure.missingActivatedState { }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
+        XCTAssertEqual(try Data(contentsOf: replica), replicaBytes)
+        XCTAssertEqual(try Data(contentsOf: binding), bindingBytes)
+        let corrupt = Data("{\"version\":99}".utf8)
+        try corrupt.write(to: intentURL, options: .atomic)
+        do { _ = try await operation.activateAfterQuiescingLegacyWrites(); XCTFail("expected unsupported intent") }
+        catch HistorySyncAccountActivation.Failure.unsupportedIntentVersion(99) { }
+        XCTAssertEqual(try Data(contentsOf: intentURL), corrupt)
+        XCTAssertEqual(try session.store.load(), [record])
+    }
+
+    func testExistingBindingAndMarkerWithoutIntentReopensButMissingMarkerDoesNotRecreate() async throws {
+        let root = root(), legacy = root.appendingPathComponent("legacy.json"), replica = root.appendingPathComponent("replica.json")
+        let identity = root.appendingPathComponent("identity.json"), marker = root.appendingPathComponent("marker.json"), binding = root.appendingPathComponent("binding.json")
+        let record = entry()
+        try CalculationHistoryStore(fileURL: legacy).append(record)
+        _ = try HistorySyncActivation(legacyURL: legacy, identityURL: identity, replicaURL: replica, markerURL: marker).activateAfterQuiescingLegacyWrites()
+        try HistorySyncAccountBindingStore(bindingURL: binding, replicaURL: replica).initialize(accountIdentifier: "A")
+        let provider = ActivationAccount("A"), backend = ActivationBackend("A")
+        let operation = activation(root, provider: provider, backend: backend)
+        let session = try await operation.activateAfterQuiescingLegacyWrites()
+        XCTAssertEqual(try session.store.load(), [record])
+        let intent = marker.appendingPathExtension("account-intent")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: intent.path))
+        let replicaBytes = try Data(contentsOf: replica), bindingBytes = try Data(contentsOf: binding)
+        try FileManager.default.removeItem(at: marker)
+        do { _ = try await operation.activateAfterQuiescingLegacyWrites(); XCTFail("expected missing activated state") }
+        catch HistorySyncAccountActivation.Failure.missingActivatedState { }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: intent.path))
+        XCTAssertEqual(try Data(contentsOf: replica), replicaBytes)
+        XCTAssertEqual(try Data(contentsOf: binding), bindingBytes)
+    }
+
     func testConcurrentDifferentAccountsCannotBothActivate() async throws {
         let root = root(), legacy = root.appendingPathComponent("legacy.json")
         let record = entry()
