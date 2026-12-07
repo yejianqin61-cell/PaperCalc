@@ -3,6 +3,21 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactVectorTests: XCTestCase {
+    func testUnitVectorsAgainstExactCoordinateReferences() throws {
+        struct References: Decodable {
+            struct Case: Decodable { let components, normalized: [String] }
+            let schema: String
+            let cases: [Case]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tests-spec/numeric/unit-vector-reference.json"))
+        let reference = try JSONDecoder().decode(References.self, from: data)
+        XCTAssertEqual(reference.schema, "papercalc.unit-vector-reference/1")
+        XCTAssertEqual(reference.cases.count, 128)
+        for item in reference.cases {
+            XCTAssertEqual(try ExactVector(item.components).normalized().values, item.normalized, "\(item.components)")
+        }
+    }
     func testRationalUnitVectorAndUnsupportedDirections() throws {
         XCTAssertEqual(try ExactVector(["3", "4"]).normalized().values, ["3/5", "4/5"])
         XCTAssertEqual(try ExactVector(["3/10", "-2/5"]).normalized().values, ["3/5", "-4/5"])
