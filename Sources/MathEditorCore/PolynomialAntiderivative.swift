@@ -29,6 +29,38 @@ public enum PolynomialAntiderivative {
             return "ln(|x|) + C"
         }
         if allowRestrictedDomain {
+            let powerProduct = snapshot.expression
+            if (powerProduct.count == 2 || (powerProduct.count == 3 && powerProduct[1] == .operatorSymbol("*"))),
+               case let .power(base, exponent) = powerProduct[0], base == [.variable("x")],
+               exponent.count == 1, case let .number(degreeText) = exponent[0],
+               let degree = Int(degreeText), (2...3).contains(degree), degreeText == String(degree),
+               let last = powerProduct.last, case let .function(name, argument, _) = last, ["sin", "cos"].contains(name) {
+                let coefficient: Int?
+                if argument == [.variable("x")] { coefficient = 1 }
+                else if (argument.count == 2 || (argument.count == 3 && argument[1] == .operatorSymbol("*"))),
+                        case let .number(text) = argument[0], let value = Int(text),
+                        (1...5).contains(value), text == String(value), argument.last == .variable("x") { coefficient = value }
+                else { coefficient = nil }
+                if let a = coefficient {
+                    let phase = degrees ? "(\(a)×x)°" : "\(a)×x"
+                    let functions = name == "sin" ? ["cos", "sin", "cos", "sin"] : ["sin", "cos", "sin", "cos"]
+                    let signs = name == "sin" ? [true, false, false, true] : [false, false, true, true]
+                    var numerator = 1, denominator = 1, degreeScale = 1
+                    var result = ""
+                    for i in 0...degree {
+                        if i > 0 { numerator *= degree - i + 1 }
+                        denominator *= a
+                        if degrees { degreeScale *= 180 }
+                        let top = numerator * degreeScale
+                        let bottom = degrees ? "\(denominator)×π" + (i == 0 ? "" : "^\(i + 1)") : String(denominator)
+                        let power = degree - i
+                        let variable = power == 0 ? "" : power == 1 ? "×x" : "×x^\(power)"
+                        let term = "(\(top)/(\(bottom)))\(variable)×\(functions[i])(\(phase))"
+                        result += result.isEmpty ? (signs[i] ? "-" : "") + term : (signs[i] ? " - " : " + ") + term
+                    }
+                    return result + " + C"
+                }
+            }
             let product = snapshot.expression
             if (product.count == 2 || (product.count == 3 && product[1] == .operatorSymbol("*"))),
                product[0] == .variable("x"), let last = product.last,

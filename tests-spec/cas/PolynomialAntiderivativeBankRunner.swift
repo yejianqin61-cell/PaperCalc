@@ -4,6 +4,7 @@ private struct Request: Decodable {
     let id: String
     let kind: String
     let value: Int
+    let degrees: Bool?
 }
 
 private struct Response: Encodable {
@@ -26,6 +27,11 @@ private enum PolynomialAntiderivativeBankRunner {
             } else if request.kind == "reciprocalPower" {
                 let denominator = FormulaNode.power([.variable("x")], [.number(String(request.value))])
                 expression = [.fraction([.number("1")], [denominator])]
+            } else if request.kind == "powerSin" || request.kind == "powerCos" {
+                let name = request.kind == "powerSin" ? "sin" : "cos"
+                let degree = request.value / 10, coefficient = request.value % 10
+                let x = FormulaNode.variable("x")
+                expression = [.power([x], [.number(String(degree))]), .operatorSymbol("*"), .function(name, [.number(String(coefficient)), .operatorSymbol("*"), x], close: .real)]
             } else if request.kind == "xSin" || request.kind == "xCos" {
                 let name = request.kind == "xSin" ? "sin" : "cos"
                 let x = FormulaNode.variable("x")
@@ -104,7 +110,7 @@ private enum PolynomialAntiderivativeBankRunner {
             let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
             let start = DispatchTime.now().uptimeNanoseconds
             do {
-                let result = try PolynomialAntiderivative.integrate(snapshot, degrees: false)
+                let result = try PolynomialAntiderivative.integrate(snapshot, degrees: request.degrees ?? false)
                 let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
                 return Response(id: request.id, result: result, error: nil, elapsedMilliseconds: elapsed)
             } catch {

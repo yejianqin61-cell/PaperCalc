@@ -2,6 +2,24 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testPowerTimesTrigonometricAntiderivatives() throws {
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        let cube = FormulaNode.power([x], [.number("3")])
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        let cos = FormulaNode.function("cos", [.number("2"), x], close: .ghost)
+        let cases: [([FormulaNode], String, String)] = [
+            ([square, sin], "-(1/(1))×x^2×cos(1×x) + (2/(1))×x×sin(1×x) + (2/(1))×cos(1×x) + C", "-(180/(1×π))×x^2×cos((1×x)°) + (64800/(1×π^2))×x×sin((1×x)°) + (11664000/(1×π^3))×cos((1×x)°) + C"),
+            ([cube, .operatorSymbol("*"), cos], "(1/(2))×x^3×sin(2×x) + (3/(4))×x^2×cos(2×x) - (6/(8))×x×sin(2×x) - (6/(16))×cos(2×x) + C", "(180/(2×π))×x^3×sin((2×x)°) + (97200/(4×π^2))×x^2×cos((2×x)°) - (34992000/(8×π^3))×x×sin((2×x)°) - (6298560000/(16×π^4))×cos((2×x)°) + C")
+        ]
+        for (expression, radians, degrees) in cases {
+            let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot), radians)
+            XCTAssertEqual(try PolynomialAntiderivative.integrate(snapshot, degrees: true), degrees)
+        }
+        let fourth = FormulaNode.power([x], [.number("4")])
+        XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [fourth, sin], cursor: Cursor())))
+    }
     func testLinearTimesTrigonometricAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         for a in 1...5 {
