@@ -18,6 +18,10 @@ private enum ExponentialLogIdentityBankRunner {
                 guard (1...16).contains(request.degree) else { return Response(id: request.id, result: nil, error: "invalid degree") }
                 let argument = request.degree == 1 ? x : .power([x], [.number(String(request.degree))])
                 nodes = [exp([ln([argument])])]
+            case "ln-reciprocal": nodes = [ln([x]), .operatorSymbol("+"), ln([.fraction([.number("1")], [x])])]
+            case "ln-square-difference": nodes = [ln([.power([x], [.number("2")])]), .operatorSymbol("-"), .number("2"), .operatorSymbol("*"), ln([x])]
+            case "exp-double-ln": nodes = [exp([.number("2"), .operatorSymbol("*"), ln([x])])]
+            case "ln-duplicate": nodes = [ln([x]), .operatorSymbol("+"), ln([x])]
             case "ln-exp": nodes = [ln([positive])]
             case "exp-product": nodes = [positive, .operatorSymbol("*"), negative]
             case "ln-sum": nodes = [ln([positive]), .operatorSymbol("+"), ln([negative])]

@@ -102,7 +102,7 @@ python3 tests-spec/cas/verify_exponential_log_identity_bank.py \
   --runner /tmp/papercalc-exp-log-bank --output /tmp/papercalc-exp-log-report.json
 ```
 
-脚本固定映射八道题的公式结构，核对模型输出、原对数定义域和有限高精度采样；其他题目跳过。这不验证通用公式解析或 Apple 设备。
+脚本固定映射十二道题的公式结构，核对模型输出、原对数定义域和有限高精度采样；其他题目跳过。这不验证通用公式解析或 Apple 设备。
 
 运行根式和绝对值恒等式题库对照（需 Swift、Python 和 mpmath）：
 

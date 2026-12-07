@@ -20,6 +20,10 @@ selected = {
     'CAS-SIM-028': ('exp(ln(x^3))', 'x**3', 'exp-ln', 3),
     'CAS-SIM-029': ('exp(ln(x^4))', 'x**4', 'exp-ln', 4),
     'CAS-SIM-030': ('exp(ln(x^5))', 'x**5', 'exp-ln', 5),
+    'CAS-SIM-054': ('ln(x)+ln(1/x)', '0', 'ln-reciprocal', 0),
+    'CAS-SIM-057': ('log(x^2)-2*log(x)', '0', 'ln-square-difference', 0),
+    'CAS-SIM-058': ('exp(2*ln(x))', 'x**2', 'exp-double-ln', 0),
+    'CAS-SIM-059': ('log(x)+log(x)', '2*log(x)', 'ln-duplicate', 0),
     'CAS-SIM-055': ('exp(ln(x))', 'x', 'exp-ln', 1),
     'CAS-SIM-056': ('ln(exp(x))', 'x', 'ln-exp', 0),
     'CAS-SIM-077': ('exp(x)*exp(-x)', '1', 'exp-product', 0),
@@ -33,7 +37,7 @@ for case in cases:
         raise SystemExit(f"Unexpected bank case {case['id']}")
     requests.append({'id': case['id'], 'kind': kind, 'degree': degree})
 if len(requests) != len(selected) or {row['id'] for row in requests} != set(selected):
-    raise SystemExit('Expected eight distinct exponential/log cases')
+    raise SystemExit('Expected twelve distinct exponential/log cases')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {row['id'] for row in responses} != set(selected):
@@ -47,7 +51,9 @@ def check(row):
     if kind == 'exp-ln':
         expression = 'x' if degree == 1 else f'x^{degree}'
         expected_result = expression + ('；x ≠ 0' if degree % 2 == 0 else '；x > 0')
-    else: expected_result = {'ln-exp': 'x', 'exp-product': '1', 'ln-sum': '0'}[kind]
+    else: expected_result = {'ln-exp': 'x', 'exp-product': '1', 'ln-sum': '0',
+                             'ln-reciprocal': '0；x > 0', 'ln-square-difference': '0；x > 0',
+                             'exp-double-ln': 'x^2；x > 0', 'ln-duplicate': '(2)×ln(x)；x > 0'}[kind]
     if row['result'] != expected_result: return 'result or domain condition mismatch'
     for value in points:
         if kind == 'exp-ln':
@@ -56,6 +62,12 @@ def check(row):
             if allowed != original_allowed: return 'domain mismatch'
             if not allowed: continue
             original, reduced = mp.exp(mp.log(value**degree)), value**degree
+        elif kind in ('ln-reciprocal', 'ln-square-difference', 'exp-double-ln', 'ln-duplicate'):
+            if value <= 0: continue
+            if kind == 'ln-reciprocal': original, reduced = mp.log(value) + mp.log(1/value), mp.mpf(0)
+            elif kind == 'ln-square-difference': original, reduced = mp.log(value**2) - 2*mp.log(value), mp.mpf(0)
+            elif kind == 'exp-double-ln': original, reduced = mp.exp(2*mp.log(value)), value**2
+            else: original, reduced = mp.log(value) + mp.log(value), 2*mp.log(value)
         elif kind == 'ln-exp': original, reduced = mp.log(mp.exp(value)), value
         elif kind == 'exp-product': original, reduced = mp.exp(value) * mp.exp(-value), mp.mpf(1)
         else: original, reduced = mp.log(mp.exp(value)) + mp.log(mp.exp(-value)), mp.mpf(0)

@@ -2,6 +2,6 @@
 
 日期：2026-12-07。
 
-固定映射题库八道受限指数对数恒等式，核对题面、模型输出、奇偶次幂对应的原对数定义域，并用 mpmath 80 位精度在正、负及零边界点进行有限数值对照。8 题通过、0 失败、72 跳过；逐题见[报告](../../tests-spec/cas/exponential-log-identity-bank-report.json)。
+固定映射题库八道受限指数对数恒等式，核对题面、模型输出、奇偶次幂对应的原对数定义域，并用 mpmath 80 位精度在正、负及零边界点进行有限数值对照。8 题通过、0 失败、72 跳过；这是当时的记录；[当前报告](../../tests-spec/cas/exponential-log-identity-bank-report.json)已按 [T-CAS-045](T-CAS-045.md) 扩展并重新运行。
 
 Linux Swift 6.0.3 静态编译运行通过；移除定义域条件的变异导致 5 道受影响题被拒绝。已接入 Linux CI 配置并静态检查顺序，GitHub Actions 尚未运行。题目通过固定映射构造，数值采样不证明通用恒等式，也未验证 Apple 设备。

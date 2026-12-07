@@ -3,9 +3,9 @@
   "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
   "mpmath_version": "1.3.0",
   "total": 80,
-  "passed": 8,
+  "passed": 12,
   "failed": 0,
-  "skipped": 72,
+  "skipped": 68,
   "results": [
     {
       "id": "CAS-SIM-001",
@@ -278,8 +278,9 @@
     },
     {
       "id": "CAS-SIM-054",
-      "outcome": "skipped",
-      "reason": "outside bounded identity subset"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "0；x > 0"
     },
     {
       "id": "CAS-SIM-055",
@@ -295,18 +296,21 @@
     },
     {
       "id": "CAS-SIM-057",
-      "outcome": "skipped",
-      "reason": "outside bounded identity subset"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "0；x > 0"
     },
     {
       "id": "CAS-SIM-058",
-      "outcome": "skipped",
-      "reason": "outside bounded identity subset"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "x^2；x > 0"
     },
     {
       "id": "CAS-SIM-059",
-      "outcome": "skipped",
-      "reason": "outside bounded identity subset"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(2)×ln(x)；x > 0"
     },
     {
       "id": "CAS-SIM-060",
