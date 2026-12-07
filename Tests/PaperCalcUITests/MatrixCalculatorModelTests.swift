@@ -2,6 +2,18 @@ import XCTest
 import PaperCalcUI
 
 final class MatrixCalculatorModelTests: XCTestCase {
+    func testTraceCancellationThroughModel() {
+        var model = MatrixCalculatorModel()
+        model.setShape(.a, rows: 3, columns: 3)
+        let values = [["9223372036854775807", "0", "0"], ["0", "1", "0"], ["0", "0", "-1"]]
+        for (row, entries) in values.enumerated() {
+            for (column, value) in entries.enumerated() { model.setValue(value, matrix: .a, row: row, column: column) }
+        }
+        model.setOperation(.trace)
+        model.calculate()
+        XCTAssertEqual(model.result, [["9223372036854775807"]])
+        XCTAssertNil(model.error)
+    }
     func testTraceThroughModelRequiresSquareAndInvalidatesResult() {
         var model = MatrixCalculatorModel()
         for (row, values) in [["1/2", "7"], ["-2", "-1/3"]].enumerated() {

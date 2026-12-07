@@ -70,10 +70,19 @@ public struct ExactMatrix: Equatable, Sendable {
     /// Sum of the diagonal entries of a square matrix.
     public func trace() throws -> String {
         guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
+        let diagonal = (0..<rowCount).map { rows[$0][$0] }
+        let nonnegative = diagonal.filter { !$0.hasPrefix("-") }
+        let negative = diagonal.filter { $0.hasPrefix("-") }
+        var positiveIndex = 0, negativeIndex = 0
         var total = "0"
-        for i in 0..<rowCount {
+        while positiveIndex < nonnegative.count || negativeIndex < negative.count {
             try Task<Never, Never>.checkCancellation()
-            total = try Self.calculate(total, "+", rows[i][i])
+            let takeNegative = negativeIndex < negative.count &&
+                (positiveIndex == nonnegative.count || (total != "0" && !total.hasPrefix("-")))
+            let value: String
+            if takeNegative { value = negative[negativeIndex]; negativeIndex += 1 }
+            else { value = nonnegative[positiveIndex]; positiveIndex += 1 }
+            total = try Self.calculate(total, "+", value)
         }
         return total
     }

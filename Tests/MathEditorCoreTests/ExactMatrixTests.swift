@@ -25,6 +25,13 @@ final class ExactMatrixTests: XCTestCase {
             XCTAssertEqual(try matrix.rank(), expected, "\(a),\(b),\(c),\(d)")
         } } } }
     }
+    func testTraceHandlesCancellationNearIntegerLimit() throws {
+        let maximum = "9223372036854775807"
+        let matrix = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", "1", "0"], ["0", "0", "-1"]])
+        XCTAssertEqual(try matrix.trace(), maximum)
+        let negative = try ExactMatrix(rows: [["-" + maximum, "0", "0"], ["0", "-1", "0"], ["0", "0", "1"]])
+        XCTAssertEqual(try negative.trace(), "-" + maximum)
+    }
     func testTraceOnSquareMatricesAndInvalidInputs() throws {
         XCTAssertEqual(try ExactMatrix(rows: [["-2/3"]]).trace(), "-2/3")
         XCTAssertEqual(try ExactMatrix(rows: [["1/2", "7"], ["-2", "-1/3"]]).trace(), "1/6")
