@@ -5,6 +5,9 @@ import SwiftMath
 
 public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
+    #if os(macOS)
+    @FocusState private var hardwareKeyboardFocused: Bool
+    #endif
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
     @State private var isShowingLinearSystem = false
@@ -235,6 +238,26 @@ public struct CalculatorScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(SemanticColors.screenBg.ignoresSafeArea())
         }
+        #if os(macOS)
+        .focusable()
+        .focused($hardwareKeyboardFocused)
+        .onKeyPress(phases: [.down, .repeat]) { press in
+            let key: HardwareKeyboardKey
+            if press.key == .leftArrow { key = .left }
+            else if press.key == .rightArrow { key = .right }
+            else if press.key == .delete { key = .backspace }
+            else if press.key == .return { key = .enter }
+            else { key = .character(press.characters) }
+            var modifiers: HardwareKeyboardModifiers = []
+            if press.modifiers.contains(.command) { modifiers.insert(.command) }
+            if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
+            if press.modifiers.contains(.control) { modifiers.insert(.control) }
+            if press.modifiers.contains(.option) { modifiers.insert(.option) }
+            guard model.sendHardwareKey(key, modifiers: modifiers) else { return .ignored }
+            revision &+= 1
+            return .handled
+        }
+        #endif
         .sheet(isPresented: $isShowingHistory) {
             NavigationStack {
                 List {
@@ -323,6 +346,9 @@ public struct CalculatorScreen: View {
             model.onStateChange = {
                 revision &+= 1
             }
+            #if os(macOS)
+            hardwareKeyboardFocused = true
+            #endif
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingGraphDemo) {

@@ -674,6 +674,14 @@ public final class CalculatorScreenModel {
         applyImmediate(uiLabel, allowStartingAnimation: enableAnimation)
     }
 
+    /// Returns false for keys that should remain available to the host system.
+    @discardableResult
+    public func sendHardwareKey(_ key: HardwareKeyboardKey, modifiers: HardwareKeyboardModifiers = []) -> Bool {
+        guard let label = HardwareKeyboardMapping.label(for: key, modifiers: modifiers) else { return false }
+        sendKey(label)
+        return true
+    }
+
     private func applyImmediate(_ uiLabel: String, allowStartingAnimation: Bool) {
         let mapped = KeyMap.editorKey(for: uiLabel)
         if ["STO→", "RCL", "Clr"].contains(uiLabel) {
