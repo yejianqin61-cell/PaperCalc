@@ -2,6 +2,24 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testEnergyCategorySelectionAndSwap() {
+        var model = UnitConversionModel()
+        model.setCategory(.energy)
+        XCTAssertEqual(model.units.count, 6)
+        XCTAssertEqual(model.from, .joule)
+        XCTAssertEqual(model.to, .kilojoule)
+        model.setFrom(.kilowattHour)
+        model.setTo(.kilojoule)
+        model.setInput("1")
+        model.calculate()
+        XCTAssertEqual(model.result, "3600")
+        model.swapUnits()
+        model.setInput("3600")
+        model.calculate()
+        XCTAssertEqual(model.result, "1")
+        model.setTo(.pascal)
+        XCTAssertEqual(model.to, .kilowattHour)
+    }
     func testUSLiquidVolumesAreSelectableAndSwap() {
         var model = UnitConversionModel()
         model.setCategory(.volume)

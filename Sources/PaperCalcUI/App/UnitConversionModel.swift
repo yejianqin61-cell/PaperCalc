@@ -35,6 +35,7 @@ public struct UnitConversionModel {
         case .volume: from = .litre; to = .millilitre
         case .speed: from = .metrePerSecond; to = .kilometrePerHour
         case .pressure: from = .pascal; to = .kilopascal
+        case .energy: from = .joule; to = .kilojoule
         }
         invalidate()
     }

@@ -55,13 +55,15 @@ final class ExactUnitConversionTests: XCTestCase {
             (.kilometrePerHour, .metrePerSecond, "5/18"), (.milePerHour, .metrePerSecond, "1397/3125"),
             (.knot, .metrePerSecond, "463/900"),
             (.kilopascal, .pascal, "1000"), (.megapascal, .pascal, "1000000"),
-            (.bar, .pascal, "100000"), (.standardAtmosphere, .pascal, "101325"), (.torr, .pascal, "20265/152")
+            (.bar, .pascal, "100000"), (.standardAtmosphere, .pascal, "101325"), (.torr, .pascal, "20265/152"),
+            (.kilojoule, .joule, "1000"), (.wattHour, .joule, "3600"), (.kilowattHour, .joule, "3600000"),
+            (.thermochemicalCalorie, .joule, "523/125"), (.thermochemicalKilocalorie, .joule, "4184")
         ]
         for (unit, base, expected) in anchors {
             XCTAssertEqual(try ExactUnitConversion.convert("1", from: unit, to: base), expected, "\(unit)")
             XCTAssertEqual(try ExactUnitConversion.convert(expected, from: base, to: unit), "1", "\(unit)")
         }
-        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 7)
+        XCTAssertEqual(Set(anchors.map(\.0)).count, ExactUnitConversion.Unit.allCases.filter { $0.category != .temperature }.count - 8)
     }
     func testDirectScaleAvoidsCanonicalOverflow() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("10000000000000000", from: .mile, to: .kilometre), "16093440000000000")
@@ -143,6 +145,15 @@ final class ExactUnitConversionTests: XCTestCase {
         XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidPint), "8")
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .usLiquidQuart, to: .usLiquidPint), "1")
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
+    }
+    func testEnergyReferencesAndDimensionIsolation() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .kilowattHour, to: .kilojoule), "3600")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .thermochemicalKilocalorie, to: .joule), "4184")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .thermochemicalKilocalorie, to: .thermochemicalCalorie), "500")
+        XCTAssertEqual(try ExactUnitConversion.convert("523", from: .joule, to: .thermochemicalCalorie), "125")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .joule, to: .pascal)) {
             XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
         }
     }

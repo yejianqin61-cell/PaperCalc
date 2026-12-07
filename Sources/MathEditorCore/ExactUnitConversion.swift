@@ -1,6 +1,6 @@
 /// Bounded rational conversion between supported units.
 public enum ExactUnitConversion {
-    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积", speed = "速度", pressure = "压力" }
+    public enum Category: String, CaseIterable, Sendable { case length = "长度", temperature = "温度", mass = "质量", time = "时间", area = "面积", volume = "容积", speed = "速度", pressure = "压力", energy = "能量" }
     public enum Unit: String, CaseIterable, Sendable {
         case metre = "米", centimetre = "厘米", kilometre = "千米"
         case inch = "英寸", foot = "英尺", yard = "码", mile = "英里"
@@ -13,6 +13,8 @@ public enum ExactUnitConversion {
         case usLiquidGallon = "美制液体加仑", usLiquidQuart = "美制液体夸脱", usLiquidPint = "美制液体品脱"
         case metrePerSecond = "米/秒", kilometrePerHour = "千米/小时", milePerHour = "英里/小时", knot = "节"
         case pascal = "帕", kilopascal = "千帕", megapascal = "兆帕", bar = "巴", standardAtmosphere = "标准大气压", torr = "托"
+        case joule = "焦耳", kilojoule = "千焦", wattHour = "瓦时", kilowattHour = "千瓦时"
+        case thermochemicalCalorie = "热化学卡", thermochemicalKilocalorie = "热化学千卡"
         public var category: Category {
             switch self {
             case .metre, .centimetre, .kilometre, .inch, .foot, .yard, .mile: return .length
@@ -23,6 +25,7 @@ public enum ExactUnitConversion {
             case .cubicMetre, .litre, .millilitre, .usLiquidGallon, .usLiquidQuart, .usLiquidPint: return .volume
             case .metrePerSecond, .kilometrePerHour, .milePerHour, .knot: return .speed
             case .pascal, .kilopascal, .megapascal, .bar, .standardAtmosphere, .torr: return .pressure
+            case .joule, .kilojoule, .wattHour, .kilowattHour, .thermochemicalCalorie, .thermochemicalKilocalorie: return .energy
             }
         }
     }
@@ -38,7 +41,7 @@ public enum ExactUnitConversion {
     }
     private static func scale(_ unit: Unit) -> String? {
         switch unit {
-        case .metre, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal: return "1"
+        case .metre, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule: return "1"
         case .centimetre: return "1/100"
         case .kilometre: return "1000"
         case .inch: return "127/5000"
@@ -71,6 +74,11 @@ public enum ExactUnitConversion {
         case .bar: return "100000"
         case .standardAtmosphere: return "101325"
         case .torr: return "20265/152"
+        case .kilojoule: return "1000"
+        case .wattHour: return "3600"
+        case .kilowattHour: return "3600000"
+        case .thermochemicalCalorie: return "523/125"
+        case .thermochemicalKilocalorie: return "4184"
         case .celsius, .fahrenheit, .kelvin: return nil
         }
     }
@@ -106,7 +114,7 @@ public enum ExactUnitConversion {
         }
         let canonical: String
         switch from {
-        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal: canonical = value
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule: canonical = value
         case .centimetre: canonical = try calculate(value, "/", "100")
         case .kilometre: canonical = try calculate(value, "*", "1000")
         case .inch: canonical = try calculate(value, "*", "127/5000")
@@ -141,9 +149,14 @@ public enum ExactUnitConversion {
         case .bar: canonical = try calculate(value, "*", "100000")
         case .standardAtmosphere: canonical = try calculate(value, "*", "101325")
         case .torr: canonical = try calculate(value, "*", "20265/152")
+        case .kilojoule: canonical = try calculate(value, "*", "1000")
+        case .wattHour: canonical = try calculate(value, "*", "3600")
+        case .kilowattHour: canonical = try calculate(value, "*", "3600000")
+        case .thermochemicalCalorie: canonical = try calculate(value, "*", "523/125")
+        case .thermochemicalKilocalorie: canonical = try calculate(value, "*", "4184")
         }
         switch to {
-        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal: return canonical
+        case .metre, .kelvin, .kilogram, .second, .squareMetre, .cubicMetre, .metrePerSecond, .pascal, .joule: return canonical
         case .centimetre: return try calculate(canonical, "*", "100")
         case .kilometre: return try calculate(canonical, "/", "1000")
         case .inch: return try calculate(canonical, "/", "127/5000")
@@ -178,6 +191,11 @@ public enum ExactUnitConversion {
         case .bar: return try calculate(canonical, "/", "100000")
         case .standardAtmosphere: return try calculate(canonical, "/", "101325")
         case .torr: return try calculate(canonical, "/", "20265/152")
+        case .kilojoule: return try calculate(canonical, "/", "1000")
+        case .wattHour: return try calculate(canonical, "/", "3600")
+        case .kilowattHour: return try calculate(canonical, "/", "3600000")
+        case .thermochemicalCalorie: return try calculate(canonical, "/", "523/125")
+        case .thermochemicalKilocalorie: return try calculate(canonical, "/", "4184")
         }
     }
 }
