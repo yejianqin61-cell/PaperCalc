@@ -4,6 +4,39 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testThreeHundredLinearAntiderivativesAgainstRealKernel() throws {
+        let x = FormulaNode.variable("x")
+        var durations: [Double] = []
+        var checked = 0
+        for degrees in [false, true] {
+            for name in ["exp", "sin", "cos", "sinh", "cosh"] {
+                for slope in [-3, -1, 0, 1, 2] {
+                    for offset in [-2, -1, 0, 1, 2, 3] {
+                        func signed(_ value: Int) -> [FormulaNode] {
+                            (value < 0 ? [.operatorSymbol("-")] : []) + [.number(String(abs(value)))]
+                        }
+                        let phase = signed(slope) + [x, .operatorSymbol("+")] + signed(offset)
+                        let function: FormulaNode = name == "exp" ? .power([.variable("e")], phase) : .function(name, phase, close: .real)
+                        let snapshot = EditorSnapshot(expression: [function], cursor: Cursor())
+                        let start = DispatchTime.now().uptimeNanoseconds
+                        let result = try PolynomialAntiderivative.integrate(snapshot, degrees: degrees)
+                        durations.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
+                        let expression = String(result.dropLast(4)).replacingOccurrences(of: "×", with: "*")
+                            .replacingOccurrences(of: "π", with: "pi").replacingOccurrences(of: "°", with: "*pi/180")
+                            .replacingOccurrences(of: "e^", with: "E^")
+                        let derivative = try SymEngineDifferentiator.differentiate(expression)
+                        let request = EditorSnapshot(expression: [.derivative(variable: "x", body: [function])], cursor: Cursor())
+                        let original = try SymbolicDerivativeRequest.compile(request, degrees: degrees).expression
+                        XCTAssertEqual(try SymEngineExpander.expand("(\(derivative))-(\(original))"), "0", "\(name), a=\(slope), b=\(offset), degrees=\(degrees): \(result)")
+                        checked += 1
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(checked, 300)
+        let p95 = durations.sorted()[Int(ceil(Double(durations.count) * 0.95)) - 1]
+        print("antiderivative corpus: \(checked) cases; integration-only p95 \(p95) ms")
+    }
     func testAdditiveAntiderivativesMatchRealKernel() throws {
         let x = FormulaNode.variable("x")
         let sin = FormulaNode.function("sin", [x], close: .ghost)
