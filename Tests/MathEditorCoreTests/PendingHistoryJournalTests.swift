@@ -32,7 +32,7 @@ final class PendingHistoryJournalTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let url = root.appendingPathComponent("pending.json")
         let journal = PendingHistoryJournal(fileURL: url)
-        for bytes in [Data("{\"version\":99}".utf8), Data("{\"version\":2,\"items\":[]}".utf8), Data("not json".utf8)] {
+        for bytes in [Data("{\"version\":99}".utf8), Data("{\"version\":2,\"items\":[]}".utf8), Data("{\"version\":3,\"items\":[],\"deletions\":[]}".utf8), Data("not json".utf8)] {
             try bytes.write(to: url)
             XCTAssertThrowsError(try journal.enqueue(item(value: "1")))
             XCTAssertThrowsError(try journal.remove(id: UUID()))

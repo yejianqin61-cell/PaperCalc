@@ -64,6 +64,7 @@ final class PendingHistoryRecoveryTests: XCTestCase {
         XCTAssertNil(try reopened.replayNext())
         XCTAssertTrue(try store.load().isEmpty)
         XCTAssertTrue(try journal.pendingDeletions().isEmpty)
+        XCTAssertThrowsError(try reopened.stage(pending))
     }
 
     func testVersionOneJournalMigratesWhenStagingDeletion() throws {
@@ -78,7 +79,7 @@ final class PendingHistoryRecoveryTests: XCTestCase {
         try journal.stageDeletion(id: id)
         XCTAssertEqual(try journal.pendingDeletions(), [id])
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-        XCTAssertEqual(object["version"] as? Int, 2)
+        XCTAssertEqual(object["version"] as? Int, 3)
     }
 
     func testReopenAppliesDeletionRecordedBeforeDestinationChange() throws {
@@ -94,6 +95,25 @@ final class PendingHistoryRecoveryTests: XCTestCase {
         XCTAssertNil(try reopened.replayNext())
         XCTAssertTrue(try store.load().isEmpty)
         XCTAssertTrue(try journal.pendingDeletions().isEmpty)
+    }
+
+    func testVersionTwoDeletionMigratesAndRejectsStaleWrite() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("pending.json")
+        let pending = item("5")
+        let oldArchive: [String: Any] = ["version": 2, "items": [], "deletions": [pending.entry.id.uuidString]]
+        try JSONSerialization.data(withJSONObject: oldArchive).write(to: url)
+        let journal = PendingHistoryJournal(fileURL: url)
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        try store.append(pending.entry)
+        let recovery = PendingHistoryRecovery(journal: journal, destination: store)
+        XCTAssertNil(try recovery.replayNext())
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertThrowsError(try recovery.stage(pending))
+        let reopened = PendingHistoryRecovery(journal: PendingHistoryJournal(fileURL: url), destination: store)
+        XCTAssertThrowsError(try reopened.stage(pending))
     }
 }
 
