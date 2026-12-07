@@ -116,6 +116,35 @@ final class HistorySyncCoordinatorTests: XCTestCase {
         XCTAssertEqual(remoteAfter, try store.snapshot())
     }
 
+    func testDeletionDuringExchangeIsNotResurrectedAndConverges() async throws {
+        let root = try temporaryDirectory()
+        let first = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a"), deviceID: a)
+        let second = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("b"), deviceID: b)
+        let remote = SimulatedHistoryTransport()
+        let coordinatorA = HistorySyncCoordinator(store: first, transport: remote)
+        let coordinatorB = HistorySyncCoordinator(store: second, transport: remote)
+        try first.upsert(entry("1"))
+        await remote.suspendNextExchange()
+        let running = Task { try await coordinatorA.synchronize() }
+        await remote.waitUntilStarted()
+        try first.delete(id: id)
+        await remote.release()
+        let result = try await running.value
+        XCTAssertTrue(result.needsAnotherSync)
+        XCTAssertTrue(try first.load().isEmpty)
+        let tombstone = try XCTUnwrap(first.snapshot().first)
+        XCTAssertNil(tombstone.entry)
+        XCTAssertEqual(tombstone.version.counter, 2)
+        let retried = try await coordinatorA.synchronize()
+        XCTAssertFalse(retried.needsAnotherSync)
+        _ = try await coordinatorB.synchronize()
+        XCTAssertTrue(try second.load().isEmpty)
+        XCTAssertEqual(try second.snapshot(), try first.snapshot())
+        _ = try await coordinatorB.synchronize()
+        let remoteAfter = await remote.snapshot()
+        XCTAssertEqual(remoteAfter, try first.snapshot())
+    }
+
     func testCancellationAfterRemoteCommitCanBeRetried() async throws {
         let root = try temporaryDirectory()
         let store = HistorySyncReplicaStore(fileURL: root.appendingPathComponent("a"), deviceID: a)
