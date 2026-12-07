@@ -13,7 +13,10 @@ public final class RationalCancellationCoordinator {
     public func start(_ snapshot: EditorSnapshot) {
         scheduler.start {
             do { return try RationalPolynomialCancellation.cancel(snapshot).display }
-            catch ExactCalculation.Failure.unsupported { return try RationalPolynomialReduction.reduce(snapshot).display }
+            catch ExactCalculation.Failure.unsupported {
+                do { return try RationalPolynomialReduction.reduce(snapshot).display }
+                catch ExactCalculation.Failure.unsupported { return try RationalPolynomialSum.combine(snapshot) }
+            }
         }
     }
     public func cancel() { scheduler.cancel() }

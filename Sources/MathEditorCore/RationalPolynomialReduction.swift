@@ -36,7 +36,7 @@ public enum RationalPolynomialReduction {
         }
         return (normalize(quotient), remainder)
     }
-    private static func format(_ polynomial: [String]) -> String {
+    static func format(_ polynomial: [String]) -> String {
         var output = ""
         for index in polynomial.indices.reversed() where polynomial[index] != "0" {
             let negative = polynomial[index].hasPrefix("-")

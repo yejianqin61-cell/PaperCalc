@@ -468,7 +468,7 @@ public struct CalculatorScreen: View {
                 }
                 .disabled(model.isFormulaTooComplex)
                 .accessibilityIdentifier("trigonometric-identity-open")
-                Button("有理式约分") {
+                Button("有理式化简") {
                     rationalCancellationSnapshot = model.graphSnapshot
                     rationalCancellationDisplaySnapshot = model.snapshot
                     isShowingRationalCancellation = true

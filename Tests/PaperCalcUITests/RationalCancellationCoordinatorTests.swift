@@ -3,6 +3,20 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class RationalCancellationCoordinatorTests: XCTestCase {
+    func testRationalSumThroughCoordinator() async throws {
+        let x = FormulaNode.variable("x")
+        let snapshot = EditorSnapshot(expression: [
+            .fraction([.number("1")], [x]), .operatorSymbol("+"),
+            .fraction([.number("1")], [x, .operatorSymbol("+"), .number("1")])
+        ], cursor: Cursor())
+        let coordinator = await MainActor.run { RationalCancellationCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run {
+            XCTAssertEqual(coordinator.state, .success("((2)×x + 1)/(x^2 + x)；(x^2 + x) ≠ 0"))
+        }
+    }
+
     func testHigherDegreeDenominatorThroughEditor() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
