@@ -301,6 +301,20 @@ public enum DerivativeExplanation {
                     "代入得到导数：\(coefficient)·\(outer)(\(coefficient)x)。"]
         }
         switch body[0] {
+        case let .function(name, argument, _) where ["sinh", "cosh", "tanh"].contains(name) && argument == [.variable("x")]:
+            switch name {
+            case "sinh":
+                guard kernelResult == "cosh(x)" else { return nil }
+                return ["双曲正弦求导公式：(sinh x)′ = cosh x。", "因此导数为 cosh(x)。"]
+            case "cosh":
+                guard kernelResult == "sinh(x)" else { return nil }
+                return ["双曲余弦求导公式：(cosh x)′ = sinh x。", "因此导数为 sinh(x)。"]
+            default:
+                guard kernelResult == "1 - tanh(x)**2" else { return nil }
+                return ["双曲正切求导公式：(tanh x)′ = 1/cosh²(x)。",
+                        "由双曲恒等式，1/cosh²(x) = 1 − tanh²(x)。",
+                        "因此导数为 1 − tanh²(x)。"]
+            }
         case .variable("x"):
             guard kernelResult == "1" else { return nil }
             return ["自变量对自身求导：dx/dx = 1。", "因此导数为 1。"]

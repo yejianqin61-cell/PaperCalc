@@ -4,6 +4,17 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class SymbolicDerivativeWiringTests: XCTestCase {
+    func testHyperbolicTangentExplanationThroughEditor() async throws {
+        let model = await MainActor.run {
+            CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in "1 - tanh(x)**2" })
+        }
+        await MainActor.run { for key in ["d/dx", "tanh", "x", "="] { model.sendKey(key) } }
+        try await Task.sleep(for: .milliseconds(80))
+        await MainActor.run {
+            XCTAssertEqual(model.calculationResult, "1 - tanh(x)**2")
+            XCTAssertTrue(model.derivativeExplanation?.contains(where: { $0.contains("双曲恒等式") }) == true)
+        }
+    }
     func testTwoDigitTrigonometricPowerExplanationThroughEditor() async throws {
         let model = await MainActor.run {
             CalculatorScreenModel(enableAnimation: false, asynchronousDifferentiation: { _, _ in

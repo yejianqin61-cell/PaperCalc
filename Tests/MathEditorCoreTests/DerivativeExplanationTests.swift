@@ -2,6 +2,17 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testHyperbolicExplanationsDoNotDependOnAngleMode() {
+        for (name, result) in [("sinh", "cosh(x)"), ("cosh", "sinh(x)"), ("tanh", "1 - tanh(x)**2")] {
+            let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())
+            for degrees in [false, true] {
+                XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
+                XCTAssertNil(DerivativeExplanation.steps(for: snapshot, kernelResult: "0", degrees: degrees))
+            }
+            let composed = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.number("2"), .variable("x")], close: .real)])], cursor: Cursor())
+            XCTAssertNil(DerivativeExplanation.steps(for: composed, kernelResult: result))
+        }
+    }
     func testTwoDigitTrigonometricPowers() {
         for (power, radians, degrees) in [(10, "10*x**9*cos(x**10)", "(1/18)*x**9*pi*cos((1/180)*x**10*pi)"),
                                            (16, "16*x**15*cos(x**16)", "(4/45)*x**15*pi*cos((1/180)*x**16*pi)")] {
