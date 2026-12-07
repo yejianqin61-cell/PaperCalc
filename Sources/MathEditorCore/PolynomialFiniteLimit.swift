@@ -52,7 +52,7 @@ public enum PolynomialFiniteLimit {
               case let .fraction(top, bottom) = snapshot.expression[0] else {
             return try value(PolynomialIntegral.coefficients(for: snapshot), at: point)
         }
-        if top.count == 1, case let .function("sin", argument, .real) = top[0] {
+        if top.count == 1, case let .function("sin", argument, _) = top[0] {
             let phase = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: argument, cursor: Cursor()))
             let denominator = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: bottom, cursor: Cursor()))
             guard phase.count == 2, denominator.count == 2, phase[1] != "0", denominator[1] != "0",

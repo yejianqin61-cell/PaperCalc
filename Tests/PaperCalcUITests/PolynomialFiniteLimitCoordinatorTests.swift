@@ -3,6 +3,32 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class PolynomialFiniteLimitCoordinatorTests: XCTestCase {
+    func testSineRatioFromCalculatorKeys() async throws {
+        let coordinator = await MainActor.run { PolynomialFiniteLimitCoordinator() }
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["sin", "x", ")", "▭/▭", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        await MainActor.run { coordinator.start(snapshot, approaching: "0", degrees: false) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("1"), "\(snapshot)") }
+    }
+    func testSineRatioWithGhostCloseFromCalculatorKeys() async throws {
+        let coordinator = await MainActor.run { PolynomialFiniteLimitCoordinator() }
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["sin", "x", "→", "▭/▭", "x"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        guard snapshot.expression.count == 1, case let .fraction(top, _) = snapshot.expression[0],
+              top.count == 1, case .function("sin", _, .ghost) = top[0] else {
+            return XCTFail("expected ghost-close sine fraction: \(snapshot)")
+        }
+        await MainActor.run { coordinator.start(snapshot, approaching: "0", degrees: false) }
+        try await Task.sleep(for: .milliseconds(100))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("1"), "\(snapshot)") }
+    }
     func testSineLimitRespectsCapturedAngleMode() async throws {
         let x = FormulaNode.variable("x")
         let snapshot = EditorSnapshot(expression: [.fraction([.function("sin", [x], close: .real)], [x])], cursor: Cursor())
