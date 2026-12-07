@@ -3,6 +3,18 @@ import MathEditorCore
 @testable import PaperCalcUI
 
 final class TrigonometricIdentityCoordinatorTests: XCTestCase {
+    func testTangentProductFromKeyboardPreservesDomain() async throws {
+        let snapshot = await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            for key in ["tan", "x", ")", "×", "cos", "x", ")"] { model.sendKey(key) }
+            return model.graphSnapshot
+        }
+        let coordinator = await MainActor.run { TrigonometricIdentityCoordinator() }
+        await MainActor.run { coordinator.start(snapshot) }
+        try await Task.sleep(for: .milliseconds(150))
+        await MainActor.run { XCTAssertEqual(coordinator.state, .success("sin(x)；cos(x) ≠ 0"), "snapshot: \(snapshot)") }
+    }
+
     func testProductDoubleAngleFromKeyboard() async throws {
         let snapshot = await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)

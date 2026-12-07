@@ -46,6 +46,12 @@ public enum TrigonometricIdentitySimplifier {
         if nodes.count == 3 {
             if nodes[1] == .operatorSymbol("*") {
                 for (first, second) in [(nodes[0], nodes[2]), (nodes[2], nodes[0])] {
+                    if let tangent = argument(first, name: "tan", squared: false),
+                       let cosine = argument(second, name: "cos", squared: false), tangent == cosine {
+                        let value = RationalPolynomialReduction.format(try coefficients(tangent))
+                        try Task<Never, Never>.checkCancellation()
+                        return "sin(\(value))；cos(\(value)) ≠ 0"
+                    }
                     if let sine = argument(first, name: "sin", squared: false),
                        let cosine = argument(second, name: "cos", squared: false), sine == cosine {
                         let doubled = try coefficients(sine).map(twice)
@@ -60,6 +66,21 @@ public enum TrigonometricIdentitySimplifier {
                 let doubled = try coefficients(sine).map(twice)
                 try Task<Never, Never>.checkCancellation()
                 return "cos(\(RationalPolynomialReduction.format(doubled)))"
+            }
+        }
+        if nodes.count == 1, case let .fraction(numerator, denominator) = nodes[0],
+           numerator.count == 1, let doubledArgument = argument(numerator[0], name: "sin", squared: false) {
+            let sine: FormulaNode?
+            if denominator.count == 2, denominator[0] == .number("2") { sine = denominator[1] }
+            else if denominator.count == 3, denominator[0] == .number("2"), denominator[1] == .operatorSymbol("*") { sine = denominator[2] }
+            else { sine = nil }
+            if let sine, let originalArgument = argument(sine, name: "sin", squared: false) {
+                let originalCoefficients = try coefficients(originalArgument)
+                if try coefficients(doubledArgument) == originalCoefficients.map(twice) {
+                    let value = RationalPolynomialReduction.format(originalCoefficients)
+                    try Task<Never, Never>.checkCancellation()
+                    return "cos(\(value))；sin(\(value)) ≠ 0"
+                }
             }
         }
         func doubleAngle(_ cosine: FormulaNode, _ tail: [FormulaNode]) throws -> Bool {
