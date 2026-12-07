@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import Foundation
 import MathEditorCore
 
 struct PolynomialExpansionView: View {
@@ -25,7 +26,8 @@ struct PolynomialExpansionView: View {
                         ProgressView("正在展开")
                         Button("取消") { coordinator.cancel() }
                     case let .success(value):
-                        Text(value).textSelection(.enabled).accessibilityIdentifier("expansion-result")
+                        Text(value.replacingOccurrences(of: "**", with: "^").replacingOccurrences(of: "*", with: "×"))
+                            .textSelection(.enabled).accessibilityIdentifier("expansion-result")
                     case .failure:
                         Text("无法展开此公式，请检查输入及支持范围。")
                             .foregroundStyle(.red).accessibilityIdentifier("expansion-error")
