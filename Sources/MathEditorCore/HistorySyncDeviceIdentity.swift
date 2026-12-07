@@ -2,7 +2,7 @@ import Foundation
 
 /// Stores one installation identity. The caller must choose a device-local path
 /// that cannot be copied to another active device through backup or sync.
-/// Access is serialized inside this process, not between processes.
+/// Access uses an advisory lock shared by cooperating processes.
 public final class HistorySyncDeviceIdentity: @unchecked Sendable {
     public enum Failure: Error, Equatable { case unsupportedVersion(Int) }
     private struct Header: Decodable { let version: Int }
@@ -14,18 +14,20 @@ public final class HistorySyncDeviceIdentity: @unchecked Sendable {
 
     public func loadOrCreate() throws -> UUID {
         try Self.lock.withLock {
-            if FileManager.default.fileExists(atPath: fileURL.path) {
-                let data = try Data(contentsOf: fileURL)
-                let decoder = JSONDecoder()
-                let header = try decoder.decode(Header.self, from: data)
-                guard header.version == 1 else { throw Failure.unsupportedVersion(header.version) }
-                return try decoder.decode(Archive.self, from: data).deviceID
+            try HistorySyncFileLock.withLock(for: fileURL) {
+                if FileManager.default.fileExists(atPath: fileURL.path) {
+                    let data = try Data(contentsOf: fileURL)
+                    let decoder = JSONDecoder()
+                    let header = try decoder.decode(Header.self, from: data)
+                    guard header.version == 1 else { throw Failure.unsupportedVersion(header.version) }
+                    return try decoder.decode(Archive.self, from: data).deviceID
+                }
+                let id = UUID()
+                let data = try JSONEncoder().encode(Archive(version: 1, deviceID: id))
+                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: fileURL, options: .atomic)
+                return id
             }
-            let id = UUID()
-            let data = try JSONEncoder().encode(Archive(version: 1, deviceID: id))
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: fileURL, options: .atomic)
-            return id
         }
     }
 }

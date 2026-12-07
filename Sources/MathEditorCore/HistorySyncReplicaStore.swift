@@ -1,7 +1,7 @@
 import Foundation
 
 /// Local sync metadata only; the caller supplies and retains a stable device ID.
-/// Access is serialized within this process, not across processes.
+/// Access uses an advisory lock shared by cooperating processes.
 public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked Sendable {
     public enum Failure: Error, Equatable { case unsupportedVersion(Int), deviceMismatch, duplicateIdentifier, counterOverflow, legacyConflict(UUID) }
     public struct ImportResult: Equatable, Sendable {
@@ -40,7 +40,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
 
     /// Preserves the calculator history contract: an existing ID is immutable.
     public func append(_ entry: CalculationHistoryEntry) throws {
-        try Self.lock.withLock {
+        try withFileLock {
             let current = try loadUnlocked()
             if let previous = current.first(where: { $0.id == entry.id }) {
                 guard previous.entry == entry else { throw Failure.duplicateIdentifier }
@@ -72,7 +72,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     }
 
     public func merge(_ remote: [HistorySyncRecord]) throws {
-        try Self.lock.withLock {
+        try withFileLock {
             let current = try loadUnlocked()
             let merged = try HistorySyncMerge.merge(current, remote)
             guard merged != current else { return }
@@ -84,7 +84,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     /// method imports entries added since the prior snapshot; tombstones win.
     public func importLegacy(from legacy: CalculationHistoryStore) throws -> ImportResult {
         let entries = try legacy.load()
-        return try Self.lock.withLock {
+        return try withFileLock {
             let current = try loadUnlocked()
             let existing = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
             var added: [HistorySyncRecord] = []
@@ -108,7 +108,7 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
     }
 
     private func change(id: UUID, entry: CalculationHistoryEntry?) throws {
-        try Self.lock.withLock {
+        try withFileLock {
             let current = try loadUnlocked()
             let previous = current.first { $0.id == id }
             if let previous, previous.entry == entry { return }
@@ -118,6 +118,12 @@ public final class HistorySyncReplicaStore: CalculationHistoryAccess, @unchecked
             let update = HistorySyncRecord(id: id, version: HistorySyncVersion(counter: counter, deviceID: deviceID), entry: entry)
             let merged = try HistorySyncMerge.merge(current, [update])
             try saveUnlocked(merged)
+        }
+    }
+
+    private func withFileLock<T>(_ body: () throws -> T) throws -> T {
+        try Self.lock.withLock {
+            try HistorySyncFileLock.withLock(for: fileURL, body)
         }
     }
 
