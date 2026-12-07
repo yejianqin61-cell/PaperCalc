@@ -4,6 +4,36 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testThreeHundredQuadraticFactorizationsAgainstRealKernel() throws {
+        let roots: [(Int, Int)] = [(-3, 1), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2), (-1, 2), (1, 3)]
+        let x = FormulaNode.variable("x")
+        let square = FormulaNode.power([x], [.number("2")])
+        func fraction(_ numerator: Int, _ denominator: Int) -> FormulaNode {
+            let signed: [FormulaNode] = (numerator < 0 ? [.operatorSymbol("-")] : []) + [.number(String(abs(numerator)))]
+            return .fraction(signed, [.number(String(denominator))])
+        }
+        var durations: [Double] = []
+        for (numerator, denominator) in roots {
+            for a in 1...6 {
+                for b in -2...2 {
+                    // Expand (x - n/d)(a*x + b) independently into input coefficients.
+                    let linear = b * denominator - a * numerator
+                    let constant = -b * numerator
+                    let nodes: [FormulaNode] = [.number(String(a)), square, .operatorSymbol("+"), fraction(linear, denominator), x, .operatorSymbol("+"), fraction(constant, denominator)]
+                    let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+                    let start = DispatchTime.now().uptimeNanoseconds
+                    let factorized = try QuadraticFactorization.factor(snapshot)
+                    durations.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
+                    let result = factorized.replacingOccurrences(of: "×", with: "*")
+                    let expected = "(x-(\(numerator)/\(denominator)))*(\(a)*x+(\(b)))"
+                    XCTAssertEqual(try SymEngineExpander.expand("(\(result))-(\(expected))"), "0", "root \(numerator)/\(denominator), a=\(a), b=\(b): \(result)")
+                }
+            }
+        }
+        XCTAssertEqual(durations.count, 300)
+        let p95 = durations.sorted()[Int(ceil(Double(durations.count) * 0.95)) - 1]
+        print("quadratic factorization corpus: \(durations.count) cases; factorization-only p95 \(p95) ms")
+    }
     func testQuadraticFactorizationExpandsToInput() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
