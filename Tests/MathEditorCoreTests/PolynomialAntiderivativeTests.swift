@@ -2,6 +2,20 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testReciprocalPowersUseBoundedPowerRule() throws {
+        for power in 2...16 {
+            let denominator = FormulaNode.power([.variable("x")], [.number(String(power))])
+            let expressions: [[FormulaNode]] = [[.number("1"), .operatorSymbol("/"), denominator], [.fraction([.number("1")], [denominator])]]
+            let expected = power == 2 ? "-1/x + C" : "-(1/\(power - 1))×(1/x^\(power - 1)) + C"
+            for expression in expressions {
+                XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())), expected)
+            }
+        }
+        for power in [1, 17] {
+            let denominator = FormulaNode.power([.variable("x")], [.number(String(power))])
+            XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], [denominator])], cursor: Cursor())))
+        }
+    }
     func testReciprocalAntiderivativeAndSupportedBoundary() throws {
         let x = FormulaNode.variable("x")
         let cases: [[FormulaNode]] = [[.number("1"), .operatorSymbol("/"), x], [.fraction([.number("1")], [x])]]

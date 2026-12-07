@@ -28,6 +28,24 @@ public enum PolynomialAntiderivative {
         if allowReciprocal && (snapshot.expression == reciprocal || snapshot.expression == [fraction]) {
             return "ln(|x|) + C"
         }
+        if allowReciprocal {
+            let denominator: FormulaNode?
+            if snapshot.expression.count == 1,
+               case let .fraction(numerator, bottom) = snapshot.expression[0],
+               numerator == [.number("1")], bottom.count == 1 {
+                denominator = bottom[0]
+            } else if snapshot.expression.count == 3,
+                      snapshot.expression[0] == .number("1"), snapshot.expression[1] == .operatorSymbol("/") {
+                denominator = snapshot.expression[2]
+            } else { denominator = nil }
+            if case let .power(base, exponent) = denominator,
+               base == [.variable("x")], exponent.count == 1,
+               case let .number(text) = exponent[0], let power = Int(text),
+               (2...16).contains(power), text == String(power) {
+                if power == 2 { return "-1/x + C" }
+                return "-(1/\(power - 1))×(1/x^\(power - 1)) + C"
+            }
+        }
         // Split only top-level additive operators; nested expressions remain intact.
         // Polynomial-only input retains its existing canonical polynomial formatting.
         func containsSpecialTerm(_ node: FormulaNode) -> Bool {

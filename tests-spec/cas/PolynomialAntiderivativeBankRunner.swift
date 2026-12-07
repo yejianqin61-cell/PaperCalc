@@ -23,6 +23,9 @@ private enum PolynomialAntiderivativeBankRunner {
                 expression = [.power([.variable("x")], [.number(String(request.value))])]
             } else if request.kind == "reciprocal" {
                 expression = [.fraction([.number("1")], [.variable("x")])]
+            } else if request.kind == "reciprocalPower" {
+                let denominator = FormulaNode.power([.variable("x")], [.number(String(request.value))])
+                expression = [.fraction([.number("1")], [denominator])]
             } else {
                 let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
                 if request.kind == "exp" {

@@ -27,6 +27,10 @@ for case in cases:
     if case['input'] == '1/x' and case['variable'] == 'x':
         requests.append({'id': case['id'], 'kind': 'reciprocal', 'value': 0})
         continue
+    match = re.fullmatch(r'1/x\^(2|3)', case['input'])
+    if match and case['variable'] == 'x':
+        requests.append({'id': case['id'], 'kind': 'reciprocalPower', 'value': int(match.group(1))})
+        continue
     match = re.fullmatch(r'(exp|sin|cos|sinh|cosh)\((?:(\d+)\*)?x\)', case['input'])
     if match and case['variable'] == 'x':
         coefficient = int(match.group(2) or '1')
@@ -34,8 +38,8 @@ for case in cases:
             requests.append({'id': case['id'], 'kind': match.group(1), 'value': coefficient})
 if sorted(item['value'] for item in requests if item['kind'] == 'monomial') != list(range(11)) or len({item['id'] for item in requests}) != len(requests):
     raise SystemExit('Expected one distinct monomial for each power from 0 through 10')
-if len(requests) != 33 or sum(item['kind'] == 'reciprocal' for item in requests) != 1:
-    raise SystemExit('Expected 33 selected monomial, reciprocal, and linear-function cases')
+if len(requests) != 35 or sum(item['kind'] == 'reciprocal' for item in requests) != 1 or sorted(item['value'] for item in requests if item['kind'] == 'reciprocalPower') != [2, 3]:
+    raise SystemExit('Expected 35 selected monomial, reciprocal, and linear-function cases')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {item['id'] for item in responses} != {item['id'] for item in requests}:
@@ -47,7 +51,7 @@ for case in cases:
         results.append({'id': case['id'], 'outcome': 'skipped', 'reason': 'outside selected monomial, reciprocal, and linear-function subset'})
         continue
     response = by_id[case['id']]
-    x = sympy.Symbol('x', real=True, nonzero=True) if case['input'] == '1/x' else sympy.Symbol('x')
+    x = sympy.Symbol('x', real=True, nonzero=True) if case['input'] in ('1/x', '1/x^2', '1/x^3') else sympy.Symbol('x')
     actual = response.get('result')
     failure = response.get('error')
     if not failure:
@@ -68,7 +72,7 @@ for case in cases:
                     'reason': failure, 'actual': actual, 'elapsed_ms': response['elapsedMilliseconds']})
 counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
 times = sorted(row['elapsed_ms'] for row in results if 'elapsed_ms' in row)
-report = {'schema': 'papercalc.antiderivative-bank/3',
+report = {'schema': 'papercalc.antiderivative-bank/4',
           'cases_sha256': hashlib.sha256(source).hexdigest(), 'sympy_version': sympy.__version__,
           'total': len(results), **counts,
           'p95_integrate_ms': times[int((len(times) - 1) * .95)] if times else None, 'results': results}
