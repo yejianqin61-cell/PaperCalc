@@ -43,6 +43,58 @@ final class PendingHistoryRecoveryTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), original)
         XCTAssertTrue(try store.load().isEmpty)
     }
+
+    func testInterruptedDeletionCannotResurrectStagedWrite() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("pending.json")
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let pending = item("1")
+        let recovery = PendingHistoryRecovery(journal: PendingHistoryJournal(fileURL: url), destination: LostDeleteResponseStore(base: store))
+        try recovery.stage(pending)
+        try store.append(pending.entry)
+        XCTAssertThrowsError(try recovery.delete(id: pending.entry.id))
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertThrowsError(try recovery.stage(pending))
+        let journal = PendingHistoryJournal(fileURL: url)
+        XCTAssertTrue(try journal.load().isEmpty)
+        XCTAssertEqual(try journal.pendingDeletions(), [pending.entry.id])
+
+        let reopened = PendingHistoryRecovery(journal: journal, destination: store)
+        XCTAssertNil(try reopened.replayNext())
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertTrue(try journal.pendingDeletions().isEmpty)
+    }
+
+    func testVersionOneJournalMigratesWhenStagingDeletion() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("pending.json")
+        try Data("{\"version\":1,\"items\":[]}".utf8).write(to: url)
+        let journal = PendingHistoryJournal(fileURL: url)
+        let id = UUID()
+        XCTAssertTrue(try journal.load().isEmpty)
+        try journal.stageDeletion(id: id)
+        XCTAssertEqual(try journal.pendingDeletions(), [id])
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(object["version"] as? Int, 2)
+    }
+
+    func testReopenAppliesDeletionRecordedBeforeDestinationChange() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let journal = PendingHistoryJournal(fileURL: root.appendingPathComponent("pending.json"))
+        let store = CalculationHistoryStore(fileURL: root.appendingPathComponent("history.json"))
+        let pending = item("3")
+        try store.append(pending.entry)
+        try journal.enqueue(pending)
+        try journal.stageDeletion(id: pending.entry.id)
+        let reopened = PendingHistoryRecovery(journal: journal, destination: store)
+        XCTAssertNil(try reopened.replayNext())
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertTrue(try journal.pendingDeletions().isEmpty)
+    }
 }
 
 private final class LostResponseStore: CalculationHistoryAccess, @unchecked Sendable {
@@ -53,4 +105,14 @@ private final class LostResponseStore: CalculationHistoryAccess, @unchecked Send
     func search(_ query: String) throws -> [CalculationHistoryEntry] { try base.search(query) }
     func delete(id: UUID) throws { try base.delete(id: id) }
     func append(_ entry: CalculationHistoryEntry) throws { try base.append(entry); throw Failure.responseLost }
+}
+
+private final class LostDeleteResponseStore: CalculationHistoryAccess, @unchecked Sendable {
+    enum Failure: Error { case responseLost }
+    private let base: CalculationHistoryStore
+    init(base: CalculationHistoryStore) { self.base = base }
+    func load() throws -> [CalculationHistoryEntry] { try base.load() }
+    func search(_ query: String) throws -> [CalculationHistoryEntry] { try base.search(query) }
+    func append(_ entry: CalculationHistoryEntry) throws { try base.append(entry) }
+    func delete(id: UUID) throws { try base.delete(id: id); throw Failure.responseLost }
 }
