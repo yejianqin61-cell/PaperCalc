@@ -20,7 +20,7 @@
 | `function-antiderivative-bank-report.json` | 单项式和线性函数共 32 条的一次实测结果，其余题目跳过 |
 | `reciprocal-antiderivative-bank-report.json` | 加入单独的 1/x 后 33 条的一次实测结果，其余题目跳过 |
 | `reciprocal-power-antiderivative-bank-report.json` | 加入 1/x²、1/x³ 后 35 条的一次实测结果，其余题目跳过 |
-| `verify_reciprocal_antiderivatives.py` | 独立核对 1/xⁿ（n 为 2 至 16）的原函数及正负采样点 |
+| `verify_reciprocal_antiderivatives.py` | 独立核对 1/xⁿ（n 为 1 至 16）的原函数及正负采样点 |
 | `verification_report.json` | CAS 题库最近一次校验结果 |
 | `m2_verification_report.json` | M2 用例最近一次校验结果，含 9 条错误 mutation 的拒绝记录 |
 

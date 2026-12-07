@@ -3,15 +3,15 @@ import XCTest
 
 final class PolynomialAntiderivativeTests: XCTestCase {
     func testReciprocalPowersUseBoundedPowerRule() throws {
-        for power in 2...16 {
+        for power in 1...16 {
             let denominator = FormulaNode.power([.variable("x")], [.number(String(power))])
             let expressions: [[FormulaNode]] = [[.number("1"), .operatorSymbol("/"), denominator], [.fraction([.number("1")], [denominator])]]
-            let expected = power == 2 ? "-1/x + C" : "-(1/\(power - 1))×(1/x^\(power - 1)) + C"
+            let expected = power == 1 ? "ln(|x|) + C" : power == 2 ? "-1/x + C" : "-(1/\(power - 1))×(1/x^\(power - 1)) + C"
             for expression in expressions {
                 XCTAssertEqual(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: expression, cursor: Cursor())), expected)
             }
         }
-        for power in [1, 17] {
+        for power in [17] {
             let denominator = FormulaNode.power([.variable("x")], [.number(String(power))])
             XCTAssertThrowsError(try PolynomialAntiderivative.integrate(EditorSnapshot(expression: [.fraction([.number("1")], [denominator])], cursor: Cursor())))
         }

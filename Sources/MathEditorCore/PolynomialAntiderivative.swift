@@ -41,7 +41,8 @@ public enum PolynomialAntiderivative {
             if case let .power(base, exponent) = denominator,
                base == [.variable("x")], exponent.count == 1,
                case let .number(text) = exponent[0], let power = Int(text),
-               (2...16).contains(power), text == String(power) {
+               (1...16).contains(power), text == String(power) {
+                if power == 1 { return "ln(|x|) + C" }
                 if power == 2 { return "-1/x + C" }
                 return "-(1/\(power - 1))×(1/x^\(power - 1)) + C"
             }
