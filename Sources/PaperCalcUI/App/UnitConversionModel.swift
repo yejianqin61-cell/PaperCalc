@@ -34,6 +34,7 @@ public struct UnitConversionModel {
         case .area: from = .squareMetre; to = .squareCentimetre
         case .volume: from = .litre; to = .millilitre
         case .speed: from = .metrePerSecond; to = .kilometrePerHour
+        case .pressure: from = .pascal; to = .kilopascal
         }
         invalidate()
     }

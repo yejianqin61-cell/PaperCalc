@@ -2,6 +2,24 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testPressureCategorySelectionAndSwap() {
+        var model = UnitConversionModel()
+        model.setCategory(.pressure)
+        XCTAssertEqual(model.units.count, 6)
+        XCTAssertEqual(model.from, .pascal)
+        XCTAssertEqual(model.to, .kilopascal)
+        model.setFrom(.standardAtmosphere)
+        model.setTo(.torr)
+        model.setInput("1")
+        model.calculate()
+        XCTAssertEqual(model.result, "760")
+        model.swapUnits()
+        model.setInput("760")
+        model.calculate()
+        XCTAssertEqual(model.result, "1")
+        model.setTo(.metre)
+        XCTAssertEqual(model.to, .standardAtmosphere)
+    }
     func testSpeedCategorySupportsSelectionSwapAndDimensionIsolation() {
         var model = UnitConversionModel()
         model.setCategory(.speed)
