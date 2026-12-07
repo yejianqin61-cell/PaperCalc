@@ -66,6 +66,7 @@ XCTMain([testCase([
 ]), testCase([
     ("testPolynomialAntiderivativeDifferentiatesToInput", SymbolicDerivativeIntegrationTests.testPolynomialAntiderivativeDifferentiatesToInput),
     ("testQuadraticFactorizationExpandsToInput", SymbolicDerivativeIntegrationTests.testQuadraticFactorizationExpandsToInput),
+    ("testHigherDegreeFactorizationExpandsToInput", SymbolicDerivativeIntegrationTests.testHigherDegreeFactorizationExpandsToInput),
     ("testThreeHundredQuadraticFactorizationsAgainstRealKernel", SymbolicDerivativeIntegrationTests.testThreeHundredQuadraticFactorizationsAgainstRealKernel),
     ("testThreeHundredLinearAntiderivativesAgainstRealKernel", SymbolicDerivativeIntegrationTests.testThreeHundredLinearAntiderivativesAgainstRealKernel),
     ("testTrigonometricAntiderivativesMatchRealKernel", SymbolicDerivativeIntegrationTests.testTrigonometricAntiderivativesMatchRealKernel),

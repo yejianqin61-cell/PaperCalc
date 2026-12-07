@@ -12,8 +12,8 @@ struct QuadraticFactorizationView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("二次多项式因式分解") {
-                    Text("支持有理系数二次多项式，至少一个有理根约分后分子绝对值不超过 16、分母不超过 8。")
+                Section("多项式因式分解") {
+                    Text("支持 2 至 16 次有理系数多项式，提取一个有理根对应的一次因子；根约分后分子绝对值不超过 16、分母不超过 8。剩余因子可能仍可分解。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待分解公式")

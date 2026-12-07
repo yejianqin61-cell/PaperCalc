@@ -4,6 +4,21 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testHigherDegreeFactorizationExpandsToInput() throws {
+        let x = FormulaNode.variable("x")
+        let cases: [[FormulaNode]] = [
+            [.power([x], [.number("3")]), .operatorSymbol("-"), .number("1")],
+            [.power([x], [.number("4")]), .operatorSymbol("-"), .number("1")],
+            [.power([x], [.number("16")]), .operatorSymbol("-"), .number("1")],
+            [.number("2"), .power([x], [.number("3")]), .operatorSymbol("-"), .number("1"), .operatorSymbol("*"), .power([x], [.number("2")]), .operatorSymbol("+"), .number("2"), x, .operatorSymbol("-"), .number("1")]
+        ]
+        for nodes in cases {
+            let snapshot = EditorSnapshot(expression: nodes, cursor: Cursor())
+            let result = try PolynomialFactorization.factor(snapshot).replacingOccurrences(of: "×", with: "*")
+            let original = try PolynomialExpansionRequest.compile(snapshot).expression
+            XCTAssertEqual(try SymEngineExpander.expand("(\(result))-(\(original))"), "0", result)
+        }
+    }
     func testThreeHundredQuadraticFactorizationsAgainstRealKernel() throws {
         let roots: [(Int, Int)] = [(-3, 1), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2), (-1, 2), (1, 3)]
         let x = FormulaNode.variable("x")

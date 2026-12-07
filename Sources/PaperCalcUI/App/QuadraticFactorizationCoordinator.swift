@@ -11,7 +11,7 @@ public final class QuadraticFactorizationCoordinator {
     }
     public init(timeout: Duration = .seconds(5)) { scheduler = CalculationScheduler(timeout: timeout) }
     public func start(_ snapshot: EditorSnapshot) {
-        scheduler.start { try QuadraticFactorization.factor(snapshot) }
+        scheduler.start { try PolynomialFactorization.factor(snapshot) }
     }
     public func cancel() { scheduler.cancel() }
 }
