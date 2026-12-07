@@ -4,6 +4,19 @@ import MathEditorCore
 @testable import MathSolverCore
 
 final class SymbolicDerivativeIntegrationTests: XCTestCase {
+    func testCancelledConstantDivisorMatchesRealKernel() throws {
+        let x = FormulaNode.variable("x")
+        let divisor: [FormulaNode] = [x, .operatorSymbol("-"), x, .operatorSymbol("+"), .number("2")]
+        let cases: [[FormulaNode]] = [
+            [.fraction([x], divisor)],
+            [x, .operatorSymbol("/"), .paren(divisor, close: .real)]
+        ]
+        for nodes in cases {
+            let coefficients = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: nodes, cursor: Cursor()))
+            XCTAssertEqual(coefficients, ["0", "1/2"])
+            XCTAssertEqual(try SymEngineExpander.expand("((\(coefficients[1]))*x)-(x/(x-x+2))"), "0")
+        }
+    }
     func testHigherDegreeFactorizationExpandsToInput() throws {
         let x = FormulaNode.variable("x")
         let cases: [[FormulaNode]] = [

@@ -13,6 +13,12 @@ public enum PolynomialIntegral {
         try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(a), .operatorSymbol(op), operand(b)], cursor: Cursor()))
     }
 
+    private static func normalized(_ coefficients: Polynomial) -> Polynomial {
+        var result = coefficients
+        while result.count > 1 && result.last == "0" { result.removeLast() }
+        return result
+    }
+
     private static func add(_ a: Polynomial, _ b: Polynomial, subtract: Bool = false) throws -> Polynomial {
         try (0..<max(a.count, b.count)).map { index in
             try calculate(index < a.count ? a[index] : "0", subtract ? "-" : "+", index < b.count ? b[index] : "0")
@@ -55,8 +61,9 @@ public enum PolynomialIntegral {
                     position += 1
                     let right = try term()
                     if divide {
-                        guard right.count == 1 else { throw ExactCalculation.Failure.unsupported }
-                        result = try result.map { try calculate($0, "/", right[0]) }
+                        let divisor = normalized(right)
+                        guard divisor.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                        result = try result.map { try calculate($0, "/", divisor[0]) }
                     } else { result = try multiply(result, right) }
                 } else {
                     switch node {
@@ -86,7 +93,7 @@ public enum PolynomialIntegral {
             case let .paren(content, _): value = try parse(content, depth: depth + 1)
             case let .fraction(top, bottom):
                 let numerator = try parse(top, depth: depth + 1)
-                let denominator = try parse(bottom, depth: depth + 1)
+                let denominator = normalized(try parse(bottom, depth: depth + 1))
                 guard denominator.count == 1 else { throw ExactCalculation.Failure.unsupported }
                 value = try numerator.map { try calculate($0, "/", denominator[0]) }
             case let .power(base, exponent):
@@ -118,9 +125,7 @@ public enum PolynomialIntegral {
 
     /// Canonical degree after the entire original expression has been validated.
     static func normalizedCoefficients(for snapshot: EditorSnapshot) throws -> [String] {
-        var coefficients = try coefficients(for: snapshot)
-        while coefficients.count > 1 && coefficients.last == "0" { coefficients.removeLast() }
-        return coefficients
+        normalized(try coefficients(for: snapshot))
     }
 
     public static func evaluate(_ snapshot: EditorSnapshot) throws -> String {
