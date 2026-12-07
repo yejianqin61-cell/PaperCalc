@@ -33,14 +33,20 @@ for case in cases:
         elif sympy.expand(expr - (cosine + 2*sine**2)) == 0:
             kind = 'double-angle'
             if ca.nth(1) != 2 * sa.nth(1): continue
+        elif sympy.expand(expr - sine*cosine) == 0:
+            kind = 'product'
+            if sa.nth(1) != ca.nth(1): continue
+        elif sympy.expand(expr - (cosine**2 - sine**2)) == 0:
+            kind = 'square-difference'
+            if sa.nth(1) != ca.nth(1): continue
         else: continue
         if sympy.trigsimp(expr - sympy.sympify(case['expected'])) != 0: raise ValueError('reference mismatch')
     except (PolynomialError, TypeError, ValueError, sympy.SympifyError):
         continue
     requests.append({'id': case['id'], 'kind': kind, 'sine': str(sa.nth(1)), 'cosine': str(ca.nth(1))})
-expected_ids = {f'CAS-SIM-{number:03d}' for number in list(range(18, 27)) + [76]}
+expected_ids = {f'CAS-SIM-{number:03d}' for number in list(range(18, 27)) + [50, 51, 76]}
 if len(requests) != len(expected_ids) or {row['id'] for row in requests} != expected_ids:
-    raise SystemExit('Expected ten distinct bounded identity cases')
+    raise SystemExit('Expected twelve distinct bounded identity cases')
 process = subprocess.run([args.runner], input=json.dumps(requests), text=True, capture_output=True, check=True)
 responses = json.loads(process.stdout)
 if len(responses) != len(requests) or {row['id'] for row in responses} != expected_ids:
@@ -52,7 +58,16 @@ for case in cases:
     if row is None:
         results.append({'id': case['id'], 'outcome': 'skipped', 'reason': 'outside bounded identity subset'})
         continue
-    failure = row.get('error') or (None if row.get('result') == '1' else 'unexpected model result')
+    failure = row.get('error')
+    if not failure:
+        try:
+            actual = sympy.sympify(row['result'].replace('×', '*').replace('^', '**'), locals={'x': x}, rational=True)
+            original = sympy.sympify(case['sympy_input'], locals={'x': x})
+            reference = sympy.sympify(case['expected'], locals={'x': x})
+            if sympy.trigsimp(actual - original) != 0 or sympy.trigsimp(actual - reference) != 0:
+                failure = 'model result differs from original or reference'
+        except (KeyError, TypeError, ValueError, sympy.SympifyError) as error:
+            failure = f'comparison failed: {type(error).__name__}'
     results.append({'id': case['id'], 'outcome': 'failed' if failure else 'passed', 'reason': failure, 'actual': row.get('result')})
 counts = {key: sum(row['outcome'] == key for row in results) for key in ('passed', 'failed', 'skipped')}
 report = {'schema': 'papercalc.trigonometric-identity-bank/1', 'cases_sha256': hashlib.sha256(source).hexdigest(),

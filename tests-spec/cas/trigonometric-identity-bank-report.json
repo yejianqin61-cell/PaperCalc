@@ -3,9 +3,9 @@
   "cases_sha256": "c4f8c5b9100c816a66751b49742f74dd8181a62778cc02177717276672013fbc",
   "sympy_version": "1.14.0",
   "total": 80,
-  "passed": 10,
+  "passed": 12,
   "failed": 0,
-  "skipped": 70,
+  "skipped": 68,
   "results": [
     {
       "id": "CAS-SIM-001",
@@ -263,13 +263,15 @@
     },
     {
       "id": "CAS-SIM-050",
-      "outcome": "skipped",
-      "reason": "outside bounded identity subset"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "(1/2)×sin((2)×x)"
     },
     {
       "id": "CAS-SIM-051",
-      "outcome": "skipped",
-      "reason": "outside bounded identity subset"
+      "outcome": "passed",
+      "reason": null,
+      "actual": "cos((2)×x)"
     },
     {
       "id": "CAS-SIM-052",

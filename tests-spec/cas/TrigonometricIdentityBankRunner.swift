@@ -16,6 +16,10 @@ private enum TrigonometricIdentityBankRunner {
                 nodes = [sinSquared, .operatorSymbol("+"), .power([cos], [.number("2")])]
             } else if request.kind == "double-angle" {
                 nodes = [cos, .operatorSymbol("+"), .number("2"), sinSquared]
+            } else if request.kind == "product" {
+                nodes = [sin, .operatorSymbol("*"), cos]
+            } else if request.kind == "square-difference" {
+                nodes = [.power([cos], [.number("2")]), .operatorSymbol("-"), sinSquared]
             } else { return Response(id: request.id, result: nil, error: "unsupported kind") }
             do {
                 let result = try TrigonometricIdentitySimplifier.simplify(EditorSnapshot(expression: nodes, cursor: Cursor()))
