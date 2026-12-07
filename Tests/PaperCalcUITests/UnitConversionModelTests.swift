@@ -2,6 +2,22 @@ import XCTest
 import PaperCalcUI
 
 final class UnitConversionModelTests: XCTestCase {
+    func testUSLiquidVolumesAreSelectableAndSwap() {
+        var model = UnitConversionModel()
+        model.setCategory(.volume)
+        XCTAssertTrue(model.units.contains(.usLiquidGallon))
+        XCTAssertTrue(model.units.contains(.usLiquidQuart))
+        XCTAssertTrue(model.units.contains(.usLiquidPint))
+        model.setFrom(.usLiquidGallon)
+        model.setTo(.usLiquidPint)
+        model.setInput("2")
+        model.calculate()
+        XCTAssertEqual(model.result, "16")
+        model.swapUnits()
+        model.setInput("16")
+        model.calculate()
+        XCTAssertEqual(model.result, "2")
+    }
     func testPressureCategorySelectionAndSwap() {
         var model = UnitConversionModel()
         model.setCategory(.pressure)

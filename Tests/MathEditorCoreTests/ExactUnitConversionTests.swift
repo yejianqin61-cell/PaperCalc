@@ -49,6 +49,9 @@ final class ExactUnitConversionTests: XCTestCase {
             (.hectare, .squareMetre, "10000"), (.acre, .squareMetre, "316160658/78125"),
             (.squareFoot, .squareMetre, "145161/1562500"),
             (.litre, .cubicMetre, "1/1000"), (.millilitre, .cubicMetre, "1/1000000"),
+            (.usLiquidGallon, .cubicMetre, "473176473/125000000000"),
+            (.usLiquidQuart, .cubicMetre, "473176473/500000000000"),
+            (.usLiquidPint, .cubicMetre, "473176473/1000000000000"),
             (.kilometrePerHour, .metrePerSecond, "5/18"), (.milePerHour, .metrePerSecond, "1397/3125"),
             (.knot, .metrePerSecond, "463/900"),
             (.kilopascal, .pascal, "1000"), (.megapascal, .pascal, "1000000"),
@@ -133,6 +136,15 @@ final class ExactUnitConversionTests: XCTestCase {
         }
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .squareMetre, to: .metre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
         XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .litre, to: .squareMetre)) { XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits) }
+    }
+    func testUSLiquidVolumeReferences() throws {
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .litre), "473176473/125000000")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidQuart), "4")
+        XCTAssertEqual(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .usLiquidPint), "8")
+        XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .usLiquidQuart, to: .usLiquidPint), "1")
+        XCTAssertThrowsError(try ExactUnitConversion.convert("1", from: .usLiquidGallon, to: .metre)) {
+            XCTAssertEqual($0 as? ExactUnitConversion.Failure, .incompatibleUnits)
+        }
     }
     func testMassTimeAndRoundTrips() throws {
         XCTAssertEqual(try ExactUnitConversion.convert("1/2", from: .kilogram, to: .milligram), "500000")
