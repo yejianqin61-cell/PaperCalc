@@ -461,7 +461,7 @@ public struct CalculatorScreen: View {
                 }
                 .disabled(model.isFormulaTooComplex)
                 .accessibilityIdentifier("factorization-open")
-                Button("三角恒等式") {
+                Button("恒等式化简") {
                     trigonometricIdentitySnapshot = model.graphSnapshot
                     trigonometricIdentityDisplaySnapshot = model.snapshot
                     isShowingTrigonometricIdentity = true

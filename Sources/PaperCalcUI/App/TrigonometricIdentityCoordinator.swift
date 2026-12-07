@@ -10,6 +10,11 @@ public final class TrigonometricIdentityCoordinator {
         set { scheduler.onStateChange = newValue }
     }
     public init(timeout: Duration = .seconds(5)) { scheduler = CalculationScheduler(timeout: timeout) }
-    public func start(_ snapshot: EditorSnapshot) { scheduler.start { try TrigonometricIdentitySimplifier.simplify(snapshot) } }
+    public func start(_ snapshot: EditorSnapshot) {
+        scheduler.start {
+            do { return try TrigonometricIdentitySimplifier.simplify(snapshot) }
+            catch ExactCalculation.Failure.unsupported { return try ExponentialLogIdentitySimplifier.simplify(snapshot) }
+        }
+    }
     public func cancel() { scheduler.cancel() }
 }

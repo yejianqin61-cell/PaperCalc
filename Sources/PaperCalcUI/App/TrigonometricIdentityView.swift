@@ -12,8 +12,8 @@ struct TrigonometricIdentityView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("三角恒等式化简") {
-                    Text("支持 sin²(u)+cos²(u) 和 cos(2u)+2sin²(u)，其中 u 是不含除法的一次式。")
+                Section("恒等式化简") {
+                    Text("支持部分三角、指数和对数恒等式；对数结果保留原定义域。")
                         .font(.caption).foregroundStyle(.secondary)
                     MathEditorView(snapshot: displaySnapshot, fontSize: 26)
                         .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待化简公式")
@@ -33,7 +33,7 @@ struct TrigonometricIdentityView: View {
                     }
                 }
             }
-            .navigationTitle("三角恒等式")
+            .navigationTitle("恒等式化简")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear { coordinator.onStateChange = { state = $0 }; coordinator.start(snapshot) }
             .onDisappear { coordinator.cancel(); coordinator.onStateChange = nil }
