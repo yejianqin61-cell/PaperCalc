@@ -88,6 +88,44 @@ public enum PolynomialAntiderivative {
                 let primitive = try integrate(EditorSnapshot(expression: [nodes[0]], cursor: Cursor()), degrees: degrees)
                 return "(\(factor))×(\(primitive.dropLast(4))) + C"
             }
+            if nodes.count > 3 {
+                var index = 0
+                var operation = "*"
+                var factor = "1"
+                var special: FormulaNode?
+                while index < nodes.count {
+                    try Task<Never, Never>.checkCancellation()
+                    var sign = false
+                    while index < nodes.count, case let .operatorSymbol(op) = nodes[index], op == "+" || op == "-" {
+                        if op == "-" { sign.toggle() }
+                        index += 1
+                    }
+                    guard index < nodes.count else { throw ExactCalculation.Failure.incomplete }
+                    let node = nodes[index]
+                    if case .operatorSymbol = node { throw ExactCalculation.Failure.unsupported }
+                    if containsSpecialTerm(node) {
+                        guard special == nil, operation == "*" else { throw ExactCalculation.Failure.unsupported }
+                        special = node
+                        if sign { factor = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(factor), .operatorSymbol("*"), operand("-1")], cursor: Cursor())) }
+                    } else {
+                        let parts = try PolynomialIntegral.coefficients(for: EditorSnapshot(expression: [node], cursor: Cursor()))
+                        guard parts.count == 1 else { throw ExactCalculation.Failure.unsupported }
+                        let value = sign ? try ExactCalculation.evaluate(EditorSnapshot(expression: [operand("-1"), .operatorSymbol("*"), operand(parts[0])], cursor: Cursor())) : parts[0]
+                        factor = try ExactCalculation.evaluate(EditorSnapshot(expression: [operand(factor), .operatorSymbol(operation), operand(value)], cursor: Cursor()))
+                    }
+                    index += 1
+                    operation = "*"
+                    if index < nodes.count, case let .operatorSymbol(op) = nodes[index] {
+                        guard op == "*" || op == "/" else { throw ExactCalculation.Failure.unsupported }
+                        operation = op
+                        index += 1
+                        guard index < nodes.count else { throw ExactCalculation.Failure.incomplete }
+                    }
+                }
+                guard let special else { throw ExactCalculation.Failure.unsupported }
+                let primitive = try integrate(EditorSnapshot(expression: [special], cursor: Cursor()), degrees: degrees)
+                return "(\(factor))×(\(primitive.dropLast(4))) + C"
+            }
         }
         if snapshot.expression.count == 1,
            case let .function(name, argument, _) = snapshot.expression[0], ["sin", "cos", "sinh", "cosh"].contains(name) {

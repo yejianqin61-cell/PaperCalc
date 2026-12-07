@@ -20,7 +20,9 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
             [.operatorSymbol("-"), .number("3"), .paren([sin, .operatorSymbol("+"), exponential], close: .real)],
             [sin, .operatorSymbol("*"), .number("3")],
             [cosh, .operatorSymbol("/"), .number("2")],
-            [.fraction([sin, .operatorSymbol("+"), exponential], [.fraction([.number("2")], [.number("3")])])]
+            [.fraction([sin, .operatorSymbol("+"), exponential], [.fraction([.number("2")], [.number("3")])])],
+            [.number("2"), .operatorSymbol("*"), sin, .operatorSymbol("/"), .number("3")],
+            [cosh, .operatorSymbol("/"), .operatorSymbol("-"), .number("2"), .operatorSymbol("*"), .number("3")]
         ]
         for degrees in [false, true] {
             for nodes in cases {

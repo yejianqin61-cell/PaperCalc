@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialAntiderivativeTests: XCTestCase {
+    func testRationalFactorChains() throws {
+        let x = FormulaNode.variable("x")
+        let sin = FormulaNode.function("sin", [x], close: .ghost)
+        func integrate(_ nodes: [FormulaNode]) throws -> String {
+            try PolynomialAntiderivative.integrate(EditorSnapshot(expression: nodes, cursor: Cursor()))
+        }
+        XCTAssertEqual(try integrate([.number("2"), .operatorSymbol("*"), sin, .operatorSymbol("/"), .number("3")]), "(2/3)×(-cos(x)) + C")
+        XCTAssertEqual(try integrate([sin, .operatorSymbol("/"), .operatorSymbol("-"), .number("2"), .operatorSymbol("*"), .number("3")]), "(-3/2)×(-cos(x)) + C")
+        XCTAssertThrowsError(try integrate([.number("2"), .operatorSymbol("/"), sin, .operatorSymbol("*"), .number("3")]))
+        XCTAssertThrowsError(try integrate([.number("0"), .operatorSymbol("*"), sin, .operatorSymbol("/"), .number("0")]))
+        XCTAssertThrowsError(try integrate([.number("2"), .operatorSymbol("*"), sin, .operatorSymbol("*"), x]))
+        XCTAssertThrowsError(try integrate([sin, .operatorSymbol("*"), .number("2"), .operatorSymbol("/")]))
+    }
     func testRationalMultiplesOfAntiderivatives() throws {
         let x = FormulaNode.variable("x")
         let sin = FormulaNode.function("sin", [x], close: .ghost)
