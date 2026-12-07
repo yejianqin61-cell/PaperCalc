@@ -19,6 +19,7 @@ public final class PendingHistoryJournal: @unchecked Sendable {
     private struct Header: Decodable { let version: Int }
     private struct Archive: Codable { let version: Int; let items: [Item] }
     private let fileURL: URL
+    var recoveryCoordinationURL: URL { fileURL.appendingPathExtension("recovery") }
 
     public init(fileURL: URL) { self.fileURL = fileURL }
 
