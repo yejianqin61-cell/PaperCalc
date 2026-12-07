@@ -148,14 +148,14 @@ public struct ExactMatrix: Equatable, Sendable {
     public func determinant() throws -> String {
         guard rowCount == columnCount else { throw Failure.requiresSquareMatrix }
         var work = rows
-        var product = "1"
+        var pivots: [String] = []
         var swapped = false
         for column in 0..<columnCount {
             try Task<Never, Never>.checkCancellation()
             guard let pivotRow = (column..<rowCount).first(where: { work[$0][column] != "0" }) else { return "0" }
             if pivotRow != column { work.swapAt(pivotRow, column); swapped.toggle() }
             let pivot = work[column][column]
-            product = try Self.calculate(product, "*", pivot)
+            pivots.append(pivot)
             if column + 1 < rowCount {
                 for row in (column + 1)..<rowCount where work[row][column] != "0" {
                     let factor = try Self.calculate(work[row][column], "/", pivot)
@@ -165,6 +165,13 @@ public struct ExactMatrix: Equatable, Sendable {
                     }
                 }
             }
+        }
+        // Detect singularity before multiplying pivots, so a later zero pivot
+        // cannot be hidden by overflow in an earlier partial product.
+        var product = "1"
+        for pivot in pivots {
+            try Task<Never, Never>.checkCancellation()
+            product = try Self.calculate(product, "*", pivot)
         }
         return swapped ? try Self.calculate("0", "-", product) : product
     }

@@ -2,6 +2,15 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactMatrixTests: XCTestCase {
+    func testSingularDeterminantDoesNotMultiplyLargePivotsFirst() throws {
+        let maximum = "9223372036854775807"
+        let singular = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "0"], ["0", "0", "0"]])
+        XCTAssertEqual(try singular.determinant(), "0")
+        let eliminated = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "1"], ["0", maximum, "1"]])
+        XCTAssertEqual(try eliminated.determinant(), "0")
+        let nonSingular = try ExactMatrix(rows: [[maximum, "0", "0"], ["0", maximum, "0"], ["0", "0", "1"]])
+        XCTAssertThrowsError(try nonSingular.determinant()) { XCTAssertEqual($0 as? ExactCalculation.Failure, .outOfRange) }
+    }
     func testIntegerPowersAndBounds() throws {
         let matrix = try ExactMatrix(rows: [["1", "1"], ["0", "1"]])
         XCTAssertEqual(try matrix.raised(to: 3).rows, [["1", "3"], ["0", "1"]])
