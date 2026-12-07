@@ -9,6 +9,6 @@
 | 化简，80 题 | [有界多项式展开](../../tests-spec/cas/symengine-polynomial-expansion-bank-report.json) 11 题通过；[有理式约分](../../tests-spec/cas/rational-cancellation-bank-report.json) 19 题通过。按题目 ID 去重后共 30 题 | 另外 50 题没有这两个入口的通过记录 |
 | 求导，60 题 | [SymEngine 桥接](../../tests-spec/cas/symengine-derivative-report-current.json) 60 题通过 | 需验证当前候选版本和 App 入口 |
 | 积分，100 题 | [积分模型](../../tests-spec/cas/quadratic-root-antiderivative-bank-report.json) 100 题通过 | 模型结果不等于 SymEngine 积分能力，仍需设备和 App 入口验收 |
-| 方程，60 题 | [SymEngine 桥接](../../tests-spec/cas/symengine-solve-report.json) 46 题通过、14 题跳过 | 补充跳过题目的受控运行和结果核对 |
+| 方程，60 题 | [SymEngine 桥接](../../tests-spec/cas/symengine-solve-report.json) 46 题通过、14 题跳过 | 其中两道对数题已有[指定区间数值验证](T-CAS-012.md)；其余跳过题目及符号精确输出仍需核对 |
 
 这些报告来自不同入口与不同运行批次，不能合称一次 300 题实测、统一正确率或统一 p95。SymPy 同时参与题库参考和部分等价检查；既有报告的内核修订号由运行者提供，不能由此独立验证二进制来源。下一步需固定候选版本与入口，逐题记录成功、失败、跳过及耗时，再按计划完成选型评审。
