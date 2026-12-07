@@ -220,9 +220,9 @@ public struct TrigonometricGraph: Equatable, Sendable {
                     let left = value(at: x - step), right = value(at: x + step)
                     guard y.isFinite, derivative.isFinite, abs(derivative) > 1e-8,
                           y >= viewport.yMin, y <= viewport.yMax,
-                          left.isFinite, right.isFinite,
-                          !result.contains(where: { abs($0.x - x) <= max(viewport.xSpan * 1e-12, 1e-12) }) else { continue }
+                          left.isFinite, right.isFinite else { continue }
                     let kind: PolynomialGraphFeature.Kind = (feature.kind == .minimum) == (derivative > 0) ? .minimum : .maximum
+                    guard !result.contains(where: { $0.kind == kind && abs($0.x - x) <= max(viewport.xSpan * 1e-12, 1e-12) }) else { continue }
                     guard kind == .minimum ? (y < left && y < right) : (y > left && y > right) else { continue }
                     result.append(PolynomialGraphFeature(kind: kind, x: x, y: y))
                 }
