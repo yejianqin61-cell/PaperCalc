@@ -2,7 +2,8 @@ import Foundation
 
 private struct Request: Decodable {
     let id: String
-    let power: Int
+    let kind: String
+    let value: Int
 }
 
 private struct Response: Encodable {
@@ -17,7 +18,18 @@ private enum PolynomialAntiderivativeBankRunner {
     static func main() throws {
         let requests = try JSONDecoder().decode([Request].self, from: FileHandle.standardInput.readDataToEndOfFile())
         let responses = requests.map { request -> Response in
-            let snapshot = EditorSnapshot(expression: [.power([.variable("x")], [.number(String(request.power))])], cursor: Cursor())
+            let expression: [FormulaNode]
+            if request.kind == "monomial" {
+                expression = [.power([.variable("x")], [.number(String(request.value))])]
+            } else {
+                let argument: [FormulaNode] = [.number(String(request.value)), .operatorSymbol("*"), .variable("x")]
+                if request.kind == "exp" {
+                    expression = [.power([.variable("e")], argument)]
+                } else {
+                    expression = [.function(request.kind, argument, close: .real)]
+                }
+            }
+            let snapshot = EditorSnapshot(expression: expression, cursor: Cursor())
             let start = DispatchTime.now().uptimeNanoseconds
             do {
                 let result = try PolynomialAntiderivative.integrate(snapshot, degrees: false)
