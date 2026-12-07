@@ -156,4 +156,4 @@ python3 -I tests-spec/cas/verify_symengine_derivatives.py --bridge "$PAPERCALC_C
 python3 tests-spec/cas/verify_symengine_expansion.py --bridge /path/to/libPaperCalcSymEngine.so
 ```
 
-脚本对 144 个有理系数单变量多项式调用真实展开桥接，并在五个有理点用 Python `Fraction` 根据输入构造公式计算参考值；SymPy 仅用于解析输出多项式和精确代入。该检查不覆盖所有多项式，也不证明非多项式或真实设备上的行为。
+脚本对 144 个有理系数单变量多项式调用真实展开桥接，并在 18 个不同有理点用 Python `Fraction` 根据输入构造公式计算参考值；SymPy 仅用于解析输出多项式和精确代入。输入和输出均为最多 16 次多项式，因此对每个受检题，17 个不同点一致即可确定多项式恒等；额外的分数点用于覆盖有理代入。该检查不覆盖所有多项式，也不证明非多项式或真实设备上的行为。

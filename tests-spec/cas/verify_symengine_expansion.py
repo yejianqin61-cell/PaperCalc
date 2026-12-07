@@ -15,7 +15,9 @@ expand = bridge.papercalc_expand
 expand.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
 expand.restype = ctypes.c_int
 x = sympy.Symbol("x")
-points = [Fraction(-3), Fraction(-1), Fraction(0), Fraction(1), Fraction(5, 2)]
+# Seventeen distinct points establish equality of polynomials of degree <= 16;
+# the extra fractional point exercises rational evaluation explicitly.
+points = [Fraction(value) for value in range(-8, 9)] + [Fraction(5, 2)]
 count = 0
 for offset, denominator, power, shift in product([-2, -1, 0, 2], [1, 2, 3], [1, 2, 5, 15], [-2, 0, 3]):
     expression = f"((x+({offset}))/{denominator})^{power}*(x+({shift}))"
