@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class ExactStatisticsTests: XCTestCase {
+    func testLargePairedValuesUseBoundedNormalizedSums() throws {
+        let x = ["-4000000000", "0", "0", "0", "4000000000"]
+        for (y, sign) in [(x, "1"), (x.reversed().map { $0 }, "-1")] {
+            let result = try ExactStatistics.summarizePairs(x: x, y: y)
+            XCTAssertEqual(result.populationCovariance, sign == "1" ? "6400000000000000000" : "-6400000000000000000")
+            XCTAssertEqual(result.sampleCovariance, sign == "1" ? "8000000000000000000" : "-8000000000000000000")
+            XCTAssertEqual(result.slope, sign)
+            XCTAssertEqual(result.intercept, "0")
+            XCTAssertEqual(result.determination, "1")
+            XCTAssertEqual(result.correlation, sign)
+        }
+    }
     func testVarianceAvoidsOverflowingSquaredDeviationSum() throws {
         let result = try ExactStatistics.summarize(["-2400000000", "0", "2400000000"])
         XCTAssertEqual(result.mean, "0")

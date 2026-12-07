@@ -186,19 +186,43 @@ public enum ExactStatistics {
                                 determination: nil, determinationOutOfRange: false,
                                 correlation: nil, correlationOutOfRange: false)
         }
-        var sxx = "0", sxy = "0", syy: String? = "0"
-        for (a, b) in zip(xs, ys) {
-            try Task<Never, Never>.checkCancellation()
-            let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
-            sxx = try calculate(sxx, "+", calculate(dx, "*", dx))
-            sxy = try calculate(sxy, "+", calculate(dx, "*", dy))
-            if let current = syy {
-                do { syy = try calculate(current, "+", calculate(dy, "*", dy)) }
-                catch ExactCalculation.Failure.outOfRange { syy = nil }
+        func centeredSums(divisor: Int) throws -> (String, String, String?) {
+            var sxx = "0", sxy = "0", syy: String? = "0"
+            func contribution(_ a: String, _ b: String) throws -> String {
+                do { return try calculate(calculate(a, "*", b), "/", String(divisor)) }
+                catch ExactCalculation.Failure.outOfRange {
+                    return try calculate(calculate(a, "/", String(divisor)), "*", b)
+                }
             }
+            for (a, b) in zip(xs, ys) {
+                try Task<Never, Never>.checkCancellation()
+                let dx = try calculate(a, "-", meanX), dy = try calculate(b, "-", meanY)
+                sxx = try calculate(sxx, "+", contribution(dx, dx))
+                sxy = try calculate(sxy, "+", contribution(dx, dy))
+                if let current = syy {
+                    do { syy = try calculate(current, "+", contribution(dy, dy)) }
+                    catch ExactCalculation.Failure.outOfRange { syy = nil }
+                }
+            }
+            return (sxx, sxy, syy)
         }
-        let population = try calculate(sxy, "/", String(xs.count))
-        let sample = xs.count > 1 ? try calculate(sxy, "/", String(xs.count - 1)) : nil
+        let sxx: String, sxy: String, syy: String?
+        let normalized: Bool
+        do { (sxx, sxy, syy) = try centeredSums(divisor: 1); normalized = false }
+        catch ExactCalculation.Failure.outOfRange {
+            (sxx, sxy, syy) = try centeredSums(divisor: xs.count)
+            normalized = true
+        }
+        let population = normalized ? sxy : try calculate(sxy, "/", String(xs.count))
+        let sample: String?
+        if xs.count > 1 {
+            if normalized {
+                do { sample = try calculate(calculate(sxy, "/", String(xs.count - 1)), "*", String(xs.count)) }
+                catch ExactCalculation.Failure.outOfRange {
+                    sample = try calculate(calculate(sxy, "*", String(xs.count)), "/", String(xs.count - 1))
+                }
+            } else { sample = try calculate(sxy, "/", String(xs.count - 1)) }
+        } else { sample = nil }
         let slope = sxx == "0" ? nil : try calculate(sxy, "/", sxx)
         let intercept = try slope.map { try calculate(meanY, "-", calculate($0, "*", meanX)) }
         var determination: String?
