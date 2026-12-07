@@ -4,6 +4,25 @@ import UIKit
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
+    func testOversizedFormulaDisablesDependentTools() {
+        let app = XCUIApplication()
+        app.launch()
+        let openParen = app.buttons["key-("]
+        XCTAssertTrue(openParen.waitForExistence(timeout: 15))
+        for _ in 0..<64 { openParen.tap() }
+        let diagnostic = app.staticTexts["calculation-diagnostic"]
+        XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
+        let tooComplex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "算式过于复杂"), object: diagnostic)
+        XCTAssertEqual(XCTWaiter.wait(for: [tooComplex], timeout: 10), .completed)
+        XCTAssertFalse(app.buttons["open-graph-demo-button"].isEnabled)
+        app.buttons["advanced-tools-open"].tap()
+        let factorization = app.buttons["factorization-open"]
+        XCTAssertTrue(factorization.waitForExistence(timeout: 5))
+        XCTAssertFalse(factorization.isEnabled)
+        XCTAssertTrue(app.buttons["matrix-open"].isEnabled)
+    }
+
+    @MainActor
     func testDiagnosticLocationUpdatesFormulaAccessibility() {
         let app = XCUIApplication()
         app.launch()

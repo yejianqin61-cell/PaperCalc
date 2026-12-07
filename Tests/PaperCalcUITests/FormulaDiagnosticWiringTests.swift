@@ -172,6 +172,7 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
             let model = CalculatorScreenModel(enableAnimation: false)
             for _ in 0..<64 { model.sendKey("(") }
             XCTAssertEqual(model.diagnostics.first?.kind, .tooComplex)
+            XCTAssertTrue(model.isFormulaTooComplex)
             let original = model.snapshot
             for key in ["1", "⌫", "→", "▭/▭", "ANS"] {
                 model.sendKey(key)
@@ -184,6 +185,7 @@ final class FormulaDiagnosticWiringTests: XCTestCase {
             XCTAssertEqual(model.calculationResult, "算式过于复杂")
             model.sendKey("↶")
             XCTAssertFalse(model.diagnostics.contains { $0.kind == .tooComplex })
+            XCTAssertFalse(model.isFormulaTooComplex)
             XCTAssertNil(model.answerError)
             model.sendKey("1")
             XCTAssertFalse(model.snapshot.expression.isEmpty)

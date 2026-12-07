@@ -215,6 +215,7 @@ public final class CalculatorScreenModel {
     public private(set) var editor = MathEditor()
     public private(set) var calculationResult: String?
     public private(set) var diagnostics: [FormulaDiagnostic] = []
+    public var isFormulaTooComplex: Bool { diagnostics.contains { $0.kind == .tooComplex } }
     public private(set) var isShowingDecimal = false
     public private(set) var displayPrecision = ExactCalculation.Value.displayPrecisionRange.lowerBound
     private let settingsDefaults: UserDefaults?

@@ -200,8 +200,9 @@ public struct CalculatorScreen: View {
                     .accessibilityIdentifier("equation-explanation")
                 }
 
-                if (try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
-                    (try? NumericLogEquation.compile(model.snapshot)) != nil {
+                if !model.isFormulaTooComplex &&
+                    ((try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
+                     (try? NumericLogEquation.compile(model.snapshot)) != nil) {
                     Button("区间数值求解") { isShowingNumericEquation = true }
                         .font(.caption)
                         .accessibilityIdentifier("numeric-equation-open")
@@ -356,9 +357,9 @@ public struct CalculatorScreen: View {
             }
         }
         .sheet(isPresented: $isShowingNumericEquation) {
-            if let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
+            if !model.isFormulaTooComplex, let equation = try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg) {
                 NumericSineEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
-            } else if let equation = try? NumericLogEquation.compile(model.snapshot) {
+            } else if !model.isFormulaTooComplex, let equation = try? NumericLogEquation.compile(model.snapshot) {
                 NumericLogEquationView(equation: equation, lowerDraft: $numericLowerDraft, upperDraft: $numericUpperDraft)
             }
         }
@@ -427,31 +428,40 @@ public struct CalculatorScreen: View {
                         expansionDisplaySnapshot = model.snapshot
                         isShowingExpansion = true
                     }
-                        .accessibilityIdentifier("expansion-open")
+                    .disabled(model.isFormulaTooComplex)
+                    .accessibilityIdentifier("expansion-open")
                 }
                 Button("因式分解") {
                     factorizationSnapshot = model.graphSnapshot
                     factorizationDisplaySnapshot = model.snapshot
                     isShowingFactorization = true
-                }.accessibilityIdentifier("factorization-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("factorization-open")
                 Button("有限点极限") {
                     limitSnapshot = model.graphSnapshot
                     limitDisplaySnapshot = model.snapshot
                     limitDegrees = model.angleUnit == .deg
                     isShowingPolynomialLimit = true
-                }.accessibilityIdentifier("polynomial-limit-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("polynomial-limit-open")
                 Button("零点级数") {
                     seriesSnapshot = model.graphSnapshot
                     seriesDisplaySnapshot = model.snapshot
                     seriesDegrees = model.angleUnit == .deg
                     isShowingSeries = true
-                }.accessibilityIdentifier("series-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("series-open")
                 Button("不定积分") {
                     antiderivativeSnapshot = model.graphSnapshot
                     antiderivativeDisplaySnapshot = model.snapshot
                     antiderivativeDegrees = model.angleUnit == .deg
                     isShowingAntiderivative = true
-                }.accessibilityIdentifier("antiderivative-open")
+                }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("antiderivative-open")
                 Button("复数") { isShowingComplex = true }
                     .accessibilityIdentifier("complex-open")
             } label: {
@@ -476,6 +486,7 @@ public struct CalculatorScreen: View {
                     )
             }
             .buttonStyle(.plain)
+            .disabled(model.isFormulaTooComplex)
             .accessibilityIdentifier("open-graph-demo-button")
 
             Menu {
