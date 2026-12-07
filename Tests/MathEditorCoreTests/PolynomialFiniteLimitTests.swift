@@ -2,6 +2,45 @@ import XCTest
 @testable import MathEditorCore
 
 final class PolynomialFiniteLimitTests: XCTestCase {
+    func testIndependentCommonRootMultiplicityReferences() throws {
+        let x = FormulaNode.variable("x")
+        func linear(root: Int) -> [FormulaNode] {
+            [x, .operatorSymbol(root < 0 ? "+" : "-"), .number(String(abs(root)))]
+        }
+        func ratio(_ numerator: Int, _ denominator: Int) -> String {
+            var a = abs(numerator), b = abs(denominator)
+            while b != 0 { let remainder = a % b; a = b; b = remainder }
+            let sign = (numerator < 0) != (denominator < 0) ? "-" : ""
+            let top = abs(numerator) / a, bottom = abs(denominator) / a
+            return sign + String(top) + (bottom == 1 ? "" : "/\(bottom)")
+        }
+        var count = 0
+        for root in [-1, 0, 2] {
+            for b in [-3, 1, 4] where root + b != 0 {
+                for c in [-4, 1, 3] where root + c != 0 {
+                    for numeratorOrder in 1...3 {
+                        for denominatorOrder in 1...3 {
+                            let factor = linear(root: root)
+                            let numerator: [FormulaNode] = [.power(factor, [.number(String(numeratorOrder))]), .paren(linear(root: -b), close: .real)]
+                            let denominator: [FormulaNode] = [.power(factor, [.number(String(denominatorOrder))]), .paren(linear(root: -c), close: .real)]
+                            let snapshot = EditorSnapshot(expression: [.fraction(numerator, denominator)], cursor: Cursor())
+                            let label = "root=\(root), b=\(b), c=\(c), n=\(numeratorOrder), d=\(denominatorOrder)"
+                            if numeratorOrder < denominatorOrder {
+                                XCTAssertThrowsError(try PolynomialFiniteLimit.evaluate(snapshot, approaching: String(root)), label) {
+                                    XCTAssertEqual($0 as? PolynomialFiniteLimit.Failure, .pole, label)
+                                }
+                            } else {
+                                let expected = numeratorOrder == denominatorOrder ? ratio(root + b, root + c) : "0"
+                                XCTAssertEqual(try PolynomialFiniteLimit.evaluate(snapshot, approaching: String(root)), expected, label)
+                            }
+                            count += 1
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(count, 198)
+    }
     func testCancellationAvoidsDerivativeCoefficientOverflow() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
