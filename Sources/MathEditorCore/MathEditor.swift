@@ -187,8 +187,16 @@ public struct MathEditor {
         }
         let selected = selection
         selection = nil
-        if key == "left" { moveCursorLeft(); return }
-        if key == "right" { moveCursorRight(); return }
+        if key == "left" || key == "right" {
+            if let selected, selected.path == cursor.path {
+                cursor.position = key == "left" ? selected.range.lowerBound : selected.range.upperBound
+            } else if key == "left" {
+                moveCursorLeft()
+            } else {
+                moveCursorRight()
+            }
+            return
+        }
         if key == "backspace" {
             if selectedNodes(selected) == nil { deleteBackward() }
             return
