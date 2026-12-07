@@ -2,6 +2,18 @@ import XCTest
 @testable import MathEditorCore
 
 final class MaclaurinSeriesTests: XCTestCase {
+    func testExponentialOfRationalLinearArgument() throws {
+        let x = FormulaNode.variable("x")
+        func exponential(_ argument: [FormulaNode]) -> EditorSnapshot {
+            EditorSnapshot(expression: [.power([.variable("e")], argument)], cursor: Cursor())
+        }
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential([.number("2"), x]), order: 3), "1 + (2)×x + (2)×x^2 + (4/3)×x^3 + O(x^4)")
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential([.operatorSymbol("-"), x]), order: 2), "1 - x + (1/2)×x^2 + O(x^3)")
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential([.fraction([x], [.number("2")])]), order: 2), "1 + (1/2)×x + (1/8)×x^2 + O(x^3)")
+        XCTAssertEqual(try MaclaurinSeries.expand(exponential([.number("0")]), order: 2), "1 + O(x^3)")
+        XCTAssertThrowsError(try MaclaurinSeries.expand(exponential([x, .operatorSymbol("+"), .number("1")]), order: 2))
+        XCTAssertThrowsError(try MaclaurinSeries.expand(exponential([.power([x], [.number("2")])]), order: 2))
+    }
     func testExponentialAndTrigonometricSeries() throws {
         let x = FormulaNode.variable("x")
         let exponential = EditorSnapshot(expression: [.power([.variable("e")], [x])], cursor: Cursor())
