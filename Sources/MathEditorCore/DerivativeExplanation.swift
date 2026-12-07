@@ -301,6 +301,22 @@ public enum DerivativeExplanation {
                     "代入得到导数：\(coefficient)·\(outer)(\(coefficient)x)。"]
         }
         switch body[0] {
+        case let .function("asinh", argument, _) where argument == [.variable("x")]:
+            guard kernelResult == "(1 + x**2)**(-1/2)" else { return nil }
+            return ["令 y = asinh(x)，则 x = sinh(y)，且 cosh(y) > 0。",
+                    "对两边求导：1 = cosh(y)·y′，所以 y′ = 1/cosh(y)。",
+                    "由 cosh²(y) − sinh²(y) = 1，得到 cosh(y) = √(1 + x²)。",
+                    "因此导数为 1/√(1 + x²)，对所有实数 x 有定义。"]
+        case let .function("atan", argument, _) where argument == [.variable("x")]:
+            let expected = degrees ? "180/(pi*(1 + x**2))" : "(1 + x**2)**(-1)"
+            guard kernelResult == expected else { return nil }
+            if degrees {
+                return ["弧度制下 (arctan x)′ = 1/(1 + x²)，对所有实数 x 有定义。",
+                        "角度值等于弧度值乘以 180/π，求导时保留这一常数因子。",
+                        "因此角度制导数为 180/[π(1 + x²)]。"]
+            }
+            return ["反正切求导公式：(arctan x)′ = 1/(1 + x²)。",
+                    "因为 1 + x² > 0，导数对所有实数 x 有定义。"]
         case let .function(name, argument, _) where ["sinh", "cosh", "tanh"].contains(name) && argument == [.variable("x")]:
             switch name {
             case "sinh":

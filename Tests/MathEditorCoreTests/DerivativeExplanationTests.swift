@@ -2,6 +2,19 @@ import XCTest
 @testable import MathEditorCore
 
 final class DerivativeExplanationTests: XCTestCase {
+    func testInverseFunctionExplanationsRespectDomainsAndAngleMode() throws {
+        let asinh = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("asinh", [.variable("x")], close: .real)])], cursor: Cursor())
+        for degrees in [false, true] {
+            let steps = try XCTUnwrap(DerivativeExplanation.steps(for: asinh, kernelResult: "(1 + x**2)**(-1/2)", degrees: degrees))
+            XCTAssertTrue(steps.last?.contains("所有实数") == true)
+            XCTAssertNil(DerivativeExplanation.steps(for: asinh, kernelResult: "0", degrees: degrees))
+        }
+        let atan = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("atan", [.variable("x")], close: .real)])], cursor: Cursor())
+        XCTAssertNotNil(DerivativeExplanation.steps(for: atan, kernelResult: "(1 + x**2)**(-1)", degrees: false))
+        XCTAssertNotNil(DerivativeExplanation.steps(for: atan, kernelResult: "180/(pi*(1 + x**2))", degrees: true))
+        XCTAssertNil(DerivativeExplanation.steps(for: atan, kernelResult: "(1 + x**2)**(-1)", degrees: true))
+        XCTAssertNil(DerivativeExplanation.steps(for: atan, kernelResult: "180/(pi*(1 + x**2))", degrees: false))
+    }
     func testHyperbolicExplanationsDoNotDependOnAngleMode() {
         for (name, result) in [("sinh", "cosh(x)"), ("cosh", "sinh(x)"), ("tanh", "1 - tanh(x)**2")] {
             let snapshot = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function(name, [.variable("x")], close: .real)])], cursor: Cursor())

@@ -575,6 +575,15 @@ final class SymbolicDerivativeIntegrationTests: XCTestCase {
                     XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
                 }
             }
+            if name == "asinh" || name == "atan" {
+                for degrees in [false, true] {
+                    let modeRequest = try SymbolicDerivativeRequest.compile(snapshot, degrees: degrees)
+                    let result = try SymEngineDifferentiator.differentiate(modeRequest.expression)
+                    let expectedMode = name == "atan" && degrees ? "180/(pi*(1 + x**2))" : expected
+                    XCTAssertEqual(result, expectedMode)
+                    XCTAssertNotNil(DerivativeExplanation.steps(for: snapshot, kernelResult: result, degrees: degrees))
+                }
+            }
         }
         let atan = EditorSnapshot(expression: [.derivative(variable: "x", body: [.function("atan", [.variable("x")], close: .real)])], cursor: Cursor())
         XCTAssertEqual(try SymEngineDifferentiator.differentiate(SymbolicDerivativeRequest.compile(atan, degrees: true).expression), "180/(pi*(1 + x**2))")
