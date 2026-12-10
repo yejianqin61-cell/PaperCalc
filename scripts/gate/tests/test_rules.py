@@ -508,6 +508,17 @@ class UnreachableMenuTests(unittest.TestCase):
         self.assertEqual(rules.unreachable_menus(source("button", ".contextMenu {", "}")), [])
 
 
+class FirstScrollViewTests(unittest.TestCase):
+    def test_taking_whichever_scroll_view_comes_first_is_reported(self):
+        self.assertEqual(rules.first_scroll_view_lines(source("app.scrollViews.firstMatch.swipeUp()")), [1])
+
+    def test_asking_for_a_scroll_view_by_identifier_is_fine(self):
+        self.assertEqual(rules.first_scroll_view_lines(source('app.scrollViews["tools-scroll"].swipeUp()')), [])
+
+    def test_the_rules_stage_runs_the_check(self):
+        self.assertIn(rules.first_scroll_view_problems, rules.CHECKS)
+
+
 class ClippedFormulaTests(unittest.TestCase):
     def test_clipping_a_formula_is_reported(self):
         text = source("ResultValue(text: value)", "    .frame(maxWidth: .infinity)", "    .clipped()")

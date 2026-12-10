@@ -627,6 +627,19 @@ def unreachable_menu_problems(repo, base):
     ]
 
 
+def first_scroll_view_lines(text):
+    return [number for number, line in enumerate(text.split("\n"), 1) if "scrollViews.firstMatch" in line]
+
+
+def first_scroll_view_problems(repo, base):
+    return [
+        f"{name}:{number}: the first scroll view can be the page under a sheet; query it by identifier"
+        for name in current_files(repo, "ios")
+        if name.endswith(".swift") and UI_TEST_MARKER in name
+        for number in first_scroll_view_lines(read(repo, name))
+    ]
+
+
 def clipped_formula_lines(text):
     if not any(view in text for view in FORMULA_VIEWS + ("HistoryFormula(",)):
         return []
@@ -673,6 +686,7 @@ CHECKS = (
     brand_asset_problems,
     outer_color_scheme_problems,
     clipped_formula_problems,
+    first_scroll_view_problems,
 )
 
 
