@@ -3,14 +3,15 @@ import MathEditorCore
 public struct LabeledResult: Equatable, Identifiable, Sendable {
     public let label: String
     public let value: String
+    public let spoken: String
 
-    public init(label: String, value: String) {
+    public init(label: String, value: String, spoken: String? = nil) {
         self.label = label
         self.value = value
+        self.spoken = spoken ?? "\(label)：\(value)"
     }
 
     public var id: String { label }
-    public var spoken: String { "\(label)：\(value)" }
 }
 
 public enum StatisticsRows {
@@ -39,11 +40,12 @@ public enum StatisticsRows {
     }
 
     public static func rows(for result: ExactStatistics.PairedResult) -> [LabeledResult] {
-        let regression: String
+        let regression: LabeledResult
         if let slope = result.slope, let intercept = result.intercept {
-            regression = "y = (\(slope))x + (\(intercept))"
+            regression = LabeledResult(label: "回归", value: "y = (\(slope))x + (\(intercept))")
         } else {
-            regression = result.regressionOutOfRange ? beyondExactRange : "不可确定：X 数据没有变化"
+            let reason = result.regressionOutOfRange ? beyondExactRange : "不可确定：X 数据没有变化"
+            regression = LabeledResult(label: "回归", value: reason, spoken: "回归\(reason)")
         }
         return [
             LabeledResult(label: "数量", value: "\(result.count)"),
@@ -54,7 +56,7 @@ public enum StatisticsRows {
                 label: "样本协方差",
                 value: result.sampleCovariance ?? (result.count < 2 ? needsMoreData : beyondExactRange)
             ),
-            LabeledResult(label: "回归", value: regression),
+            regression,
             LabeledResult(
                 label: "决定系数 R²",
                 value: result.determination ?? (result.determinationOutOfRange ? "超出支持范围" : noVariation)
