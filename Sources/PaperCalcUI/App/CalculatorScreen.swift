@@ -54,6 +54,7 @@ public struct CalculatorScreen: View {
     @State private var linearSystemModel = LinearSystemModel()
     @State private var historyQuery = ""
     @State private var historyEntries: [CalculationHistoryEntry] = []
+    @State private var recentEntries: [CalculationHistoryEntry] = []
     @State private var showHistorySidebar = false
     @State private var loadedHistoryRevision: UInt64 = 0
     private enum FocusTarget: Hashable { case editor, historySearch }
@@ -311,9 +312,12 @@ public struct CalculatorScreen: View {
                     resultPanel
                     explanationPanel
                     noticePanel
+                    RecentHistoryList(entries: recentEntries, onSelect: restoreRecent)
                 }
                 .padding(.horizontal, 10)
             }
+            .onAppear { reloadRecentHistory() }
+            .onChange(of: model.historyRevision) { _, _ in reloadRecentHistory() }
 
             KeyboardView(
                 onTrackpad: { event in
@@ -637,6 +641,16 @@ public struct CalculatorScreen: View {
             historyEntries = model.historySearch(query)
             loadedHistoryRevision = model.historyRevision
         }
+    }
+
+    private func reloadRecentHistory() {
+        recentEntries = model.recentHistory(limit: 3)
+    }
+
+    private func restoreRecent(_ entry: CalculationHistoryEntry) {
+        model.restoreHistory(entry)
+        revision &+= 1
+        focusEditor()
     }
 
     private func retryHistoryRead() {

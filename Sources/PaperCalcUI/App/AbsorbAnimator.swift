@@ -1664,6 +1664,11 @@ public final class CalculatorScreenModel {
         }
     }
 
+    public func recentHistory(limit: Int) -> [CalculationHistoryEntry] {
+        guard limit > 0, let historyStore, let entries = try? historyStore.search("") else { return [] }
+        return Array(entries.prefix(limit))
+    }
+
     @discardableResult
     public func deleteHistory(id: UUID) -> Bool {
         guard let historyStore else { return false }
