@@ -3,11 +3,13 @@ import argparse
 import sys
 from pathlib import Path
 
+import rules
 import typecheck
 
 REPO = Path(__file__).resolve().parents[2]
 
 STAGES = {
+    "rules": rules.run,
     "typecheck": typecheck.run,
 }
 
