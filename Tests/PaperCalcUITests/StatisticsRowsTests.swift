@@ -47,6 +47,11 @@ final class StatisticsRowsTests: XCTestCase {
         XCTAssertEqual(value("回归", in: paired("1,1,1", "1,2,3")), "不可确定：X 数据没有变化")
     }
 
+    func testMissingRegressionIsReadWithoutASecondColon() {
+        let regression = paired("1,1,1", "1,2,3").first { $0.label == "回归" }
+        XCTAssertEqual(regression?.spoken, "回归不可确定：X 数据没有变化")
+    }
+
     func testRowIsReadAsOneSentence() {
         XCTAssertEqual(LabeledResult(label: "均值", value: "2").spoken, "均值：2")
     }
