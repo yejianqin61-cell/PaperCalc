@@ -23,6 +23,8 @@ public enum SemanticColors {
     public static let screenBg = Color("screenBg", bundle: .module)
     public static let kbBg = Color("kbBg", bundle: .module)
     public static let tabActiveBg = Color("tabActiveBg", bundle: .module)
+    public static let tabTrackBg = Color("tabTrackBg", bundle: .module)
+    public static let tabPillBg = Color("tabPillBg", bundle: .module)
     public static let keyNumBg = Color("keyNumBg", bundle: .module)
     public static let keyOpBg = Color("keyOpBg", bundle: .module)
     public static let keyStructBg = Color("keyStructBg", bundle: .module)

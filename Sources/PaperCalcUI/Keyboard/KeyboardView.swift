@@ -136,7 +136,7 @@ public struct KeyboardView: View {
     }
 
     private func tabBar(metrics: KeyboardMetrics, width: CGFloat) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             ForEach(KeyboardPage.allCases) { page in
                 let isSelected = interaction.selectedPage == page
                 Button {
@@ -153,13 +153,15 @@ public struct KeyboardView: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    .foregroundStyle(tabForeground(for: page, isSelected: isSelected))
+                    .foregroundStyle(SemanticColors.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: metrics.tabHeight - 4)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(isSelected ? SemanticColors.tabActiveBg : Color.clear)
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(isSelected ? SemanticColors.tabPillBg : Color.clear)
+                            .shadow(color: Color.black.opacity(isSelected ? 0.15 : 0), radius: 1.5, x: 0, y: 1)
                     )
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -167,6 +169,11 @@ public struct KeyboardView: View {
                 .accessibilityIdentifier("tab-\(page.title)")
             }
         }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: 9)
+                .fill(SemanticColors.tabTrackBg)
+        )
         .frame(height: metrics.tabHeight)
     }
 
@@ -284,11 +291,6 @@ public struct KeyboardView: View {
         if label.count <= 2 { return 17 }
         if label.count <= 4 { return 14 }
         return 12
-    }
-
-    private func tabForeground(for page: KeyboardPage, isSelected: Bool) -> Color {
-        if isSelected { return SemanticColors.accent }
-        return SemanticColors.inkSecondary
     }
 
     private func keyBackground(for category: KeyCategory) -> Color {
