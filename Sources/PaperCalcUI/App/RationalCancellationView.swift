@@ -12,18 +12,16 @@ struct RationalCancellationView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.rationalCancellation, detail: "支持有理系数多项式分式的受限约分及一次分母分式加减；结果保留原分母非零条件。")
                 Section("有理式化简") {
-                    Text("支持有理系数多项式分式的受限约分及一次分母分式加减；结果保留原分母非零条件。")
-                        .font(.caption).foregroundStyle(.secondary)
-                    MathEditorView(snapshot: displaySnapshot, fontSize: 26)
-                        .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待化简公式")
+                    ToolFormulaPreview(snapshot: displaySnapshot, label: "待化简公式")
                     switch state {
-                    case .idle: Button("化简") { coordinator.start(snapshot) }
+                    case .idle: ToolPrimaryButton("化简") { coordinator.start(snapshot) }
                     case .working, .loading:
                         ProgressView("正在化简")
                         Button("取消") { coordinator.cancel() }
                     case let .success(value):
-                        Text(value).textSelection(.enabled).accessibilityIdentifier("rational-cancellation-result")
+                        ToolResultView(value, label: "结果").accessibilityIdentifier("rational-cancellation-result")
                     case .failure:
                         Text("无法在当前支持范围内化简，请检查分式及分母。")
                             .foregroundStyle(.red).accessibilityIdentifier("rational-cancellation-error")

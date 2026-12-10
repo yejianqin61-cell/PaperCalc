@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && (canImport(UIKit) || canImport(AppKit))
 import SwiftUI
+import MathEditorCore
 
 struct ToolHeader: View {
     let symbolName: String
@@ -47,6 +48,20 @@ struct ToolHeader: View {
                 }
             }
         }
+    }
+}
+
+struct ToolFormulaPreview: View {
+    private static let height: CGFloat = 90
+
+    let snapshot: EditorSnapshot
+    let label: String
+
+    var body: some View {
+        MathEditorView(snapshot: snapshot, fontSize: 26, minimumHeight: Self.height)
+            .frame(height: Self.height)
+            .allowsHitTesting(false)
+            .accessibilityLabel(label)
     }
 }
 

@@ -12,18 +12,16 @@ struct TrigonometricIdentityView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.identity, detail: "支持部分三角、指数、对数及根式恒等式；结果保留原定义域。")
                 Section("恒等式化简") {
-                    Text("支持部分三角、指数、对数及根式恒等式；结果保留原定义域。")
-                        .font(.caption).foregroundStyle(.secondary)
-                    MathEditorView(snapshot: displaySnapshot, fontSize: 26)
-                        .frame(height: 90).allowsHitTesting(false).accessibilityLabel("待化简公式")
+                    ToolFormulaPreview(snapshot: displaySnapshot, label: "待化简公式")
                     switch state {
-                    case .idle: Button("化简") { coordinator.start(snapshot) }
+                    case .idle: ToolPrimaryButton("化简") { coordinator.start(snapshot) }
                     case .working, .loading:
                         ProgressView("正在化简")
                         Button("取消") { coordinator.cancel() }
                     case let .success(value):
-                        Text(value).textSelection(.enabled).accessibilityIdentifier("trigonometric-identity-result")
+                        ToolResultView(value, label: "结果").accessibilityIdentifier("trigonometric-identity-result")
                     case .failure:
                         Text("暂不支持此公式，请检查函数参数和括号。")
                             .foregroundStyle(.red).accessibilityIdentifier("trigonometric-identity-error")

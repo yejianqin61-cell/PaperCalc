@@ -14,20 +14,17 @@ struct PolynomialExpansionView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.expansion, detail: "展开打开此页面时计算器中的公式。支持有理系数、最多 16 次的单变量多项式。")
                 Section("多项式展开") {
-                    Text("展开打开此页面时计算器中的公式。支持有理系数、最多 16 次的单变量多项式。")
-                        .font(.caption).foregroundStyle(.secondary)
-                    MathEditorView(snapshot: displaySnapshot, fontSize: 26)
-                        .frame(height: 90).allowsHitTesting(false)
-                        .accessibilityLabel("待展开公式")
+                    ToolFormulaPreview(snapshot: displaySnapshot, label: "待展开公式")
                     switch state {
-                    case .idle: Button("展开") { coordinator.start(snapshot, expand: expand) }
+                    case .idle: ToolPrimaryButton("展开") { coordinator.start(snapshot, expand: expand) }
                     case .working, .loading:
                         ProgressView("正在展开")
                         Button("取消") { coordinator.cancel() }
                     case let .success(value):
-                        Text(value.replacingOccurrences(of: "**", with: "^").replacingOccurrences(of: "*", with: "×"))
-                            .textSelection(.enabled).accessibilityIdentifier("expansion-result")
+                        ToolResultView(value.replacingOccurrences(of: "**", with: "^").replacingOccurrences(of: "*", with: "×"), label: "结果")
+                            .accessibilityIdentifier("expansion-result")
                     case .failure:
                         if (coordinator.failure as? PolynomialExpansionCoordinator.Failure) == .invalidInput {
                             Text("无法展开此公式，请返回计算器检查输入及支持范围。")
