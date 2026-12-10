@@ -201,6 +201,27 @@ final class FormulaReadableTextTests: XCTestCase {
         XCTAssertTrue(failures.isEmpty, "\(failures.count) bad texts, first: \(failures.prefix(3))")
     }
 
+    func testNaturalLogarithmIsNamed() {
+        expect([.log(base: nil, argument: [n("8")])], "ln(8)")
+    }
+
+    func testStructuresNextToEachOtherShowAMultiplication() {
+        expect([.radical(index: nil, radicand: [n("2")]), n("3")], "√2×3")
+        expect([.fraction([n("1")], [n("3")]), n("2")], "1/3×2")
+        expect([.power([x], [n("2")]), n("3")], "x^2×3")
+        expect([n("3"), .radical(index: nil, radicand: [x, plus, n("1")])], "3×√(x+1)")
+        expect([n("2"), .fraction([n("1")], [n("3")])], "2×1/3")
+        expect([n("2"), .radical(index: [n("3")], radicand: [n("8")])], "2×3√(8)")
+        expect([n("2"), .power([n("3")], [n("2")])], "2×3^2")
+    }
+
+    func testOrdinaryImpliedMultiplicationStaysBare() {
+        expect([n("2"), x], "2x")
+        expect([n("2"), .power([x], [n("2")])], "2x^2")
+        expect([n("2"), .paren([x, plus, n("1")], close: .real)], "2(x+1)")
+        expect([n("2"), .function("sin", [x], close: .real)], "2sin(x)")
+    }
+
     private var x: FormulaNode { .variable("x") }
 
     private var plus: FormulaNode { .operatorSymbol("+") }
