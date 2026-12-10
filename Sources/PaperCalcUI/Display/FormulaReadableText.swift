@@ -2,7 +2,30 @@ import MathEditorCore
 
 public enum FormulaReadableText {
     public static func text(for nodes: [FormulaNode]) -> String {
-        nodes.map(piece).joined()
+        var result = ""
+        for (index, node) in nodes.enumerated() {
+            if index > 0, needsTimesSign(between: nodes[index - 1], and: node) {
+                result += "×"
+            }
+            result += piece(node)
+        }
+        return result
+    }
+
+    private static func needsTimesSign(between left: FormulaNode, and right: FormulaNode) -> Bool {
+        if case .operatorSymbol = left { return false }
+        if case .operatorSymbol = right { return false }
+        switch left {
+        case .fraction, .power, .radical(index: .none, radicand: _): return true
+        default: break
+        }
+        switch right {
+        case .fraction, .radical: return true
+        case let .power(base, _):
+            guard case .number = left, case .number? = base.first else { return false }
+            return true
+        default: return false
+        }
     }
 
     private static func piece(_ node: FormulaNode) -> String {
@@ -23,8 +46,8 @@ public enum FormulaReadableText {
         case let .abs(content, _):
             return "|\(slot(content))|"
         case let .log(base, argument):
-            let subscripted = base.map { "_\(operand($0))" } ?? ""
-            return "log\(subscripted)(\(slot(argument)))"
+            guard let base else { return "ln(\(slot(argument)))" }
+            return "log_\(operand(base))(\(slot(argument)))"
         case let .integral(lower, upper, body, variable):
             return "∫[\(slot(lower)),\(slot(upper))](\(slot(body)))d\(variable)"
         case let .sum(lower, upper, body):
