@@ -1,6 +1,22 @@
 import XCTest
 import UIKit
 
+@MainActor
+private func openTools(_ app: XCUIApplication) {
+    let tools = app.buttons["advanced-tools-open"]
+    XCTAssertTrue(tools.waitForExistence(timeout: 15), "Tools button should appear on main screen")
+    tools.tap()
+    XCTAssertTrue(app.buttons["linear-system-open"].waitForExistence(timeout: 5), "Tools page should open")
+}
+
+@MainActor
+private func scrollToTool(_ tool: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<6 where !(tool.exists && tool.isHittable) {
+        app.scrollViews.firstMatch.swipeUp()
+    }
+    XCTAssertTrue(tool.waitForExistence(timeout: 5))
+}
+
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
@@ -8,11 +24,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
-        let tools = app.buttons["advanced-tools-open"]
-        XCTAssertTrue(tools.waitForExistence(timeout: 15))
-        tools.tap()
+        openTools(app)
         let open = app.buttons["geometric-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        scrollToTool(open, in: app)
         open.tap()
         let trials = app.textFields["geometric-trials"]
         let probability = app.textFields["geometric-probability"]
@@ -65,14 +79,16 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
         let tooComplex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "算式过于复杂"), object: diagnostic)
         XCTAssertEqual(XCTWaiter.wait(for: [tooComplex], timeout: 10), .completed)
-        app.buttons["advanced-tools-open"].tap()
-        let graph = app.buttons["open-graph-demo-button"]
-        XCTAssertTrue(graph.waitForExistence(timeout: 5))
-        XCTAssertFalse(graph.isEnabled)
+        openTools(app)
         let factorization = app.buttons["factorization-open"]
-        XCTAssertTrue(factorization.waitForExistence(timeout: 5))
+        scrollToTool(factorization, in: app)
         XCTAssertFalse(factorization.isEnabled)
-        XCTAssertTrue(app.buttons["matrix-open"].isEnabled)
+        let matrix = app.buttons["matrix-open"]
+        scrollToTool(matrix, in: app)
+        XCTAssertTrue(matrix.isEnabled)
+        let graph = app.buttons["open-graph-demo-button"]
+        scrollToTool(graph, in: app)
+        XCTAssertFalse(graph.isEnabled)
     }
 
     @MainActor
@@ -230,11 +246,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
-        let tools = app.buttons["advanced-tools-open"]
-        XCTAssertTrue(tools.waitForExistence(timeout: 15))
-        tools.tap()
+        openTools(app)
         let open = app.buttons["vector-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        scrollToTool(open, in: app)
         open.tap()
         func reveal(_ element: XCUIElement) {
             for _ in 0..<8 where !element.isHittable { app.collectionViews.firstMatch.swipeUp() }
@@ -285,11 +299,11 @@ final class PaperCalcAppUITests: XCTestCase {
         lower.tap(); lower.typeText("1")
         upper.tap(); upper.typeText("4")
         let solve = app.buttons["numeric-equation-solve"]
-        if !solve.isHittable { app.swipeUp() }
+        for _ in 0..<5 where !solve.isHittable { app.swipeUp() }
         XCTAssertTrue(solve.isHittable)
         solve.tap()
         let result = app.staticTexts["numeric-equation-result"]
-        if !result.isHittable { app.swipeUp() }
+        for _ in 0..<5 where !result.isHittable { app.swipeUp() }
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertTrue(result.label.hasPrefix("x ≈ "))
         if let value = Double(result.label.dropFirst(4)) {
@@ -306,10 +320,8 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(precision.waitForExistence(timeout: 15))
         precision.tap()
         app.buttons["15 位"].tap()
-        let tools = app.buttons["advanced-tools-open"]
-        tools.tap()
+        openTools(app)
         let open = app.buttons["linear-system-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
 
         func reveal(_ element: XCUIElement) {
@@ -339,7 +351,7 @@ final class PaperCalcAppUITests: XCTestCase {
         precision.tap()
         app.buttons["21–30 位"].tap()
         app.buttons["30 位"].tap()
-        tools.tap()
+        openTools(app)
         open.tap()
         reveal(result)
         XCTAssertEqual(result.label, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
@@ -822,11 +834,9 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
         captured.append((name, png))
     }
 
-    let toolsBtn = app.buttons["advanced-tools-open"]
-    XCTAssertTrue(toolsBtn.waitForExistence(timeout: 15), "Tools menu should appear on main screen")
-    toolsBtn.tap()
+    openTools(app)
     let openBtn = app.buttons["open-graph-demo-button"]
-    XCTAssertTrue(openBtn.waitForExistence(timeout: 5), "Open graph demo button should appear in the tools menu")
+    scrollToTool(openBtn, in: app)
     openBtn.tap()
 
     let diag = app.staticTexts["graph-diagnostic"]
