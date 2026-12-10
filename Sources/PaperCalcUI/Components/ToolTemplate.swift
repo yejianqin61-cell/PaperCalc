@@ -70,6 +70,56 @@ struct ToolPrimaryButton: View {
     }
 }
 
+struct ToolResultRow: View {
+    private static let scrollingLength = 24
+
+    let row: LabeledResult
+    let spoken: String
+
+    init(_ row: LabeledResult, spoken: String? = nil) {
+        self.row = row
+        self.spoken = spoken ?? row.spoken
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(row.label)
+                .font(.subheadline)
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            value
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isStaticText)
+        .contextMenu {
+            Button("复制") { Clipboard.copy(row.value) }
+        }
+    }
+
+    @ViewBuilder
+    private var value: some View {
+        if case let .formulas(lines, nil) = ToolResultFormatter.content(for: row.value) {
+            let formulas = HStack(spacing: 8) {
+                ForEach(lines.indices, id: \.self) { index in
+                    MathFormula(latex: lines[index], fontSize: 19)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: true)
+            if row.value.count > Self.scrollingLength {
+                ScrollView(.horizontal) { formulas }
+            } else {
+                formulas
+            }
+        } else {
+            Text(row.value)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 struct ToolResultView: View {
     let content: ToolResultContent
     let spoken: String

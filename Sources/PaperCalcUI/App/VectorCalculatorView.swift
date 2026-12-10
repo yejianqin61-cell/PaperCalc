@@ -22,6 +22,7 @@ struct VectorCalculatorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.vector)
                 Section("设置") {
                     Picker("维数", selection: Binding(get: { model.dimension }, set: { cancelCalculation(); model.setDimension($0) })) {
                         ForEach(1...6, id: \.self) { Text("\($0) 维").tag($0) }
@@ -44,7 +45,7 @@ struct VectorCalculatorView: View {
                     }
                 }
                 Section {
-                    Button("计算") { calculate() }.accessibilityIdentifier("vector-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("vector-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("vector-cancel")
@@ -53,7 +54,7 @@ struct VectorCalculatorView: View {
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("vector-error") }
                 }
                 if let result = model.result {
-                    Section("精确结果") { Text(result).textSelection(.enabled).accessibilityIdentifier("vector-result") }
+                    Section("精确结果") { ToolResultView(result).accessibilityIdentifier("vector-result") }
                 }
             }
             .scrollDismissesKeyboard(.immediately)

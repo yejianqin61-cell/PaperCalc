@@ -22,6 +22,7 @@ struct StatisticsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.statistics)
                 Section("数据") {
                     Picker("统计类型", selection: Binding(get: { model.mode }, set: { cancelCalculation(); model.setMode($0) })) {
                         ForEach(StatisticsModel.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -38,7 +39,7 @@ struct StatisticsView: View {
                             .frame(minHeight: 120).accessibilityLabel("Y 统计数据")
                             .accessibilityIdentifier("statistics-paired-input")
                     }
-                    Button("计算") { calculate() }.accessibilityIdentifier("statistics-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("statistics-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("statistics-cancel")
@@ -48,30 +49,12 @@ struct StatisticsView: View {
                 }
                 if let result = model.result {
                     Section("精确结果") {
-                        Text("数量：\(result.count)")
-                        Text("均值：\(result.mean)")
-                        Text("最小值：\(result.minimum)")
-                        Text("中位数：\(result.median)")
-                        Text("最大值：\(result.maximum)")
-                        Text("极差：\(result.range ?? "超出精确支持范围")")
-                        Text("总体方差：\(result.populationVariance)")
-                        Text("样本方差：\(result.sampleVariance ?? (result.count < 2 ? "至少需要两个数据" : "超出精确支持范围"))")
-                        Text("总体标准差：\(result.populationStandardDeviation ?? "根式超出精确支持范围")")
-                        Text("样本标准差：\(result.sampleStandardDeviation ?? (result.count < 2 ? "至少需要两个数据" : result.sampleVariance == nil ? "方差超出精确支持范围" : "根式超出精确支持范围"))")
+                        ForEach(StatisticsRows.rows(for: result)) { ToolResultRow($0) }
                     }.accessibilityIdentifier("statistics-result")
                 }
                 if let result = model.pairedResult {
                     Section("精确配对统计") {
-                        Text("数量：\(result.count)")
-                        Text("X 均值：\(result.meanX)")
-                        Text("Y 均值：\(result.meanY)")
-                        Text("总体协方差：\(result.populationCovariance)")
-                        Text("样本协方差：\(result.sampleCovariance ?? (result.count < 2 ? "至少需要两个数据" : "超出精确支持范围"))")
-                        if let slope = result.slope, let intercept = result.intercept {
-                            Text("回归：y = (\(slope))x + (\(intercept))")
-                        } else { Text(result.regressionOutOfRange ? "回归超出精确支持范围" : "回归不可确定：X 数据没有变化") }
-                        Text("决定系数 R²：\(result.determination ?? (result.determinationOutOfRange ? "超出支持范围" : "数据没有变化，无法计算"))")
-                        Text("Pearson 相关系数 r：\(result.correlation ?? (result.correlationOutOfRange ? "超出精确支持范围" : "数据没有变化，无法计算"))")
+                        ForEach(StatisticsRows.rows(for: result)) { ToolResultRow($0) }
                     }.accessibilityIdentifier("statistics-paired-result")
                 }
             }

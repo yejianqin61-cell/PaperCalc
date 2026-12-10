@@ -9,6 +9,7 @@ struct UnitConversionView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.unitConversion)
                 Section("换算") {
                     Picker("类别", selection: Binding(get: { model.category }, set: { model.setCategory($0) })) {
                         ForEach(ExactUnitConversion.Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -22,12 +23,13 @@ struct UnitConversionView: View {
                     Button("交换单位") { model.swapUnits() }
                     TextField("整数、小数或分数", text: Binding(get: { model.input }, set: { model.setInput($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("unit-input")
-                    Button("换算") { model.calculate() }.accessibilityIdentifier("unit-calculate")
+                    ToolPrimaryButton("换算") { model.calculate() }.accessibilityIdentifier("unit-calculate")
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("unit-error") }
                 }
                 if let result = model.result {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
-                        Text("\(result) \(model.to.rawValue)").textSelection(.enabled).accessibilityIdentifier("unit-result")
+                        ToolResultView(result, spoken: "\(result) \(model.to.rawValue)", suffix: model.to.rawValue)
+                            .accessibilityIdentifier("unit-result")
                         if model.canToggleFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }
                                 .accessibilityIdentifier("unit-format-toggle")

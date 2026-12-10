@@ -19,6 +19,7 @@ struct GeometricView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.geometric)
                 Section("几何分布") {
                     Text("独立重复试验，X 表示首次成功所需的试验次数。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -29,7 +30,7 @@ struct GeometricView: View {
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("geometric-trials")
                     TextField("单次成功概率 p（大于 0，不超过 1）", text: Binding(get: { model.probability }, set: { cancelCalculation(); model.setProbability($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("geometric-probability")
-                    Button("计算") { calculate() }.accessibilityIdentifier("geometric-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("geometric-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("geometric-cancel")
@@ -39,8 +40,9 @@ struct GeometricView: View {
                 }
                 if let result = model.result {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
-                        Text("P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k) \(model.isShowingDecimal ? "" : "= ")\(result)")
-                            .textSelection(.enabled).accessibilityIdentifier("geometric-result")
+                        let event = "P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k)"
+                        ToolResultView(result, spoken: "\(event) \(model.isShowingDecimal ? "" : "= ")\(result)", label: event)
+                            .accessibilityIdentifier("geometric-result")
                         if model.canToggleFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }.accessibilityIdentifier("geometric-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: { model.setDisplayPrecision($0); onPrecisionChange($0) })) {
@@ -51,8 +53,14 @@ struct GeometricView: View {
                 }
                 if model.result != nil || model.expectedValue != nil || model.variance != nil {
                     Section("分布特征") {
-                        Text("期望 E(X)（精确）= \(model.expectedValue ?? "超出支持范围")").textSelection(.enabled)
-                        Text("方差 Var(X)（精确）= \(model.variance ?? "超出支持范围")").textSelection(.enabled)
+                        ToolResultRow(
+                            LabeledResult(label: "期望 E(X)（精确）", value: model.expectedValue ?? "超出支持范围"),
+                            spoken: "期望 E(X)（精确）= \(model.expectedValue ?? "超出支持范围")"
+                        )
+                        ToolResultRow(
+                            LabeledResult(label: "方差 Var(X)（精确）", value: model.variance ?? "超出支持范围"),
+                            spoken: "方差 Var(X)（精确）= \(model.variance ?? "超出支持范围")"
+                        )
                     }
                 }
             }.navigationTitle("几何分布").toolbar { Button("完成") { dismiss() } }

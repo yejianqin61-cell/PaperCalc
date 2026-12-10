@@ -11,6 +11,7 @@ struct LinearSystemView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.linearSystem)
                 Section("方程组") {
                     Picker("未知数数量", selection: Binding(get: { model.dimension }, set: { model.setDimension($0) })) {
                         Text("二元").tag(2)
@@ -36,14 +37,14 @@ struct LinearSystemView: View {
                             }
                         }
                     }
-                    Button("求解") { model.solve() }
+                    ToolPrimaryButton("求解") { model.solve() }
                         .accessibilityIdentifier("linear-system-solve")
                     Button("清空当前方程组") { model.clearCurrent() }
                         .accessibilityIdentifier("linear-system-clear")
                 }
                 if let result = model.result {
                     Section("结果") {
-                        Text(result).textSelection(.enabled)
+                        ToolResultView(result)
                             .accessibilityIdentifier("linear-system-result")
                         if model.canToggleFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }

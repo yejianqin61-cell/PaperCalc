@@ -22,6 +22,7 @@ struct ComplexCalculatorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.complex)
                 Section("运算") {
                     Picker("操作", selection: Binding(get: { model.operation }, set: { cancelCalculation(); model.setOperation($0) })) {
                         ForEach(ComplexCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -38,7 +39,7 @@ struct ComplexCalculatorView: View {
                     Section("复数 B") { field(.realB, label: "B 的实部"); field(.imaginaryB, label: "B 的虚部") }
                 }
                 Section {
-                    Button("计算") { calculate() }.accessibilityIdentifier("complex-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("complex-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("complex-cancel")
@@ -47,7 +48,7 @@ struct ComplexCalculatorView: View {
                     if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("complex-error") }
                 }
                 if let result = model.result {
-                    Section("精确结果") { Text(result).textSelection(.enabled).accessibilityIdentifier("complex-result") }
+                    Section("精确结果") { ToolResultView(result).accessibilityIdentifier("complex-result") }
                 }
             }.navigationTitle("复数").toolbar { Button("完成") { dismiss() } }
             .onAppear {
