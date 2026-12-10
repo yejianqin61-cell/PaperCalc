@@ -1660,7 +1660,13 @@ public final class CalculatorScreenModel {
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
         guard let historyStore else { return [] }
         do {
-            let entries = try historyStore.search(query)
+            var entries = try historyStore.search(query)
+            if !query.allSatisfy(\.isWhitespace) {
+                let stored = Set(entries.map(\.id))
+                entries = try historyStore.search("").filter {
+                    stored.contains($0.id) || HistoryEntryText.shows($0, matching: query)
+                }
+            }
             hasHistorySearchFailure = false
             updateHistoryError(nil)
             return entries
