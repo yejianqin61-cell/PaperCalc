@@ -34,6 +34,7 @@ struct ToolsView: View {
                 }
                 .padding(16)
             }
+            .accessibilityIdentifier("tools-scroll")
             .background(SemanticColors.screenBg)
             .navigationTitle("工具")
             .toolbar { Button("完成") { dismiss() } }

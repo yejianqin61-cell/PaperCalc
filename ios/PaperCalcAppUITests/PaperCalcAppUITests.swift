@@ -26,7 +26,7 @@ private func openTools(_ app: XCUIApplication) {
 @MainActor
 private func scrollToTool(_ tool: XCUIElement, in app: XCUIApplication) {
     for _ in 0..<6 where !(tool.exists && tool.isHittable) {
-        app.scrollViews.firstMatch.swipeUp()
+        app.scrollViews["tools-scroll"].swipeUp()
     }
     XCTAssertTrue(tool.waitForExistence(timeout: 5))
 }
