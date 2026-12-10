@@ -133,39 +133,16 @@ public struct CalculatorScreen: View {
                 editorCard
                     .padding(.horizontal, 10)
 
-                previewRow
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-
-                if let result = model.calculationResult {
-                    HStack(spacing: 10) {
-                        Spacer()
-                        if result.count > 32 {
-                            ScrollView(.horizontal) {
-                                Text(result)
-                                    .font(.title3)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                    .foregroundStyle(SemanticColors.ink)
-                                    .accessibilityIdentifier("calculation-result")
-                            }
-                            .accessibilityIdentifier("calculation-result-scroll")
-                        } else {
-                            Text(result)
-                                .font(.title3)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.65)
-                                .foregroundStyle(SemanticColors.ink)
-                                .accessibilityIdentifier("calculation-result")
-                        }
-                        if model.canToggleCalculationFormat {
-                            Button(model.isShowingDecimal ? "精确值" : "小数") {
-                                model.toggleCalculationFormat()
-                            }
-                            .accessibilityIdentifier("calculation-format-toggle")
-                        }
-                    }
-                    .padding(.horizontal, 16)
+                if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                    uiTestProbes
                 }
+
+                VStack(spacing: 8) {
+                    diagnosticPanel
+                    resultPanel
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
 
                 if model.hasDerivativeResult {
                     if let steps = model.derivativeExplanation {
@@ -680,55 +657,51 @@ public struct CalculatorScreen: View {
         #endif
     }
 
-    private var previewRow: some View {
+    private var uiTestProbes: some View {
         HStack {
-            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
-                Text(diagnosticSummary(for: model.snapshot))
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
-                    .accessibilityIdentifier("formula-diagnostic")
-                Text(model.isTrackpadActive ? "trackpad" : "keys")
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
-                    .accessibilityIdentifier("trackpad-diagnostic")
-            }
-            Spacer()
-            if let diagnostic = model.diagnostics.first {
-                Text(diagnostic.message).font(.caption).foregroundStyle(diagnostic.blocksCalculation ? .red : .orange)
-                    .accessibilityIdentifier("calculation-diagnostic")
-                Button("定位") { model.locateFirstDiagnostic(); focusEditor() }
-                    .font(.caption)
-                    .disabled(diagnostic.kind == .tooComplex)
-                    .accessibilityLabel("定位到算式提示位置")
-                    .accessibilityHint("将光标移动到提示所在位置")
-                    .accessibilityIdentifier("diagnostic-locate")
-                if model.canFillMissingOperandWithOne {
-                    Button("填入 1") { model.fillMissingOperandWithOne(); focusEditor() }
-                        .font(.caption)
-                        .accessibilityHint("在缺少操作数的位置填入 1，可撤销")
-                        .accessibilityIdentifier("diagnostic-fill-one")
-                }
-            }
-            if model.diagnostics.first?.blocksCalculation == true {
-                EmptyView()
-            } else if model.isCalculationLoading {
-                ProgressView().controlSize(.small).accessibilityLabel("正在计算")
-                Button("取消") { model.cancelCalculation() }
-                    .font(.system(size: 14))
-                    .accessibilityIdentifier("calculation-cancel")
-            } else if model.calculationResult == nil, let preview = model.calculationPreview {
-                Text(preview)
-                    .font(.system(size: 14))
-                    .foregroundStyle(SemanticColors.inkSecondary)
-                    .accessibilityIdentifier("calculation-preview")
-            } else {
-                Text(previewHint(for: model.snapshot))
-                    .font(.system(size: 14))
-                    .foregroundStyle(SemanticColors.inkSecondary)
-                    .accessibilityIdentifier("formula-preview")
-            }
+            Text(diagnosticSummary(for: model.snapshot))
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                .accessibilityIdentifier("formula-diagnostic")
+            Text(model.isTrackpadActive ? "trackpad" : "keys")
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
+                .accessibilityIdentifier("trackpad-diagnostic")
         }
-        .frame(height: 22)
+        .frame(height: 14)
+    }
+
+    @ViewBuilder
+    private var diagnosticPanel: some View {
+        if let diagnostic = model.diagnostics.first {
+            DiagnosticCard(
+                message: diagnostic.message,
+                isBlocking: diagnostic.blocksCalculation,
+                canLocate: diagnostic.kind != .tooComplex,
+                canFillWithOne: model.canFillMissingOperandWithOne,
+                onLocate: { model.locateFirstDiagnostic(); focusEditor() },
+                onFillWithOne: { model.fillMissingOperandWithOne(); focusEditor() }
+            )
+        }
+    }
+
+    private var resultPanel: some View {
+        ResultPanel(
+            state: ResultPanelState.make(
+                result: model.calculationResult,
+                preview: model.calculationPreview,
+                isCalculating: model.isCalculationLoading,
+                isBlocked: model.diagnostics.first?.blocksCalculation == true,
+                formula: model.snapshot.expression
+            ),
+            canToggleFormat: model.canToggleCalculationFormat,
+            isShowingDecimal: model.isShowingDecimal,
+            onSelectDecimal: { decimal in
+                if decimal != model.isShowingDecimal { model.toggleCalculationFormat() }
+                revision &+= 1
+            },
+            onCancel: { model.cancelCalculation() }
+        )
     }
 
     private func capturePreAbsorbRectIfNeeded() {
@@ -805,13 +778,6 @@ public struct CalculatorScreen: View {
         let str = MTMathListBuilder.mathListToString(latex)
         let cursorDesc = snapshot.cursor.path.map { "\($0.atom):\($0.slot.rawValue)" }.joined(separator: "/")
         return "latex=\(str)|cursor=\(cursorDesc)@\(snapshot.cursor.position)"
-    }
-
-    private func previewHint(for snapshot: EditorSnapshot) -> String {
-        guard !snapshot.expression.isEmpty else { return "" }
-        guard FormulaValidator.isWithinComplexityLimits(snapshot) else { return "算式过于复杂" }
-        let converted = SnapshotToMathList.convert(snapshot)
-        return MTMathListBuilder.mathListToString(converted.mathList)
     }
 }
 

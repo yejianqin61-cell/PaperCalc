@@ -588,7 +588,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(preview.label, "√(2/3)")
         app.buttons["key-="].tap()
-        app.buttons["calculation-format-toggle"].tap()
+        app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(app.staticTexts["calculation-result"].label, "0.8164965809")
     }
 
@@ -605,7 +605,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertEqual(preview.label, "√2")
         app.buttons["key-="].tap()
         XCTAssertEqual(app.staticTexts["calculation-result"].label, "√2")
-        app.buttons["calculation-format-toggle"].tap()
+        app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(app.staticTexts["calculation-result"].label, "1.414213562")
     }
 
@@ -629,14 +629,13 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertEqual(result.label, "5/6")
 
-        let format = app.buttons["calculation-format-toggle"]
-        format.tap()
+        app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(result.label, "0.8333333333")
         app.buttons["calculation-precision"].tap()
         app.buttons["21–30 位"].tap()
         app.buttons["30 位"].tap()
         XCTAssertEqual(result.label, "0.833333333333333333333333333333")
-        format.tap()
+        app.segmentedControls.buttons["精确值"].tap()
         XCTAssertEqual(result.label, "5/6")
 
         app.buttons["key-AC"].tap()
@@ -784,7 +783,7 @@ private func runScenario(darkMode: Bool) throws -> [(String, Data)] {
     // Verify rendered LaTeX and cursor via diagnostic summary
     let preview = app.staticTexts["formula-preview"]
     XCTAssertTrue(preview.waitForExistence(timeout: 3))
-    XCTAssertEqual(preview.label, #"\frac{3}{x+1}"#)
+    XCTAssertEqual(preview.label, "3/(x+1)")
 
     let diagnostic = app.staticTexts["formula-diagnostic"]
     if diagnostic.exists {
