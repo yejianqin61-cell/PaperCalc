@@ -21,11 +21,16 @@ def main(argv=None):
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="PaperCalc local gate")
     parser.add_argument("--only", action="append", choices=list(STAGES), help="run only this stage; repeatable")
-    selected = parser.parse_args(argv).only or list(STAGES)
+    parser.add_argument("--filter", action="append", default=[], help="swift stage: run only matching tests; repeatable")
+    options = parser.parse_args(argv)
+    selected = options.only or list(STAGES)
+    if options.filter and "swift" not in selected:
+        parser.error("--filter only applies to the swift stage, which is not selected")
     results = []
     for name in selected:
         print(f"== {name}", flush=True)
-        results.append((name, STAGES[name](REPO)))
+        arguments = (REPO, options.filter) if name == "swift" else (REPO,)
+        results.append((name, STAGES[name](*arguments)))
     print("== summary")
     for name, passed in results:
         print(f"{name}: {'ok' if passed else 'FAILED'}")
