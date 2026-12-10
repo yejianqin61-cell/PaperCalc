@@ -165,13 +165,7 @@ public struct CalculatorScreen: View {
         .sheet(isPresented: $isShowingHistory) {
             NavigationStack {
                 List {
-                    if let error = model.historyError {
-                        Text(error).foregroundStyle(.red)
-                        if model.needsHistoryReadRetry {
-                            Button("重试读取历史") { retryHistoryRead() }
-                                .accessibilityIdentifier("history-sheet-retry-read")
-                        }
-                    }
+                    historyProblems(.sheet)
                     if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
                     ForEach(historyEntries) { entry in
                         Button {
@@ -179,11 +173,10 @@ public struct CalculatorScreen: View {
                             isShowingHistory = false
                             revision &+= 1
                         } label: {
-                            VStack(alignment: .leading) {
-                                Text(entry.formulaText).lineLimit(2)
-                                Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                            }
+                            HistoryEntryRow(entry: entry)
                         }
+                        .accessibilityLabel(HistoryEntryText.spoken(for: entry))
+                        .accessibilityIdentifier("history-row")
                         .swipeActions {
                             Button("删除", role: .destructive) {
                                 if model.deleteHistory(id: entry.id) {
@@ -200,6 +193,7 @@ public struct CalculatorScreen: View {
                 .onChange(of: historyQuery) { query in historyEntries = model.historySearch(query) }
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
+            .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $isShowingTools, onDismiss: openPendingTool) {
             ToolsView(
@@ -404,22 +398,18 @@ public struct CalculatorScreen: View {
             Text(error).font(.caption).foregroundStyle(.red)
                 .accessibilityIdentifier("answer-error")
         }
-        if let error = model.historyError {
-            Text(error).font(.caption).foregroundStyle(.red)
-                .accessibilityIdentifier("history-error")
-            if model.needsHistoryReadRetry {
-                Button("重试读取历史") { retryHistoryRead() }
-                    .font(.caption)
-                    .accessibilityIdentifier("history-retry-read")
-            }
-            if let message = model.pendingHistoryNotice {
-                Text(message).font(.caption).foregroundStyle(.red)
-                    .accessibilityIdentifier("history-pending-notice")
-                Button("重试保存历史") { _ = model.retryPendingHistorySaves() }
-                    .font(.caption)
-                    .accessibilityIdentifier("history-retry-save")
-            }
-        }
+        historyProblems(.calculator)
+    }
+
+    private func historyProblems(_ placement: HistoryProblems.Placement) -> HistoryProblems {
+        HistoryProblems(
+            placement: placement,
+            error: model.historyError,
+            needsReadRetry: model.needsHistoryReadRetry,
+            pendingNotice: model.pendingHistoryNotice,
+            onRetryRead: { retryHistoryRead() },
+            onRetrySave: { retryHistorySave() }
+        )
     }
 
     private func notice(_ text: String) -> some View {
@@ -601,14 +591,10 @@ public struct CalculatorScreen: View {
                 .focused($focusTarget, equals: .historySearch)
                 .padding(.horizontal, 12)
                 .accessibilityIdentifier("history-sidebar-search")
-            if let error = model.historyError {
-                Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 12)
-                if model.needsHistoryReadRetry {
-                    Button("重试读取历史") { retryHistoryRead() }
-                        .padding(.horizontal, 12)
-                        .accessibilityIdentifier("history-sidebar-retry-read")
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                historyProblems(.sidebar)
             }
+            .padding(.horizontal, 12)
             List {
                 if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
                 ForEach(historyEntries) { entry in
@@ -617,11 +603,10 @@ public struct CalculatorScreen: View {
                         focusEditor()
                         revision &+= 1
                     } label: {
-                        VStack(alignment: .leading) {
-                            Text(entry.formulaText).lineLimit(2)
-                            Text(entry.result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                        }
+                        HistoryEntryRow(entry: entry)
                     }
+                    .accessibilityLabel(HistoryEntryText.spoken(for: entry))
+                    .accessibilityIdentifier("history-row")
                     .swipeActions {
                         Button("删除", role: .destructive) {
                             if model.deleteHistory(id: entry.id) {
@@ -650,6 +635,13 @@ public struct CalculatorScreen: View {
         model.restoreHistory(entry)
         revision &+= 1
         focusEditor()
+    }
+
+    private func retryHistorySave() {
+        _ = model.retryPendingHistorySaves()
+        historyEntries = model.historySearch(historyQuery)
+        loadedHistoryRevision = model.historyRevision
+        revision &+= 1
     }
 
     private func retryHistoryRead() {

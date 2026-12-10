@@ -201,8 +201,9 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("123+456")
-        let formula = app.staticTexts["123+456"].firstMatch
+        let formula = app.buttons["history-row"].firstMatch
         XCTAssertTrue(formula.waitForExistence(timeout: 5))
+        XCTAssertEqual(formula.label, "123+456 等于 579")
         formula.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(preview.label, "579")
