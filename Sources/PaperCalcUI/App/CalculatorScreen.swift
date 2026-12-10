@@ -62,6 +62,8 @@ public struct CalculatorScreen: View {
     private enum FocusTarget: Hashable { case editor, historySearch }
     @FocusState private var focusTarget: FocusTarget?
     @State private var isShowingGraphDemo: Bool
+    @State private var isShowingSettings = false
+    @State private var appearance = AppearancePreference.load(from: .standard)
     @State private var graphHistoryPolynomial: PolynomialGraph?
     @State private var graphHistoryFormula: String?
     @State private var pinnedGraphPolynomial: PolynomialGraph?
@@ -141,6 +143,7 @@ public struct CalculatorScreen: View {
             }
         }
         .tint(SemanticColors.accent)
+        .preferredColorScheme(appearance.colorScheme)
 
         #if os(macOS)
         .focusable()
@@ -194,6 +197,9 @@ public struct CalculatorScreen: View {
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
             .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $isShowingSettings) {
+            settingsSheet
         }
         .sheet(isPresented: $isShowingTools, onDismiss: openPendingTool) {
             ToolsView(
@@ -292,7 +298,7 @@ public struct CalculatorScreen: View {
             }) {
                 isShowingGraphDemo = false
             }
-            .preferredColorScheme(colorScheme == .dark ? .dark : nil)
+            .preferredColorScheme(appearance.colorScheme ?? (colorScheme == .dark ? .dark : nil))
         }
         #elseif canImport(Charts)
         .sheet(isPresented: $isShowingGraphDemo) {
@@ -466,7 +472,12 @@ public struct CalculatorScreen: View {
                 Label("工具", systemImage: "square.grid.2x2")
             }
             .accessibilityIdentifier("advanced-tools-open")
-            settingsMenu
+            Button {
+                isShowingSettings = true
+            } label: {
+                Label("设置", systemImage: "gearshape")
+            }
+            .accessibilityIdentifier("settings-open")
         }
     }
 
@@ -534,26 +545,29 @@ public struct CalculatorScreen: View {
         }
     }
 
-    private var settingsMenu: some View {
-        Menu {
-            precisionOptions(10...20)
-            Menu("21–30 位") {
-                precisionOptions(21...30)
-            }
-        } label: {
-            Label("显示精度", systemImage: "gearshape")
-        }
-        .accessibilityLabel("显示精度")
-        .accessibilityValue("\(model.displayPrecision) 位有效数字")
-        .accessibilityIdentifier("calculation-precision")
-    }
-
-    private func precisionOptions(_ range: ClosedRange<Int>) -> some View {
-        ForEach(range, id: \.self) { precision in
-            Button("\(precision) 位") {
+    private var settingsSheet: some View {
+        SettingsView(
+            angleUnit: model.angleUnit,
+            displayPrecision: model.displayPrecision,
+            appearance: appearance,
+            onSelectAngleUnit: { unit in
+                if unit != model.angleUnit { model.toggleAngleUnit() }
+                revision &+= 1
+            },
+            onSelectPrecision: { precision in
                 model.setDisplayPrecision(precision)
-            }
-        }
+                revision &+= 1
+            },
+            onSelectAppearance: { choice in
+                appearance = choice
+                choice.save(to: .standard)
+            },
+            onDone: { isShowingSettings = false }
+        )
+        .preferredColorScheme(appearance.colorScheme)
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 460)
+        #endif
     }
 
     private func openHistory(isWide: Bool) {

@@ -2,6 +2,20 @@ import XCTest
 import UIKit
 
 @MainActor
+private func choosePrecision(_ app: XCUIApplication, menuPath: [String]) {
+    let settings = app.buttons["settings-open"]
+    XCTAssertTrue(settings.waitForExistence(timeout: 15))
+    settings.tap()
+    let precision = app.buttons["calculation-precision"]
+    XCTAssertTrue(precision.waitForExistence(timeout: 5))
+    precision.tap()
+    for title in menuPath {
+        app.buttons[title].tap()
+    }
+    app.buttons["完成"].tap()
+}
+
+@MainActor
 private func openTools(_ app: XCUIApplication) {
     let tools = app.buttons["advanced-tools-open"]
     XCTAssertTrue(tools.waitForExistence(timeout: 15), "Tools button should appear on main screen")
@@ -317,10 +331,7 @@ final class PaperCalcAppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
-        let precision = app.buttons["calculation-precision"]
-        XCTAssertTrue(precision.waitForExistence(timeout: 15))
-        precision.tap()
-        app.buttons["15 位"].tap()
+        choosePrecision(app, menuPath: ["15 位"])
         openTools(app)
         let open = app.buttons["linear-system-open"]
         open.tap()
@@ -349,9 +360,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertEqual(result.label, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
 
         app.buttons["完成"].tap()
-        precision.tap()
-        app.buttons["21–30 位"].tap()
-        app.buttons["30 位"].tap()
+        choosePrecision(app, menuPath: ["21–30 位", "30 位"])
         openTools(app)
         open.tap()
         reveal(result)
@@ -649,9 +658,7 @@ final class PaperCalcAppUITests: XCTestCase {
 
         app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(result.label, "0.8333333333")
-        app.buttons["calculation-precision"].tap()
-        app.buttons["21–30 位"].tap()
-        app.buttons["30 位"].tap()
+        choosePrecision(app, menuPath: ["21–30 位", "30 位"])
         XCTAssertEqual(result.label, "0.833333333333333333333333333333")
         app.segmentedControls.buttons["精确值"].tap()
         XCTAssertEqual(result.label, "5/6")
