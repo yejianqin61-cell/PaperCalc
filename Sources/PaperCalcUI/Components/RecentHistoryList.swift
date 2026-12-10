@@ -35,10 +35,10 @@ private struct RecentHistoryRow: View {
     var body: some View {
         HStack(spacing: 12) {
             HistoryFormula(entry: entry)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .clipped()
             ResultValue(text: entry.result, fontSize: 18, colorName: "inkSecondary")
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
                 .clipped()
         }
         .frame(minHeight: 44)

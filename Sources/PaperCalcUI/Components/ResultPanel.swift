@@ -55,7 +55,7 @@ struct ResultPanel: View {
                 }
                 .accessibilityIdentifier("calculation-result-scroll")
             } else {
-                resultElement(value)
+                ScrollIfTooWide { resultElement(value) }
             }
         }
         .contentShape(Rectangle())
@@ -76,11 +76,13 @@ struct ResultPanel: View {
         HStack {
             caption("预览")
             Spacer()
-            ResultValue(text: value, fontSize: 22, colorName: "inkSecondary")
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(value)
-                .accessibilityAddTraits(.isStaticText)
-                .accessibilityIdentifier("calculation-preview")
+            ScrollIfTooWide {
+                ResultValue(text: value, fontSize: 22, colorName: "inkSecondary")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(value)
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilityIdentifier("calculation-preview")
+            }
         }
     }
 
