@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import rules
+import swift_tests
 import typecheck
 
 REPO = Path(__file__).resolve().parents[2]
@@ -11,6 +12,7 @@ REPO = Path(__file__).resolve().parents[2]
 STAGES = {
     "rules": rules.run,
     "typecheck": typecheck.run,
+    "swift": swift_tests.run,
 }
 
 
