@@ -479,5 +479,34 @@ class GateSourcesHaveNoCommentsTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
 
+class UnreachableMenuTests(unittest.TestCase):
+    def test_menu_on_a_formula_view_without_a_hit_area_is_reported(self):
+        text = source("VStack {", "    MathFormula(latex: value)", "}", ".contextMenu {", "}")
+        self.assertEqual(rules.unreachable_menus(text), [4])
+
+    def test_hit_area_anywhere_in_the_same_modifier_chain_is_enough(self):
+        text = source(
+            "VStack {",
+            "    ResultValue(text: value)",
+            "}",
+            ".contentShape(Rectangle())",
+            ".accessibilityLabel(value)",
+            ".contextMenu {",
+            "}",
+        )
+        self.assertEqual(rules.unreachable_menus(text), [])
+
+    def test_hit_area_of_an_earlier_view_does_not_count(self):
+        text = source("Text(a)", ".contentShape(Rectangle())", "MathFormula(latex: value)", ".contextMenu {", "}")
+        self.assertEqual(rules.unreachable_menus(text), [4])
+
+    def test_every_unreachable_menu_is_reported_once(self):
+        text = source("MathFormula(latex: a)", ".contextMenu {", "}", "MathFormula(latex: b)", ".contextMenu {", "}")
+        self.assertEqual(rules.unreachable_menus(text), [2, 5])
+
+    def test_views_without_formulas_are_left_alone(self):
+        self.assertEqual(rules.unreachable_menus(source("button", ".contextMenu {", "}")), [])
+
+
 if __name__ == "__main__":
     unittest.main()

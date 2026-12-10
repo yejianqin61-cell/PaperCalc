@@ -8,6 +8,7 @@ CORE_MODULES = ("Sources/MathEditorCore", "Sources/MathSolverCore")
 SOURCE_ROOTS = ("Sources", "ios")
 BASELINE_REFS = ("main", "origin/main")
 UI_TEST_MARKER = "UITests/"
+FORMULA_VIEWS = ("MathFormula(", "ResultValue(")
 QUERIES = frozenset(
     "buttons staticTexts textFields searchFields textViews otherElements images switches scrollViews collectionViews windows".split()
 )
@@ -598,7 +599,38 @@ def unknown_query_problems(repo, base):
     return problems
 
 
-CHECKS = (comment_problems, core_module_problems, removed_identifier_problems, unknown_query_problems)
+def unreachable_menus(text):
+    if not any(view in text for view in FORMULA_VIEWS):
+        return []
+    lines = [line.strip() for line in text.replace("\r\n", "\n").split("\n")]
+    found = []
+    for index, line in enumerate(lines):
+        if not line.startswith(".contextMenu"):
+            continue
+        above = index - 1
+        while above >= 0 and lines[above].startswith(".") and not lines[above].startswith(".contentShape("):
+            above -= 1
+        if above < 0 or not lines[above].startswith(".contentShape("):
+            found.append(index + 1)
+    return found
+
+
+def unreachable_menu_problems(repo, base):
+    return [
+        f"{name}:{number}: a long press menu in a view that draws formulas needs .contentShape(...) before it"
+        for name in current_files(repo, *SOURCE_ROOTS)
+        if is_app_source(name)
+        for number in unreachable_menus(read(repo, name))
+    ]
+
+
+CHECKS = (
+    comment_problems,
+    core_module_problems,
+    removed_identifier_problems,
+    unknown_query_problems,
+    unreachable_menu_problems,
+)
 
 
 def run(repo):
