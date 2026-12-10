@@ -508,6 +508,18 @@ class UnreachableMenuTests(unittest.TestCase):
         self.assertEqual(rules.unreachable_menus(source("button", ".contextMenu {", "}")), [])
 
 
+class ClippedFormulaTests(unittest.TestCase):
+    def test_clipping_a_formula_is_reported(self):
+        text = source("ResultValue(text: value)", "    .frame(maxWidth: .infinity)", "    .clipped()")
+        self.assertEqual(rules.clipped_formula_lines(text), [3])
+
+    def test_clipping_a_chart_is_fine(self):
+        self.assertEqual(rules.clipped_formula_lines(source("Chart(points)", "    .clipped()")), [])
+
+    def test_the_rules_stage_runs_the_check(self):
+        self.assertIn(rules.clipped_formula_problems, rules.CHECKS)
+
+
 class OuterColorSchemeTests(unittest.TestCase):
     def test_a_color_scheme_around_the_calculator_is_reported(self):
         text = source("WindowGroup {", "    CalculatorScreen()", "        .preferredColorScheme(forceDark ? .dark : nil)", "}")

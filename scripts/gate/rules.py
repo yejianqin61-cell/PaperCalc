@@ -627,6 +627,21 @@ def unreachable_menu_problems(repo, base):
     ]
 
 
+def clipped_formula_lines(text):
+    if not any(view in text for view in FORMULA_VIEWS + ("HistoryFormula(",)):
+        return []
+    return [number for number, line in enumerate(text.split("\n"), 1) if line.strip().startswith(".clipped(")]
+
+
+def clipped_formula_problems(repo, base):
+    return [
+        f"{name}:{number}: clipping cuts digits off a formula without any sign; use TruncateIfTooWide or ScrollIfTooWide"
+        for name in current_files(repo, *SOURCE_ROOTS)
+        if is_app_source(name)
+        for number in clipped_formula_lines(read(repo, name))
+    ]
+
+
 def color_scheme_lines(text):
     return [number for number, line in enumerate(text.split("\n"), 1) if ".preferredColorScheme(" in line]
 
@@ -657,6 +672,7 @@ CHECKS = (
     unreachable_menu_problems,
     brand_asset_problems,
     outer_color_scheme_problems,
+    clipped_formula_problems,
 )
 
 
