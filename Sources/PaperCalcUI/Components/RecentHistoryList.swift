@@ -34,12 +34,18 @@ private struct RecentHistoryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            HistoryFormula(entry: entry)
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .clipped()
-            ResultValue(text: entry.result, fontSize: 18, colorName: "inkSecondary")
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
-                .clipped()
+            TruncateIfTooWide(plainText: HistoryEntryText.formula(for: entry)) {
+                HistoryFormula(entry: entry)
+            }
+            .font(.subheadline)
+            .foregroundStyle(SemanticColors.ink)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            TruncateIfTooWide(plainText: entry.result) {
+                ResultValue(text: entry.result, fontSize: 18, colorName: "inkSecondary")
+            }
+            .font(.callout)
+            .foregroundStyle(SemanticColors.inkSecondary)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
