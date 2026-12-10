@@ -560,7 +560,7 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertEqual(points.count, 1)
         XCTAssertEqual(points.first?.x, 1)
         XCTAssertEqual(points.first?.y, 1)
-        var model = GraphDemoModel(editorPolynomial: first, showingEditorPolynomial: true)
+        var model = GraphModel(editorPolynomial: first, showingEditorPolynomial: true)
         model.historyComparison = second
         model.showingHistoryComparison = true
         XCTAssertEqual(model.comparisonIntersections, points)
@@ -573,7 +573,7 @@ final class PolynomialGraphTests: XCTestCase {
         }
         let graph = try constant("1")
         let viewport = GraphViewport(xMin: -2, xMax: 2, yMin: 0.5, yMax: 2)
-        let points = graph.intersectionsWithQuadraticDemo(in: viewport).sorted { $0.x < $1.x }
+        let points = graph.intersectionsWithReferenceQuadratic(in: viewport).sorted { $0.x < $1.x }
         XCTAssertEqual(points.count, 2)
         if points.count == 2 {
             XCTAssertEqual(points[0].x, -sqrt(2), accuracy: 1e-12)
@@ -581,9 +581,9 @@ final class PolynomialGraphTests: XCTestCase {
             XCTAssertEqual(points[0].y, 1, accuracy: 1e-12)
         }
         let clipped = GraphViewport(xMin: 0, xMax: 2, yMin: 0.5, yMax: 2)
-        XCTAssertEqual(graph.intersectionsWithQuadraticDemo(in: clipped).count, 1)
-        XCTAssertTrue(graph.intersectionsWithQuadraticDemo(in: GraphViewport(xMin: -2, xMax: 2, yMin: -2, yMax: 0)).isEmpty)
-        var model = GraphDemoModel(editorPolynomial: graph, showingEditorPolynomial: true)
+        XCTAssertEqual(graph.intersectionsWithReferenceQuadratic(in: clipped).count, 1)
+        XCTAssertTrue(graph.intersectionsWithReferenceQuadratic(in: GraphViewport(xMin: -2, xMax: 2, yMin: -2, yMax: 0)).isEmpty)
+        var model = GraphModel(editorPolynomial: graph, showingEditorPolynomial: true)
         XCTAssertTrue(model.comparisonIntersections.isEmpty)
         model.showingQuadraticComparison = true
         XCTAssertEqual(model.comparisonIntersections.count, 2)
@@ -593,14 +593,14 @@ final class PolynomialGraphTests: XCTestCase {
     func testQuadraticComparisonTangencyCoincidenceAndHigherDegree() throws {
         let x = FormulaNode.variable("x")
         let tangent = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.operatorSymbol("-"), .number("1")], cursor: Cursor()))
-        let tangentPoints = tangent.intersectionsWithQuadraticDemo(in: .defaultViewport)
+        let tangentPoints = tangent.intersectionsWithReferenceQuadratic(in: .defaultViewport)
         XCTAssertEqual(tangentPoints.count, 1)
         XCTAssertEqual(tangentPoints.first?.x, 0)
         XCTAssertEqual(tangentPoints.first?.y, -1)
         let same = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.power([x], [.number("2")]), .operatorSymbol("-"), .number("1")], cursor: Cursor()))
-        XCTAssertTrue(same.intersectionsWithQuadraticDemo(in: .defaultViewport).isEmpty)
+        XCTAssertTrue(same.intersectionsWithReferenceQuadratic(in: .defaultViewport).isEmpty)
         let cubic = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.power([x], [.number("3")])], cursor: Cursor()))
-        XCTAssertTrue(cubic.intersectionsWithQuadraticDemo(in: .defaultViewport).isEmpty)
+        XCTAssertTrue(cubic.intersectionsWithReferenceQuadratic(in: .defaultViewport).isEmpty)
     }
     func testYAxisInterceptForPolynomialAndViewport() throws {
         let x = FormulaNode.variable("x")
@@ -610,7 +610,7 @@ final class PolynomialGraphTests: XCTestCase {
         XCTAssertNil(graph.yIntercept(in: GraphViewport(xMin: -1, xMax: 1, yMin: 0, yMax: 2)))
         let constant = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("2")], cursor: Cursor()))
         XCTAssertEqual(constant.yIntercept(in: .defaultViewport), 2)
-        var model = GraphDemoModel(editorPolynomial: graph, showingEditorPolynomial: true)
+        var model = GraphModel(editorPolynomial: graph, showingEditorPolynomial: true)
         XCTAssertEqual(model.editorYIntercept, -0.5)
         model.showingEditorPolynomial = false
         XCTAssertNil(model.editorYIntercept)
@@ -696,7 +696,7 @@ final class PolynomialGraphTests: XCTestCase {
     func testGraphModelUsesEditorPolynomialAndCanReturnToDemo() throws {
         let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
         let polynomial = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
-        var model = GraphDemoModel(selectedFunction: .reciprocal, editorPolynomial: polynomial, showingEditorPolynomial: true)
+        var model = GraphModel(selectedFunction: .reciprocal, editorPolynomial: polynomial, showingEditorPolynomial: true)
         XCTAssertEqual(model.evaluate(at: 0), -1)
         XCTAssertEqual(model.continuousPlotDomains, [-2.0...2.0])
         XCTAssertTrue(model.diagnosticSummary.contains("editor-polynomial"))

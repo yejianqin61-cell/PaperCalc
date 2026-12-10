@@ -61,7 +61,7 @@ public struct CalculatorScreen: View {
     @State private var loadedHistoryRevision: UInt64 = 0
     private enum FocusTarget: Hashable { case editor, historySearch }
     @FocusState private var focusTarget: FocusTarget?
-    @State private var isShowingGraphDemo: Bool
+    @State private var isShowingGraph: Bool
     @State private var isShowingSettings = false
     @State private var appearance = AppearancePreference.load(from: .standard)
     @State private var graphHistoryPolynomial: PolynomialGraph?
@@ -73,7 +73,7 @@ public struct CalculatorScreen: View {
     @State private var labelHolder = MathLabelHolder()
     @State private var cachedBeforeRect: CGRect = .zero
 
-    public init(enableAnimation: Bool = true, initiallyShowingGraphDemo: Bool = false,
+    public init(enableAnimation: Bool = true, initiallyShowingGraph: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
@@ -120,7 +120,7 @@ public struct CalculatorScreen: View {
             combinatorial: combinatorial, logarithm: logarithm, arbitraryLogarithm: arbitraryLogarithm,
             trigonometric: trigonometric, hyperbolic: hyperbolic, exponential: exponential
         ))
-        self._isShowingGraphDemo = State(initialValue: initiallyShowingGraphDemo)
+        self._isShowingGraph = State(initialValue: initiallyShowingGraph)
     }
 
     public var body: some View {
@@ -291,22 +291,22 @@ public struct CalculatorScreen: View {
             #endif
         }
         #if os(iOS)
-        .fullScreenCover(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+        .fullScreenCover(isPresented: $isShowingGraph) {
+            GraphSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
                 pinnedGraphPolynomial = polynomial
                 pinnedGraphFormula = formula
             }) {
-                isShowingGraphDemo = false
+                isShowingGraph = false
             }
             .preferredColorScheme(appearance.colorScheme ?? (colorScheme == .dark ? .dark : nil))
         }
         #elseif canImport(Charts)
-        .sheet(isPresented: $isShowingGraphDemo) {
-            GraphDemoSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
+        .sheet(isPresented: $isShowingGraph) {
+            GraphSheet(snapshot: model.graphSnapshot, displaySnapshot: model.snapshot, degrees: model.angleUnit == .deg, comparison: graphHistoryPolynomial, comparisonFormula: graphHistoryFormula, onPin: { polynomial, formula in
                 pinnedGraphPolynomial = polynomial
                 pinnedGraphFormula = formula
             }) {
-                isShowingGraphDemo = false
+                isShowingGraph = false
             }
             .frame(minWidth: 420, minHeight: 560)
         }
@@ -587,7 +587,7 @@ public struct CalculatorScreen: View {
         let comparison = model.latestGraphComparison()
         graphHistoryPolynomial = pinnedGraphPolynomial ?? comparison?.polynomial
         graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
-        isShowingGraphDemo = true
+        isShowingGraph = true
     }
 
     private var historySidebar: some View {

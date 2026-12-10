@@ -4,7 +4,7 @@ import Foundation
 import Charts
 import MathEditorCore
 
-public struct GraphDemoSheet: View {
+public struct GraphSheet: View {
     private let onDismiss: () -> Void
     private let snapshot: EditorSnapshot?
     private let displaySnapshot: EditorSnapshot?
@@ -25,7 +25,7 @@ public struct GraphDemoSheet: View {
 
     public var body: some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: degrees, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
+            GraphContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: degrees, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
         }
@@ -33,10 +33,10 @@ public struct GraphDemoSheet: View {
 }
 
 @available(iOS 18.0, macOS 15.0, *)
-private struct GraphDemoContentView: View {
+private struct GraphContentView: View {
     let onDismiss: () -> Void
 
-    @State private var model: GraphDemoModel
+    @State private var model: GraphModel
     private let editorFormula: String?
     private let editorUnsupported: Bool
     private let angleLabel: String
@@ -53,7 +53,7 @@ private struct GraphDemoContentView: View {
         self.comparisonFormula = comparisonFormula
         let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
         let trigonometric = snapshot.flatMap { TrigonometricGraph(snapshot: $0, degrees: degrees) }
-        var initial = GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil || trigonometric != nil, editorTrigonometric: trigonometric)
+        var initial = GraphModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil || trigonometric != nil, editorTrigonometric: trigonometric)
         initial.historyComparison = comparison
         self._model = State(initialValue: initial)
         self.editorFormula = polynomial == nil && trigonometric == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
@@ -123,7 +123,7 @@ private struct GraphDemoContentView: View {
                 .accessibilityAddTraits(model.showingEditorPolynomial ? .isSelected : [])
                 .accessibilityIdentifier("func-editor-polynomial")
             }
-            ForEach(DemoFunction.allCases) { fn in
+            ForEach(ReferenceCurve.allCases) { fn in
                 let isSelected = !model.showingEditorPolynomial && (model.selectedFunction == fn)
                 Button {
                     dragBaseViewport = nil
@@ -249,7 +249,7 @@ private struct GraphDemoContentView: View {
 
             if model.showingEditorPolynomial && model.showingQuadraticComparison {
                 LinePlot(x: "x", y: "comparison", domain: vp.xDomain) { x in
-                    DemoFunction.quadratic.value(at: x)
+                    ReferenceCurve.quadratic.value(at: x)
                 }
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))

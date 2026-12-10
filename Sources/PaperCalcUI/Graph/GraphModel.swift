@@ -260,7 +260,7 @@ public struct TrigonometricGraph: Equatable, Sendable {
     }
 }
 
-public enum DemoFunction: String, CaseIterable, Equatable, Sendable, Identifiable {
+public enum ReferenceCurve: String, CaseIterable, Equatable, Sendable, Identifiable {
     case quadratic = "quadratic"
     case reciprocal = "reciprocal"
 
@@ -352,8 +352,8 @@ public struct GraphFeatureAnnotation: Equatable, Sendable {
     }
 }
 
-public struct GraphDemoModel: Equatable, Sendable {
-    public var selectedFunction: DemoFunction
+public struct GraphModel: Equatable, Sendable {
+    public var selectedFunction: ReferenceCurve
     public var viewport: GraphViewport
     public var editorPolynomial: PolynomialGraph?
     public var editorTrigonometric: TrigonometricGraph?
@@ -363,7 +363,7 @@ public struct GraphDemoModel: Equatable, Sendable {
     public var showingHistoryComparison = false
 
     public init(
-        selectedFunction: DemoFunction = .quadratic,
+        selectedFunction: ReferenceCurve = .quadratic,
         viewport: GraphViewport = .defaultViewport,
         editorPolynomial: PolynomialGraph? = nil,
         showingEditorPolynomial: Bool = false,
@@ -384,8 +384,8 @@ public struct GraphDemoModel: Equatable, Sendable {
             }
             if showingQuadraticComparison {
                 let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
-                guard let demo = try? PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return [] }
-                return editorTrigonometric.intersections(with: demo, in: viewport)
+                guard let reference = try? PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return [] }
+                return editorTrigonometric.intersections(with: reference, in: viewport)
             }
             return []
         }
@@ -393,7 +393,7 @@ public struct GraphDemoModel: Equatable, Sendable {
         if showingHistoryComparison, let historyComparison {
             return editorPolynomial.intersections(with: historyComparison, in: viewport)
         }
-        if showingQuadraticComparison { return editorPolynomial.intersectionsWithQuadraticDemo(in: viewport) }
+        if showingQuadraticComparison { return editorPolynomial.intersectionsWithReferenceQuadratic(in: viewport) }
         return []
     }
 

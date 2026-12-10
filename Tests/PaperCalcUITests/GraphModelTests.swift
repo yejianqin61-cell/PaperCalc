@@ -2,7 +2,7 @@ import XCTest
 import MathEditorCore
 import PaperCalcUI
 
-final class GraphDemoTests: XCTestCase {
+final class GraphModelTests: XCTestCase {
     func testCancelledHighDegreeTrigonometricArgumentsUseTheirTrueDegree() throws {
         let x = FormulaNode.variable("x")
         let square = FormulaNode.power([x], [.number("2")])
@@ -31,7 +31,7 @@ final class GraphDemoTests: XCTestCase {
                 XCTAssertEqual(Set(features.map(\.kind)), Set([.root, extremum]))
                 XCTAssertEqual(features.count, 2)
                 XCTAssertTrue(features.allSatisfy { $0.x == 0 && $0.y == 0 })
-                let model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+                let model = GraphModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
                 let annotations = model.editorFeatureAnnotations
                 XCTAssertEqual(annotations.count, 1)
                 XCTAssertEqual(Set(annotations[0].kinds), Set([.root, extremum]))
@@ -46,7 +46,7 @@ final class GraphDemoTests: XCTestCase {
     func testDistinctGraphFeatureAnnotationsStaySeparate() throws {
         let expression: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
         let graph = try PolynomialGraph(snapshot: EditorSnapshot(expression: expression, cursor: Cursor()))
-        let model = GraphDemoModel(editorPolynomial: graph, showingEditorPolynomial: true)
+        let model = GraphModel(editorPolynomial: graph, showingEditorPolynomial: true)
         let annotations = model.editorFeatureAnnotations
         XCTAssertEqual(annotations.count, 3)
         XCTAssertEqual(annotations.filter { $0.kinds == [.root] }.count, 2)
@@ -84,7 +84,7 @@ final class GraphDemoTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.function("tan", [.variable("x")], close: .real)], cursor: Cursor())
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
         let viewport = GraphViewport(xMin: -100, xMax: 100, yMin: -10, yMax: 10)
-        var model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+        var model = GraphModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
         XCTAssertEqual(model.continuousPlotDomains.count, 3)
         XCTAssertEqual(model.editorFeatures.map(\.x), [0])
         model.applyDrag(from: viewport, translationWidth: -180, translationHeight: 0, plotWidth: 200, plotHeight: 100)
@@ -100,7 +100,7 @@ final class GraphDemoTests: XCTestCase {
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: expression, degrees: false))
         let zero = try PolynomialGraph(snapshot: EditorSnapshot(expression: [.number("0")], cursor: Cursor()))
         let viewport = GraphViewport(xMin: -4, xMax: 4, yMin: -2, yMax: 2)
-        var model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+        var model = GraphModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
         model.historyComparison = zero
         model.showingHistoryComparison = true
         XCTAssertEqual(model.comparisonIntersections.count, 3)
@@ -120,7 +120,7 @@ final class GraphDemoTests: XCTestCase {
         let snapshot = EditorSnapshot(expression: [.function("sin", argument, close: .real)], cursor: Cursor())
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
         let viewport = GraphViewport(xMin: -120, xMax: 100, yMin: -2, yMax: 2)
-        var model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
+        var model = GraphModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: graph)
         XCTAssertEqual(model.editorFeatures.map(\.kind), [.root, .minimum, .root, .maximum, .root])
         for (actual, expected) in zip(model.editorFeatures.map(\.x), [-105.0, -60, -15, 30, 75]) { XCTAssertEqual(actual, expected, accuracy: 1e-10) }
         model.applyDrag(from: viewport, translationWidth: -100, translationHeight: 0, plotWidth: 220, plotHeight: 100)
@@ -155,7 +155,7 @@ final class GraphDemoTests: XCTestCase {
         XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.power([.variable("x")], [.number("17")])]), degrees: true))
         XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.paren([.variable("x")], close: .ghost)]), degrees: true))
         XCTAssertNil(TrigonometricGraph(snapshot: snapshot("sin", [.variable("x")], .ghost), degrees: true))
-        var model = GraphDemoModel(showingEditorPolynomial: true, editorTrigonometric: sine)
+        var model = GraphModel(showingEditorPolynomial: true, editorTrigonometric: sine)
         XCTAssertEqual(model.evaluate(at: 90), 1, accuracy: 1e-12)
         XCTAssertEqual(model.continuousPlotDomains, [model.viewport.xDomain])
         XCTAssertEqual(model.editorFeatures.count, 1)
@@ -163,7 +163,7 @@ final class GraphDemoTests: XCTestCase {
         model.showingQuadraticComparison = true
         XCTAssertEqual(model.comparisonIntersections.count, 2)
         XCTAssertEqual(model.evaluate(at: 90), 1, accuracy: 1e-12)
-        XCTAssertEqual(DemoFunction.quadratic.value(at: 0), -1, accuracy: 1e-12)
+        XCTAssertEqual(ReferenceCurve.quadratic.value(at: 0), -1, accuracy: 1e-12)
         model.showingEditorPolynomial = false
         XCTAssertEqual(model.evaluate(at: 0), -1, accuracy: 1e-12)
     }
@@ -185,7 +185,7 @@ final class GraphDemoTests: XCTestCase {
         let edgeDomains = degrees.plotDomains(in: edge)
         XCTAssertEqual(edgeDomains.count, 1)
         XCTAssertGreaterThan(try XCTUnwrap(edgeDomains.first?.lowerBound), edge.xMin)
-        let model = GraphDemoModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: degrees)
+        let model = GraphModel(viewport: viewport, showingEditorPolynomial: true, editorTrigonometric: degrees)
         XCTAssertEqual(model.continuousPlotDomains, domains)
         let wide = GraphViewport(xMin: -200, xMax: 200, yMin: -1, yMax: 1)
         let roots = degrees.features(in: wide)
@@ -357,7 +357,7 @@ final class GraphDemoTests: XCTestCase {
     func testTrigonometricYInterceptAndClipping() throws {
         let snapshot = EditorSnapshot(expression: [.function("cos", [.variable("x"), .operatorSymbol("+"), .number("60")], close: .real)], cursor: Cursor())
         let graph = try XCTUnwrap(TrigonometricGraph(snapshot: snapshot, degrees: true))
-        var model = GraphDemoModel(showingEditorPolynomial: true, editorTrigonometric: graph)
+        var model = GraphModel(showingEditorPolynomial: true, editorTrigonometric: graph)
         XCTAssertEqual(try XCTUnwrap(model.editorYIntercept), 0.5, accuracy: 1e-12)
         model.viewport = GraphViewport(xMin: 1, xMax: 2, yMin: -1, yMax: 1)
         XCTAssertNil(model.editorYIntercept)
@@ -392,7 +392,7 @@ final class GraphDemoTests: XCTestCase {
     }
 
     func testNonFiniteAndOverflowingGesturesKeepLastValidViewport() {
-        var model = GraphDemoModel()
+        var model = GraphModel()
         let original = model.viewport
         for value in [Double.nan, .infinity, -.infinity, Double.greatestFiniteMagnitude] {
             model.applyDrag(from: original, translationWidth: value, translationHeight: 0, plotWidth: 2, plotHeight: 100)
@@ -413,7 +413,7 @@ final class GraphDemoTests: XCTestCase {
 
     // Case 1: y = x² − 1 on default viewport x ∈ [-2, 2] passes through (0, -1), (-1, 0), (1, 0)
     func testCase1_QuadraticDefaultViewportPassesThroughExpectedPoints() {
-        let model = GraphDemoModel()
+        let model = GraphModel()
         XCTAssertEqual(model.selectedFunction, .quadratic)
         XCTAssertEqual(model.viewport.xMin, -2.0, accuracy: 1e-9)
         XCTAssertEqual(model.viewport.xMax, 2.0, accuracy: 1e-9)
@@ -425,7 +425,7 @@ final class GraphDemoTests: XCTestCase {
 
     // Case 2: Dragging horizontally shifts the visible x-domain proportionally and preserves span
     func testCase2_DraggingHorizontallyShiftsViewportInSync() {
-        var model = GraphDemoModel()
+        var model = GraphModel()
         let startViewport = model.viewport
 
         // Dragging finger 100pt left across a 400pt plot shifts x-domain right by +1.0 (from [-2, 2] to [-1, 3])
@@ -454,7 +454,7 @@ final class GraphDemoTests: XCTestCase {
 
     // Case 3: Zooming changes visible domain around center while curve still passes through exact coordinates
     func testCase3_ZoomingScalesVisibleRangeAndPreservesCurveCoordinates() {
-        var model = GraphDemoModel()
+        var model = GraphModel()
         let startViewport = model.viewport
 
         // Zoom out (0.5x magnification -> 2x wider visible range: [-4, 4])
@@ -476,7 +476,7 @@ final class GraphDemoTests: XCTestCase {
 
     // Case 4: y = 1/x across x = 0 returns NaN at 0 and splits continuous plot domains across the discontinuity
     func testCase4_ReciprocalAcrossZeroBreaksAtDiscontinuity() {
-        var model = GraphDemoModel(selectedFunction: .reciprocal)
+        var model = GraphModel(selectedFunction: .reciprocal)
 
         XCTAssertTrue(model.evaluate(at: 0.0).isNaN)
         XCTAssertEqual(model.evaluate(at: -1.0), -1.0, accuracy: 1e-9)

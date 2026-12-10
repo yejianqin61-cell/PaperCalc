@@ -458,7 +458,7 @@ extension PolynomialGraph {
         }
     }
 
-    public func intersectionsWithQuadraticDemo(in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
+    public func intersectionsWithReferenceQuadratic(in viewport: GraphViewport) -> [PolynomialGraphIntersection] {
         let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
         guard let demo = try? PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor())) else { return [] }
         return intersections(with: demo, in: viewport)
