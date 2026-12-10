@@ -840,7 +840,7 @@ public struct CalculatorScreen: View {
     }
 }
 
-#Preview("PaperCalc Prototype") {
+#Preview("PaperCalc") {
     CalculatorScreen()
 }
 #endif

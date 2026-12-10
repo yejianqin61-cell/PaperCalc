@@ -5,9 +5,9 @@ import MathSolverCore
 import MathEditorCore
 
 @main
-struct PaperCalcPrototypeApp: App {
+struct PaperCalcApp: App {
     private let forceDark = CommandLine.arguments.contains("--dark-mode")
-    private let showEngineDemo = CommandLine.arguments.contains("--engine-demo")
+    private let showsEngineProbe = CommandLine.arguments.contains("--engine-demo")
 
     private func makeHistoryStore() -> any CalculationHistoryAccess {
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -90,7 +90,7 @@ struct PaperCalcPrototypeApp: App {
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if showEngineDemo { LibBFCalculationDemoView() }
+                    if showsEngineProbe { EngineProbeView() }
                 }
         }
         #if os(macOS)

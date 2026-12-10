@@ -1,7 +1,7 @@
 import SwiftUI
 import MathSolverCore
 
-struct LibBFCalculationDemoView: View {
+struct EngineProbeView: View {
     @State private var result = "Calculating…"
 
     var body: some View {

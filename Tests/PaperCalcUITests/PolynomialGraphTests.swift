@@ -693,7 +693,7 @@ final class PolynomialGraphTests: XCTestCase {
         let viewport = GraphViewport(xMin: -2, xMax: 2, yMin: -5e9, yMax: 5e9)
         XCTAssertTrue(graph.features(in: viewport).filter { $0.kind == .root }.isEmpty)
     }
-    func testGraphModelUsesEditorPolynomialAndCanReturnToDemo() throws {
+    func testGraphModelUsesEditorPolynomialAndCanReturnToExamples() throws {
         let nodes: [FormulaNode] = [.power([.variable("x")], [.number("2")]), .operatorSymbol("-"), .number("1")]
         let polynomial = try PolynomialGraph(snapshot: EditorSnapshot(expression: nodes, cursor: Cursor()))
         var model = GraphModel(selectedFunction: .reciprocal, editorPolynomial: polynomial, showingEditorPolynomial: true)
