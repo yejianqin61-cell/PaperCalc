@@ -10,6 +10,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test the gate itself
+        run: python -m unittest discover -s scripts/gate/tests
+
+      - name: Check rules and type-check the SwiftUI code
+        run: python scripts/gate/gate.py --only rules --only typecheck
+
   linux:
     runs-on: ubuntu-latest
     steps:
