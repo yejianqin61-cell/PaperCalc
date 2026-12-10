@@ -627,6 +627,19 @@ def unreachable_menu_problems(repo, base):
     ]
 
 
+def color_scheme_lines(text):
+    return [number for number, line in enumerate(text.split("\n"), 1) if ".preferredColorScheme(" in line]
+
+
+def outer_color_scheme_problems(repo, base):
+    return [
+        f"{name}:{number}: a color scheme set around the calculator hides the appearance setting; pass it into CalculatorScreen"
+        for name in current_files(repo, "ios")
+        if is_app_source(name)
+        for number in color_scheme_lines(read(repo, name))
+    ]
+
+
 def brand_asset_problems(repo, base):
     if not (repo / BRAND_SCRIPT).is_file():
         return []
@@ -643,6 +656,7 @@ CHECKS = (
     unknown_query_problems,
     unreachable_menu_problems,
     brand_asset_problems,
+    outer_color_scheme_problems,
 )
 
 

@@ -508,5 +508,17 @@ class UnreachableMenuTests(unittest.TestCase):
         self.assertEqual(rules.unreachable_menus(source("button", ".contextMenu {", "}")), [])
 
 
+class OuterColorSchemeTests(unittest.TestCase):
+    def test_a_color_scheme_around_the_calculator_is_reported(self):
+        text = source("WindowGroup {", "    CalculatorScreen()", "        .preferredColorScheme(forceDark ? .dark : nil)", "}")
+        self.assertEqual(rules.color_scheme_lines(text), [3])
+
+    def test_passing_the_choice_into_the_screen_is_fine(self):
+        self.assertEqual(rules.color_scheme_lines(source("CalculatorScreen(forcesDarkAppearance: forceDark)")), [])
+
+    def test_the_rules_stage_runs_the_check(self):
+        self.assertIn(rules.outer_color_scheme_problems, rules.CHECKS)
+
+
 if __name__ == "__main__":
     unittest.main()
