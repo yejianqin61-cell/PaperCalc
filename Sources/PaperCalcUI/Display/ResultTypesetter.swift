@@ -4,8 +4,9 @@ public enum ResultTypesetter {
     public static let maximumLength = 200
 
     public static func latex(for result: String) -> String? {
+        guard result.count <= maximumLength else { return nil }
         let text = result.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text.count <= maximumLength, let tokens = ResultToken.scan(text) else { return nil }
+        guard !text.isEmpty, let tokens = ResultToken.scan(text) else { return nil }
         var parser = ResultParser(tokens: tokens)
         return parser.statement()
     }
