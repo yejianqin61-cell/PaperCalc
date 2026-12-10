@@ -10,6 +10,7 @@ SOURCE_ROOTS = ("Sources", "ios")
 BASELINE_REFS = ("main", "origin/main")
 UI_TEST_MARKER = "UITests/"
 FORMULA_VIEWS = ("MathFormula(", "ResultValue(")
+LEFTOVER_NAME = re.compile(r"Demo|Prototype")
 BRAND_SCRIPT = "scripts/brand/make_icons.py"
 BRAND_CATALOG = "ios/PaperCalcApp/Assets.xcassets"
 QUERIES = frozenset(
@@ -627,6 +628,22 @@ def unreachable_menu_problems(repo, base):
     ]
 
 
+def leftover_name_lines(text):
+    searched = ((number, LEFTOVER_NAME.search(line)) for number, line in enumerate(text.split("\n"), 1))
+    return [(number, found[0]) for number, found in searched if found]
+
+
+def leftover_name_problems(repo, base):
+    problems = []
+    for name in current_files(repo, "Sources", "ios", "Tests"):
+        if not name.endswith(".swift") or name.startswith(CORE_MODULES):
+            continue
+        if LEFTOVER_NAME.search(PurePosixPath(name).name):
+            problems.append(f"{name}: the file name still says demo or prototype")
+        problems += [f"{name}:{number}: leftover name: {word}" for number, word in leftover_name_lines(read(repo, name))]
+    return problems
+
+
 def first_scroll_view_lines(text):
     return [number for number, line in enumerate(text.split("\n"), 1) if "scrollViews.firstMatch" in line]
 
@@ -687,6 +704,7 @@ CHECKS = (
     outer_color_scheme_problems,
     clipped_formula_problems,
     first_scroll_view_problems,
+    leftover_name_problems,
 )
 
 

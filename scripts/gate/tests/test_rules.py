@@ -508,6 +508,22 @@ class UnreachableMenuTests(unittest.TestCase):
         self.assertEqual(rules.unreachable_menus(source("button", ".contextMenu {", "}")), [])
 
 
+class LeftoverNameTests(unittest.TestCase):
+    def test_a_demo_type_name_is_reported_with_its_line(self):
+        text = source("import SwiftUI", "struct FooDemoView: View {}")
+        self.assertEqual(rules.leftover_name_lines(text), [(2, "Demo")])
+
+    def test_a_prototype_title_is_reported(self):
+        self.assertEqual(rules.leftover_name_lines(source('#Preview("PaperCalc Prototype") {')), [(1, "Prototype")])
+
+    def test_identifiers_and_launch_arguments_stay(self):
+        text = source('.accessibilityIdentifier("open-graph-demo-button")', 'CommandLine.arguments.contains("--engine-demo")')
+        self.assertEqual(rules.leftover_name_lines(text), [])
+
+    def test_the_rules_stage_runs_the_check(self):
+        self.assertIn(rules.leftover_name_problems, rules.CHECKS)
+
+
 class FirstScrollViewTests(unittest.TestCase):
     def test_taking_whichever_scroll_view_comes_first_is_reported(self):
         self.assertEqual(rules.first_scroll_view_lines(source("app.scrollViews.firstMatch.swipeUp()")), [1])
