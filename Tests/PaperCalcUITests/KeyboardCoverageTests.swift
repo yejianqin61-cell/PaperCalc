@@ -21,6 +21,21 @@ final class KeyboardCoverageTests: XCTestCase {
         }
     }
 
+    func testEveryOperatorKeyBelowThePagesEditsTheFormula() async {
+        await MainActor.run {
+            let silent = KeyboardPage.operatorRow.map(\.label).filter { label in
+                let model = CalculatorScreenModel(enableAnimation: false)
+                model.sendKey("(")
+                model.sendKey("1")
+                let before = model.snapshot.expression
+                model.sendKey(label)
+                return model.snapshot.expression == before
+            }
+            XCTAssertEqual(KeyboardPage.operatorRow.count, 6)
+            XCTAssertEqual(silent, [])
+        }
+    }
+
     func testBinaryLogarithmKeyWaitsForItsArgumentAndUndoesAsOneKey() async {
         await MainActor.run {
             let model = CalculatorScreenModel(enableAnimation: false)
