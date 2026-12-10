@@ -12,6 +12,7 @@ public struct GraphSheet: View {
     private let comparison: PolynomialGraph?
     private let comparisonFormula: String?
     private let onPin: ((PolynomialGraph, String) -> Void)?
+    @State private var isShowingExamples = false
 
     public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, degrees: Bool = true, comparison: PolynomialGraph? = nil, comparisonFormula: String? = nil, onPin: ((PolynomialGraph, String) -> Void)? = nil, onDismiss: @escaping () -> Void) {
         self.snapshot = snapshot
@@ -24,7 +25,9 @@ public struct GraphSheet: View {
     }
 
     public var body: some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
+        if GraphSource(snapshot: snapshot, degrees: degrees) == .unsupported && !isShowingExamples {
+            GraphUnsupportedView(onShowExamples: { isShowingExamples = true }, onDismiss: onDismiss)
+        } else if #available(iOS 18.0, macOS 15.0, *) {
             GraphContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: degrees, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
@@ -38,7 +41,6 @@ private struct GraphContentView: View {
 
     @State private var model: GraphModel
     private let editorFormula: String?
-    private let editorUnsupported: Bool
     private let angleLabel: String
     private let comparisonFormula: String?
     private let onPin: ((PolynomialGraph, String) -> Void)?
@@ -51,13 +53,16 @@ private struct GraphContentView: View {
         self.onPin = onPin
         self.angleLabel = degrees ? "DEG" : "RAD"
         self.comparisonFormula = comparisonFormula
-        let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
-        let trigonometric = snapshot.flatMap { TrigonometricGraph(snapshot: $0, degrees: degrees) }
+        var polynomial: PolynomialGraph?
+        var trigonometric: TrigonometricGraph?
+        if case let .plottable(foundPolynomial, foundTrigonometric) = GraphSource(snapshot: snapshot, degrees: degrees) {
+            polynomial = foundPolynomial
+            trigonometric = foundTrigonometric
+        }
         var initial = GraphModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil || trigonometric != nil, editorTrigonometric: trigonometric)
         initial.historyComparison = comparison
         self._model = State(initialValue: initial)
         self.editorFormula = polynomial == nil && trigonometric == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
-        self.editorUnsupported = snapshot != nil && polynomial == nil && trigonometric == nil
     }
 
     var body: some View {
@@ -426,6 +431,53 @@ private struct GraphContentView: View {
             .minimumScaleFactor(0.7)
             .padding(.vertical, 4)
             .accessibilityIdentifier("graph-diagnostic")
+    }
+}
+
+private struct GraphUnsupportedView: View {
+    let onShowExamples: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Button("完成", action: onDismiss)
+                    .foregroundStyle(SemanticColors.accent)
+                    .accessibilityIdentifier("close-graph-demo-button")
+                Spacer()
+            }
+
+            Spacer()
+
+            Image(systemName: "chart.xyaxis.line")
+                .font(.largeTitle)
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .accessibilityHidden(true)
+
+            Text("这个算式暂时画不出图像")
+                .font(.headline)
+                .foregroundStyle(SemanticColors.ink)
+                .accessibilityIdentifier("graph-unsupported")
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("现在能画：")
+                ForEach(GraphSource.supportedKinds, id: \.self) { kind in
+                    Label(kind, systemImage: "checkmark")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(SemanticColors.inkSecondary)
+
+            Button("看示例曲线", action: onShowExamples)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("graph-show-examples")
+
+            Spacer()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(SemanticColors.screenBg.ignoresSafeArea())
     }
 }
 
