@@ -159,7 +159,6 @@ public struct KeyboardView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .disabled(page.isLockedInM1)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityValue(isSelected && interaction.isPagePinned ? "已固定" : "")
                 .accessibilityIdentifier("tab-\(page.title)")
@@ -183,57 +182,48 @@ public struct KeyboardView: View {
 
     @ViewBuilder
     private func keyCell(_ key: KeyDef, height: CGFloat) -> some View {
-        if key.category == .empty {
-            RoundedRectangle(cornerRadius: 7)
-                .strokeBorder(SemanticColors.keyBorder, style: StrokeStyle(lineWidth: 0.9, dash: [3, 3]))
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .accessibilityHidden(true)
-        } else {
-            let button = Button {
-                guard !interaction.isTrackpadActive && !suppressSameTouchTap else { return }
-                interaction.activateKey(key, onKey: onKey)
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(keyBackground(for: key.category))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.7)
-                        )
-                    Text(key.label)
-                        .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
-                        .foregroundStyle(keyForeground(for: key.category))
+        let button = Button {
+            guard !interaction.isTrackpadActive && !suppressSameTouchTap else { return }
+            interaction.activateKey(key, onKey: onKey)
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(keyBackground(for: key.category))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 7)
+                            .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.7)
+                    )
+                Text(key.label)
+                    .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
+                    .foregroundStyle(keyForeground(for: key.category))
+                    .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if key.hasVariants {
+                    Circle()
+                        .fill(SemanticColors.accent)
                         .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if key.hasVariants {
-                        Circle()
-                            .fill(SemanticColors.accent)
-                            .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
-                            .frame(width: 4.5, height: 4.5)
-                            .padding(5)
-                    }
+                        .frame(width: 4.5, height: 4.5)
+                        .padding(5)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
             }
-            .buttonStyle(.plain)
-            .disabled(key.category == .lock)
-            .accessibilityLabel(key.accessibilityLabel)
-            .accessibilityIdentifier("key-\(key.label)")
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(key.accessibilityLabel)
+        .accessibilityIdentifier("key-\(key.label)")
 
-            if key.hasVariants {
-                button.contextMenu {
-                    ForEach(key.variants, id: \.self) { variant in
-                        Button(variant) {
-                            interaction.activateVariant(variant, onKey: onKey)
-                        }
-                        .accessibilityIdentifier("variant-\(variant)")
+        if key.hasVariants {
+            button.contextMenu {
+                ForEach(key.variants, id: \.self) { variant in
+                    Button(variant) {
+                        interaction.activateVariant(variant, onKey: onKey)
                     }
+                    .accessibilityIdentifier("variant-\(variant)")
                 }
-            } else {
-                button
             }
+        } else {
+            button
         }
     }
 
@@ -277,7 +267,6 @@ public struct KeyboardView: View {
     }
 
     private func tabForeground(for page: KeyboardPage, isSelected: Bool) -> Color {
-        if page.isLockedInM1 { return SemanticColors.keyLockInk }
         if isSelected { return SemanticColors.accent }
         return SemanticColors.inkSecondary
     }
@@ -290,15 +279,12 @@ public struct KeyboardView: View {
         case .fn, .variable: return SemanticColors.keyFnBg
         case .ctl: return SemanticColors.keyCtlBg
         case .eq: return SemanticColors.accent
-        case .lock: return SemanticColors.keyLockBg
-        case .empty: return Color.clear
         }
     }
 
     private func keyForeground(for category: KeyCategory) -> Color {
         switch category {
         case .eq: return SemanticColors.keyEqInk
-        case .lock: return SemanticColors.keyLockInk
         default: return SemanticColors.ink
         }
     }

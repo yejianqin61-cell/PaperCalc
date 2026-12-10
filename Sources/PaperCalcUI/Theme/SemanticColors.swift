@@ -28,8 +28,6 @@ public enum SemanticColors {
     public static let keyStructBg = Color("keyStructBg", bundle: .module)
     public static let keyFnBg = Color("keyFnBg", bundle: .module)
     public static let keyCtlBg = Color("keyCtlBg", bundle: .module)
-    public static let keyLockBg = Color("keyLockBg", bundle: .module)
-    public static let keyLockInk = Color("keyLockInk", bundle: .module)
     public static let keyEqInk = Color("keyEqInk", bundle: .module)
     public static let keyBorder = Color("keyBorder", bundle: .module)
 

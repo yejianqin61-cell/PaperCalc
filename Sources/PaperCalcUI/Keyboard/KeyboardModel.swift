@@ -8,8 +8,6 @@ public enum KeyCategory: String, Codable, Equatable, Hashable, Sendable {
     case variable = "var"
     case ctl
     case eq
-    case lock
-    case empty
 }
 
 public struct KeyDef: Equatable, Hashable, Sendable, Identifiable {
@@ -62,14 +60,12 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
     case basic = "基础"
     case functions = "函数"
     case calculus = "微积分"
-    case matrixStats = "矩阵·统计"
     case variables = "变量"
 
     public static let autoReturnToBasicByDefault = true
 
     public var id: String { rawValue }
     public var title: String { rawValue }
-    public var isLockedInM1: Bool { self == .matrixStats }
 
     private static func k(
         _ label: String,
@@ -85,12 +81,6 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
             variants: variants,
             repeatsOnHold: repeatsOnHold
         )
-    }
-
-    private static func emptyRow(_ page: String, _ row: Int) -> [KeyDef] {
-        (0..<6).map { col in
-            KeyDef(id: "\(page)-empty-\(row)-\(col)", label: "", category: .empty)
-        }
     }
 
     public static let operatorRow: [KeyDef] = [
@@ -122,36 +112,17 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
                     Self.k("eˣ", .fn)
                 ],
                 [Self.k("10ˣ", .fn), Self.k("nPr", .fn), Self.k("nCr", .fn), Self.k("mod", .fn), Self.k("|x|", .structKey), Self.k("n!", .fn)],
-                [Self.k("π", .fn), Self.k("e", .fn), Self.k("%", .fn), Self.k("x⁻¹", .fn), Self.k("×10ⁿ", .fn), Self.k("Rand", .lock)],
-                [
-                    Self.k("⌊x⌋", .lock),
-                    Self.k("⌈x⌉", .lock),
-                    Self.k("gcd", .lock),
-                    Self.k("lcm", .lock),
-                    KeyDef(id: "fn-empty-3-4", label: "", category: .empty),
-                    KeyDef(id: "fn-empty-3-5", label: "", category: .empty)
-                ]
+                [Self.k("π", .fn), Self.k("e", .fn), Self.k("%", .fn), Self.k("x⁻¹", .fn), Self.k("×10ⁿ", .fn)]
             ]
         case .calculus:
             return [
-                [Self.k("∫ₐᵇ", .structKey), Self.k("∫", .structKey), Self.k("Σ", .structKey), Self.k("d/dx", .structKey), Self.k("lim", .lock), Self.k("∞", .fn)],
-                [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("t", .variable), Self.k("θ", .variable), Self.k("dx", .fn)],
-                [Self.k("方程＝", .op)] + (1..<6).map { KeyDef(id: "calc-empty-2-\($0)", label: "", category: .empty) },
-                Self.emptyRow("calc", 3)
-            ]
-        case .matrixStats:
-            return [
-                [Self.k("[ ]", .lock), Self.k("det", .lock), Self.k("Aᵀ", .lock), Self.k("x̄", .lock), Self.k("σ", .lock), Self.k("n", .lock)],
-                Self.emptyRow("mat", 1),
-                Self.emptyRow("mat", 2),
-                Self.emptyRow("mat", 3)
+                [Self.k("∫ₐᵇ", .structKey), Self.k("∫", .structKey), Self.k("Σ", .structKey), Self.k("d/dx", .structKey), Self.k("∞", .fn), Self.k("dx", .fn)],
+                [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("t", .variable), Self.k("θ", .variable), Self.k("方程＝", .op)]
             ]
         case .variables:
             return [
                 [Self.k("A", .variable), Self.k("B", .variable), Self.k("C", .variable), Self.k("D", .variable), Self.k("E", .variable), Self.k("F", .variable)],
-                [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("STO→", .ctl), Self.k("RCL", .ctl), Self.k("Clr", .ctl)],
-                Self.emptyRow("var", 2),
-                Self.emptyRow("var", 3)
+                [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("STO→", .ctl), Self.k("RCL", .ctl), Self.k("Clr", .ctl)]
             ]
         }
     }
@@ -181,13 +152,7 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     /// ponytail: 0.45s matches standard iOS spacebar trackpad hold feel; calibrated on real hardware in Phase 7.
     public static let trackpadHoldDuration: Double = 0.45
 
-    public var selectedPage: KeyboardPage {
-        didSet {
-            if selectedPage.isLockedInM1 {
-                selectedPage = oldValue.isLockedInM1 ? .basic : oldValue
-            }
-        }
-    }
+    public var selectedPage: KeyboardPage
     public var isPagePinned: Bool
     public var autoReturnToBasic: Bool
     public private(set) var activeVariantKey: KeyDef?
@@ -216,13 +181,12 @@ public struct KeyboardInteractionState: Equatable, Sendable {
         isPagePinned: Bool = false,
         autoReturnToBasic: Bool = KeyboardPage.autoReturnToBasicByDefault
     ) {
-        self.selectedPage = selectedPage.isLockedInM1 ? .basic : selectedPage
+        self.selectedPage = selectedPage
         self.isPagePinned = isPagePinned
         self.autoReturnToBasic = autoReturnToBasic
     }
 
     public mutating func selectTab(_ page: KeyboardPage) {
-        guard !page.isLockedInM1 else { return }
         activeVariantKey = nil
         if selectedPage == page {
             if page != .basic {
@@ -236,31 +200,12 @@ public struct KeyboardInteractionState: Equatable, Sendable {
 
     public mutating func stepPage(by delta: Int) {
         activeVariantKey = nil
-        guard delta != 0,
-              let currentIndex = KeyboardPage.allCases.firstIndex(of: selectedPage) else {
-            return
-        }
-        let step = delta > 0 ? 1 : -1
-        var remaining = abs(delta)
-        var index = currentIndex
-        var targetIndex: Int?
-
-        while remaining > 0 {
-            var candidate = index + step
-            while KeyboardPage.allCases.indices.contains(candidate),
-                  KeyboardPage.allCases[candidate].isLockedInM1 {
-                candidate += step
-            }
-            guard KeyboardPage.allCases.indices.contains(candidate) else {
-                break
-            }
-            index = candidate
-            targetIndex = candidate
-            remaining -= 1
-        }
-
-        if let targetIndex, KeyboardPage.allCases[targetIndex] != selectedPage {
-            selectedPage = KeyboardPage.allCases[targetIndex]
+        let pages = KeyboardPage.allCases
+        guard let current = pages.firstIndex(of: selectedPage) else { return }
+        let step = min(max(delta, -pages.count), pages.count)
+        let target = pages[min(max(current + step, 0), pages.count - 1)]
+        if target != selectedPage {
+            selectedPage = target
             isPagePinned = false
         }
     }
@@ -275,7 +220,6 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     }
 
     public mutating func togglePin(on page: KeyboardPage) {
-        guard !page.isLockedInM1 else { return }
         activeVariantKey = nil
         selectedPage = page
         isPagePinned.toggle()
@@ -284,7 +228,6 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     public mutating func activateKey(_ key: KeyDef, onKey: (String) -> Void) {
         guard !isTrackpadActive else { return }
         activeVariantKey = nil
-        guard key.category != .empty, key.category != .lock else { return }
         onKey(key.label)
         let isPersistentOrOp = KeyboardPage.operatorRow.contains(key) || KeyboardPage.persistentRow.contains(key)
         if autoReturnToBasic && !isPagePinned && selectedPage != .basic && !isPersistentOrOp {
@@ -317,7 +260,7 @@ public struct KeyboardInteractionState: Equatable, Sendable {
     }
 
     public mutating func longPressKey(_ key: KeyDef) {
-        guard key.category != .empty, key.category != .lock, key.hasVariants else {
+        guard key.hasVariants else {
             activeVariantKey = nil
             return
         }
