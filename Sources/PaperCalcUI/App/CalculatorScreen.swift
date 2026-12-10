@@ -70,10 +70,13 @@ public struct CalculatorScreen: View {
     @State private var pinnedGraphFormula: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    private let forcesDarkAppearance: Bool
+    private var chosenColorScheme: ColorScheme? { forcesDarkAppearance ? .dark : appearance.colorScheme }
     @State private var labelHolder = MathLabelHolder()
     @State private var cachedBeforeRect: CGRect = .zero
 
     public init(enableAnimation: Bool = true, initiallyShowingGraph: Bool = false,
+                forcesDarkAppearance: Bool = false,
                 squareRoot: ((String) throws -> String)? = nil,
                 squareRootFraction: ((String, String) throws -> String)? = nil,
                 asynchronousSquareRoot: (@Sendable (String, String) async throws -> String)? = nil,
@@ -103,6 +106,7 @@ public struct CalculatorScreen: View {
                 hyperbolic: ((String, String, String) throws -> String)? = nil,
                 exponential: ((Bool, String, String) throws -> String)? = nil) {
         self.asynchronousExpansion = asynchronousExpansion
+        self.forcesDarkAppearance = forcesDarkAppearance
         self._model = State(initialValue: CalculatorScreenModel(
             enableAnimation: enableAnimation, squareRoot: squareRoot, squareRootFraction: squareRootFraction,
             asynchronousSquareRoot: asynchronousSquareRoot, asynchronousNthRoot: asynchronousNthRoot,
@@ -143,7 +147,7 @@ public struct CalculatorScreen: View {
             }
         }
         .tint(SemanticColors.accent)
-        .preferredColorScheme(appearance.colorScheme)
+        .preferredColorScheme(chosenColorScheme)
 
         #if os(macOS)
         .focusable()
@@ -298,7 +302,7 @@ public struct CalculatorScreen: View {
             }) {
                 isShowingGraph = false
             }
-            .preferredColorScheme(appearance.colorScheme ?? (colorScheme == .dark ? .dark : nil))
+            .preferredColorScheme(chosenColorScheme ?? (colorScheme == .dark ? .dark : nil))
         }
         #elseif canImport(Charts)
         .sheet(isPresented: $isShowingGraph) {
@@ -564,7 +568,7 @@ public struct CalculatorScreen: View {
             },
             onDone: { isShowingSettings = false }
         )
-        .preferredColorScheme(appearance.colorScheme)
+        .preferredColorScheme(chosenColorScheme)
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 460)
         #endif
