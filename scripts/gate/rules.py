@@ -1,14 +1,17 @@
 import io
 import re
 import subprocess
+import sys
 import tokenize
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 CORE_MODULES = ("Sources/MathEditorCore", "Sources/MathSolverCore")
 SOURCE_ROOTS = ("Sources", "ios")
 BASELINE_REFS = ("main", "origin/main")
 UI_TEST_MARKER = "UITests/"
 FORMULA_VIEWS = ("MathFormula(", "ResultValue(")
+BRAND_SCRIPT = "scripts/brand/make_icons.py"
+BRAND_CATALOG = "ios/PaperCalcApp/Assets.xcassets"
 QUERIES = frozenset(
     "buttons staticTexts textFields searchFields textViews otherElements images switches scrollViews collectionViews windows".split()
 )
@@ -624,12 +627,22 @@ def unreachable_menu_problems(repo, base):
     ]
 
 
+def brand_asset_problems(repo, base):
+    if not (repo / BRAND_SCRIPT).is_file():
+        return []
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "brand"))
+    import make_icons
+
+    return [f"{BRAND_CATALOG}: {problem}" for problem in make_icons.check_catalog(repo / BRAND_CATALOG)]
+
+
 CHECKS = (
     comment_problems,
     core_module_problems,
     removed_identifier_problems,
     unknown_query_problems,
     unreachable_menu_problems,
+    brand_asset_problems,
 )
 
 
