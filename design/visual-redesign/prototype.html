@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PaperCalc 视觉改版原型</title>
+<style>
+:root{--font:-apple-system,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--math:"Latin Modern Math","Cambria Math","Cambria",serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#e9eaee;color:#111;padding:36px 40px 60px;width:1640px}
+h1{font-size:28px;margin-bottom:6px}
+.lead{color:#555;font-size:15px;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(4,360px);gap:56px 40px}
+.shot h2{font-size:16px;margin-bottom:4px}
+.shot p{font-size:12.5px;color:#666;margin-bottom:10px;height:34px;line-height:1.35}
+.phone{--bg:#f2f2f7;--card:#fff;--ink:#111;--ink2:#8a8a93;--accent:#2f6bff;--tint:rgba(47,107,255,.12);--sep:rgba(60,60,67,.14);--kb:#d9dce3;--num:#fff;--op:#e9ecf2;--struct:#e6f0ff;--fn:#f4f4f6;--ctl:#c9ced9;--shadow:rgba(0,0,0,.18);--err:#e0412f;width:360px;height:780px;border-radius:46px;overflow:hidden;background:var(--bg);color:var(--ink);border:7px solid #1c1c1e;position:relative;display:flex;flex-direction:column;box-shadow:0 12px 34px rgba(0,0,0,.16)}
+.phone.dark{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--ink2:#8e8e93;--accent:#5e8bff;--tint:rgba(94,139,255,.22);--sep:rgba(120,120,128,.32);--kb:#141416;--num:#3a3a3d;--op:#2c3039;--struct:#233254;--fn:#2a2a2e;--ctl:#4a4d55;--shadow:rgba(0,0,0,.6);--err:#ff6b5b}
+.status{height:42px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font-weight:600;font-size:14px;flex:none}
+.batt{width:24px;height:11px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.batt::after{content:"";position:absolute;inset:1.5px;background:currentColor;border-radius:1px}
+.nav{height:46px;display:flex;align-items:center;padding:0 14px;gap:16px;flex:none}
+.capsule{background:var(--tint);color:var(--accent);font-weight:700;font-size:13px;border-radius:20px;padding:6px 13px;letter-spacing:.4px}
+.spacer{flex:1}
+.nav svg{width:21px;height:21px;stroke:var(--accent);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.content{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;padding:2px 12px 9px;overflow:hidden}
+.card{background:var(--card);border-radius:16px;padding:9px 16px}
+.editor{height:96px;display:flex;align-items:center;font-family:var(--math);font-size:31px;gap:9px;flex:none}
+.result{display:flex;flex-direction:column;gap:2px;flex:none}
+.result .head{display:flex;justify-content:space-between;align-items:center}
+.seg{display:inline-flex;background:var(--sep);border-radius:9px;padding:2px;font-size:12px}
+.seg span{padding:4px 13px;border-radius:7px;color:var(--ink)}
+.seg span.on{background:var(--card);box-shadow:0 1px 3px var(--shadow);font-weight:600}
+.dark .seg span.on{background:#636366}
+.value{font-family:var(--math);font-size:29px;text-align:right;line-height:1.05}
+.label{font-size:12px;color:var(--ink2)}
+.recent{flex:1;min-height:0;display:flex;flex-direction:column}
+.recent .label{padding:0 4px 5px}
+.rows{background:var(--card);border-radius:16px;overflow:hidden;flex:1}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 16px;border-bottom:.5px solid var(--sep);font-family:var(--math);font-size:16px;min-height:38px}
+.row:last-child{border-bottom:0}
+.row b{font-weight:400;color:var(--ink2)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.08;font-size:.82em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px 1px}
+.frac>span:last-child{padding:1px 4px 0}
+.rad{display:inline-block;border-top:1.5px solid currentColor;padding:0 2px}
+i{font-style:italic}
+.box{border:1.6px solid var(--accent);background:var(--tint);border-radius:5px;padding:0 4px}
+.caret{display:inline-block;width:2px;height:.95em;background:var(--accent);vertical-align:middle}
+.kb{background:var(--kb);padding:7px 6px 20px;flex:none}
+.tabs{display:flex;background:var(--sep);border-radius:9px;padding:2px;margin-bottom:7px}
+.tabs span{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:7px;color:var(--ink)}
+.tabs span.on{background:var(--num);font-weight:600;box-shadow:0 1px 3px var(--shadow)}
+.keys{display:flex;flex-direction:column;gap:6px;height:294px}
+.pagearea{display:flex;flex-direction:column;gap:6px;height:194px}
+.kr{display:flex;gap:6px;flex:1}
+.kr.fixed{flex:none;height:44px}
+.key{flex:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 1px 0 var(--shadow);background:var(--fn)}
+.key.n{background:var(--num);font-size:21px}
+.key.o{background:var(--op);font-size:20px}
+.key.s{background:var(--struct)}
+.key.c{background:var(--ctl)}
+.key.e{background:var(--accent);color:#fff;font-weight:700;font-size:22px}
+.key.pressed{transform:scale(.92);filter:brightness(.9)}
+.key svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pill{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:9px 12px;font-size:13px;flex:none}
+.pill .msg{color:var(--err);flex:1;font-weight:600}
+.btn{background:var(--tint);color:var(--accent);border-radius:14px;padding:5px 11px;font-weight:600;font-size:12.5px}
+.sheetwrap{position:absolute;inset:0;background:rgba(0,0,0,.28)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding:8px 14px 18px;gap:10px;overflow:hidden}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto}
+.sheethead{display:flex;justify-content:space-between;align-items:center}
+.sheethead h3{font-size:17px}
+.done{color:var(--accent);font-weight:600;font-size:15px}
+.large{font-size:30px;font-weight:700;padding:2px 4px}
+.group{font-size:12.5px;color:var(--ink2);font-weight:600;padding:2px 4px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--card);border-radius:13px;padding:8px 10px;display:flex;gap:9px;align-items:center}
+.ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--math);font-size:16px;flex:none}
+.tile b{font-size:13px;display:block}
+.tile small{font-size:10.5px;color:var(--ink2);display:block;line-height:1.25}
+.page{flex:1;display:flex;flex-direction:column;gap:10px;padding:0 14px 14px;overflow:hidden}
+.desc{font-size:13px;color:var(--ink2);line-height:1.45;padding:0 4px}
+.matrix{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cell{background:var(--bg);border-radius:9px;padding:9px;text-align:center;font-size:17px;font-family:var(--math)}
+.line{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;padding:10px 0;border-bottom:.5px solid var(--sep)}
+.line:last-child{border-bottom:0}
+.primary{background:var(--accent);color:#fff;text-align:center;border-radius:13px;padding:13px;font-weight:700;font-size:15.5px}
+.search{background:var(--sep);border-radius:10px;padding:8px 11px;font-size:14px;color:var(--ink2)}
+.swipe{display:flex;align-items:stretch;border-bottom:.5px solid var(--sep)}
+.swipe .row{flex:1;border:0}
+.del{background:#ff3b30;color:#fff;display:flex;align-items:center;padding:0 18px;font-size:14px}
+.graph{flex:1;position:relative;background:var(--card)}
+.fab{position:absolute;right:14px;bottom:20px;display:flex;flex-direction:column;background:var(--bg);border-radius:14px;box-shadow:0 4px 16px var(--shadow);overflow:hidden}
+.fab span{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:22px;border-bottom:.5px solid var(--sep)}
+.chip{position:absolute;left:14px;top:12px;background:var(--bg);border-radius:12px;padding:8px 12px;font-family:var(--math);font-size:17px;box-shadow:0 3px 12px var(--shadow)}
+.icons{display:flex;gap:18px;justify-content:center;padding-top:40px}
+.appicon{width:92px;height:92px;border-radius:22px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.iconcap{text-align:center;font-size:12px;color:#555;margin-top:8px}
+.launch{margin:40px auto 0;width:200px;height:340px;border-radius:26px;background:#fafafc;display:flex;align-items:center;justify-content:center;border:1px solid #ccc}
+</style>
+</head>
+<body>
+<h1>PaperCalc 视觉改版原型</h1>
+<div class="lead">2026-12-10 · 界面按此原型实现。系统字体、系统材质、原生导航和列表；只有公式用数学字体。</div>
+<div class="grid" id="grid"></div>
+<script>
+const I={
+undo:'<svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/></svg>',
+redo:'<svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6v1"/></svg>',
+clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>',
+grid:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
+gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.500V21M3 12h2.5M18.500 12H21M5.600 5.600l1.8 1.8M16.600 16.600l1.8 1.8M18.400 5.600l-1.8 1.800M7.400 16.600l-1.8 1.800"/></svg>',
+back:'<svg viewBox="0 0 24 24"><path d="M8 6h12v12H8l-5-6z"/><path d="m11.500 9.500 5 5m0-5-5 5"/></svg>',
+left:'<svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',
+right:'<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>'
+};
+const frac=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const root=a=>`√<span class="rad">${a}</span>`;
+const status=`<div class="status"><span>9:41</span><span class="batt"></span></div>`;
+const nav=`<div class="nav"><span class="capsule">DEG</span><span class="spacer"></span>${I.undo}${I.redo}${I.clock}${I.grid}${I.gear}</div>`;
+const k=(t,c='')=>({t,c});
+const pages={
+basic:[[k(frac('▭','▭'),'s'),k('x<sup>n</sup>','s'),k('x²','s'),k('7','n'),k('8','n'),k('9','n')],[k('√','s'),k('ⁿ√','s'),k('|x|','s'),k('4','n'),k('5','n'),k('6','n')],[k('π'),k('e'),k('%'),k('1','n'),k('2','n'),k('3','n')],[k('×10ⁿ'),k('x⁻¹'),k('n!'),k('0','n'),k('.','n'),k('(−)','n')]],
+fn:[[k('sin'),k('cos'),k('tan'),k('log'),k('logₐ','s'),k('eˣ')],[k('10ˣ'),k('nPr'),k('nCr'),k('mod'),k('|x|','s'),k('n!')],[k('π'),k('e'),k('%'),k('x⁻¹'),k('×10ⁿ')]],
+variables:[[k('A'),k('B'),k('C'),k('D'),k('E'),k('F')],[k('x'),k('y'),k('z'),k('STO→','c'),k('RCL','c'),k('Clr','c')]]
+};
+const kr=(row,extra='')=>`<div class="kr ${extra}">${row.map(x=>`<div class="key ${x.c}">${x.t}</div>`).join('')}</div>`;
+const keyboard=(page,idx)=>`<div class="kb"><div class="tabs">${['基础','函数','微积分','变量'].map((t,i)=>`<span class="${i===idx?'on':''}">${t}</span>`).join('')}</div><div class="keys"><div class="pagearea">${pages[page].map(r=>kr(r)).join('')}</div>${kr([k('(','o'),k(')','o'),k('+','o'),k('−','o'),k('×','o'),k('÷','o')],'fixed')}${kr([k(I.left,'c'),k(I.right,'c'),k('<small>ANS</small>','c'),k(I.back,'c'),k('<small>AC</small>','c'),k('=','e')],'fixed')}</div></div>`;
+const recent=`<div class="recent"><div class="label">最近 · 点一下插回</div><div class="rows"><div class="row"><span>${root('2')}</span><b>= ${root('2')}</b></div><div class="row"><span>sin(30)</span><b>= ${frac('1','2')}</b></div><div class="row"><span><i>x</i>² − 5<i>x</i> + 6 = 0</span><b><i>x</i> = 2, 3</b></div></div></div>`;
+const main=(dark,cls='')=>`<div class="phone ${dark?'dark':''} ${cls}">${status}${nav}<div class="content"><div class="card editor">${frac('1','3')}<span>+</span>${frac('1','<span class="box">6<span class="caret"></span></span>')}</div><div class="card result"><div class="head"><span class="label">结果</span><span class="seg"><span class="on">精确值</span><span>小数</span></span></div><div class="value">${frac('1','2')}</div></div>${recent}</div>${keyboard('basic',0)}</div>`;
+const diag=`<div class="phone">${status}${nav}<div class="content"><div class="card editor">3 + <span class="box"><span class="caret"></span></span></div><div class="pill"><span class="msg">请补齐算式</span><span class="btn">定位</span><span class="btn">填入 1</span></div>${recent}</div>${keyboard('fn',1)}</div>`;
+const tile=(color,glyph,name,sub)=>`<div class="tile"><span class="ico" style="background:${color}">${glyph}</span><span><b>${name}</b><small>${sub}</small></span></div>`;
+const tools=`<div class="phone">${status}<div class="page"><div class="sheethead"><h3 class="large">工具</h3><span class="done">完成</span></div><div class="group">方程</div><div class="tiles">${tile('#2f6bff','=','方程组','二元、三元一次')}</div><div class="group">代数</div><div class="tiles">${tile('#8e5cf7','( )','多项式展开','展开当前公式')}${tile('#8e5cf7','×','因式分解','分解当前公式')}${tile('#8e5cf7','≡','恒等式化简','三角与指数')}${tile('#8e5cf7',frac('a','b'),'有理式化简','约分')}${tile('#8e5cf7','i','复数','四则与开方')}</div><div class="group">微积分</div><div class="tiles">${tile('#f2994a','→','有限点极限','多项式与分式')}${tile('#f2994a','Σ','零点级数','麦克劳林展开')}${tile('#f2994a','∫','不定积分','常见函数')}</div><div class="group">矩阵与向量</div><div class="tiles">${tile('#12a594','▦','矩阵','至多 6×6')}${tile('#12a594','→','向量','点积与叉积')}</div><div class="group">统计与概率</div><div class="tiles">${tile('#e5484d','x̄','统计','均值与回归')}${tile('#e5484d','B','二项分布','概率计算')}${tile('#e5484d','G','几何分布','首次成功')}</div></div></div>`;
+const matrix=`<div class="phone">${status}<div class="page"><div class="sheethead"><h3 class="large">矩阵</h3><span class="done">完成</span></div><div class="desc">精确计算矩阵的加减乘、行列式、逆和幂。输入整数、小数或分数。</div><div class="card"><div class="line"><span>运算</span><span class="done">行列式 ⌄</span></div></div><div class="group">矩阵 A</div><div class="card"><div class="matrix"><div class="cell">3</div><div class="cell">1</div><div class="cell">4</div><div class="cell">2</div></div></div><div class="primary">计算</div><div class="card result"><span class="label">精确结果</span><div class="value">2</div></div></div></div>`;
+const history=`<div class="phone">${status}${nav}<div class="content"><div class="card editor">${frac('1','3')} + ${frac('1','6')}</div></div><div class="sheetwrap"><div class="sheet" style="top:190px"><div class="grab"></div><div class="sheethead"><h3>历史</h3><span class="done">完成</span></div><div class="search">⌕ 搜索公式或结果</div><div class="rows" style="flex:none"><div class="row"><span>${frac('1','3')} + ${frac('1','6')}</span><b>= ${frac('1','2')}</b></div><div class="swipe"><div class="row"><span>${root('2')}</span><b>= ${root('2')}</b></div><div class="del">删除</div></div><div class="row"><span>sin(30)</span><b>= ${frac('1','2')}</b></div><div class="row"><span><i>x</i>² − 5<i>x</i> + 6 = 0</span><b><i>x</i> = 2, 3</b></div><div class="row"><span>123 + 456</span><b>= 579</b></div></div></div></div></div>`;
+const settings=`<div class="phone">${status}<div class="page"><div class="sheethead"><h3 class="large">设置</h3><span class="done">完成</span></div><div class="group">计算</div><div class="card"><div class="line"><span>角度单位</span><span class="seg"><span class="on">角度</span><span>弧度</span></span></div><div class="line"><span>显示精度</span><span class="done">10 位 ⌄</span></div></div><div class="group">外观</div><div class="card"><div class="line"><span class="seg" style="width:100%"><span class="on" style="flex:1;text-align:center">跟随系统</span><span style="flex:1;text-align:center">浅色</span><span style="flex:1;text-align:center">深色</span></span></div></div><div class="group">关于</div><div class="card"><div class="line"><span>版本</span><span class="label">1.0</span></div><div class="line"><span>公式排版</span><span class="label">SwiftMath · Latin Modern</span></div></div></div></div>`;
+function graphSvg(){const w=346,h=600,X=x=>w/2+x*62,Y=y=>h/2-y*62;let g='';for(let i=-4;i<=4;i++){g+=`<path d="M${X(i)} 0V${h}M0 ${Y(i)}H${w}" stroke="rgba(130,130,140,.22)" />`}g+=`<path d="M${X(0)} 0V${h}M0 ${Y(0)}H${w}" stroke="#8e8e93" stroke-width="1.4"/>`;let d='';for(let x=-2.6;x<=2.6;x+=0.04){const y=x*x*x-3*x;d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="#2f6bff" stroke-width="2.8"/>`;for(const [x,y,t,c] of [[-1,2,'极大 (−1, 2)','#f2994a'],[1,-2,'极小 (1, −2)','#f2994a'],[-1.732,0,'','#e5484d'],[0,0,'','#e5484d'],[1.732,0,'','#e5484d']]){g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2"/>`;if(t)g+=`<text x="${X(x)+9}" y="${Y(y)-9}" font-size="12.500" fill="#555">${t}</text>`}return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${g}</svg>`}
+const graph=`<div class="phone">${status}<div class="nav"><span class="done">完成</span><span class="spacer"></span><b>函数图像</b><span class="spacer"></span><span class="done">固定</span></div><div class="graph">${graphSvg()}<div class="chip"><i>y</i> = <i>x</i>³ − 3<i>x</i></div><div class="fab"><span>+</span><span>−</span><span style="font-size:17px">↺</span></div></div></div>`;
+const appIcon=(bg,paper,ink,accent)=>`<svg class="appicon" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${bg}"/><rect x="170" y="150" width="684" height="724" rx="96" fill="${paper}"/><path d="M290 512h444" stroke="${ink}" stroke-width="54" stroke-linecap="round"/><path d="M462 300l50-42v176" stroke="${ink}" stroke-width="54" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="400" y="590" width="224" height="196" rx="40" fill="none" stroke="${accent}" stroke-width="44" stroke-dasharray="92 52"/></svg>`;
+const brand=`<div class="phone" style="background:#e9eaee;border-color:transparent;box-shadow:none"><div class="icons"><div>${appIcon('#2f6bff','#ffffff','#111111','#2f6bff')}<div class="iconcap">浅色</div></div><div>${appIcon('#0b1020','#1c1c1e','#f2f2f7','#5e8bff')}<div class="iconcap">深色</div></div><div>${appIcon('#000000','#2c2c2e','#e5e5ea','#aeaeb2')}<div class="iconcap">着色</div></div></div><div class="launch">${appIcon('#2f6bff','#ffffff','#111111','#2f6bff')}</div><div class="iconcap">启动画面：纯底色，深色模式用黑底</div></div>`;
+const shots=[
+['1 主屏 · 浅色','导航栏只剩图标和角度胶囊；结果按分数排版；下方是可点回的最近历史。',main(false)],
+['2 主屏 · 深色','同一套语义色，不另做深色稿。',main(true)],
+['3 检查提示与函数键盘','缺项时给出提示和一键修复；键少的页拉高行，不留空键。',diag],
+['4 工具页','主屏点一次进入，再点一次打开任一功能。公式过复杂时依赖公式的项置灰。',tools],
+['5 功能页统一模板','页头说明、输入区、一个主按钮、结果卡。矩阵为样板。',matrix],
+['6 历史半屏面板','可上拉；公式排版；搜索；左滑删除。',history],
+['7 设置页','角度、精度、外观、关于。重启后保留。',settings],
+['8 函数图像','图像占满屏幕；根和极值有标注；缩放和复位是浮动控件。',graph],
+['9 图标与启动画面','纸面上的分数和虚线格子，对应「按手写顺序输入」。',brand]
+];
+document.getElementById('grid').innerHTML=shots.map(s=>`<div class="shot"><h2>${s[0]}</h2><p>${s[1]}</p>${s[2]}</div>`).join('');
+</script>
+</body>
+</html>
