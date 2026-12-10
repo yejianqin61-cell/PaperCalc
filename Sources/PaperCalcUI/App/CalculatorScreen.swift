@@ -8,6 +8,8 @@ public struct CalculatorScreen: View {
     @State private var model: CalculatorScreenModel
     @State private var revision: Int = 0
     @State private var isShowingHistory = false
+    @State private var isShowingTools = false
+    @State private var pendingTool: CalculatorTool?
     @State private var isShowingLinearSystem = false
     @State private var isShowingMatrix = false
     @State private var matrixModel = MatrixCalculatorModel()
@@ -198,6 +200,19 @@ public struct CalculatorScreen: View {
                 .onChange(of: historyQuery) { query in historyEntries = model.historySearch(query) }
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
+        }
+        .sheet(isPresented: $isShowingTools, onDismiss: openPendingTool) {
+            ToolsView(
+                sections: ToolCatalog.sections(includingExpansion: asynchronousExpansion != nil),
+                isFormulaTooComplex: model.isFormulaTooComplex
+            ) { tool in
+                pendingTool = tool
+                isShowingTools = false
+            }
+            .presentationDetents([.medium, .large])
+            #if os(macOS)
+            .frame(minWidth: 480, minHeight: 560)
+            #endif
         }
         .sheet(isPresented: $isShowingLinearSystem) {
             LinearSystemView(model: $linearSystemModel) { precision in
@@ -455,94 +470,78 @@ public struct CalculatorScreen: View {
                 Label("历史", systemImage: "clock")
             }
             .accessibilityIdentifier("history-open")
-            toolsMenu
+            Button {
+                isShowingTools = true
+            } label: {
+                Label("工具", systemImage: "square.grid.2x2")
+            }
+            .accessibilityIdentifier("advanced-tools-open")
             settingsMenu
         }
     }
 
-    private var toolsMenu: some View {
-        Menu {
-            Button("方程组") {
-                linearSystemModel.setDisplayPrecision(model.displayPrecision)
-                isShowingLinearSystem = true
-            }
-            .accessibilityIdentifier("linear-system-open")
-            Button("函数图像") { openGraph() }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("open-graph-demo-button")
-            Divider()
-            Button("矩阵") { isShowingMatrix = true }
-                .accessibilityIdentifier("matrix-open")
-            Button("向量") { isShowingVector = true }
-                .accessibilityIdentifier("vector-open")
-            Button("统计") { isShowingStatistics = true }
-                .accessibilityIdentifier("statistics-open")
-            Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
-                .accessibilityIdentifier("unit-open")
-            Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
-                .accessibilityIdentifier("binomial-open")
-            Button("几何分布") { geometricModel.setDisplayPrecision(model.displayPrecision); isShowingGeometric = true }
-                .accessibilityIdentifier("geometric-open")
-            if asynchronousExpansion != nil {
-                Button("多项式展开") {
-                    expansionSnapshot = model.graphSnapshot
-                    expansionDisplaySnapshot = model.snapshot
-                    isShowingExpansion = true
-                }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("expansion-open")
-            }
-            Button("因式分解") {
-                factorizationSnapshot = model.graphSnapshot
-                factorizationDisplaySnapshot = model.snapshot
-                isShowingFactorization = true
-            }
-            .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("factorization-open")
-            Button("恒等式化简") {
-                trigonometricIdentitySnapshot = model.graphSnapshot
-                trigonometricIdentityDisplaySnapshot = model.snapshot
-                isShowingTrigonometricIdentity = true
-            }
-            .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("trigonometric-identity-open")
-            Button("有理式化简") {
-                rationalCancellationSnapshot = model.graphSnapshot
-                rationalCancellationDisplaySnapshot = model.snapshot
-                isShowingRationalCancellation = true
-            }
-            .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("rational-cancellation-open")
-            Button("有限点极限") {
-                limitSnapshot = model.graphSnapshot
-                limitDisplaySnapshot = model.snapshot
-                limitDegrees = model.angleUnit == .deg
-                isShowingPolynomialLimit = true
-            }
-            .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("polynomial-limit-open")
-            Button("零点级数") {
-                seriesSnapshot = model.graphSnapshot
-                seriesDisplaySnapshot = model.snapshot
-                seriesDegrees = model.angleUnit == .deg
-                isShowingSeries = true
-            }
-            .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("series-open")
-            Button("不定积分") {
-                antiderivativeSnapshot = model.graphSnapshot
-                antiderivativeDisplaySnapshot = model.snapshot
-                antiderivativeDegrees = model.angleUnit == .deg
-                isShowingAntiderivative = true
-            }
-            .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("antiderivative-open")
-            Button("复数") { isShowingComplex = true }
-                .accessibilityIdentifier("complex-open")
-        } label: {
-            Label("工具", systemImage: "square.grid.2x2")
+    private func openPendingTool() {
+        guard let tool = pendingTool else { return }
+        pendingTool = nil
+        open(tool)
+    }
+
+    private func open(_ tool: CalculatorTool) {
+        switch tool {
+        case .linearSystem:
+            linearSystemModel.setDisplayPrecision(model.displayPrecision)
+            isShowingLinearSystem = true
+        case .expansion:
+            expansionSnapshot = model.graphSnapshot
+            expansionDisplaySnapshot = model.snapshot
+            isShowingExpansion = true
+        case .factorization:
+            factorizationSnapshot = model.graphSnapshot
+            factorizationDisplaySnapshot = model.snapshot
+            isShowingFactorization = true
+        case .identity:
+            trigonometricIdentitySnapshot = model.graphSnapshot
+            trigonometricIdentityDisplaySnapshot = model.snapshot
+            isShowingTrigonometricIdentity = true
+        case .rationalCancellation:
+            rationalCancellationSnapshot = model.graphSnapshot
+            rationalCancellationDisplaySnapshot = model.snapshot
+            isShowingRationalCancellation = true
+        case .complex:
+            isShowingComplex = true
+        case .limit:
+            limitSnapshot = model.graphSnapshot
+            limitDisplaySnapshot = model.snapshot
+            limitDegrees = model.angleUnit == .deg
+            isShowingPolynomialLimit = true
+        case .series:
+            seriesSnapshot = model.graphSnapshot
+            seriesDisplaySnapshot = model.snapshot
+            seriesDegrees = model.angleUnit == .deg
+            isShowingSeries = true
+        case .antiderivative:
+            antiderivativeSnapshot = model.graphSnapshot
+            antiderivativeDisplaySnapshot = model.snapshot
+            antiderivativeDegrees = model.angleUnit == .deg
+            isShowingAntiderivative = true
+        case .matrix:
+            isShowingMatrix = true
+        case .vector:
+            isShowingVector = true
+        case .statistics:
+            isShowingStatistics = true
+        case .binomial:
+            binomialModel.setDisplayPrecision(model.displayPrecision)
+            isShowingBinomial = true
+        case .geometric:
+            geometricModel.setDisplayPrecision(model.displayPrecision)
+            isShowingGeometric = true
+        case .unitConversion:
+            unitConversionModel.setDisplayPrecision(model.displayPrecision)
+            isShowingUnitConversion = true
+        case .graph:
+            openGraph()
         }
-        .accessibilityIdentifier("advanced-tools-open")
     }
 
     private var settingsMenu: some View {
