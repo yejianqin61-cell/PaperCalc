@@ -95,6 +95,7 @@ public struct MathEditorView: View {
     public let onSelectCursor: ((Cursor) -> Void)?
     public let onSelectRange: ((Cursor, Cursor) -> Void)?
     public let onAccessibilityMove: ((Int) -> Void)?
+    public let minimumHeight: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -111,7 +112,8 @@ public struct MathEditorView: View {
         labelHolder: MathLabelHolder? = nil,
         onSelectCursor: ((Cursor) -> Void)? = nil,
         onSelectRange: ((Cursor, Cursor) -> Void)? = nil,
-        onAccessibilityMove: ((Int) -> Void)? = nil
+        onAccessibilityMove: ((Int) -> Void)? = nil,
+        minimumHeight: CGFloat = 140
     ) {
         self.snapshot = snapshot
         self.selection = selection
@@ -122,6 +124,7 @@ public struct MathEditorView: View {
         self.onSelectCursor = onSelectCursor
         self.onSelectRange = onSelectRange
         self.onAccessibilityMove = onAccessibilityMove
+        self.minimumHeight = minimumHeight
     }
 
     public var body: some View {
@@ -195,7 +198,7 @@ public struct MathEditorView: View {
                 }
             }
         }
-        .frame(minHeight: 140)
+        .frame(minHeight: minimumHeight)
         .background(
             RoundedRectangle(cornerRadius: 12)
                 .fill(SemanticColors.editorBg)

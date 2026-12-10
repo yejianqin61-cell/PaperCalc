@@ -124,129 +124,21 @@ public struct CalculatorScreen: View {
             let isWide = CalculatorLayout.historySidebarWidth(availableWidth: Double(proxy.size.width), requested: true) > 0
             let sidebarWidth = CGFloat(CalculatorLayout.historySidebarWidth(availableWidth: Double(proxy.size.width), requested: showHistorySidebar))
             HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                topToolbar(isWide: isWide)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 8)
-                    .padding(.bottom, 6)
-
-                editorCard
-                    .padding(.horizontal, 10)
-
-                if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
-                    uiTestProbes
+                NavigationStack {
+                    calculatorColumn(width: proxy.size.width - sidebarWidth, height: proxy.size.height)
+                        .toolbar { calculatorToolbar(isWide: isWide) }
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
                 }
-
-                VStack(spacing: 8) {
-                    diagnosticPanel
-                    resultPanel
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-
-                if model.hasDerivativeResult {
-                    if let steps = model.derivativeExplanation {
-                        DisclosureGroup("求导详解") {
-                            VStack(alignment: .leading, spacing: 4) {
-                                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                                    Text("\(index + 1). \(step)")
-                                        .font(.caption)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
-                            .accessibilityIdentifier("derivative-explanation-steps")
-                        }
-                        .font(.caption)
-                        .padding(.horizontal, 16)
-                        .accessibilityIdentifier("derivative-explanation")
-                    } else {
-                        Text("此题暂不支持详解")
-                            .font(.caption)
-                            .foregroundStyle(SemanticColors.inkSecondary)
-                            .accessibilityIdentifier("derivative-explanation-unavailable")
-                    }
-                }
-
-                if let steps = model.equationExplanation {
-                    DisclosureGroup("解方程详解") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                                Text("\(index + 1). \(step)")
-                                    .font(.caption)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                        .accessibilityIdentifier("equation-explanation-steps")
-                    }
-                    .font(.caption)
-                    .padding(.horizontal, 16)
-                    .accessibilityIdentifier("equation-explanation")
-                }
-
-                if !model.isFormulaTooComplex &&
-                    ((try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
-                     (try? NumericLogEquation.compile(model.snapshot)) != nil) {
-                    Button("区间数值求解") { isShowingNumericEquation = true }
-                        .font(.caption)
-                        .accessibilityIdentifier("numeric-equation-open")
-                }
-
-                if model.isUsingHistoricalVariables {
-                    Text("使用历史变量值；编辑公式后使用当前变量")
-                        .font(.caption).foregroundStyle(SemanticColors.inkSecondary)
-                        .accessibilityIdentifier("history-variable-context")
-                }
-                if let message = model.variableMessage {
-                    Text(message).font(.caption).foregroundStyle(SemanticColors.inkSecondary)
-                        .accessibilityIdentifier("variable-message")
-                }
-                if let error = model.answerError {
-                    Text(error).font(.caption).foregroundStyle(.red)
-                        .accessibilityIdentifier("answer-error")
-                }
-                if let error = model.historyError {
-                    Text(error).font(.caption).foregroundStyle(.red)
-                        .accessibilityIdentifier("history-error")
-                    if model.needsHistoryReadRetry {
-                        Button("重试读取历史") { retryHistoryRead() }
-                            .font(.caption)
-                            .accessibilityIdentifier("history-retry-read")
-                    }
-                    if let notice = model.pendingHistoryNotice {
-                        Text(notice).font(.caption).foregroundStyle(.red)
-                            .accessibilityIdentifier("history-pending-notice")
-                        Button("重试保存历史") { _ = model.retryPendingHistorySaves() }
-                            .font(.caption)
-                            .accessibilityIdentifier("history-retry-save")
-                    }
-                }
-
-                Spacer(minLength: 4)
-
-                KeyboardView(
-                    onTrackpad: { event in
-                        model.handleTrackpad(event, in: labelHolder.label)
-                    },
-                    onKey: { keyLabel in
-                        focusEditor()
-                        model.reduceMotion = reduceMotion
-                        if keyLabel == "▭/▭" {
-                            capturePreAbsorbRectIfNeeded()
-                        }
-                        model.sendKey(keyLabel)
-                        revision &+= 1
-                    }
-                )
-                .frame(height: KeyboardView.totalHeight(forScreenWidth: proxy.size.width - sidebarWidth))
-            }
-            .frame(width: proxy.size.width - sidebarWidth)
-            .frame(maxHeight: .infinity)
-            .background(SemanticColors.screenBg.ignoresSafeArea())
+                .frame(width: proxy.size.width - sidebarWidth)
                 if sidebarWidth > 0 {
                     historySidebar.frame(width: sidebarWidth)
                 }
             }
         }
+        .tint(SemanticColors.accent)
+
         #if os(macOS)
         .focusable()
         .focused($focusTarget, equals: .editor)
@@ -405,149 +297,262 @@ public struct CalculatorScreen: View {
         #endif
     }
 
-    private func topToolbar(isWide: Bool) -> some View {
-        HStack(spacing: 8) {
+    private func calculatorColumn(width: CGFloat, height: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            editorCard(availableHeight: height)
+                .padding(.horizontal, 10)
+
+            ScrollView {
+                VStack(spacing: 8) {
+                    if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                        uiTestProbes
+                    }
+                    diagnosticPanel
+                    resultPanel
+                    explanationPanel
+                    noticePanel
+                }
+                .padding(.horizontal, 10)
+            }
+
+            KeyboardView(
+                onTrackpad: { event in
+                    model.handleTrackpad(event, in: labelHolder.label)
+                },
+                onKey: { keyLabel in
+                    focusEditor()
+                    model.reduceMotion = reduceMotion
+                    if keyLabel == "▭/▭" {
+                        capturePreAbsorbRectIfNeeded()
+                    }
+                    model.sendKey(keyLabel)
+                    revision &+= 1
+                }
+            )
+            .frame(height: KeyboardView.totalHeight(forScreenWidth: width))
+        }
+        .padding(.top, 4)
+        .background(SemanticColors.screenBg.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    private var explanationPanel: some View {
+        if model.hasDerivativeResult {
+            if let steps = model.derivativeExplanation {
+                DisclosureGroup("求导详解") {
+                    stepList(steps)
+                        .accessibilityIdentifier("derivative-explanation-steps")
+                }
+                .font(.caption)
+                .card()
+                .accessibilityIdentifier("derivative-explanation")
+            } else {
+                notice("此题暂不支持详解")
+                    .accessibilityIdentifier("derivative-explanation-unavailable")
+            }
+        }
+
+        if let steps = model.equationExplanation {
+            DisclosureGroup("解方程详解") {
+                stepList(steps)
+                    .accessibilityIdentifier("equation-explanation-steps")
+            }
+            .font(.caption)
+            .card()
+            .accessibilityIdentifier("equation-explanation")
+        }
+
+        if !model.isFormulaTooComplex &&
+            ((try? NumericTrigonometricEquation.compile(model.snapshot, degrees: model.angleUnit == .deg)) != nil ||
+             (try? NumericLogEquation.compile(model.snapshot)) != nil) {
+            Button("区间数值求解") { isShowingNumericEquation = true }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("numeric-equation-open")
+        }
+    }
+
+    @ViewBuilder
+    private var noticePanel: some View {
+        if model.isUsingHistoricalVariables {
+            notice("使用历史变量值；编辑公式后使用当前变量")
+                .accessibilityIdentifier("history-variable-context")
+        }
+        if let message = model.variableMessage {
+            notice(message)
+                .accessibilityIdentifier("variable-message")
+        }
+        if let error = model.answerError {
+            Text(error).font(.caption).foregroundStyle(.red)
+                .accessibilityIdentifier("answer-error")
+        }
+        if let error = model.historyError {
+            Text(error).font(.caption).foregroundStyle(.red)
+                .accessibilityIdentifier("history-error")
+            if model.needsHistoryReadRetry {
+                Button("重试读取历史") { retryHistoryRead() }
+                    .font(.caption)
+                    .accessibilityIdentifier("history-retry-read")
+            }
+            if let message = model.pendingHistoryNotice {
+                Text(message).font(.caption).foregroundStyle(.red)
+                    .accessibilityIdentifier("history-pending-notice")
+                Button("重试保存历史") { _ = model.retryPendingHistorySaves() }
+                    .font(.caption)
+                    .accessibilityIdentifier("history-retry-save")
+            }
+        }
+    }
+
+    private func notice(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(SemanticColors.inkSecondary)
+    }
+
+    private func stepList(_ steps: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                Text("\(index + 1). \(step)")
+                    .font(.caption)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var angleUnitPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        return .topBarLeading
+        #else
+        return .navigation
+        #endif
+    }
+
+    @ToolbarContentBuilder
+    private func calculatorToolbar(isWide: Bool) -> some ToolbarContent {
+        ToolbarItem(placement: angleUnitPlacement) {
             AngleUnitButton(angleUnit: model.angleUnit) {
                 model.toggleAngleUnit()
             }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                model.sendKey("↶")
+            } label: {
+                Label("撤销", systemImage: "arrow.uturn.backward")
+            }
+            Button {
+                model.sendKey("↷")
+            } label: {
+                Label("重做", systemImage: "arrow.uturn.forward")
+            }
+            Button {
+                openHistory(isWide: isWide)
+            } label: {
+                Label("历史", systemImage: "clock")
+            }
+            .accessibilityIdentifier("history-open")
+            toolsMenu
+            settingsMenu
+        }
+    }
 
+    private var toolsMenu: some View {
+        Menu {
             Button("方程组") {
                 linearSystemModel.setDisplayPrecision(model.displayPrecision)
                 isShowingLinearSystem = true
             }
-                .font(.system(size: 12))
-                .accessibilityIdentifier("linear-system-open")
-
-            Menu {
-                Button("矩阵") { isShowingMatrix = true }
-                    .accessibilityIdentifier("matrix-open")
-                Button("向量") { isShowingVector = true }
-                    .accessibilityIdentifier("vector-open")
-                Button("统计") { isShowingStatistics = true }
-                    .accessibilityIdentifier("statistics-open")
-                Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
-                    .accessibilityIdentifier("unit-open")
-                Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
-                    .accessibilityIdentifier("binomial-open")
-                Button("几何分布") { geometricModel.setDisplayPrecision(model.displayPrecision); isShowingGeometric = true }
-                    .accessibilityIdentifier("geometric-open")
-                if asynchronousExpansion != nil {
-                    Button("多项式展开") {
-                        expansionSnapshot = model.graphSnapshot
-                        expansionDisplaySnapshot = model.snapshot
-                        isShowingExpansion = true
-                    }
-                    .disabled(model.isFormulaTooComplex)
-                    .accessibilityIdentifier("expansion-open")
-                }
-                Button("因式分解") {
-                    factorizationSnapshot = model.graphSnapshot
-                    factorizationDisplaySnapshot = model.snapshot
-                    isShowingFactorization = true
+            .accessibilityIdentifier("linear-system-open")
+            Button("函数图像") { openGraph() }
+                .disabled(model.isFormulaTooComplex)
+                .accessibilityIdentifier("open-graph-demo-button")
+            Divider()
+            Button("矩阵") { isShowingMatrix = true }
+                .accessibilityIdentifier("matrix-open")
+            Button("向量") { isShowingVector = true }
+                .accessibilityIdentifier("vector-open")
+            Button("统计") { isShowingStatistics = true }
+                .accessibilityIdentifier("statistics-open")
+            Button("单位换算") { unitConversionModel.setDisplayPrecision(model.displayPrecision); isShowingUnitConversion = true }
+                .accessibilityIdentifier("unit-open")
+            Button("二项分布") { binomialModel.setDisplayPrecision(model.displayPrecision); isShowingBinomial = true }
+                .accessibilityIdentifier("binomial-open")
+            Button("几何分布") { geometricModel.setDisplayPrecision(model.displayPrecision); isShowingGeometric = true }
+                .accessibilityIdentifier("geometric-open")
+            if asynchronousExpansion != nil {
+                Button("多项式展开") {
+                    expansionSnapshot = model.graphSnapshot
+                    expansionDisplaySnapshot = model.snapshot
+                    isShowingExpansion = true
                 }
                 .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("factorization-open")
-                Button("恒等式化简") {
-                    trigonometricIdentitySnapshot = model.graphSnapshot
-                    trigonometricIdentityDisplaySnapshot = model.snapshot
-                    isShowingTrigonometricIdentity = true
-                }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("trigonometric-identity-open")
-                Button("有理式化简") {
-                    rationalCancellationSnapshot = model.graphSnapshot
-                    rationalCancellationDisplaySnapshot = model.snapshot
-                    isShowingRationalCancellation = true
-                }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("rational-cancellation-open")
-                Button("有限点极限") {
-                    limitSnapshot = model.graphSnapshot
-                    limitDisplaySnapshot = model.snapshot
-                    limitDegrees = model.angleUnit == .deg
-                    isShowingPolynomialLimit = true
-                }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("polynomial-limit-open")
-                Button("零点级数") {
-                    seriesSnapshot = model.graphSnapshot
-                    seriesDisplaySnapshot = model.snapshot
-                    seriesDegrees = model.angleUnit == .deg
-                    isShowingSeries = true
-                }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("series-open")
-                Button("不定积分") {
-                    antiderivativeSnapshot = model.graphSnapshot
-                    antiderivativeDisplaySnapshot = model.snapshot
-                    antiderivativeDegrees = model.angleUnit == .deg
-                    isShowingAntiderivative = true
-                }
-                .disabled(model.isFormulaTooComplex)
-                .accessibilityIdentifier("antiderivative-open")
-                Button("复数") { isShowingComplex = true }
-                    .accessibilityIdentifier("complex-open")
-            } label: {
-                Text("工具").font(.system(size: 12))
+                .accessibilityIdentifier("expansion-open")
             }
-            .accessibilityIdentifier("advanced-tools-open")
-
-            Button {
-                let comparison = model.latestGraphComparison()
-                graphHistoryPolynomial = pinnedGraphPolynomial ?? comparison?.polynomial
-                graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
-                isShowingGraphDemo = true
-            } label: {
-                Text("函数图像")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(SemanticColors.accent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(SemanticColors.cellActiveBg)
-                    )
+            Button("因式分解") {
+                factorizationSnapshot = model.graphSnapshot
+                factorizationDisplaySnapshot = model.snapshot
+                isShowingFactorization = true
             }
-            .buttonStyle(.plain)
             .disabled(model.isFormulaTooComplex)
-            .accessibilityIdentifier("open-graph-demo-button")
-
-            Menu {
-                precisionOptions(10...20)
-                Menu("21–30 位") {
-                    precisionOptions(21...30)
-                }
-            } label: {
-                Text("\(model.displayPrecision) 位")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(SemanticColors.accent)
+            .accessibilityIdentifier("factorization-open")
+            Button("恒等式化简") {
+                trigonometricIdentitySnapshot = model.graphSnapshot
+                trigonometricIdentityDisplaySnapshot = model.snapshot
+                isShowingTrigonometricIdentity = true
             }
-            .accessibilityLabel("显示精度")
-            .accessibilityValue("\(model.displayPrecision) 位有效数字")
-            .accessibilityIdentifier("calculation-precision")
-
-            Spacer()
-
-            Button("↶") { model.sendKey("↶") }
-                .accessibilityLabel("撤销")
-            Button("↷") { model.sendKey("↷") }
-                .accessibilityLabel("重做")
-            Button("历史") {
-                historyQuery = ""
-                historyEntries = model.historySearch("")
-                loadedHistoryRevision = model.historyRevision
-                if isWide {
-                    showHistorySidebar.toggle()
-                    if !showHistorySidebar { focusEditor() }
-                } else {
-                    showHistorySidebar = false
-                    isShowingHistory = true
-                }
+            .disabled(model.isFormulaTooComplex)
+            .accessibilityIdentifier("trigonometric-identity-open")
+            Button("有理式化简") {
+                rationalCancellationSnapshot = model.graphSnapshot
+                rationalCancellationDisplaySnapshot = model.snapshot
+                isShowingRationalCancellation = true
             }
-            .font(.system(size: 12))
-            .foregroundStyle(SemanticColors.inkSecondary)
-            .accessibilityIdentifier("history-open")
+            .disabled(model.isFormulaTooComplex)
+            .accessibilityIdentifier("rational-cancellation-open")
+            Button("有限点极限") {
+                limitSnapshot = model.graphSnapshot
+                limitDisplaySnapshot = model.snapshot
+                limitDegrees = model.angleUnit == .deg
+                isShowingPolynomialLimit = true
+            }
+            .disabled(model.isFormulaTooComplex)
+            .accessibilityIdentifier("polynomial-limit-open")
+            Button("零点级数") {
+                seriesSnapshot = model.graphSnapshot
+                seriesDisplaySnapshot = model.snapshot
+                seriesDegrees = model.angleUnit == .deg
+                isShowingSeries = true
+            }
+            .disabled(model.isFormulaTooComplex)
+            .accessibilityIdentifier("series-open")
+            Button("不定积分") {
+                antiderivativeSnapshot = model.graphSnapshot
+                antiderivativeDisplaySnapshot = model.snapshot
+                antiderivativeDegrees = model.angleUnit == .deg
+                isShowingAntiderivative = true
+            }
+            .disabled(model.isFormulaTooComplex)
+            .accessibilityIdentifier("antiderivative-open")
+            Button("复数") { isShowingComplex = true }
+                .accessibilityIdentifier("complex-open")
+        } label: {
+            Label("工具", systemImage: "square.grid.2x2")
         }
+        .accessibilityIdentifier("advanced-tools-open")
+    }
+
+    private var settingsMenu: some View {
+        Menu {
+            precisionOptions(10...20)
+            Menu("21–30 位") {
+                precisionOptions(21...30)
+            }
+        } label: {
+            Label("显示精度", systemImage: "gearshape")
+        }
+        .accessibilityLabel("显示精度")
+        .accessibilityValue("\(model.displayPrecision) 位有效数字")
+        .accessibilityIdentifier("calculation-precision")
     }
 
     private func precisionOptions(_ range: ClosedRange<Int>) -> some View {
@@ -556,6 +561,26 @@ public struct CalculatorScreen: View {
                 model.setDisplayPrecision(precision)
             }
         }
+    }
+
+    private func openHistory(isWide: Bool) {
+        historyQuery = ""
+        historyEntries = model.historySearch("")
+        loadedHistoryRevision = model.historyRevision
+        if isWide {
+            showHistorySidebar.toggle()
+            if !showHistorySidebar { focusEditor() }
+        } else {
+            showHistorySidebar = false
+            isShowingHistory = true
+        }
+    }
+
+    private func openGraph() {
+        let comparison = model.latestGraphComparison()
+        graphHistoryPolynomial = pinnedGraphPolynomial ?? comparison?.polynomial
+        graphHistoryFormula = pinnedGraphPolynomial == nil ? comparison?.formula : pinnedGraphFormula
+        isShowingGraphDemo = true
     }
 
     private var historySidebar: some View {
@@ -621,8 +646,14 @@ public struct CalculatorScreen: View {
         revision &+= 1
     }
 
-    private var editorCard: some View {
-        let displayed = displayedSnapshotAndOverlay()
+    private func editorHeight(for snapshot: EditorSnapshot, availableHeight: CGFloat) -> CGFloat {
+        let rows = FormulaValidator.isWithinComplexityLimits(snapshot) ? CalculatorLayout.formulaRows(snapshot.expression) : 1
+        return CGFloat(CalculatorLayout.editorHeight(rows: rows, availableHeight: Double(availableHeight)))
+    }
+
+    private func editorCard(availableHeight: CGFloat) -> some View {
+        let displayed = displayedSnapshotAndOverlay(availableHeight: availableHeight)
+        let height = editorHeight(for: displayed.snapshot, availableHeight: availableHeight)
         return MathEditorView(
             snapshot: displayed.snapshot,
             selection: FormulaValidator.isWithinComplexityLimits(displayed.snapshot) && displayed.snapshot == model.snapshot ? model.editor.selection : nil,
@@ -640,9 +671,10 @@ public struct CalculatorScreen: View {
             },
             onAccessibilityMove: { delta in
                 _ = model.moveCursorByAccessibilityStep(delta)
-            }
+            },
+            minimumHeight: height
         )
-        .frame(height: 170)
+        .frame(height: height)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
@@ -725,25 +757,29 @@ public struct CalculatorScreen: View {
         ) ?? .zero
     }
 
-    private func displayedSnapshotAndOverlay() -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {
+    private func fallbackAbsorbRect(editorHeight height: CGFloat) -> CGRect {
+        CGRect(x: 16, y: (height - 34) / 2, width: 24, height: 34)
+    }
+
+    private func displayedSnapshotAndOverlay(availableHeight: CGFloat) -> (snapshot: EditorSnapshot, opacity: Double, overlay: AbsorbVisualOverlay?) {
         guard FormulaValidator.isWithinComplexityLimits(model.snapshot) else { return (model.snapshot, 1.0, nil) }
         switch model.animator.stage {
         case .idle:
             return (model.snapshot, 1.0, nil)
 
         case let .flash(transition):
-            let flashRect = cachedBeforeRect == .zero
-                ? CGRect(x: 16, y: 65, width: 24, height: 34)
-                : cachedBeforeRect
+            let height = editorHeight(for: transition.beforeSnapshot, availableHeight: availableHeight)
+            let flashRect = cachedBeforeRect == .zero ? fallbackAbsorbRect(editorHeight: height) : cachedBeforeRect
             return (transition.beforeSnapshot, 1.0, AbsorbVisualOverlay(phase: .flash(rect: flashRect)))
 
         case let .fly(transition, progress):
             if reduceMotion {
                 return (transition.afterSnapshot, 1.0, nil)
             }
-            let startRect = cachedBeforeRect == .zero
-                ? CGRect(x: 16, y: 65, width: 24, height: 34)
-                : cachedBeforeRect
+            let beforeHeight = editorHeight(for: transition.beforeSnapshot, availableHeight: availableHeight)
+            let afterHeight = editorHeight(for: transition.afterSnapshot, availableHeight: availableHeight)
+            let capturedRect = cachedBeforeRect == .zero ? fallbackAbsorbRect(editorHeight: beforeHeight) : cachedBeforeRect
+            let startRect = capturedRect.offsetBy(dx: 0, dy: (afterHeight - beforeHeight) / 2)
             var endRect = CGRect(x: startRect.minX + 6, y: startRect.minY - 20, width: startRect.width, height: startRect.height * 0.8)
             if let label = labelHolder.label {
                 let afterConverted = SnapshotToMathList.convert(transition.afterSnapshot)

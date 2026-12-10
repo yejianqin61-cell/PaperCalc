@@ -65,8 +65,10 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
         let tooComplex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "算式过于复杂"), object: diagnostic)
         XCTAssertEqual(XCTWaiter.wait(for: [tooComplex], timeout: 10), .completed)
-        XCTAssertFalse(app.buttons["open-graph-demo-button"].isEnabled)
         app.buttons["advanced-tools-open"].tap()
+        let graph = app.buttons["open-graph-demo-button"]
+        XCTAssertTrue(graph.waitForExistence(timeout: 5))
+        XCTAssertFalse(graph.isEnabled)
         let factorization = app.buttons["factorization-open"]
         XCTAssertTrue(factorization.waitForExistence(timeout: 5))
         XCTAssertFalse(factorization.isEnabled)
@@ -304,6 +306,8 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(precision.waitForExistence(timeout: 15))
         precision.tap()
         app.buttons["15 位"].tap()
+        let tools = app.buttons["advanced-tools-open"]
+        tools.tap()
         let open = app.buttons["linear-system-open"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
@@ -335,6 +339,7 @@ final class PaperCalcAppUITests: XCTestCase {
         precision.tap()
         app.buttons["21–30 位"].tap()
         app.buttons["30 位"].tap()
+        tools.tap()
         open.tap()
         reveal(result)
         XCTAssertEqual(result.label, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
@@ -817,8 +822,11 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
         captured.append((name, png))
     }
 
+    let toolsBtn = app.buttons["advanced-tools-open"]
+    XCTAssertTrue(toolsBtn.waitForExistence(timeout: 15), "Tools menu should appear on main screen")
+    toolsBtn.tap()
     let openBtn = app.buttons["open-graph-demo-button"]
-    XCTAssertTrue(openBtn.waitForExistence(timeout: 15), "Open graph demo button should appear on main screen")
+    XCTAssertTrue(openBtn.waitForExistence(timeout: 5), "Open graph demo button should appear in the tools menu")
     openBtn.tap()
 
     let diag = app.staticTexts["graph-diagnostic"]
