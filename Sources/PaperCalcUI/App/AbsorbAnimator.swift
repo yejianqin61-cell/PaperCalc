@@ -827,12 +827,13 @@ public final class CalculatorScreenModel {
             return
         }
 
-        guard KeyMap.isSupportedByEditorCore(mapped) else {
-            return
-        }
-
         let before = editor.snapshot
-        editor.input(mapped)
+        if uiLabel == "log₂" {
+            insertBinaryLogarithm()
+        } else {
+            guard KeyMap.isSupportedByEditorCore(mapped) else { return }
+            editor.input(mapped)
+        }
         let after = editor.snapshot
         if before.expression != after.expression {
             restoredVariableBindings = nil
@@ -855,6 +856,12 @@ public final class CalculatorScreenModel {
                 }
             }
         }
+    }
+
+    private func insertBinaryLogarithm() {
+        editor.insertOperand(.log(base: [.number("2")], argument: []))
+        let argument = CursorPath(atom: editor.cursor.position - 1, slot: .argument)
+        _ = editor.moveCursor(to: Cursor(path: editor.cursor.path + [argument], position: 0))
     }
 
     private func refreshCalculation(for original: EditorSnapshot) {

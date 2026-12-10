@@ -125,7 +125,7 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
             ]
         case .calculus:
             return [
-                [Self.k("∫ₐᵇ", .structKey), Self.k("∫", .structKey), Self.k("Σ", .structKey), Self.k("d/dx", .structKey), Self.k("∞", .fn), Self.k("dx", .fn)],
+                [Self.k("∫ₐᵇ", .structKey), Self.k("∫", .structKey), Self.k("Σ", .structKey), Self.k("d/dx", .structKey), Self.k("π", .fn), Self.k("e", .fn)],
                 [Self.k("x", .variable), Self.k("y", .variable), Self.k("z", .variable), Self.k("t", .variable), Self.k("θ", .variable), Self.k("方程＝", .op)]
             ]
         case .variables:
