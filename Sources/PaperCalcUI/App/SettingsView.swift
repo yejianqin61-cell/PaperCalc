@@ -25,12 +25,16 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("计算") {
-                    Picker("角度单位", selection: Binding(get: { angleUnit }, set: { onSelectAngleUnit($0) })) {
-                        Text("角度 DEG").tag(AngleUnit.deg)
-                        Text("弧度 RAD").tag(AngleUnit.rad)
+                    LabeledContent("角度单位") {
+                        Picker("角度单位", selection: Binding(get: { angleUnit }, set: { onSelectAngleUnit($0) })) {
+                            Text("角度").tag(AngleUnit.deg)
+                            Text("弧度").tag(AngleUnit.rad)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityIdentifier("settings-angle-unit")
                     }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("settings-angle-unit")
                     LabeledContent("显示精度") {
                         precisionMenu
                     }
@@ -45,8 +49,8 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings-appearance")
                 }
                 Section("关于") {
-                    LabeledContent("名称", value: "PaperCalc")
                     LabeledContent("版本", value: version)
+                    LabeledContent("公式排版", value: "SwiftMath · Latin Modern")
                 }
             }
             .navigationTitle("设置")
