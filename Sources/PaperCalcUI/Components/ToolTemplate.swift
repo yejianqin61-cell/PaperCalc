@@ -108,6 +108,7 @@ struct ToolResultRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isStaticText)
+        .contentShape(Rectangle())
         .contextMenu {
             Button("复制") { Clipboard.copy(row.value) }
         }
@@ -167,6 +168,7 @@ struct ToolResultView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isStaticText)
+        .contentShape(Rectangle())
         .contextMenu {
             Button("复制") { Clipboard.copy(copyText) }
         }

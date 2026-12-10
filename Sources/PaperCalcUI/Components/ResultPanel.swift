@@ -58,6 +58,7 @@ struct ResultPanel: View {
                 resultElement(value)
             }
         }
+        .contentShape(Rectangle())
         .contextMenu {
             Button("复制") { Clipboard.copy(value) }
         }
