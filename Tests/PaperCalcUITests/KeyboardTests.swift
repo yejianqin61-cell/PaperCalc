@@ -47,7 +47,7 @@ final class KeyboardTests: XCTestCase {
         let expected: [String: [String]] = [
             "基础": ["▭/▭ xⁿ x² 7 8 9", "√ ⁿ√ |x| 4 5 6", "π e % 1 2 3", "×10ⁿ x⁻¹ n! 0 . (−)"],
             "函数": ["sin cos tan log logₐ eˣ", "10ˣ nPr nCr mod |x| n!", "π e % x⁻¹ ×10ⁿ"],
-            "微积分": ["∫ₐᵇ ∫ Σ d/dx ∞ dx", "x y z t θ 方程＝"],
+            "微积分": ["∫ₐᵇ ∫ Σ d/dx π e", "x y z t θ 方程＝"],
             "变量": ["A B C D E F", "x y z STO→ RCL Clr"]
         ]
         for page in KeyboardPage.allCases {

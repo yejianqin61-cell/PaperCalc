@@ -20,4 +20,16 @@ final class KeyboardCoverageTests: XCTestCase {
             XCTAssertEqual(silent, [])
         }
     }
+
+    func testBinaryLogarithmKeyWaitsForItsArgumentAndUndoesAsOneKey() async {
+        await MainActor.run {
+            let model = CalculatorScreenModel(enableAnimation: false)
+            model.sendKey("log₂")
+            model.sendKey("8")
+            XCTAssertEqual(model.snapshot.expression, [.log(base: [.number("2")], argument: [.number("8")])])
+            model.sendKey("↶")
+            model.sendKey("↶")
+            XCTAssertEqual(model.snapshot.expression, [])
+        }
+    }
 }
