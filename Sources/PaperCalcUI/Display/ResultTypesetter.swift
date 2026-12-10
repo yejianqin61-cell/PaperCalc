@@ -147,7 +147,8 @@ private indirect enum ResultNode {
                 continue
             }
             if next.hasPrefix("-") { next = "\\left(\(next)\\right)" }
-            if next.first?.isNumber == true {
+            let readsAsMixedNumber = next.hasPrefix("\\frac") && output.last?.isNumber == true
+            if next.first?.isNumber == true || readsAsMixedNumber {
                 output += "\\times " + next
             } else if next.first?.isLetter == true, endsWithCommand(output) {
                 output += " " + next
