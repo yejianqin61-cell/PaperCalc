@@ -19,6 +19,15 @@ public struct KeyDef: Equatable, Hashable, Sendable, Identifiable {
 
     public var hasVariants: Bool { !variants.isEmpty }
 
+    public var symbolName: String? {
+        switch label {
+        case "⌫": return "delete.left"
+        case "←": return "arrow.left"
+        case "→": return "arrow.right"
+        default: return nil
+        }
+    }
+
     /// Spoken names for symbols whose visible glyph does not describe the action.
     public var accessibilityLabel: String {
         switch label {

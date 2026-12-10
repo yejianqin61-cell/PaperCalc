@@ -21,6 +21,8 @@ public struct KeyboardMetrics: Sendable {
 public struct KeyboardView: View {
     @State private var interaction: KeyboardInteractionState
     @State private var suppressSameTouchTap: Bool = false
+    @State private var pressCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var isTrackpadGestureActive: Bool = false
     public let onTrackpad: ((TrackpadEvent) -> Void)?
     public let onKey: (String) -> Void
@@ -121,6 +123,7 @@ public struct KeyboardView: View {
                     }
                 }
             }
+            .sensoryFeedback(.impact(weight: .light), trigger: pressCount)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("keyboard-view")
         }
@@ -190,6 +193,7 @@ public struct KeyboardView: View {
     private func keyCell(_ key: KeyDef, height: CGFloat) -> some View {
         let button = Button {
             guard !interaction.isTrackpadActive && !suppressSameTouchTap else { return }
+            pressCount &+= 1
             interaction.activateKey(key, onKey: onKey)
         } label: {
             ZStack(alignment: .topTrailing) {
@@ -199,8 +203,7 @@ public struct KeyboardView: View {
                         RoundedRectangle(cornerRadius: 7)
                             .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.7)
                     )
-                Text(key.label)
-                    .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
+                keyFace(key)
                     .foregroundStyle(keyForeground(for: key.category))
                     .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -215,7 +218,7 @@ public struct KeyboardView: View {
             .frame(maxWidth: .infinity)
             .frame(height: height)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KeyPressStyle(reduceMotion: reduceMotion))
         .accessibilityLabel(key.accessibilityLabel)
         .accessibilityIdentifier("key-\(key.label)")
 
@@ -230,6 +233,17 @@ public struct KeyboardView: View {
             }
         } else {
             button
+        }
+    }
+
+    @ViewBuilder
+    private func keyFace(_ key: KeyDef) -> some View {
+        if let symbol = key.symbolName {
+            Image(systemName: symbol)
+                .font(.system(size: 18))
+        } else {
+            Text(key.label)
+                .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
         }
     }
 
@@ -293,6 +307,16 @@ public struct KeyboardView: View {
         case .eq: return SemanticColors.keyEqInk
         default: return SemanticColors.ink
         }
+    }
+}
+
+private struct KeyPressStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }
 
