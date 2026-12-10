@@ -132,6 +132,16 @@ public enum KeyboardPage: String, CaseIterable, Equatable, Hashable, Sendable, I
     }
 }
 
+public enum KeyboardLayout {
+    private static let pageRowSlots = 4
+
+    public static func pageRowHeight(rowCount: Int, keyHeight: Double, gap: Double) -> Double {
+        let rows = min(max(rowCount, 1), pageRowSlots)
+        let area = Double(pageRowSlots) * keyHeight + Double(pageRowSlots - 1) * gap
+        return (area - Double(rows - 1) * gap) / Double(rows)
+    }
+}
+
 public struct KeyboardSlotPosition: Equatable, Hashable, Sendable {
     public let row: Int
     public let column: Int

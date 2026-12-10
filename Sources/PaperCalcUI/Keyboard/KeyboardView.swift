@@ -169,11 +169,17 @@ public struct KeyboardView: View {
 
     private func keyGrid(metrics: KeyboardMetrics) -> some View {
         let rows = interaction.visibleRows
+        let pageRowCount = interaction.selectedPage.pageRows.count
+        let pageRowHeight = CGFloat(KeyboardLayout.pageRowHeight(
+            rowCount: pageRowCount,
+            keyHeight: Double(metrics.keyHeight),
+            gap: Double(metrics.gap)
+        ))
         return VStack(spacing: metrics.gap) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(spacing: metrics.gap) {
                     ForEach(row) { key in
-                        keyCell(key, height: metrics.keyHeight)
+                        keyCell(key, height: index < pageRowCount ? pageRowHeight : metrics.keyHeight)
                     }
                 }
             }
