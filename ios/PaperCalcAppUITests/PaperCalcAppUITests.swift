@@ -994,11 +994,10 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     Thread.sleep(forTimeInterval: 0.2)
     XCTAssertEqual(angleBtn.value as? String, "角度")
 
-    // 2. P3-04 Cases 1 & 2: Five tabs, locked 矩阵·统计 disabled, persistent row, and swipe skip across locked page
-    for tabTitle in ["基础", "函数", "微积分", "矩阵·统计", "变量"] {
+    for tabTitle in ["基础", "函数", "微积分", "变量"] {
         XCTAssertTrue(app.buttons["tab-\(tabTitle)"].exists, "Tab \(tabTitle) must be visible")
     }
-    XCTAssertFalse(app.buttons["tab-矩阵·统计"].isEnabled, "矩阵·统计 tab must be disabled in M1")
+    XCTAssertFalse(app.buttons["tab-矩阵·统计"].exists, "矩阵·统计 tab must be gone")
 
     let persistentIds = ["key-←", "key-→", "key-ANS", "key-⌫", "key-AC", "key-="]
     for id in persistentIds {
@@ -1016,12 +1015,6 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
         XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 微积分 page")
     }
 
-    // Tapping disabled 矩阵·统计 tab keeps keyboard on 微积分
-    app.buttons["tab-矩阵·统计"].tap()
-    Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertTrue(app.buttons["key-∫"].exists, "Tapping locked 矩阵·统计 tab must not leave 微积分")
-
-    // Horizontal swipe across empty row band: 微积分 <-> 变量 skipping 矩阵·统计
     let tabBottom = app.buttons["tab-微积分"].frame.maxY
     let opRowTop = app.buttons["key-("].frame.minY
     let emptyBandY = tabBottom + 0.75 * (opRowTop - tabBottom)
@@ -1029,14 +1022,14 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     let leftStart = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.82, dy: emptyBandY))
     let leftEnd = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.18, dy: emptyBandY))
     leftStart.press(forDuration: 0.06, thenDragTo: leftEnd)
-    XCTAssertTrue(app.buttons["key-A"].waitForExistence(timeout: 3), "Swiping left from 微积分 must skip 矩阵·统计 to 变量")
+    XCTAssertTrue(app.buttons["key-A"].waitForExistence(timeout: 3), "Swiping left from 微积分 must reach 变量")
     for id in persistentIds {
         XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 变量 page")
     }
     saveShot("p3-02-swipe-variables-page.png")
 
     leftEnd.press(forDuration: 0.06, thenDragTo: leftStart)
-    XCTAssertTrue(app.buttons["key-∫"].waitForExistence(timeout: 3), "Swiping right from 变量 must skip 矩阵·统计 to 微积分")
+    XCTAssertTrue(app.buttons["key-∫"].waitForExistence(timeout: 3), "Swiping right from 变量 must return to 微积分")
 
     // 3. P3-04 Cases 3 & 4 + P3-01 Case 4: Long-press sin & log variants, select logₐ -> input log₂ 8
     let diag = app.staticTexts["formula-diagnostic"]
