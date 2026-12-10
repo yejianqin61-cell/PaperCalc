@@ -1,0 +1,67 @@
+# 工程经验（2026-12-10）
+
+## 1. CI 任务几秒内全部失败，先看提示文字
+
+- **现象**：最近一次推送的三个任务在 3 秒内失败。重跑 run `47860086379` 里的 linux 任务，结果一样。
+- **原因**：任务根本没启动。GitHub 的提示是 "The job was not started because recent account payments have failed or your spending limit needs to be increased"。
+- **以后怎么做**：看到这句就别查代码，也别再重跑。只有账号主人能在 Billing & plans 里恢复。
+
+## 2. Windows 上编译不了 iOS
+
+- **现象**：本机是 Windows，编译不了 iOS。WSL 里只有 docker-desktop 发行版。
+- **原因**：iOS 编译需要 Xcode，Xcode 只能在 macOS 上运行。
+- **以后怎么做**：用本机现有的工具：Docker Desktop（`swift:6.0` 镜像）、Python 3.11、Node 24、gh。改完界面代码跑 `python scripts/gate/gate.py`。它在 Linux 容器里用桩模块（只有声明的假 SwiftUI、UIKit、SwiftMath 等）做类型检查。通过了也不等于在 Mac 上一定能编过。
+
+## 3. 容器里跑 Swift，用具名卷缓存构建目录
+
+- **现象**：改版前基线（`main`，`8384ea1`）在 Docker 里跑 `swift build` 和 `swift test`，1212 个测试全过，约 80 秒。
+- **原因**：构建目录缓存在具名卷里，可以重复使用。
+- **以后怎么做**：沿用具名卷。改版后的测试结果拿这个基线做对照。
+
+## 4. Docker 会在 NTFS 上留下 Windows 打不开的软链接
+
+- **现象**：Windows 上的 git 打不开 `.build/debug`，报 "Function not implemented"。
+- **原因**：Docker 在 NTFS 上生成的 `.build/debug` 是 WSL 软链接。
+- **以后怎么做**：删工作树之前，先单独删掉这个链接本身。
+
+## 5. 改版前的 UI 测试在 CI 上就没有全绿
+
+- **现象**：CI run `47855207129` 的 macOS 任务在 "Run Simulator vertical slice with recording" 这一步失败，退出码 65。
+- **原因**：待确认。
+- **以后怎么做**：以后 UI 测试失败，先和这次对比，别直接算到改版头上。从这次 run 下载的 7 张模拟器截图和一段 mp4，可以当改版前的对照。
+
+## 6. 只用 `-typecheck` 会漏错
+
+- **现象**：缺 `return`、属性未初始化、Swift 6 数据竞争，`swiftc -typecheck` 都查不出来。
+- **原因**：这些错误到 SIL 阶段才报。
+- **以后怎么做**：用 `swiftc -c` 编译。发现一种漏网的错误，就在 `scripts/gate/negative/` 加一个反例（故意写错、必须被拒的代码）。
+
+## 7. 全绿之后，还要证明门禁会变红
+
+- **现象**：阶段 0 做了两种验证。9 个反例全部被拒。把一个颜色名和一个方法名改错，门禁报出正确的文件和行号，退出码 1。
+- **原因**：只看全绿，分不清是代码没错，还是检查没起作用。
+- **以后怎么做**：新加一条检查时，同时给一个应该失败的例子。
+
+## 8. Linux 缺苹果平台的类型和接口，补在桩里
+
+- **现象**：Linux 的 Foundation 缺 `NSMapTable`、`CFIndex`、`CGLineCap`、`CGLineJoin`、`CGVector`。`NSPredicate(format:)` 标为不可用。
+- **原因**：Linux 版 Foundation 和苹果版不一样。
+- **以后怎么做**：缺的类型补在 `scripts/gate/stubs/PlatformShim`。不可用的接口，在桩里加同名重载。
+
+## 9. 桩写得不对，报错看起来像源码的错
+
+- **现象**：`CalculatorScreen` 报属性未初始化。UI 测试里的非主线程方法报隔离错误。
+- **原因**：问题在桩里。`FocusState`、`AppStorage` 的初始化器访问级别不对，`FocusState` 的默认初始化器没写在结构体本体里。XCUI 桩类没标 `@preconcurrency @MainActor`。
+- **以后怎么做**：门禁报了奇怪的错，先查桩。属性包装器的初始化器要核对访问级别和位置。
+
+## 10. 类型检查发现不了系统版本问题
+
+- **现象**：用了超出 iOS 17 / macOS 14 的 API，门禁不会报错。
+- **原因**：Linux 忽略 `@available`。
+- **以后怎么做**：用新 API 前人工查最低版本。桩里不放新 API。
+
+## 11. 容器里只跑 Swift，其余在宿主机跑
+
+- **现象**：`swift:6.0` 镜像里没有 python。从 Git Bash 调 docker，还要设 `MSYS_NO_PATHCONV=1`。
+- **原因**：镜像没装 python。Git Bash 会改写传给 docker 的路径。
+- **以后怎么做**：python 在宿主机跑。用 python 直接调 docker，不经过 Git Bash。
