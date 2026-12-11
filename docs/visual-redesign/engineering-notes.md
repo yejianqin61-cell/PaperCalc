@@ -130,4 +130,29 @@
 
 - **现象**：图像页去掉 Demo 命名时，漏掉了 `_isShowingGraphDemo`。提交前靠搜索发现。
 - **原因**：下划线也算单词的一部分，按单词边界匹配时匹配不到它。
-- **以后怎么做**：改完名后直接搜旧词本身。门禁规则还没有，阶段 6 的 P6-2 会加。
+- **以后怎么做**：改完名后直接搜旧词本身。门禁规则 `leftover_name_problems` 已不带单词边界扫描 `Demo` 和 `Prototype`。
+
+## 23. 原生 Linux 跑 Swift 增量构建，工作目录路径必须固定
+
+- **现象**：把 `.build` 软链到缓存目录、但每次在 `/tmp` 下新建随机名字的工作目录跑 `swift build` 时，第二次运行报 `PCH was compiled with module cache path ...` 失败。
+- **原因**：Swift 预编译头把工作目录的绝对路径写进了模块缓存（Docker 里之所以没遇到，是因为容器内路径永远叫 `/work`）。
+- **以后怎么做**：原生 Linux 门禁固定使用 `~/.cache/papercalc-gate/work`，每次清空除 `.build` 外的源码再解压，既隔离工作树又能数秒完成增量编译。
+
+## 24. Ubuntu 26.04 用户态装 Swift 6.0，补齐 `clang.cfg` 与 `libxml2.so.2`
+
+- **现象**：Ubuntu 26.04 自带 `libxml2.so.16`，不带 `gcc` 默认库目录；直接跑官方 Swift 6.0.3 包会报找不到 `crtbeginS.o` 和 `libxml2.so.2`。
+- **原因**：Swift 6.0.3 按 Ubuntu 24.04 ABI 链接 `libxml2.so.2`，内置 `clang` 依赖 GCC 的 `crtbeginS.o` 与 `libgcc.a`。
+- **以后怎么做**：无需 root，用 `micromamba` 在 `~/.local/conda/envs/papercalc` 装 `gcc`/`gxx`/`gmp`/`libxml2=2.13`，在 Swift `usr/bin/clang.cfg` 写明 `--gcc-install-dir` 与 `-fuse-ld=/usr/bin/ld`，并把 `libxml2.so.2`、`libiconv.so.2` 链进 Swift 的 `$ORIGIN/../lib/swift/linux`。
+
+## 25. Linux XCTest 里标了 `@MainActor` 的测试函数必须加 `async`
+
+- **现象**：`@MainActor func testFoo()` 在苹果 XCTest 和桩 `typecheck` 下都能编过，到了 Linux `swift test` 自动生成测试表时报隔离错误。
+- **原因**：Linux 的测试发现器按非隔离同步闭包引用同步测试函数，只有 `async` 测试才会切到主线程执行器。
+- **以后怎么做**：需要 `@MainActor` 的单元测试统一写成 `@MainActor func testFoo() async`，测试类加 `@unchecked Sendable`。
+
+## 26. 减少动态效果不仅要关动画，还要关掉按键缩放本身
+
+- **现象**：`KeyPressStyle` 原先只写了 `.animation(reduceMotion ? nil : ...)`，但 `.scaleEffect(isPressed ? 0.94 : 1)` 照样瞬间跳变缩放。
+- **原因**：关掉过渡动画只会让缩放变成无过渡跳变，并没有取消几何缩放。
+- **以后怎么做**：条件直接写进变形本身：`.scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)`。
+
