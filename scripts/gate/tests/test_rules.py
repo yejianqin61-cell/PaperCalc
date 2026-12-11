@@ -559,5 +559,22 @@ class OuterColorSchemeTests(unittest.TestCase):
         self.assertIn(rules.outer_color_scheme_problems, rules.CHECKS)
 
 
+class FixedFontTests(unittest.TestCase):
+    def test_a_fixed_system_font_size_is_reported_with_its_line(self):
+        text = source("Text(title)", "    .font(.system(size: 13))")
+        self.assertEqual(rules.fixed_font_lines(text), [2])
+
+    def test_a_dynamic_type_style_passes(self):
+        self.assertEqual(rules.fixed_font_lines(source("Text(title)", "    .font(.footnote)")), [])
+
+    def test_keyboard_and_editor_directories_are_allowed(self):
+        self.assertTrue("Sources/PaperCalcUI/Keyboard/KeyboardView.swift".startswith(rules.FIXED_FONT_ALLOWED))
+        self.assertTrue("Sources/PaperCalcUI/Editor/CellOverlay.swift".startswith(rules.FIXED_FONT_ALLOWED))
+        self.assertFalse("Sources/PaperCalcUI/Graph/GraphView.swift".startswith(rules.FIXED_FONT_ALLOWED))
+
+    def test_the_rules_stage_runs_the_check(self):
+        self.assertIn(rules.fixed_font_problems, rules.CHECKS)
+
+
 if __name__ == "__main__":
     unittest.main()

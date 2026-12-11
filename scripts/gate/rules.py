@@ -11,6 +11,8 @@ BASELINE_REFS = ("main", "origin/main")
 UI_TEST_MARKER = "UITests/"
 FORMULA_VIEWS = ("MathFormula(", "ResultValue(")
 LEFTOVER_NAME = re.compile(r"Demo|Prototype")
+FIXED_FONT = re.compile(r"\.system\s*\(\s*size\s*:")
+FIXED_FONT_ALLOWED = ("Sources/PaperCalcUI/Keyboard/", "Sources/PaperCalcUI/Editor/")
 BRAND_SCRIPT = "scripts/brand/make_icons.py"
 BRAND_CATALOG = "ios/PaperCalcApp/Assets.xcassets"
 QUERIES = frozenset(
@@ -685,6 +687,19 @@ def outer_color_scheme_problems(repo, base):
     ]
 
 
+def fixed_font_lines(text):
+    return [number for number, line in enumerate(text.split("\n"), 1) if FIXED_FONT.search(line)]
+
+
+def fixed_font_problems(repo, base):
+    return [
+        f"{name}:{number}: fixed font size outside formula and keyboard views; use a Dynamic Type style"
+        for name in current_files(repo, *SOURCE_ROOTS)
+        if is_app_source(name) and not name.startswith(CORE_MODULES + FIXED_FONT_ALLOWED)
+        for number in fixed_font_lines(read(repo, name))
+    ]
+
+
 def brand_asset_problems(repo, base):
     if not (repo / BRAND_SCRIPT).is_file():
         return []
@@ -705,6 +720,7 @@ CHECKS = (
     clipped_formula_problems,
     first_scroll_view_problems,
     leftover_name_problems,
+    fixed_font_problems,
 )
 
 
