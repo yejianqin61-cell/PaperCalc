@@ -34,18 +34,29 @@ def run(repo, filters=()):
         mounts = ["-v", f"{repo}:/src:ro", "-v", f"{BUILD_VOLUME}:/work/.build"]
         return container.run("swift", [*mounts, container.IMAGE, "bash", "-c", script(filters)])
     if container.has_native_linux_swift():
-        cache_build = Path.home() / ".cache" / "papercalc-gate" / "build"
+        cache_root = Path.home() / ".cache" / "papercalc-gate"
+        work = cache_root / "work"
+        cache_build = cache_root / "build"
         cache_build.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="papercalc-swift-", ignore_cleanup_errors=True) as temporary:
-            temp = Path(temporary)
-            work = temp / "work"
-            work.mkdir()
-            (work / ".build").symlink_to(cache_build)
+        work.mkdir(parents=True, exist_ok=True)
+        for child in list(work.iterdir()):
+            if child.name == ".build":
+                continue
+            if child.is_symlink() or child.is_file():
+                child.unlink()
+            else:
+                import shutil
+
+                shutil.rmtree(child)
+        build_link = work / ".build"
+        if not build_link.exists():
+            build_link.symlink_to(cache_build)
+        with tempfile.TemporaryDirectory(prefix="papercalc-swift-log-", ignore_cleanup_errors=True) as temporary:
             command = script(
                 filters,
                 source_dir=Path(repo).as_posix(),
                 work_dir=work.as_posix(),
-                log_file=(temp / "swift-test.log").as_posix(),
+                log_file=(Path(temporary) / "swift-test.log").as_posix(),
             )
             return container.run_shell("swift", command)
     return container.run("swift", [])
