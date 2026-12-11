@@ -1,12 +1,15 @@
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 GATE_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GATE_DIR))
 
+import container
 import swift_tests
 
 
@@ -32,6 +35,20 @@ class SwiftStageTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 2)
         self.assertIn(b"--filter", completed.stderr)
+
+    def test_native_linux_runner_is_used_when_docker_is_absent_and_swift_is_present(self):
+        with tempfile.TemporaryDirectory() as fake_bin:
+            for tool in ("bash", "swift", "swiftc"):
+                path = Path(fake_bin) / tool
+                path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+                path.chmod(0o755)
+            previous = os.environ.get("PATH", "")
+            os.environ["PATH"] = fake_bin
+            try:
+                if sys.platform.startswith("linux"):
+                    self.assertTrue(container.run_shell("probe", "exit 0"))
+            finally:
+                os.environ["PATH"] = previous
 
 
 if __name__ == "__main__":

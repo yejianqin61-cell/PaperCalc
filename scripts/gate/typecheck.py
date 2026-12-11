@@ -98,39 +98,40 @@ def stage_sources(repo, root):
     write(root / GENERATED / "PaperCalcUI" / "ResourceBundle.swift", RESOURCE_BUNDLE)
 
 
-def compiler(platform, flag):
+def compiler(platform, flag, output_dir=OUTPUT):
     words = ["swiftc", "-swift-version", "6", "-suppress-warnings"]
     if flag:
         words += ["-D", flag]
-    return words + ["-I", f"{OUTPUT}/shared", "-I", f"{OUTPUT}/{platform}"]
+    return words + ["-I", f"{output_dir}/shared", "-I", f"{output_dir}/{platform}"]
 
 
 def quoted(words):
     return " ".join(shlex.quote(word) for word in words)
 
 
-def build_step(root, unit, platform, flag):
-    directory = f"{OUTPUT}/{platform}"
-    words = compiler(platform, flag) + ["-parse-as-library", "-wmo", "-module-name", unit.module]
+def build_step(root, unit, platform, flag, output_dir=OUTPUT):
+    directory = f"{output_dir}/{platform}"
+    words = compiler(platform, flag, output_dir) + ["-parse-as-library", "-wmo", "-module-name", unit.module]
     words += ["-emit-module", "-emit-module-path", f"{directory}/{unit.module}.swiftmodule"]
     if unit.full:
         words += ["-c", "-o", f"{directory}/{unit.module}.o"]
     return f"step {platform}/{unit.module} " + quoted(words + swift_files(root, unit.sources))
 
 
-def reject_step(name, message, platform, flag):
-    words = compiler(platform, flag) + ["-module-name", "Sample", "-emit-sil", "-o", "/dev/null", f"{NEGATIVE}/{name}"]
+def reject_step(name, message, platform, flag, output_dir=OUTPUT):
+    words = compiler(platform, flag, output_dir) + ["-module-name", "Sample", "-emit-sil", "-o", "/dev/null", f"{NEGATIVE}/{name}"]
     return f"reject {platform}/{name} {shlex.quote(message)} " + quoted(words)
 
 
-SHELL_HELPERS = """cd /stage/src || exit 2
+def shell_helpers(src_dir):
+    return f"""cd {shlex.quote(src_dir)} || exit 2
 status=0
-step() {
+step() {{
   label=$1
   shift
   if "$@"; then echo "ok     $label"; else echo "FAILED $label"; return 1; fi
-}
-reject() {
+}}
+reject() {{
   label=$1
   expected=$2
   shift 2
@@ -144,20 +145,20 @@ reject() {
     printf '%s\\n' "$output"
     status=1
   fi
-}"""
+}}"""
 
 
-def script(root, negatives):
+def script(root, negatives, stage_dir="/stage", output_dir=OUTPUT):
     blocks = [("shared", None, SHARED)] + [(name, flag, group) for name, (flag, group) in PLATFORMS.items()]
-    lines = [SHELL_HELPERS, f"mkdir -p {quoted(f'{OUTPUT}/{name}' for name, _, _ in blocks)}"]
+    lines = [shell_helpers(f"{stage_dir}/src"), f"mkdir -p {quoted(f'{output_dir}/{name}' for name, _, _ in blocks)}"]
     for name, flag, group in blocks:
-        steps = " &&\n  ".join(build_step(root, unit, name, flag) for unit in group)
+        steps = " &&\n  ".join(build_step(root, unit, name, flag, output_dir) for unit in group)
         lines += [f"build_{name}() {{", f"  {steps}", "}"]
     lines += ["build_shared || exit 1"]
     for platform, (flag, _) in PLATFORMS.items():
         lines += [f"if build_{platform}; then"]
         lines += [
-            f"  {reject_step(name, message, platform, flag)}"
+            f"  {reject_step(name, message, platform, flag, output_dir)}"
             for name, message in sorted(negatives.items())
             if name.split("/")[0] in ("shared", platform)
         ]
@@ -173,9 +174,20 @@ def run(repo):
         stage = Path(temporary)
         root = stage / "src"
         stage_sources(repo, root)
-        write(stage / "typecheck.sh", script(root, negatives))
-        return container.run(
-            "typecheck",
-            ["-v", f"{stage}:/stage:ro", container.IMAGE, "bash", "/stage/typecheck.sh"],
-            rewrite=lambda line: line.replace("/stage/src/", ""),
-        )
+        if container.has_docker():
+            write(stage / "typecheck.sh", script(root, negatives))
+            return container.run(
+                "typecheck",
+                ["-v", f"{stage}:/stage:ro", container.IMAGE, "bash", "/stage/typecheck.sh"],
+                rewrite=lambda line: line.replace("/stage/src/", ""),
+            )
+        if container.has_native_linux_swift():
+            stage_posix = stage.as_posix()
+            script_path = stage / "typecheck.sh"
+            write(script_path, script(root, negatives, stage_dir=stage_posix, output_dir=(stage / "out").as_posix()))
+            return container.run_shell(
+                "typecheck",
+                f"bash {shlex.quote(script_path.as_posix())}",
+                rewrite=lambda line: line.replace(f"{stage_posix}/src/", ""),
+            )
+        return container.run("typecheck", [])
