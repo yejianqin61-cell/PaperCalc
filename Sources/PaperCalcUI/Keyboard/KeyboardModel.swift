@@ -149,6 +149,12 @@ public enum KeyboardLayout {
         let area = Double(pageRowSlots) * keyHeight + Double(pageRowSlots - 1) * gap
         return (area - Double(rows - 1) * gap) / Double(rows)
     }
+
+    public static func keyWidth(screenWidth: Double, columnCount: Int, padding: Double, gap: Double) -> Double {
+        let columns = max(columnCount, 1)
+        let usable = screenWidth - 2 * padding - Double(columns - 1) * gap
+        return usable / Double(columns)
+    }
 }
 
 public struct KeyboardSlotPosition: Equatable, Hashable, Sendable {

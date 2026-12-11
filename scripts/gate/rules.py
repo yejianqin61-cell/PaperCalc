@@ -11,6 +11,16 @@ SOURCE_ROOTS = ("Sources", "ios")
 BASELINE_REFS = ("main", "origin/main")
 UI_TEST_MARKER = "UITests/"
 FORMULA_VIEWS = ("MathFormula(", "ResultValue(")
+FORMULA_WRAPPER_FILES = (
+    "Sources/PaperCalcUI/Components/MathFormula.swift",
+    "Sources/PaperCalcUI/Components/ResultValue.swift",
+)
+OVERFLOW_CONTAINERS = ("ScrollIfTooWide", "TruncateIfTooWide", "ScrollView(.horizontal)")
+DIRECT_EDITOR_ALLOWED = (
+    "Sources/PaperCalcUI/App/CalculatorScreen.swift",
+    "Sources/PaperCalcUI/Components/ToolTemplate.swift",
+    "Sources/PaperCalcUI/Editor/MathEditorView.swift",
+)
 LEFTOVER_NAME = re.compile(r"Demo|Prototype")
 FIXED_FONT = re.compile(r"\.system\s*\(\s*size\s*:")
 FIXED_FONT_ALLOWED = ("Sources/PaperCalcUI/Keyboard/", "Sources/PaperCalcUI/Editor/")
@@ -771,6 +781,50 @@ def semantic_color_problems(repo, base):
     return problems
 
 
+def tool_formula_preview_problems(repo, base):
+    problems = []
+    for name in current_files(repo, *SOURCE_ROOTS):
+        if not is_app_source(name) or name.startswith(CORE_MODULES) or name in DIRECT_EDITOR_ALLOWED:
+            continue
+        for number, line in enumerate(read(repo, name).split("\n"), 1):
+            if "MathEditorView(" in line:
+                problems.append(f"{name}:{number}: tool views must use ToolFormulaPreview instead of MathEditorView directly")
+    template = repo / "Sources/PaperCalcUI/Components/ToolTemplate.swift"
+    if template.is_file():
+        text = template.read_text(encoding="utf-8", errors="replace")
+        if "MathEditorView(" in text and "minimumHeight: Self.height" not in text:
+            problems.append("Sources/PaperCalcUI/Components/ToolTemplate.swift: ToolFormulaPreview must match minimumHeight to its frame height")
+    return problems
+
+
+def lacks_formula_overflow_guard(text):
+    if not any(view in text for view in FORMULA_VIEWS):
+        return False
+    return not any(container in text for container in OVERFLOW_CONTAINERS)
+
+
+def formula_overflow_problems(repo, base):
+    return [
+        f"{name}: views drawing formulas or results must wrap them in ScrollIfTooWide, TruncateIfTooWide or ScrollView(.horizontal)"
+        for name in current_files(repo, *SOURCE_ROOTS)
+        if is_app_source(name) and not name.startswith(CORE_MODULES) and name not in FORMULA_WRAPPER_FILES
+        and lacks_formula_overflow_guard(read(repo, name))
+    ]
+
+
+def settings_precision_problems(repo, base):
+    settings = repo / "Sources/PaperCalcUI/App/SettingsView.swift"
+    if not settings.is_file():
+        return []
+    text = settings.read_text(encoding="utf-8", errors="replace")
+    problems = []
+    if '"calculation-precision"' not in text:
+        problems.append("Sources/PaperCalcUI/App/SettingsView.swift: missing calculation-precision control")
+    if r"\(displayPrecision) 位" not in text:
+        problems.append("Sources/PaperCalcUI/App/SettingsView.swift: settings must display the current precision value")
+    return problems
+
+
 def brand_asset_problems(repo, base):
     if not (repo / BRAND_SCRIPT).is_file():
         return []
@@ -793,6 +847,9 @@ CHECKS = (
     leftover_name_problems,
     fixed_font_problems,
     semantic_color_problems,
+    tool_formula_preview_problems,
+    formula_overflow_problems,
+    settings_precision_problems,
 )
 
 

@@ -36,4 +36,29 @@ final class KeyboardRowHeightTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(height, 44, page.title)
         }
     }
+
+    func testEveryKeyMeetsFortyFourByFortyFourPointTargetOnNarrowestPhone() {
+        let screenWidth = 375.0
+        let metrics = KeyboardMetrics.forWidth(375)
+        let keyHeight = Double(metrics.keyHeight)
+        let padding = Double(metrics.padding)
+        let gap = Double(metrics.gap)
+
+        for page in KeyboardPage.allCases {
+            let pageRowCount = page.pageRows.count
+            let pageRowHeight = KeyboardLayout.pageRowHeight(rowCount: pageRowCount, keyHeight: keyHeight, gap: gap)
+            for (rowIndex, row) in page.allRows.enumerated() {
+                XCTAssertFalse(row.isEmpty, page.title)
+                let height = rowIndex < pageRowCount ? pageRowHeight : keyHeight
+                let width = KeyboardLayout.keyWidth(
+                    screenWidth: screenWidth,
+                    columnCount: row.count,
+                    padding: padding,
+                    gap: gap
+                )
+                XCTAssertGreaterThanOrEqual(width, 44.0, "\(page.title) row \(rowIndex) width")
+                XCTAssertGreaterThanOrEqual(height, 44.0, "\(page.title) row \(rowIndex) height")
+            }
+        }
+    }
 }

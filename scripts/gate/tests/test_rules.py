@@ -589,5 +589,23 @@ class SemanticColorCatalogTests(unittest.TestCase):
         self.assertIn(rules.semantic_color_problems, rules.CHECKS)
 
 
+class FormulaOverflowAndToolPreviewGuardTests(unittest.TestCase):
+    def test_bare_result_value_without_scroll_or_truncate_is_flagged(self):
+        self.assertTrue(rules.lacks_formula_overflow_guard(source("VStack {", "    ResultValue(text: value)", "}")))
+
+    def test_wrapped_result_value_passes(self):
+        self.assertFalse(rules.lacks_formula_overflow_guard(source("ScrollIfTooWide {", "    ResultValue(text: value)", "}")))
+        self.assertFalse(rules.lacks_formula_overflow_guard(source("ScrollView(.horizontal) {", "    MathFormula(latex: x)", "}")))
+
+    def test_repo_passes_tool_preview_overflow_and_settings_precision_guards(self):
+        repo = GATE_DIR.parents[1]
+        self.assertEqual(rules.tool_formula_preview_problems(repo, "HEAD"), [])
+        self.assertEqual(rules.formula_overflow_problems(repo, "HEAD"), [])
+        self.assertEqual(rules.settings_precision_problems(repo, "HEAD"), [])
+        self.assertIn(rules.tool_formula_preview_problems, rules.CHECKS)
+        self.assertIn(rules.formula_overflow_problems, rules.CHECKS)
+        self.assertIn(rules.settings_precision_problems, rules.CHECKS)
+
+
 if __name__ == "__main__":
     unittest.main()

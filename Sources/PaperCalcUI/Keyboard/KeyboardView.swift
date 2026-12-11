@@ -1,5 +1,4 @@
-#if canImport(SwiftUI)
-import SwiftUI
+import Foundation
 
 public struct KeyboardMetrics: Sendable {
     public let keyHeight: CGFloat
@@ -17,6 +16,9 @@ public struct KeyboardMetrics: Sendable {
         }
     }
 }
+
+#if canImport(SwiftUI)
+import SwiftUI
 
 public struct KeyboardView: View {
     @State private var interaction: KeyboardInteractionState
