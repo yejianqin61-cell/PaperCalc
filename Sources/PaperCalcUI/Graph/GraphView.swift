@@ -81,7 +81,7 @@ private struct GraphContentView: View {
                 comparisonBar
             }
 
-            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+            if PresentationLaunchOptions(arguments: ProcessInfo.processInfo.arguments).showsUIDiagnostics {
                 diagnosticLine
             }
         }

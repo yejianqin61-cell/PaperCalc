@@ -6,8 +6,16 @@ import MathEditorCore
 
 @main
 struct PaperCalcApp: App {
-    private let forceDark = CommandLine.arguments.contains("--dark-mode")
-    private let showsEngineProbe = CommandLine.arguments.contains("--engine-demo")
+    private let launchOptions: PresentationLaunchOptions
+
+    init() {
+        let options = PresentationLaunchOptions(arguments: CommandLine.arguments)
+        self.launchOptions = options
+        if options.isCleanPresentation {
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            PresentationLaunchOptions.resetCleanState(applicationSupportDirectory: support)
+        }
+    }
 
     private func makeHistoryStore() -> any CalculationHistoryAccess {
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -23,7 +31,7 @@ struct PaperCalcApp: App {
     var body: some Scene {
         WindowGroup {
             CalculatorScreen(
-                forcesDarkAppearance: forceDark,
+                forcesDarkAppearance: launchOptions.forcesDarkAppearance,
                 asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousNthRoot: { try CalcEngine.nthRoot(numerator: $0, denominator: $1, index: $2) },
                 asynchronousRatioDecimal: { try CalcEngine.integerRatioDecimal(numerator: $0, denominator: $1) },
@@ -90,7 +98,7 @@ struct PaperCalcApp: App {
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if showsEngineProbe { EngineProbeView() }
+                    if launchOptions.showsEngineProbe { EngineProbeView() }
                 }
         }
         #if os(macOS)

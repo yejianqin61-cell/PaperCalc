@@ -324,7 +324,7 @@ public struct CalculatorScreen: View {
 
             ScrollView {
                 VStack(spacing: 8) {
-                    if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
+                    if PresentationLaunchOptions(arguments: ProcessInfo.processInfo.arguments).showsUIDiagnostics {
                         uiTestProbes
                     }
                     diagnosticPanel
