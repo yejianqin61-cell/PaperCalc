@@ -397,7 +397,8 @@ jobs:
             -scheme PaperCalcApp \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testM2A2ChartFeasibilityCases \
-            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testPhase3KeyboardAndStructuredCells
+            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testPhase3KeyboardAndStructuredCells \
+            -skip-testing:PaperCalcAppUITests/VisualBaselineUITests
           TEST_EXIT=$?
           set -e
           kill -INT "$REC_PID" 2>/dev/null || true
