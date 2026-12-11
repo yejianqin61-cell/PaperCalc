@@ -31,10 +31,10 @@ struct MaclaurinSeriesView: View {
                         ToolResultView(value, label: "结果").accessibilityIdentifier("series-result")
                     case .failure:
                         Text("无法展开此公式，请检查输入及支持范围。")
-                            .foregroundStyle(.red).accessibilityIdentifier("series-error")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("series-error")
                     case .timedOut:
                         Text("展开超时，请简化公式。")
-                            .foregroundStyle(.red).accessibilityIdentifier("series-timeout")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("series-timeout")
                     }
                 }
             }

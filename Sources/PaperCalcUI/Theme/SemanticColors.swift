@@ -19,6 +19,7 @@ public enum SemanticColors {
     public static let cellActiveLine = Color("cellActiveLine", bundle: .module)
     public static let ghost = Color("ghost", bundle: .module)
     public static let error = Color("error", bundle: .module)
+    public static let warning = Color("warning", bundle: .module)
     public static let absorbFlash = Color("absorbFlash", bundle: .module)
     public static let screenBg = Color("screenBg", bundle: .module)
     public static let kbBg = Color("kbBg", bundle: .module)

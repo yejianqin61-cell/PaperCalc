@@ -44,8 +44,8 @@ struct ComplexCalculatorView: View {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("complex-cancel")
                     }
-                    if timedOut { Text("计算超时，请简化数值").foregroundStyle(.red).accessibilityIdentifier("complex-timeout") }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("complex-error") }
+                    if timedOut { Text("计算超时，请简化数值").foregroundStyle(SemanticColors.error).accessibilityIdentifier("complex-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("complex-error") }
                 }
                 if let result = model.result {
                     Section("精确结果") { ToolResultView(result).accessibilityIdentifier("complex-result") }
@@ -68,7 +68,7 @@ struct ComplexCalculatorView: View {
         VStack(alignment: .leading) {
             TextField(label, text: Binding(get: { model.value(field) }, set: { cancelCalculation(); model.setValue($0, field: field) }))
                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("complex-\(field.rawValue)")
-            if model.invalidField == field { Text("请检查此项").font(.caption).foregroundStyle(.red) }
+            if model.invalidField == field { Text("请检查此项").font(.caption).foregroundStyle(SemanticColors.error) }
         }
     }
 }

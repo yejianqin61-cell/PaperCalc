@@ -576,5 +576,18 @@ class FixedFontTests(unittest.TestCase):
         self.assertIn(rules.fixed_font_problems, rules.CHECKS)
 
 
+class SemanticColorCatalogTests(unittest.TestCase):
+    def test_contrast_ratio_identifies_high_and_low_contrast_pairs(self):
+        self.assertGreaterEqual(rules.contrast_ratio((1.0, 1.0, 1.0), (0.0, 0.0, 0.0)), 21.0)
+        self.assertLess(rules.contrast_ratio((0.5, 0.5, 0.5), (0.55, 0.55, 0.55)), 1.5)
+
+    def test_the_repo_colorsets_pass_light_dark_and_contrast_checks(self):
+        repo = GATE_DIR.parents[1]
+        self.assertEqual(rules.semantic_color_problems(repo, "HEAD"), [])
+
+    def test_the_rules_stage_runs_the_check(self):
+        self.assertIn(rules.semantic_color_problems, rules.CHECKS)
+
+
 if __name__ == "__main__":
     unittest.main()

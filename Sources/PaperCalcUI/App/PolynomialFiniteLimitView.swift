@@ -31,10 +31,10 @@ struct PolynomialFiniteLimitView: View {
                         ToolResultView(value, spoken: "极限 = \(value)", label: "极限").accessibilityIdentifier("polynomial-limit-result")
                     case .failure:
                         Text(coordinator.failureMessage ?? "计算失败，请重试。")
-                            .foregroundStyle(.red).accessibilityIdentifier("polynomial-limit-error")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("polynomial-limit-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")
-                            .foregroundStyle(.red).accessibilityIdentifier("polynomial-limit-timeout")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("polynomial-limit-timeout")
                     }
                 }
             }

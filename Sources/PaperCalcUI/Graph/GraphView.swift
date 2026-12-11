@@ -136,7 +136,7 @@ private struct GraphContentView: View {
                     model.showingEditorPolynomial = false
                 } label: {
                     Text(fn.displayFormula)
-                        .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
+                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
                         .foregroundStyle(isSelected ? SemanticColors.accent : SemanticColors.ink)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -487,11 +487,11 @@ private struct GraphUnavailableFallbackView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("当前系统版本不支持函数图像")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.headline)
                 .foregroundStyle(SemanticColors.ink)
 
             Text("请使用 iOS 18、macOS 15 或更高版本。")
-                .font(.system(size: 13))
+                .font(.footnote)
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .multilineTextAlignment(.center)
 
@@ -499,7 +499,7 @@ private struct GraphUnavailableFallbackView: View {
                 onDismiss()
             } label: {
                 Text("返回")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(SemanticColors.accent)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

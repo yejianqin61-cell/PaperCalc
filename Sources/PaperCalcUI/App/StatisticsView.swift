@@ -44,8 +44,8 @@ struct StatisticsView: View {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("statistics-cancel")
                     }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("statistics-error") }
-                    if timedOut { Text("计算超时，请减少数据或简化数值").foregroundStyle(.red).accessibilityIdentifier("statistics-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("statistics-error") }
+                    if timedOut { Text("计算超时，请减少数据或简化数值").foregroundStyle(SemanticColors.error).accessibilityIdentifier("statistics-timeout") }
                 }
                 if let result = model.result {
                     Section("精确结果") {

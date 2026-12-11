@@ -50,8 +50,8 @@ struct MatrixCalculatorView: View {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("matrix-cancel")
                     }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("matrix-error") }
-                    if timedOut { Text("计算超时，请简化数值或缩小矩阵").foregroundStyle(.red).accessibilityIdentifier("matrix-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("matrix-error") }
+                    if timedOut { Text("计算超时，请简化数值或缩小矩阵").foregroundStyle(SemanticColors.error).accessibilityIdentifier("matrix-timeout") }
                 }
                 if let result = model.result {
                     Section("精确结果") {
@@ -96,7 +96,7 @@ struct MatrixCalculatorView: View {
                         .accessibilityLabel(label)
                         .accessibilityIdentifier("matrix-\(name)-\(row)-\(column)")
                     if model.invalidCell == .init(matrix: matrix, row: row, column: column) {
-                        Text("请检查此项").font(.caption).foregroundStyle(.red)
+                        Text("请检查此项").font(.caption).foregroundStyle(SemanticColors.error)
                     }
                 }
             }

@@ -405,7 +405,7 @@ public struct CalculatorScreen: View {
                 .accessibilityIdentifier("variable-message")
         }
         if let error = model.answerError {
-            Text(error).font(.caption).foregroundStyle(.red)
+            Text(error).font(.caption).foregroundStyle(SemanticColors.error)
                 .accessibilityIdentifier("answer-error")
         }
         historyProblems(.calculator)
@@ -715,11 +715,11 @@ public struct CalculatorScreen: View {
     private var uiTestProbes: some View {
         HStack {
             Text(diagnosticSummary(for: model.snapshot))
-                .font(.system(size: 11, design: .monospaced))
+                .font(.caption2.monospaced())
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("formula-diagnostic")
             Text(model.isTrackpadActive ? "trackpad" : "keys")
-                .font(.system(size: 9, design: .monospaced))
+                .font(.caption2.monospaced())
                 .foregroundStyle(SemanticColors.inkSecondary.opacity(0.01))
                 .accessibilityIdentifier("trackpad-diagnostic")
         }

@@ -13,7 +13,7 @@ struct DiagnosticCard: View {
         HStack(spacing: 8) {
             Text(message)
                 .font(.subheadline)
-                .foregroundStyle(isBlocking ? Color.red : Color.orange)
+                .foregroundStyle(isBlocking ? SemanticColors.error : SemanticColors.warning)
                 .accessibilityIdentifier("calculation-diagnostic")
             Spacer(minLength: 8)
             Button("定位", action: onLocate)

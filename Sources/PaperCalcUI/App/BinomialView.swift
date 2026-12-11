@@ -42,8 +42,8 @@ struct BinomialView: View {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("binomial-cancel")
                     }
-                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(.red).accessibilityIdentifier("binomial-timeout") }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("binomial-error") }
+                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(SemanticColors.error).accessibilityIdentifier("binomial-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("binomial-error") }
                 }
                 if let result = model.result {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {

@@ -50,8 +50,8 @@ struct VectorCalculatorView: View {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("vector-cancel")
                     }
-                    if timedOut { Text("计算超时，请简化数值").foregroundStyle(.red).accessibilityIdentifier("vector-timeout") }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("vector-error") }
+                    if timedOut { Text("计算超时，请简化数值").foregroundStyle(SemanticColors.error).accessibilityIdentifier("vector-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("vector-error") }
                 }
                 if let result = model.result {
                     Section("精确结果") { ToolResultView(result).accessibilityIdentifier("vector-result") }
@@ -80,7 +80,7 @@ struct VectorCalculatorView: View {
                 TextField(label, text: Binding(get: { model.value(vector, index: index) }, set: { cancelCalculation(); model.setValue($0, vector: vector, index: index) }))
                     .textFieldStyle(.roundedBorder).accessibilityLabel(label).accessibilityIdentifier("vector-\(name)-\(index)")
                 if model.invalidCell == .init(vector: vector, index: index) {
-                    Text("请检查此项").font(.caption).foregroundStyle(.red)
+                    Text("请检查此项").font(.caption).foregroundStyle(SemanticColors.error)
                 }
             }
         }

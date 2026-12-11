@@ -24,10 +24,10 @@ struct RationalCancellationView: View {
                         ToolResultView(value, label: "结果").accessibilityIdentifier("rational-cancellation-result")
                     case .failure:
                         Text("无法在当前支持范围内化简，请检查分式及分母。")
-                            .foregroundStyle(.red).accessibilityIdentifier("rational-cancellation-error")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("rational-cancellation-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")
-                            .foregroundStyle(.red).accessibilityIdentifier("rational-cancellation-timeout")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("rational-cancellation-timeout")
                     }
                 }
             }

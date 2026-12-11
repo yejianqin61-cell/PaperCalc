@@ -1,4 +1,5 @@
 import io
+import json
 import re
 import subprocess
 import sys
@@ -13,6 +14,8 @@ FORMULA_VIEWS = ("MathFormula(", "ResultValue(")
 LEFTOVER_NAME = re.compile(r"Demo|Prototype")
 FIXED_FONT = re.compile(r"\.system\s*\(\s*size\s*:")
 FIXED_FONT_ALLOWED = ("Sources/PaperCalcUI/Keyboard/", "Sources/PaperCalcUI/Editor/")
+MODULE_COLOR = re.compile(r'Color\s*\(\s*"([^"]+)"\s*,\s*bundle\s*:\s*\.module\s*\)')
+COLORS_CATALOG = "Sources/PaperCalcUI/Resources/Colors.xcassets"
 BRAND_SCRIPT = "scripts/brand/make_icons.py"
 BRAND_CATALOG = "ios/PaperCalcApp/Assets.xcassets"
 QUERIES = frozenset(
@@ -700,6 +703,74 @@ def fixed_font_problems(repo, base):
     ]
 
 
+def parse_color_component(value):
+    text = str(value).strip()
+    return int(text, 16) / 255.0 if text.lower().startswith("0x") else float(text)
+
+
+def relative_luminance(rgb):
+    channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb[:3]]
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def contrast_ratio(first, second):
+    high, low = sorted((relative_luminance(first), relative_luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def load_colorsets(catalog):
+    found = {}
+    problems = []
+    if not catalog.is_dir():
+        return found, problems
+    for entry in sorted(catalog.glob("*.colorset")):
+        contents = entry / "Contents.json"
+        if not contents.is_file():
+            problems.append(f"{entry.name}: missing Contents.json")
+            continue
+        data = json.loads(contents.read_text(encoding="utf-8"))
+        modes = {}
+        for item in data.get("colors", ()):
+            mode = "dark" if item.get("appearances") else "light"
+            components = item.get("color", {}).get("components", {})
+            if {"red", "green", "blue"} <= set(components):
+                modes[mode] = tuple(parse_color_component(components[k]) for k in ("red", "green", "blue"))
+        for required in ("light", "dark"):
+            if required not in modes:
+                problems.append(f"{entry.stem}: missing {required} color variant")
+        found[entry.stem] = modes
+    return found, problems
+
+
+def semantic_color_problems(repo, base):
+    catalog = repo / COLORS_CATALOG
+    if not catalog.is_dir():
+        return []
+    colors, raw_problems = load_colorsets(catalog)
+    problems = [f"{COLORS_CATALOG}/{problem}" for problem in raw_problems]
+    for name in current_files(repo, "Sources/PaperCalcUI"):
+        if not name.endswith(".swift"):
+            continue
+        for number, line in enumerate(read(repo, name).split("\n"), 1):
+            for match in MODULE_COLOR.finditer(line):
+                color_name = match[1]
+                if color_name not in colors:
+                    problems.append(f"{name}:{number}: unknown semantic color in Colors.xcassets: {color_name}")
+    for fg in ("ink", "inkSecondary", "accent", "error", "warning"):
+        for bg in ("editorBg", "screenBg"):
+            if fg in colors and bg in colors and "dark" in colors[fg] and "dark" in colors[bg]:
+                ratio = contrast_ratio(colors[fg]["dark"], colors[bg]["dark"])
+                if ratio < 4.5:
+                    problems.append(f"{COLORS_CATALOG}: dark {fg} on {bg} contrast {ratio:.2f}:1 is below 4.5:1")
+    for fg in ("ink", "error", "warning"):
+        for bg in ("editorBg", "screenBg"):
+            if fg in colors and bg in colors and "light" in colors[fg] and "light" in colors[bg]:
+                ratio = contrast_ratio(colors[fg]["light"], colors[bg]["light"])
+                if ratio < 4.5:
+                    problems.append(f"{COLORS_CATALOG}: light {fg} on {bg} contrast {ratio:.2f}:1 is below 4.5:1")
+    return problems
+
+
 def brand_asset_problems(repo, base):
     if not (repo / BRAND_SCRIPT).is_file():
         return []
@@ -721,6 +792,7 @@ CHECKS = (
     first_scroll_view_problems,
     leftover_name_problems,
     fixed_font_problems,
+    semantic_color_problems,
 )
 
 

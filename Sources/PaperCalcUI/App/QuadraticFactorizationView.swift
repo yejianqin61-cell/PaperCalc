@@ -24,10 +24,10 @@ struct QuadraticFactorizationView: View {
                         ToolResultView(value, label: "结果").accessibilityIdentifier("factorization-result")
                     case .failure:
                         Text("无法在当前支持范围内分解，请检查公式及支持范围。")
-                            .foregroundStyle(.red).accessibilityIdentifier("factorization-error")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("factorization-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")
-                            .foregroundStyle(.red).accessibilityIdentifier("factorization-timeout")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("factorization-timeout")
                     }
                 }
             }

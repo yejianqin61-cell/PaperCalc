@@ -31,7 +31,7 @@ struct LinearSystemView: View {
                                     .accessibilityIdentifier("linear-system-\(row)-\(column)")
                                 if model.invalidCell?.row == row && model.invalidCell?.column == column {
                                     Text(model.cellErrorMessage ?? "请检查此项")
-                                        .font(.caption).foregroundStyle(.red)
+                                        .font(.caption).foregroundStyle(SemanticColors.error)
                                         .accessibilityIdentifier("linear-system-invalid-cell")
                                 }
                             }

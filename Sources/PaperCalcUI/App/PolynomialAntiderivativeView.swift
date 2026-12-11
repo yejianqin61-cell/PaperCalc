@@ -25,10 +25,10 @@ struct PolynomialAntiderivativeView: View {
                         ToolResultView(value, label: "结果").accessibilityIdentifier("antiderivative-result")
                     case .failure:
                         Text("无法积分，请检查输入及支持范围。")
-                            .foregroundStyle(.red).accessibilityIdentifier("antiderivative-error")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("antiderivative-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")
-                            .foregroundStyle(.red).accessibilityIdentifier("antiderivative-timeout")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("antiderivative-timeout")
                     }
                 }
             }

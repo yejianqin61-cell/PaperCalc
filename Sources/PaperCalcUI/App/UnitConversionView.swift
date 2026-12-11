@@ -24,7 +24,7 @@ struct UnitConversionView: View {
                     TextField("整数、小数或分数", text: Binding(get: { model.input }, set: { model.setInput($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("unit-input")
                     ToolPrimaryButton("换算") { model.calculate() }.accessibilityIdentifier("unit-calculate")
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("unit-error") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("unit-error") }
                 }
                 if let result = model.result {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {

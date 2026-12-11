@@ -127,6 +127,7 @@ public struct KeyboardView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("keyboard-view")
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(idealHeight: Self.totalHeight(forScreenWidth: 393))
     }
 
@@ -317,7 +318,7 @@ private struct KeyPressStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }
@@ -334,7 +335,7 @@ public struct AngleUnitButton: View {
     public var body: some View {
         Button(action: onToggle) {
             Text(angleUnit.visibleText)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(SemanticColors.accent)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)

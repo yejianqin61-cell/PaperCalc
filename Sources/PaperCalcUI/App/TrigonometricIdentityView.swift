@@ -24,10 +24,10 @@ struct TrigonometricIdentityView: View {
                         ToolResultView(value, label: "结果").accessibilityIdentifier("trigonometric-identity-result")
                     case .failure:
                         Text("暂不支持此公式，请检查函数参数和括号。")
-                            .foregroundStyle(.red).accessibilityIdentifier("trigonometric-identity-error")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("trigonometric-identity-error")
                     case .timedOut:
                         Text("计算超时，请简化公式。")
-                            .foregroundStyle(.red).accessibilityIdentifier("trigonometric-identity-timeout")
+                            .foregroundStyle(SemanticColors.error).accessibilityIdentifier("trigonometric-identity-timeout")
                     }
                 }
             }

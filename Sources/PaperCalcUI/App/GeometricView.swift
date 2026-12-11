@@ -35,8 +35,8 @@ struct GeometricView: View {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("geometric-cancel")
                     }
-                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(.red).accessibilityIdentifier("geometric-timeout") }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("geometric-error") }
+                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(SemanticColors.error).accessibilityIdentifier("geometric-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("geometric-error") }
                 }
                 if let result = model.result {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
