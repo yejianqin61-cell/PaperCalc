@@ -3,24 +3,81 @@ import UIKit
 
 @MainActor
 private func choosePrecision(_ app: XCUIApplication, menuPath: [String]) {
+    let existingDone = app.buttons["完成"]
+    if existingDone.exists {
+        _ = existingDone.waitForNonExistence(timeout: 5)
+    }
     let settings = app.buttons["settings-open"]
     XCTAssertTrue(settings.waitForExistence(timeout: 15))
     settings.tap()
     let precision = app.buttons["calculation-precision"]
+    if !precision.waitForExistence(timeout: 3) {
+        Thread.sleep(forTimeInterval: 0.4)
+        settings.tap()
+    }
     XCTAssertTrue(precision.waitForExistence(timeout: 5))
     precision.tap()
-    for title in menuPath {
-        app.buttons[title].tap()
+    if let firstTitle = menuPath.first, !app.buttons[firstTitle].waitForExistence(timeout: 2) {
+        precision.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
     }
-    app.buttons["完成"].tap()
+    for title in menuPath {
+        let option = app.buttons[title]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+    }
+    let done = app.buttons["完成"]
+    XCTAssertTrue(done.waitForExistence(timeout: 5))
+    done.tap()
+    _ = precision.waitForNonExistence(timeout: 5)
+    _ = done.waitForNonExistence(timeout: 5)
 }
 
 @MainActor
 private func openTools(_ app: XCUIApplication) {
+    let existingDone = app.buttons["完成"]
+    if existingDone.exists {
+        _ = existingDone.waitForNonExistence(timeout: 5)
+    }
     let tools = app.buttons["advanced-tools-open"]
     XCTAssertTrue(tools.waitForExistence(timeout: 15), "Tools button should appear on main screen")
     tools.tap()
+    if !app.buttons["linear-system-open"].waitForExistence(timeout: 3) {
+        Thread.sleep(forTimeInterval: 0.4)
+        tools.tap()
+    }
     XCTAssertTrue(app.buttons["linear-system-open"].waitForExistence(timeout: 5), "Tools page should open")
+}
+
+@MainActor
+private func dismissFormKeyboard(_ app: XCUIApplication) {
+    guard app.keyboards.firstMatch.exists else { return }
+    for keyLabel in ["Return", "return", "换行", "完成", "Done"] {
+        let key = app.keyboards.buttons[keyLabel]
+        if key.exists && key.isHittable {
+            key.tap()
+            Thread.sleep(forTimeInterval: 0.25)
+            if !app.keyboards.firstMatch.exists { return }
+        }
+    }
+    let form = app.collectionViews.firstMatch
+    let container = form.exists ? form : app
+    let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -80)))
+    Thread.sleep(forTimeInterval: 0.25)
+}
+
+@MainActor
+private func revealInForm(_ element: XCUIElement, in app: XCUIApplication) {
+    dismissFormKeyboard(app)
+    let form = app.collectionViews.firstMatch
+    for step in 0..<8 where !(element.exists && element.isHittable) {
+        let container = form.exists ? form : app
+        let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        let dy: CGFloat = step < 5 ? -140 : 180
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)))
+        Thread.sleep(forTimeInterval: 0.2)
+    }
+    XCTAssertTrue(element.waitForExistence(timeout: 5))
 }
 
 @MainActor
@@ -49,7 +106,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(probability.waitForExistence(timeout: 5))
         probability.tap(); probability.typeText("1/3")
         let calculate = app.buttons["geometric-calculate"]
-        for _ in 0..<5 where !calculate.isHittable { app.swipeUp() }
+        revealInForm(calculate, in: app)
         XCTAssertTrue(calculate.isHittable)
         calculate.tap()
         let result = app.staticTexts["geometric-result"]
@@ -314,11 +371,11 @@ final class PaperCalcAppUITests: XCTestCase {
         lower.tap(); lower.typeText("1")
         upper.tap(); upper.typeText("4")
         let solve = app.buttons["numeric-equation-solve"]
-        for _ in 0..<5 where !solve.isHittable { app.swipeUp() }
+        revealInForm(solve, in: app)
         XCTAssertTrue(solve.isHittable)
         solve.tap()
         let result = app.staticTexts["numeric-equation-result"]
-        for _ in 0..<5 where !result.isHittable { app.swipeUp() }
+        revealInForm(result, in: app)
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertTrue(result.label.hasPrefix("x ≈ "))
         if let value = Double(result.label.dropFirst(4)) {
@@ -1035,7 +1092,7 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
 
     let tabBottom = app.buttons["tab-微积分"].frame.maxY
     let opRowTop = app.buttons["key-("].frame.minY
-    let emptyBandY = tabBottom + 0.75 * (opRowTop - tabBottom)
+    let emptyBandY = tabBottom + 0.5 * (opRowTop - tabBottom)
     let rootOrigin = app.coordinate(withNormalizedOffset: .zero)
     let leftStart = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.82, dy: emptyBandY))
     let leftEnd = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.18, dy: emptyBandY))

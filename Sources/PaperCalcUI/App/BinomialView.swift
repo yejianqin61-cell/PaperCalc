@@ -72,7 +72,10 @@ struct BinomialView: View {
                         )
                     }
                 }
-            }.navigationTitle("二项分布").toolbar { Button("完成") { dismiss() } }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle("二项分布")
+            .toolbar { Button("完成") { dismiss() } }
             .onAppear {
                 coordinator.onStateChange = { state in
                     switch state {

@@ -63,7 +63,10 @@ struct GeometricView: View {
                         )
                     }
                 }
-            }.navigationTitle("几何分布").toolbar { Button("完成") { dismiss() } }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle("几何分布")
+            .toolbar { Button("完成") { dismiss() } }
             .onAppear {
                 coordinator.onStateChange = { state in
                     switch state {

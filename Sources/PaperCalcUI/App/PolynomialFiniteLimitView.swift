@@ -38,6 +38,7 @@ struct PolynomialFiniteLimitView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("有限点极限")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear { coordinator.onStateChange = { state = $0 } }

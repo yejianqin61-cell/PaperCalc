@@ -64,6 +64,7 @@ struct MatrixCalculatorView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("矩阵")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear {

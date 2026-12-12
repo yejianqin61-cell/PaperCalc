@@ -168,4 +168,17 @@
 - **原因**：iOS 26 的导航栏玻璃容器对 `.buttonStyle(.plain)` 自定义按钮按 36pt 图标槽分配宽度；不加 `.plain` 且给文字加 `.fixedSize()` 时，系统才会像右上角「完成」按钮一样自动拉宽成文字胶囊。
 - **以后怎么做**：`ToolbarItem` 里的短文字按钮直接用默认按钮样式配 `.lineLimit(1).fixedSize()`。
 
+## 29. `Form` 里的 `Menu` 要包住整行，带输入框的 `Form` 统一加 `.scrollDismissesKeyboard(.immediately)`
+
+- **现象**：设置页 `LabeledContent("显示精度") { Menu ... }` 在 XCUITest 中调 `.tap()` 点不出来菜单；矩阵、几何分布、数值方程等工具页输完数字后，`app.swipeUp()` 要么滑在软键盘上点不到「计算」，要么把上方 `TextField` 猛甩出懒加载 `Form` 或甩进半透明导航栏底下导致 `typeText` 报无键盘焦点。
+- **原因**：`LabeledContent` 把整行合成一个无障碍框，中心点落在左右文字之间的空白区而非右侧 `Menu` 按钮；`Form` 底层是懒加载 `UICollectionView`，软键盘未收起时全屏快滑惯性过大，会把屏幕外的单元格直接回收。
+- **以后怎么做**：`Form` 里的下拉菜单直接用 `Menu { ... } label: { HStack { ... } }` 铺满整行；凡带 `TextField`/`TextEditor` 的 `Form` 一律加 `.scrollDismissesKeyboard(.immediately)`，UI 测试先收软键盘再用短距离无惯性拖拽把控件移进避开顶栏与底边的安全区。
+
+## 30. 键盘长按触控板模式在所有分页都必须要求非零拖动位移
+
+- **现象**：云端无显卡 Mac 后台跑 `simctl io recordVideo` 时，一次普通点击 `key-=` 从按下到主线程处理抬起超过 `0.45s`，结果 `=` 被直接吞掉，画面停留在 `√8` 预览态。
+- **原因**：`KeyboardView` 原先只在「函数」页检查 `(dx * dx + dy * dy) < 25`，在「基础」等分页只要按住满 `0.45s`、哪怕手指 `0pt` 未动也会激活触控板模式并置 `suppressSameTouchTap = true`。
+- **以后怎么做**：所有键盘分页统一要求 `(dx * dx + dy * dy) >= 25`（至少移动 `5pt`）才进入触控板光标滑动模式，静止慢点击绝不吞键。
+
+
 

@@ -597,14 +597,25 @@ class FormulaOverflowAndToolPreviewGuardTests(unittest.TestCase):
         self.assertFalse(rules.lacks_formula_overflow_guard(source("ScrollIfTooWide {", "    ResultValue(text: value)", "}")))
         self.assertFalse(rules.lacks_formula_overflow_guard(source("ScrollView(.horizontal) {", "    MathFormula(latex: x)", "}")))
 
+    def test_form_with_text_input_must_dismiss_keyboard_on_scroll(self):
+        self.assertTrue(rules.lacks_form_keyboard_dismiss(source("Form {", '    TextField("A", text: $a)', "}")))
+        self.assertFalse(
+            rules.lacks_form_keyboard_dismiss(
+                source("Form {", '    TextField("A", text: $a)', "}", ".scrollDismissesKeyboard(.immediately)")
+            )
+        )
+        self.assertFalse(rules.lacks_form_keyboard_dismiss(source("Form {", '    Text("About")', "}")))
+
     def test_repo_passes_tool_preview_overflow_and_settings_precision_guards(self):
         repo = GATE_DIR.parents[1]
         self.assertEqual(rules.tool_formula_preview_problems(repo, "HEAD"), [])
         self.assertEqual(rules.formula_overflow_problems(repo, "HEAD"), [])
         self.assertEqual(rules.settings_precision_problems(repo, "HEAD"), [])
+        self.assertEqual(rules.form_keyboard_dismiss_problems(repo, "HEAD"), [])
         self.assertIn(rules.tool_formula_preview_problems, rules.CHECKS)
         self.assertIn(rules.formula_overflow_problems, rules.CHECKS)
         self.assertIn(rules.settings_precision_problems, rules.CHECKS)
+        self.assertIn(rules.form_keyboard_dismiss_problems, rules.CHECKS)
         self.assertEqual(rules.single_line_formula_problems(repo, "HEAD"), [])
         self.assertIn(rules.single_line_formula_problems, rules.CHECKS)
 

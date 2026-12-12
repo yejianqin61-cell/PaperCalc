@@ -58,6 +58,7 @@ struct StatisticsView: View {
                     }.accessibilityIdentifier("statistics-paired-result")
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("统计")
             .toolbar { Button("完成") { dismiss() } }
             .onAppear {

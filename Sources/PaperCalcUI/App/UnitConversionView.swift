@@ -44,7 +44,10 @@ struct UnitConversionView: View {
                         }
                     }
                 }
-            }.navigationTitle("单位换算").toolbar { Button("完成") { dismiss() } }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle("单位换算")
+            .toolbar { Button("完成") { dismiss() } }
         }
     }
 }

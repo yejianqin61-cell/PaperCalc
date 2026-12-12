@@ -81,8 +81,7 @@ public struct KeyboardView: View {
                     let dx = Double(drag?.translation.width ?? 0)
                     let dy = Double(drag?.translation.height ?? 0)
                     if !interaction.isTrackpadActive {
-                        // Preserve stationary contextMenu long-press on Functions page (sin/cos/tan/log)
-                        if interaction.selectedPage == .functions && (dx * dx + dy * dy) < 25 {
+                        if (dx * dx + dy * dy) < 25 {
                             return
                         }
                         suppressSameTouchTap = true

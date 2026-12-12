@@ -50,7 +50,10 @@ struct ComplexCalculatorView: View {
                 if let result = model.result {
                     Section("精确结果") { ToolResultView(result).accessibilityIdentifier("complex-result") }
                 }
-            }.navigationTitle("复数").toolbar { Button("完成") { dismiss() } }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle("复数")
+            .toolbar { Button("完成") { dismiss() } }
             .onAppear {
                 coordinator.onStateChange = { state in
                     switch state {

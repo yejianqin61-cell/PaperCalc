@@ -35,6 +35,7 @@ struct NumericSineEquationView: View {
                     Section("结果") { ToolResultView(result).accessibilityIdentifier("numeric-equation-result") }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("区间数值求解")
             .toolbar { Button("完成") { dismiss() } }
         }

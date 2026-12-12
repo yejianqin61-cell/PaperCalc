@@ -35,9 +35,7 @@ struct SettingsView: View {
                         .fixedSize()
                         .accessibilityIdentifier("settings-angle-unit")
                     }
-                    LabeledContent("显示精度") {
-                        precisionMenu
-                    }
+                    precisionMenu
                 }
                 Section("外观") {
                     Picker("外观", selection: Binding(get: { appearance }, set: { onSelectAppearance($0) })) {
@@ -69,7 +67,19 @@ struct SettingsView: View {
                 precisionOptions(21...30)
             }
         } label: {
-            Text("\(displayPrecision) 位")
+            HStack {
+                Text("显示精度")
+                    .foregroundStyle(SemanticColors.ink)
+                Spacer()
+                Text("\(displayPrecision) 位")
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel("显示精度")
         .accessibilityValue("\(displayPrecision) 位有效数字")

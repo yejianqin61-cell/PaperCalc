@@ -822,6 +822,30 @@ def settings_precision_problems(repo, base):
         problems.append("Sources/PaperCalcUI/App/SettingsView.swift: missing calculation-precision control")
     if r"\(displayPrecision) 位" not in text:
         problems.append("Sources/PaperCalcUI/App/SettingsView.swift: settings must display the current precision value")
+    if 'LabeledContent("显示精度")' in text:
+        problems.append("Sources/PaperCalcUI/App/SettingsView.swift: precisionMenu must own the full row hit target instead of nesting in LabeledContent")
+    return problems
+
+
+def lacks_form_keyboard_dismiss(text):
+    if "Form {" not in text:
+        return False
+    if "TextField(" not in text and "TextEditor(" not in text:
+        return False
+    return ".scrollDismissesKeyboard(.immediately)" not in text
+
+
+def form_keyboard_dismiss_problems(repo, base):
+    problems = [
+        f"{name}: Form views with TextField or TextEditor must set .scrollDismissesKeyboard(.immediately)"
+        for name in current_files(repo, "Sources/PaperCalcUI/App")
+        if is_app_source(name) and lacks_form_keyboard_dismiss(read(repo, name))
+    ]
+    keyboard_file = repo / "Sources/PaperCalcUI/Keyboard/KeyboardView.swift"
+    if keyboard_file.is_file():
+        text = keyboard_file.read_text(encoding="utf-8", errors="replace")
+        if "selectedPage == .functions && (dx * dx + dy * dy)" in text or "(dx * dx + dy * dy) < 25" not in text:
+            problems.append("Sources/PaperCalcUI/Keyboard/KeyboardView.swift: trackpad gesture must require non-zero movement on all keyboard pages")
     return problems
 
 
@@ -872,6 +896,7 @@ CHECKS = (
     tool_formula_preview_problems,
     formula_overflow_problems,
     settings_precision_problems,
+    form_keyboard_dismiss_problems,
     single_line_formula_problems,
 )
 

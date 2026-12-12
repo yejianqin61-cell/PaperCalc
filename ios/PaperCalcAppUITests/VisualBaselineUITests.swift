@@ -10,9 +10,17 @@ private func tapElement(_ element: XCUIElement, pause: TimeInterval = 0.2) {
 
 @MainActor
 private func openToolsCatalog(_ app: XCUIApplication, pause: TimeInterval = 0.45) {
+    let existingDone = app.buttons["完成"]
+    if existingDone.exists {
+        _ = existingDone.waitForNonExistence(timeout: 5)
+    }
     let tools = app.buttons["advanced-tools-open"]
     XCTAssertTrue(tools.waitForExistence(timeout: 15))
     tools.tap()
+    if !app.buttons["linear-system-open"].waitForExistence(timeout: 3) {
+        Thread.sleep(forTimeInterval: 0.4)
+        tools.tap()
+    }
     XCTAssertTrue(app.buttons["linear-system-open"].waitForExistence(timeout: 5))
     Thread.sleep(forTimeInterval: pause)
 }
@@ -27,7 +35,68 @@ private func scrollToolsTo(_ element: XCUIElement, in app: XCUIApplication) {
 }
 
 @MainActor
+private func dismissSoftwareKeyboard(_ app: XCUIApplication) {
+    guard app.keyboards.firstMatch.exists else { return }
+    for label in ["Return", "return", "换行", "完成", "Done"] {
+        let button = app.keyboards.buttons[label]
+        if button.exists && button.isHittable {
+            button.tap()
+            Thread.sleep(forTimeInterval: 0.25)
+            if !app.keyboards.firstMatch.exists {
+                return
+            }
+        }
+    }
+    let form = app.collectionViews.firstMatch
+    let container = form.exists ? form : app
+    let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -80)))
+    Thread.sleep(forTimeInterval: 0.25)
+}
+
+@MainActor
+private func isSafelyVisibleInForm(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+    guard element.exists && element.isHittable else { return false }
+    let form = app.collectionViews.firstMatch
+    let safeTop = (form.exists ? form.frame.minY : 96) + 44
+    let formBottom = (form.exists ? form.frame.maxY : app.frame.maxY) - 18
+    let visibleBottom = app.keyboards.firstMatch.exists
+        ? min(formBottom, app.keyboards.firstMatch.frame.minY - 12)
+        : formBottom
+    return element.frame.midY >= safeTop && element.frame.midY <= visibleBottom
+}
+
+@MainActor
+private func revealFormElement(_ element: XCUIElement, in app: XCUIApplication) {
+    if isSafelyVisibleInForm(element, in: app) { return }
+    dismissSoftwareKeyboard(app)
+    if isSafelyVisibleInForm(element, in: app) { return }
+    let form = app.collectionViews.firstMatch
+    for step in 0..<10 where !isSafelyVisibleInForm(element, in: app) {
+        let container = form.exists ? form : app
+        let safeTop = (form.exists ? form.frame.minY : 96) + 44
+        let formBottom = (form.exists ? form.frame.maxY : app.frame.maxY) - 18
+        let dy: CGFloat
+        if element.exists {
+            if element.frame.midY < safeTop {
+                dy = 130
+            } else if element.frame.midY > formBottom {
+                dy = -130
+            } else {
+                dy = -100
+            }
+        } else {
+            dy = step < 6 ? -150 : 200
+        }
+        let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)))
+        Thread.sleep(forTimeInterval: 0.25)
+    }
+}
+
+@MainActor
 private func dismissModalToMainScreen(_ app: XCUIApplication, pause: TimeInterval = 0.5) {
+    dismissSoftwareKeyboard(app)
     for label in ["取消", "Cancel", "关闭", "Close"] {
         let cancelSearch = app.buttons[label]
         if cancelSearch.exists && cancelSearch.isHittable {
@@ -39,10 +108,11 @@ private func dismissModalToMainScreen(_ app: XCUIApplication, pause: TimeInterva
     let done = app.buttons["完成"]
     if done.waitForExistence(timeout: 2) && done.isHittable {
         done.tap()
+        _ = done.waitForNonExistence(timeout: 4)
         Thread.sleep(forTimeInterval: pause)
     }
     let mainSettings = app.buttons["settings-open"]
-    for _ in 0..<3 where !(mainSettings.exists && mainSettings.isHittable) {
+    for _ in 0..<3 where done.exists || !(mainSettings.exists && mainSettings.isHittable) {
         if done.exists && done.isHittable {
             done.tap()
         } else {
@@ -54,12 +124,16 @@ private func dismissModalToMainScreen(_ app: XCUIApplication, pause: TimeInterva
 
 @MainActor
 private func fillTextField(_ field: XCUIElement, text: String, in app: XCUIApplication) {
-    for _ in 0..<4 where !(field.exists && field.isHittable) {
-        app.swipeUp()
-        Thread.sleep(forTimeInterval: 0.25)
-    }
+    revealFormElement(field, in: app)
     XCTAssertTrue(field.waitForExistence(timeout: 5))
     field.tap()
+    let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == 1"), object: field)
+    if XCTWaiter.wait(for: [focused], timeout: 1.5) != .completed {
+        revealFormElement(field, in: app)
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let retryFocus = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == 1"), object: field)
+        _ = XCTWaiter.wait(for: [retryFocus], timeout: 2.0)
+    }
     field.typeText(text)
 }
 
@@ -85,28 +159,31 @@ private func computeSampleMatrix(_ app: XCUIApplication, pause: TimeInterval) {
     fillTextField(app.textFields["matrix-B-1-0"], text: "7", in: app)
     fillTextField(app.textFields["matrix-B-1-1"], text: "8", in: app)
 
-    let returnButton = app.keyboards.buttons["Return"]
-    if returnButton.exists && returnButton.isHittable {
-        returnButton.tap()
-        Thread.sleep(forTimeInterval: 0.25)
-    }
+    dismissSoftwareKeyboard(app)
 
     let calculateMatrix = app.buttons["matrix-calculate"]
-    for _ in 0..<5 where !(calculateMatrix.exists && calculateMatrix.isHittable) {
-        app.swipeUp()
-        Thread.sleep(forTimeInterval: 0.3)
-    }
+    revealFormElement(calculateMatrix, in: app)
     XCTAssertTrue(calculateMatrix.waitForExistence(timeout: 5))
     calculateMatrix.tap()
-    Thread.sleep(forTimeInterval: 0.5)
 
-    let matrixResult = app.otherElements["matrix-result"]
-    let matrixResultText = app.staticTexts["matrix-result"]
-    for _ in 0..<3 where !(matrixResult.exists || matrixResultText.exists) {
-        app.swipeUp()
-        Thread.sleep(forTimeInterval: 0.3)
-    }
+    let matrixResult = app.descendants(matching: .any)["matrix-result"].firstMatch
+    XCTAssertTrue(matrixResult.waitForExistence(timeout: 8))
+    revealFormElement(matrixResult, in: app)
     Thread.sleep(forTimeInterval: pause)
+}
+
+@MainActor
+private func tapEqualsForResult(_ app: XCUIApplication, pause: TimeInterval) -> XCUIElement {
+    let equalsButton = app.buttons["key-="]
+    XCTAssertTrue(equalsButton.waitForExistence(timeout: 10))
+    equalsButton.tap()
+    let result = app.staticTexts["calculation-result"]
+    if !result.waitForExistence(timeout: 4) {
+        equalsButton.tap()
+    }
+    XCTAssertTrue(result.waitForExistence(timeout: 6))
+    Thread.sleep(forTimeInterval: pause)
+    return result
 }
 
 final class VisualBaselineUITests: XCTestCase {
@@ -166,9 +243,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-1"])
         tapElement(app.buttons["key-▭/▭"])
         tapElement(app.buttons["key-6"])
-        tapElement(app.buttons["key-="], pause: 0.6)
-        let result = app.staticTexts["calculation-result"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        let result = tapEqualsForResult(app, pause: 0.6)
         XCTAssertEqual(result.label, "1/2")
         saveBaselineShot("01-home-fraction-result.png")
 
@@ -194,8 +269,9 @@ final class VisualBaselineUITests: XCTestCase {
 
         tapElement(app.buttons["history-open"], pause: 0.65)
         saveBaselineShot("07-history-panel.png")
-        if UIDevice.current.userInterfaceIdiom == .pad, app.windows.firstMatch.frame.width >= 800 {
-            tapElement(app.buttons["history-open"], pause: 0.4)
+        let sidebarClose = app.buttons["history-sidebar-close"]
+        if sidebarClose.waitForExistence(timeout: 1) && sidebarClose.isHittable {
+            tapElement(sidebarClose, pause: 0.4)
         } else {
             dismissModalToMainScreen(app)
         }
@@ -248,10 +324,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-1"], pause: 0.35)
         tapElement(app.buttons["key-▭/▭"], pause: 0.35)
         tapElement(app.buttons["key-6"], pause: 0.4)
-        tapElement(app.buttons["key-="], pause: 1.4)
-
-        let result = app.staticTexts["calculation-result"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        let result = tapEqualsForResult(app, pause: 1.4)
         XCTAssertEqual(result.label, "1/2")
         let formatPicker = app.segmentedControls["calculation-format-toggle"]
         if formatPicker.waitForExistence(timeout: 3) {
@@ -266,8 +339,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-AC"], pause: 0.5)
         tapElement(app.buttons["key-√"], pause: 0.4)
         tapElement(app.buttons["key-8"], pause: 0.4)
-        tapElement(app.buttons["key-="], pause: 1.4)
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        _ = tapEqualsForResult(app, pause: 1.4)
         XCTAssertEqual(result.label, "√8")
         if formatPicker.exists {
             formatPicker.buttons["小数"].tap()
@@ -281,7 +353,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-sin"], pause: 0.4)
         tapElement(app.buttons["key-3"], pause: 0.35)
         tapElement(app.buttons["key-0"], pause: 0.35)
-        tapElement(app.buttons["key-="], pause: 1.3)
+        _ = tapEqualsForResult(app, pause: 1.3)
         tapElement(app.buttons["angle-unit-button"], pause: 1.4)
         tapElement(app.buttons["angle-unit-button"], pause: 1.2)
 
@@ -290,24 +362,29 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-+"], pause: 1.2)
         XCTAssertTrue(app.staticTexts["calculation-diagnostic"].waitForExistence(timeout: 5))
         tapElement(app.buttons["diagnostic-fill-one"], pause: 1.2)
-        XCTAssertEqual(app.staticTexts["calculation-preview"].label, "4")
-        tapElement(app.buttons["key-="], pause: 1.2)
+        let preview = app.staticTexts["calculation-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "4")
+        _ = tapEqualsForResult(app, pause: 1.2)
 
         tapElement(app.buttons["key-AC"], pause: 0.5)
         let recent = app.buttons["recent-history-row"].firstMatch
         if recent.waitForExistence(timeout: 3) {
             recent.tap()
             Thread.sleep(forTimeInterval: 1.3)
-            tapElement(app.buttons["key-="], pause: 1.0)
+            _ = tapEqualsForResult(app, pause: 1.0)
         }
 
         if result.exists && result.isHittable {
             result.press(forDuration: 1.0)
             Thread.sleep(forTimeInterval: 1.0)
             let copyButton = app.buttons["复制"]
-            if copyButton.waitForExistence(timeout: 2) && copyButton.isHittable {
+            if copyButton.waitForExistence(timeout: 4) && copyButton.isHittable {
                 copyButton.tap()
                 Thread.sleep(forTimeInterval: 0.8)
+            } else if !app.buttons["tab-函数"].isHittable {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)).tap()
+                Thread.sleep(forTimeInterval: 0.5)
             }
         }
 
@@ -328,7 +405,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["tab-微积分"], pause: 0.35)
         tapElement(app.buttons["key-方程＝"], pause: 0.35)
         tapElement(app.buttons["key-0"], pause: 0.4)
-        tapElement(app.buttons["key-="], pause: 1.5)
+        _ = tapEqualsForResult(app, pause: 1.5)
         let explanation = app.buttons["equation-explanation"]
         if explanation.waitForExistence(timeout: 3) && explanation.isHittable {
             explanation.tap()
