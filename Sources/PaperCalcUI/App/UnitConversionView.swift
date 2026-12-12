@@ -31,8 +31,14 @@ struct UnitConversionView: View {
                         ToolResultView(result, spoken: "\(result) \(model.to.rawValue)", suffix: model.to.rawValue)
                             .accessibilityIdentifier("unit-result")
                         if model.canToggleFormat {
-                            Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }
-                                .accessibilityIdentifier("unit-format-toggle")
+                            Button {
+                                model.toggleFormat()
+                            } label: {
+                                Text(model.isShowingDecimal ? "精确值" : "小数")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("unit-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
                                 model.setDisplayPrecision($0)
                                 onPrecisionChange($0)

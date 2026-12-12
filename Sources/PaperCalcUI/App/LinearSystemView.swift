@@ -47,8 +47,14 @@ struct LinearSystemView: View {
                         ToolResultView(result)
                             .accessibilityIdentifier("linear-system-result")
                         if model.canToggleFormat {
-                            Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }
-                                .accessibilityIdentifier("linear-system-format-toggle")
+                            Button {
+                                model.toggleFormat()
+                            } label: {
+                                Text(model.isShowingDecimal ? "精确值" : "小数")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("linear-system-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
                                 model.setDisplayPrecision($0)
                                 onPrecisionChange($0)

@@ -44,7 +44,14 @@ struct GeometricView: View {
                         ToolResultView(result, spoken: "\(event) \(model.isShowingDecimal ? "" : "= ")\(result)", label: event)
                             .accessibilityIdentifier("geometric-result")
                         if model.canToggleFormat {
-                            Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }.accessibilityIdentifier("geometric-format-toggle")
+                            Button {
+                                model.toggleFormat()
+                            } label: {
+                                Text(model.isShowingDecimal ? "精确值" : "小数")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("geometric-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: { model.setDisplayPrecision($0); onPrecisionChange($0) })) {
                                 ForEach(ExactCalculation.Value.displayPrecisionRange, id: \.self) { Text("\($0) 位").tag($0) }
                             }

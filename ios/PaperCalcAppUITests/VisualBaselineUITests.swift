@@ -165,11 +165,27 @@ private func computeSampleMatrix(_ app: XCUIApplication, pause: TimeInterval) {
     revealFormElement(calculateMatrix, in: app)
     XCTAssertTrue(calculateMatrix.waitForExistence(timeout: 5))
     calculateMatrix.tap()
+    Thread.sleep(forTimeInterval: 0.45)
 
-    let matrixResult = app.descendants(matching: .any)["matrix-result"].firstMatch
-    XCTAssertTrue(matrixResult.waitForExistence(timeout: 8))
+    let matrixResult = app.staticTexts["matrix-result"]
     revealFormElement(matrixResult, in: app)
+    XCTAssertTrue(matrixResult.waitForExistence(timeout: 8))
     Thread.sleep(forTimeInterval: pause)
+}
+
+@MainActor
+private func clearEditor(_ app: XCUIApplication, pause: TimeInterval = 0.35) {
+    let clearButton = app.buttons["key-AC"]
+    XCTAssertTrue(clearButton.waitForExistence(timeout: 10))
+    clearButton.tap()
+    Thread.sleep(forTimeInterval: pause)
+    if app.staticTexts["calculation-result"].exists
+        || app.staticTexts["calculation-preview"].exists
+        || app.staticTexts["formula-preview"].exists
+        || app.staticTexts["calculation-diagnostic"].exists {
+        clearButton.tap()
+        Thread.sleep(forTimeInterval: pause)
+    }
 }
 
 @MainActor
@@ -232,8 +248,8 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-2"])
         tapElement(app.buttons["key-×"])
         tapElement(app.buttons["key-3"])
-        tapElement(app.buttons["key-="], pause: 0.35)
-        tapElement(app.buttons["key-AC"])
+        _ = tapEqualsForResult(app, pause: 0.35)
+        clearEditor(app)
 
         tapElement(app.buttons["key-1"])
         tapElement(app.buttons["key-▭/▭"])
@@ -268,6 +284,7 @@ final class VisualBaselineUITests: XCTestCase {
         dismissModalToMainScreen(app)
 
         tapElement(app.buttons["history-open"], pause: 0.65)
+        XCTAssertTrue(app.buttons["history-row"].firstMatch.waitForExistence(timeout: 5))
         saveBaselineShot("07-history-panel.png")
         let sidebarClose = app.buttons["history-sidebar-close"]
         if sidebarClose.waitForExistence(timeout: 1) && sidebarClose.isHittable {
@@ -276,7 +293,7 @@ final class VisualBaselineUITests: XCTestCase {
             dismissModalToMainScreen(app)
         }
 
-        tapElement(app.buttons["key-AC"])
+        clearEditor(app)
         tapElement(app.buttons["tab-变量"])
         tapElement(app.buttons["key-x"])
         tapElement(app.buttons["key-xⁿ"])
@@ -315,7 +332,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["key-+"], pause: 0.4)
         tapElement(app.buttons["key-1"], pause: 1.5)
 
-        tapElement(app.buttons["key-AC"], pause: 0.5)
+        clearEditor(app, pause: 0.5)
         tapElement(app.buttons["key-1"], pause: 0.35)
         tapElement(app.buttons["key-▭/▭"], pause: 0.35)
         tapElement(app.buttons["key-3"], pause: 0.35)
@@ -336,7 +353,7 @@ final class VisualBaselineUITests: XCTestCase {
             XCTAssertEqual(result.label, "1/2")
         }
 
-        tapElement(app.buttons["key-AC"], pause: 0.5)
+        clearEditor(app, pause: 0.5)
         tapElement(app.buttons["key-√"], pause: 0.4)
         tapElement(app.buttons["key-8"], pause: 0.4)
         _ = tapEqualsForResult(app, pause: 1.4)
@@ -348,7 +365,7 @@ final class VisualBaselineUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.2)
         }
 
-        tapElement(app.buttons["key-AC"], pause: 0.5)
+        clearEditor(app, pause: 0.5)
         tapElement(app.buttons["tab-函数"], pause: 0.4)
         tapElement(app.buttons["key-sin"], pause: 0.4)
         tapElement(app.buttons["key-3"], pause: 0.35)
@@ -357,7 +374,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["angle-unit-button"], pause: 1.4)
         tapElement(app.buttons["angle-unit-button"], pause: 1.2)
 
-        tapElement(app.buttons["key-AC"], pause: 0.5)
+        clearEditor(app, pause: 0.5)
         tapElement(app.buttons["key-3"], pause: 0.4)
         tapElement(app.buttons["key-+"], pause: 1.2)
         XCTAssertTrue(app.staticTexts["calculation-diagnostic"].waitForExistence(timeout: 5))
@@ -367,7 +384,7 @@ final class VisualBaselineUITests: XCTestCase {
         XCTAssertEqual(preview.label, "4")
         _ = tapEqualsForResult(app, pause: 1.2)
 
-        tapElement(app.buttons["key-AC"], pause: 0.5)
+        clearEditor(app, pause: 0.5)
         let recent = app.buttons["recent-history-row"].firstMatch
         if recent.waitForExistence(timeout: 3) {
             recent.tap()
@@ -392,7 +409,7 @@ final class VisualBaselineUITests: XCTestCase {
             tapElement(tab, pause: 1.0)
         }
 
-        tapElement(app.buttons["key-AC"], pause: 0.5)
+        clearEditor(app, pause: 0.5)
         tapElement(app.buttons["tab-微积分"], pause: 0.35)
         tapElement(app.buttons["key-x"], pause: 0.35)
         tapElement(app.buttons["key-x²"], pause: 0.35)
@@ -419,7 +436,7 @@ final class VisualBaselineUITests: XCTestCase {
         computeSampleMatrix(app, pause: 1.6)
         dismissModalToMainScreen(app, pause: 0.8)
 
-        tapElement(app.buttons["key-AC"], pause: 0.4)
+        clearEditor(app, pause: 0.4)
         tapElement(app.buttons["tab-变量"], pause: 0.35)
         tapElement(app.buttons["key-x"], pause: 0.35)
         tapElement(app.buttons["key-xⁿ"], pause: 0.35)
@@ -440,6 +457,7 @@ final class VisualBaselineUITests: XCTestCase {
         tapElement(app.buttons["close-graph-demo-button"], pause: 0.8)
 
         tapElement(app.buttons["history-open"], pause: 1.5)
+        XCTAssertTrue(app.buttons["history-row"].firstMatch.waitForExistence(timeout: 5))
         let searchField = app.searchFields.firstMatch
         if searchField.waitForExistence(timeout: 3) && searchField.isHittable {
             searchField.tap()

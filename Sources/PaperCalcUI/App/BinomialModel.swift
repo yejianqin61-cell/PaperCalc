@@ -28,10 +28,10 @@ public struct BinomialModel: Sendable {
         displayPrecision = value
         if isShowingDecimal { render() }
     }
-    public mutating func setTrials(_ value: String) { trials = value; invalidate() }
-    public mutating func setSuccesses(_ value: String) { successes = value; invalidate() }
-    public mutating func setProbability(_ value: String) { probability = value; invalidate() }
-    public mutating func setMode(_ value: Mode) { mode = value; invalidate() }
+    public mutating func setTrials(_ value: String) { guard trials != value else { return }; trials = value; invalidate() }
+    public mutating func setSuccesses(_ value: String) { guard successes != value else { return }; successes = value; invalidate() }
+    public mutating func setProbability(_ value: String) { guard probability != value else { return }; probability = value; invalidate() }
+    public mutating func setMode(_ value: Mode) { guard mode != value else { return }; mode = value; invalidate() }
     public mutating func calculate() {
         invalidate()
         func integer(_ text: String) -> Int? {

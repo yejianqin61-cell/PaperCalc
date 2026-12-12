@@ -393,38 +393,52 @@ final class PaperCalcAppUITests: XCTestCase {
         let open = app.buttons["linear-system-open"]
         open.tap()
 
-        func reveal(_ element: XCUIElement) {
-            for _ in 0..<8 where !element.isHittable { app.collectionViews.firstMatch.swipeUp() }
-            XCTAssertTrue(element.waitForExistence(timeout: 5))
-        }
         for (row, values) in [["3", "0", "1"], ["0", "6", "1"]].enumerated() {
             for (column, value) in values.enumerated() {
                 let field = app.textFields["linear-system-\(row)-\(column)"]
-                reveal(field)
+                revealInForm(field, in: app)
                 field.tap()
+                let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == 1"), object: field)
+                if XCTWaiter.wait(for: [focused], timeout: 1.5) != .completed {
+                    field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                    let retryFocus = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == 1"), object: field)
+                    _ = XCTWaiter.wait(for: [retryFocus], timeout: 2.0)
+                }
                 field.typeText(value)
             }
         }
         let solve = app.buttons["linear-system-solve"]
-        reveal(solve)
+        revealInForm(solve, in: app)
         solve.tap()
-        let result = app.descendants(matching: .any)["linear-system-result"]
-        reveal(result)
+        let result = app.staticTexts["linear-system-result"]
+        revealInForm(result, in: app)
         XCTAssertEqual(result.label, "x = 1/3，y = 1/6")
         let format = app.buttons["linear-system-format-toggle"]
-        reveal(format)
+        revealInForm(format, in: app)
         format.tap()
-        XCTAssertEqual(result.label, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
+        let decimal15 = "x ≈ 0.333333333333333，y ≈ 0.166666666666667"
+        let switchedToDecimal = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", decimal15), object: result)
+        if XCTWaiter.wait(for: [switchedToDecimal], timeout: 2.0) != .completed {
+            format.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertEqual(result.label, decimal15)
 
         app.buttons["完成"].tap()
         choosePrecision(app, menuPath: ["21–30 位", "30 位"])
         openTools(app)
         open.tap()
-        reveal(result)
+        revealInForm(result, in: app)
         XCTAssertEqual(result.label, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
-        reveal(format)
+        revealInForm(format, in: app)
         format.tap()
-        XCTAssertEqual(result.label, "x = 1/3，y = 1/6")
+        let exactText = "x = 1/3，y = 1/6"
+        let switchedToExact = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", exactText), object: result)
+        if XCTWaiter.wait(for: [switchedToExact], timeout: 2.0) != .completed {
+            format.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertEqual(result.label, exactText)
     }
 
     @MainActor

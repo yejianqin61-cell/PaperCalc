@@ -2,9 +2,9 @@
 
 规则：出现过的错误都记在这里，并写进命令行门禁和 CI。「待补」指还没有自动检查。
 
-**共 41 条。已固化 31 条，待补 10 条。**
+**共 42 条。已固化 33 条，待补 9 条。**
 
-最近一次全量门禁通过：1411 个 Swift 测试 0 失败，163 个门禁测试 0 失败，规则 0 问题，类型检查通过。
+最近一次全量门禁通过：1412 个 Swift 测试 0 失败，163 个门禁测试 0 失败，规则 0 问题，类型检查通过。
 
 ## 环境和 CI
 
@@ -95,8 +95,9 @@
 |---|---|---|---|---|
 | E-35 | 最近历史、历史列表和部分预览公式显示成“乱码”残片（`sin(30)` 断成两行并上下裁掉一半，`1/3+1/6` 只剩 `3` 和 `1`，`3+1` 只剩两个墨点）。 | 云端 Mac run `48917711319` 产出的截图和录屏。 | `MTMathUILabel` 默认 `preferredMaxLayoutWidth=0`，`@2x`/`@3x` 像素对齐使 `bounds.width` 比 `intrinsicContentSize.width` 小不到 `0.33pt` 时触发内部自动换行，并在单行高度框里被 `clipsToBounds` 上下拦腰裁切。已在 `MathFormula` 设 `preferredMaxLayoutWidth = 100_000`、`ceil` 向上取整尺寸与 `2pt` 上下内边距，历史公式直接传 `MTMathList`。 | 门禁 `single_line_formula_problems` |
 | E-36 | 导航栏左上角 `DEG`/`RAD` 按钮在 iOS 26 模拟器上变成 `...` 省略号。 | 云端 Mac run `48917711319` 全部机型主屏截图。 | iOS 26 玻璃工具栏给带 `.buttonStyle(.plain)` 的按钮只分配 36pt 圆形图标槽。去掉 `.buttonStyle(.plain)` 与内层方框，给文字加 `.lineLimit(1).fixedSize()`，由系统直接渲染成原生胶囊按钮。 | 门禁 `single_line_formula_problems` |
-| E-37 | 点工具栏打开「历史」面板时首屏显示“暂无历史记录”，输入搜索词后记录才出现。 | 云端 Mac 录屏 `07:14`–`07:27`。 | 同一同步回调里同时改 `historyEntries` 和 `isShowingHistory = true` 时，半屏面板初次渲染读到了弹窗前的空数组。在历史面板 `List` 上加 `.onAppear` 主动加载。 | 待补（需模拟器 UI 测试验证） |
+| E-37 | 点工具栏打开「历史」面板时首屏显示“暂无历史记录”，输入搜索词后记录才出现。 | 云端 Mac 录屏 `07:14`–`07:27` 及 run `48956399421` iPhone `07-history-panel.png`。 | 内联在 `CalculatorScreen` 的 `.sheet` 闭包捕获了弹窗前的空数组快照，仅靠父视图 `.onAppear` 改属性未重算弹窗子树。已拆出独立子视图 `HistorySheetView`，在 `init` 中同步用 `model.historySearch("")` 初始化自身 `@State entries`，首帧即渲染完整历史。 | `VisualBaselineUITests` 断言 `history-row` 首屏即存在 |
 | E-38 | 截图基线测试在 `06-tool-matrix.png` 失败（退出码 65）：矩阵页默认展开 A、B 两个矩阵，`matrix-calculate` 在首屏下方未实例化。 | 云端 Mac run `48917711319` 日志。 | `VisualBaselineUITests` 填入 2×2 矩阵数据后先向上滑动表单使「计算」按钮进入屏幕再点击，并在历史搜索后先收起搜索态再关面板。 | 云端 `visual-demo.yml` 实跑校验 |
 | E-39 | 设置页 `LabeledContent("显示精度") { precisionMenu }` 在 iOS 26 `Form` 中把整行合并为一个无障碍节点，XCUITest `tap()` 点中行中央空白区而未点中右侧 `Menu`，菜单未弹出导致 `choosePrecision` 失败。 | 云端 Mac CI run `48926768101` 日志。 | 让 `precisionMenu` 直接作为整行 `Menu`（内部 `HStack` 左右排布标题与当前位数并加 `.contentShape(Rectangle())`），测试同时在必要时回退点击右侧区域并等待菜单项与弹窗收起。 | 门禁 `settings_precision_problems` |
 | E-40 | 含 `TextField`/`TextEditor` 的 `Form` 工具页（矩阵、几何分布、区间数值求解等）输入后系统软键盘遮挡下方控件；测试调 `app.swipeUp()` 会滑在软键盘上或把懒加载 `Form` 单元格猛甩出顶部/顶栏下方导致失焦失败。 | 云端 Mac run `48926768101` 与 `48928514794` 日志。 | 所有带文本输入的 `Form` 页统一加 `.scrollDismissesKeyboard(.immediately)`；UI 测试先收起软键盘，再按安全视口上下受控慢拖定位并在 `typeText` 前校验 `hasKeyboardFocus == 1`。 | 门禁 `form_keyboard_dismiss_problems` |
 | E-41 | 云端模拟器后台 `recordVideo` 高负载卡顿时，普通单点按键按下到抬起耗时超过 `0.45s`，`KeyboardView` 在非函数页对 `0pt` 位移也触发了触控板模式并置 `suppressSameTouchTap = true`，吞掉了 `key-=` 点击。 | 云端 Mac run `48928514794` `testVisualWalkthroughRecording`（`√8` 按 `=` 后仍停留在预览态）。 | `KeyboardView` 触控板手势在全部键盘分页统一要求至少 `5pt` 拖动位移（`dx² + dy² >= 25`）才激活触控板并抑制按键点击。 | 门禁 `form_keyboard_dismiss_problems` |
+| E-42 | 一次方程组等 `Form` 页关闭面板时，`TextField` 失焦把未改动的原字符串写回 `Binding.set`，触发 `setValue -> clearResult()` 清空已求出的结果；且格式切换默认无边框按钮在 iOS 26 `Form` 中居中点击落空。 | 云端 Mac CI run `48956398662` `testLinearSystemInputsAndPrecisionPersistence`。 | 各工具模型 `set*` 入口在值未变化时直接返回；`Form` 内格式切换按钮统一改为全宽 `.buttonStyle(.bordered)`；懒加载 `Form` 下方新增的结果区先滚动触发单元格实例化再 `waitForExistence`。 | `LinearSystemModelTests.testSettingUnchangedValuePreservesSolvedResultAndDecimalMode` |

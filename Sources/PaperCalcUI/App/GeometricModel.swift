@@ -20,9 +20,9 @@ public struct GeometricModel: Sendable {
     private mutating func render() { guard let exactValue else { return }; result = isShowingDecimal ? "≈\(exactValue.decimal(significantDigits: displayPrecision))" : exactValue.exact }
     public mutating func toggleFormat() { guard canToggleFormat else { return }; isShowingDecimal.toggle(); render() }
     public mutating func setDisplayPrecision(_ value: Int) { guard ExactCalculation.Value.displayPrecisionRange.contains(value) else { return }; displayPrecision = value; if isShowingDecimal { render() } }
-    public mutating func setTrials(_ value: String) { trials = value; invalidate() }
-    public mutating func setProbability(_ value: String) { probability = value; invalidate() }
-    public mutating func setMode(_ value: Mode) { mode = value; invalidate() }
+    public mutating func setTrials(_ value: String) { guard trials != value else { return }; trials = value; invalidate() }
+    public mutating func setProbability(_ value: String) { guard probability != value else { return }; probability = value; invalidate() }
+    public mutating func setMode(_ value: Mode) { guard mode != value else { return }; mode = value; invalidate() }
     public mutating func calculate() {
         invalidate()
         let text = trials.trimmingCharacters(in: .whitespacesAndNewlines)

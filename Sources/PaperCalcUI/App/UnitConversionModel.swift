@@ -40,9 +40,9 @@ public struct UnitConversionModel {
         }
         invalidate()
     }
-    public mutating func setFrom(_ value: ExactUnitConversion.Unit) { guard value.category == category else { return }; from = value; invalidate() }
-    public mutating func setTo(_ value: ExactUnitConversion.Unit) { guard value.category == category else { return }; to = value; invalidate() }
-    public mutating func setInput(_ value: String) { input = value; invalidate() }
+    public mutating func setFrom(_ value: ExactUnitConversion.Unit) { guard value.category == category, from != value else { return }; from = value; invalidate() }
+    public mutating func setTo(_ value: ExactUnitConversion.Unit) { guard value.category == category, to != value else { return }; to = value; invalidate() }
+    public mutating func setInput(_ value: String) { guard input != value else { return }; input = value; invalidate() }
     public mutating func swapUnits() { (from, to) = (to, from); invalidate() }
     public mutating func calculate() {
         invalidate()

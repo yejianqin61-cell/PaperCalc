@@ -157,4 +157,21 @@ final class LinearSystemModelTests: XCTestCase {
         XCTAssertNil(model.invalidCell)
         XCTAssertNil(model.cellErrorMessage)
     }
+
+    func testSettingUnchangedValuePreservesSolvedResultAndDecimalMode() {
+        var model = LinearSystemModel()
+        model.setDisplayPrecision(15)
+        for (i, row) in [["3", "0", "1"], ["0", "6", "1"]].enumerated() {
+            for (j, value) in row.enumerated() { model.setValue(value, row: i, column: j) }
+        }
+        model.solve()
+        XCTAssertEqual(model.result, "x = 1/3，y = 1/6")
+        model.toggleFormat()
+        XCTAssertEqual(model.result, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
+        model.setValue("1", row: 1, column: 2)
+        XCTAssertEqual(model.result, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
+        XCTAssertTrue(model.isShowingDecimal)
+        model.setDisplayPrecision(30)
+        XCTAssertEqual(model.result, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
+    }
 }

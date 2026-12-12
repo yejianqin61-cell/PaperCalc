@@ -170,44 +170,22 @@ public struct CalculatorScreen: View {
         }
         #endif
         .sheet(isPresented: $isShowingHistory) {
-            NavigationStack {
-                List {
-                    historyProblems(.sheet)
-                    if historyEntries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
-                    ForEach(historyEntries) { entry in
-                        Button {
-                            model.restoreHistory(entry)
-                            isShowingHistory = false
-                            revision &+= 1
-                        } label: {
-                            HistoryEntryRow(entry: entry)
-                        }
-                        .accessibilityLabel(HistoryEntryText.spoken(for: entry))
-                        .accessibilityIdentifier("history-row")
-                        .swipeActions {
-                            Button("删除", role: .destructive) {
-                                if model.deleteHistory(id: entry.id) {
-                                    historyEntries.removeAll { $0.id == entry.id }
-                                }
-                                revision &+= 1
-                            }
-                            .accessibilityLabel("删除历史记录")
-                        }
-                    }
-                }
-                .navigationTitle("历史")
-                .searchable(text: $historyQuery, prompt: "搜索公式或结果")
-                .onAppear {
-                    historyEntries = model.historySearch(historyQuery)
-                    loadedHistoryRevision = model.historyRevision
-                }
-                .onChange(of: historyQuery) { _, query in
-                    historyEntries = model.historySearch(query)
-                    loadedHistoryRevision = model.historyRevision
-                }
-                .toolbar { Button("完成") { isShowingHistory = false } }
-            }
-            .presentationDetents([.medium, .large])
+            HistorySheetView(
+                model: model,
+                historyRevision: model.historyRevision,
+                onRestore: { entry in
+                    model.restoreHistory(entry)
+                    isShowingHistory = false
+                    revision &+= 1
+                },
+                onDelete: {
+                    revision &+= 1
+                },
+                onRetryRead: { retryHistoryRead() },
+                onRetrySave: { retryHistorySave() },
+                onDone: { isShowingHistory = false }
+            )
+            .preferredColorScheme(chosenColorScheme)
         }
         .sheet(isPresented: $isShowingSettings) {
             settingsSheet
@@ -844,6 +822,90 @@ public struct CalculatorScreen: View {
         let str = MTMathListBuilder.mathListToString(latex)
         let cursorDesc = snapshot.cursor.path.map { "\($0.atom):\($0.slot.rawValue)" }.joined(separator: "/")
         return "latex=\(str)|cursor=\(cursorDesc)@\(snapshot.cursor.position)"
+    }
+}
+
+private struct HistorySheetView: View {
+    let model: CalculatorScreenModel
+    let historyRevision: UInt64
+    let onRestore: (CalculationHistoryEntry) -> Void
+    let onDelete: () -> Void
+    let onRetryRead: () -> Void
+    let onRetrySave: () -> Void
+    let onDone: () -> Void
+    @State private var query = ""
+    @State private var entries: [CalculationHistoryEntry]
+
+    init(
+        model: CalculatorScreenModel,
+        historyRevision: UInt64,
+        onRestore: @escaping (CalculationHistoryEntry) -> Void,
+        onDelete: @escaping () -> Void,
+        onRetryRead: @escaping () -> Void,
+        onRetrySave: @escaping () -> Void,
+        onDone: @escaping () -> Void
+    ) {
+        self.model = model
+        self.historyRevision = historyRevision
+        self.onRestore = onRestore
+        self.onDelete = onDelete
+        self.onRetryRead = onRetryRead
+        self.onRetrySave = onRetrySave
+        self.onDone = onDone
+        self._entries = State(initialValue: model.historySearch(""))
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                HistoryProblems(
+                    placement: .sheet,
+                    error: model.historyError,
+                    needsReadRetry: model.needsHistoryReadRetry,
+                    pendingNotice: model.pendingHistoryNotice,
+                    onRetryRead: {
+                        onRetryRead()
+                        entries = model.historySearch(query)
+                    },
+                    onRetrySave: {
+                        onRetrySave()
+                        entries = model.historySearch(query)
+                    }
+                )
+                if entries.isEmpty && model.historyError == nil { Text("暂无历史记录") }
+                ForEach(entries) { entry in
+                    Button {
+                        onRestore(entry)
+                    } label: {
+                        HistoryEntryRow(entry: entry)
+                    }
+                    .accessibilityLabel(HistoryEntryText.spoken(for: entry))
+                    .accessibilityIdentifier("history-row")
+                    .swipeActions {
+                        Button("删除", role: .destructive) {
+                            if model.deleteHistory(id: entry.id) {
+                                entries.removeAll { $0.id == entry.id }
+                            }
+                            onDelete()
+                        }
+                        .accessibilityLabel("删除历史记录")
+                    }
+                }
+            }
+            .navigationTitle("历史")
+            .searchable(text: $query, prompt: "搜索公式或结果")
+            .onAppear {
+                entries = model.historySearch(query)
+            }
+            .onChange(of: query) { _, updated in
+                entries = model.historySearch(updated)
+            }
+            .onChange(of: historyRevision) { _, _ in
+                entries = model.historySearch(query)
+            }
+            .toolbar { Button("完成", action: onDone) }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

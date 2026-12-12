@@ -25,15 +25,21 @@ public struct VectorCalculatorModel: Sendable {
         dimension = value
         invalidate()
     }
-    public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
-    public mutating func setScalar(_ value: String) { scalar = value; invalidate() }
+    public mutating func setOperation(_ value: Operation) { guard operation != value else { return }; operation = value; invalidate() }
+    public mutating func setScalar(_ value: String) { guard scalar != value else { return }; scalar = value; invalidate() }
     public func value(_ vector: Vector, index: Int) -> String {
         let values = vector == .a ? a : b
         return values.indices.contains(index) ? values[index] : ""
     }
     public mutating func setValue(_ value: String, vector: Vector, index: Int) {
         guard (0..<dimension).contains(index) else { return }
-        if vector == .a { a[index] = value } else { b[index] = value }
+        if vector == .a {
+            guard a[index] != value else { return }
+            a[index] = value
+        } else {
+            guard b[index] != value else { return }
+            b[index] = value
+        }
         invalidate()
     }
     public mutating func calculate() {

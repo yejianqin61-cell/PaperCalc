@@ -30,7 +30,7 @@ public struct LinearSystemModel {
     }
 
     public mutating func setValue(_ value: String, row: Int, column: Int) {
-        guard rows.indices.contains(row), rows[row].indices.contains(column) else { return }
+        guard rows.indices.contains(row), rows[row].indices.contains(column), rows[row][column] != value else { return }
         rows[row][column] = value
         clearResult()
     }

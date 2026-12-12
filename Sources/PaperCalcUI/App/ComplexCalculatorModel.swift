@@ -12,8 +12,8 @@ public struct ComplexCalculatorModel: Sendable {
     private mutating func invalidate() { invalidField = nil; result = nil; error = nil }
     public mutating func clearResult() { invalidate() }
     public func value(_ field: Field) -> String { values[field] ?? "" }
-    public mutating func setValue(_ value: String, field: Field) { values[field] = value; invalidate() }
-    public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
+    public mutating func setValue(_ value: String, field: Field) { guard self.value(field) != value else { return }; values[field] = value; invalidate() }
+    public mutating func setOperation(_ value: Operation) { guard operation != value else { return }; operation = value; invalidate() }
     public mutating func calculate() {
         invalidate()
         let requiredFields: [Field] = operation == .squareRoot ? [.realA] : operation == .complexSquareRoot ? [.realA, .imaginaryA] : Field.allCases

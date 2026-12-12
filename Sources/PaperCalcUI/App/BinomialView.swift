@@ -51,7 +51,14 @@ struct BinomialView: View {
                         ToolResultView(result, spoken: "\(event) \(model.isShowingDecimal ? "" : "= ")\(result)", label: event)
                             .accessibilityIdentifier("binomial-result")
                         if model.canToggleFormat {
-                            Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }.accessibilityIdentifier("binomial-format-toggle")
+                            Button {
+                                model.toggleFormat()
+                            } label: {
+                                Text(model.isShowingDecimal ? "精确值" : "小数")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("binomial-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
                                 model.setDisplayPrecision($0); onPrecisionChange($0)
                             })) {

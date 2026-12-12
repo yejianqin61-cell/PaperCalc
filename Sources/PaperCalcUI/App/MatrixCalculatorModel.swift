@@ -51,9 +51,9 @@ public struct MatrixCalculatorModel: Sendable {
         else { bDrafts[previous] = source; b = bDrafts[target] ?? resized() }
         invalidate()
     }
-    public mutating func setOperation(_ value: Operation) { operation = value; invalidate() }
-    public mutating func setScalar(_ value: String) { scalar = value; invalidate() }
-    public mutating func setExponent(_ value: String) { exponent = value; invalidate() }
+    public mutating func setOperation(_ value: Operation) { guard operation != value else { return }; operation = value; invalidate() }
+    public mutating func setScalar(_ value: String) { guard scalar != value else { return }; scalar = value; invalidate() }
+    public mutating func setExponent(_ value: String) { guard exponent != value else { return }; exponent = value; invalidate() }
     public func value(_ matrix: Matrix, row: Int, column: Int) -> String {
         let data = matrix == .a ? a : b
         guard data.indices.contains(row), data[row].indices.contains(column) else { return "" }
@@ -61,7 +61,13 @@ public struct MatrixCalculatorModel: Sendable {
     }
     public mutating func setValue(_ value: String, matrix: Matrix, row: Int, column: Int) {
         guard (0..<rowCount(matrix)).contains(row), (0..<columnCount(matrix)).contains(column) else { return }
-        if matrix == .a { a[row][column] = value } else { b[row][column] = value }
+        if matrix == .a {
+            guard a[row][column] != value else { return }
+            a[row][column] = value
+        } else {
+            guard b[row][column] != value else { return }
+            b[row][column] = value
+        }
         invalidate()
     }
     public mutating func calculate() {
