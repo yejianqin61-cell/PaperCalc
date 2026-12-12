@@ -9,7 +9,7 @@ private func tapElement(_ element: XCUIElement, pause: TimeInterval = 0.2) {
 }
 
 @MainActor
-private func openToolsCatalog(_ app: XCUIApplication, pause: TimeInterval = 0.4) {
+private func openToolsCatalog(_ app: XCUIApplication, pause: TimeInterval = 0.45) {
     let tools = app.buttons["advanced-tools-open"]
     XCTAssertTrue(tools.waitForExistence(timeout: 15))
     tools.tap()
@@ -21,17 +21,92 @@ private func openToolsCatalog(_ app: XCUIApplication, pause: TimeInterval = 0.4)
 private func scrollToolsTo(_ element: XCUIElement, in app: XCUIApplication) {
     for _ in 0..<6 where !(element.exists && element.isHittable) {
         app.scrollViews["tools-scroll"].swipeUp()
+        Thread.sleep(forTimeInterval: 0.35)
     }
     XCTAssertTrue(element.waitForExistence(timeout: 5))
 }
 
 @MainActor
-private func dismissModalIfPresent(_ app: XCUIApplication, pause: TimeInterval = 0.4) {
+private func dismissModalToMainScreen(_ app: XCUIApplication, pause: TimeInterval = 0.5) {
+    for label in ["取消", "Cancel", "关闭", "Close"] {
+        let cancelSearch = app.buttons[label]
+        if cancelSearch.exists && cancelSearch.isHittable {
+            cancelSearch.tap()
+            Thread.sleep(forTimeInterval: 0.35)
+            break
+        }
+    }
     let done = app.buttons["完成"]
     if done.waitForExistence(timeout: 2) && done.isHittable {
         done.tap()
         Thread.sleep(forTimeInterval: pause)
     }
+    let mainSettings = app.buttons["settings-open"]
+    for _ in 0..<3 where !(mainSettings.exists && mainSettings.isHittable) {
+        if done.exists && done.isHittable {
+            done.tap()
+        } else {
+            app.swipeDown()
+        }
+        Thread.sleep(forTimeInterval: 0.45)
+    }
+}
+
+@MainActor
+private func fillTextField(_ field: XCUIElement, text: String, in app: XCUIApplication) {
+    for _ in 0..<4 where !(field.exists && field.isHittable) {
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.25)
+    }
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.tap()
+    field.typeText(text)
+}
+
+@MainActor
+private func computeSampleMatrix(_ app: XCUIApplication, pause: TimeInterval) {
+    let firstCell = app.textFields["matrix-A-0-0"]
+    if !firstCell.waitForExistence(timeout: 4) {
+        let matrixOpen = app.buttons["matrix-open"]
+        if matrixOpen.exists && matrixOpen.isHittable {
+            matrixOpen.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+    }
+    XCTAssertTrue(firstCell.waitForExistence(timeout: 8))
+
+    fillTextField(app.textFields["matrix-A-0-0"], text: "1", in: app)
+    fillTextField(app.textFields["matrix-A-0-1"], text: "2", in: app)
+    fillTextField(app.textFields["matrix-A-1-0"], text: "3", in: app)
+    fillTextField(app.textFields["matrix-A-1-1"], text: "4", in: app)
+
+    fillTextField(app.textFields["matrix-B-0-0"], text: "5", in: app)
+    fillTextField(app.textFields["matrix-B-0-1"], text: "6", in: app)
+    fillTextField(app.textFields["matrix-B-1-0"], text: "7", in: app)
+    fillTextField(app.textFields["matrix-B-1-1"], text: "8", in: app)
+
+    let returnButton = app.keyboards.buttons["Return"]
+    if returnButton.exists && returnButton.isHittable {
+        returnButton.tap()
+        Thread.sleep(forTimeInterval: 0.25)
+    }
+
+    let calculateMatrix = app.buttons["matrix-calculate"]
+    for _ in 0..<5 where !(calculateMatrix.exists && calculateMatrix.isHittable) {
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.3)
+    }
+    XCTAssertTrue(calculateMatrix.waitForExistence(timeout: 5))
+    calculateMatrix.tap()
+    Thread.sleep(forTimeInterval: 0.5)
+
+    let matrixResult = app.otherElements["matrix-result"]
+    let matrixResultText = app.staticTexts["matrix-result"]
+    for _ in 0..<3 where !(matrixResult.exists || matrixResultText.exists) {
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.3)
+    }
+    Thread.sleep(forTimeInterval: pause)
 }
 
 final class VisualBaselineUITests: XCTestCase {
@@ -112,19 +187,17 @@ final class VisualBaselineUITests: XCTestCase {
 
         let matrixOpen = app.buttons["matrix-open"]
         scrollToolsTo(matrixOpen, in: app)
-        tapElement(matrixOpen, pause: 0.55)
-        let calculateMatrix = app.buttons["matrix-calculate"]
-        XCTAssertTrue(calculateMatrix.waitForExistence(timeout: 5))
-        tapElement(calculateMatrix, pause: 0.55)
+        tapElement(matrixOpen, pause: 0.65)
+        computeSampleMatrix(app, pause: 0.55)
         saveBaselineShot("06-tool-matrix.png")
-        dismissModalIfPresent(app)
+        dismissModalToMainScreen(app)
 
-        tapElement(app.buttons["history-open"], pause: 0.55)
+        tapElement(app.buttons["history-open"], pause: 0.65)
         saveBaselineShot("07-history-panel.png")
         if UIDevice.current.userInterfaceIdiom == .pad, app.windows.firstMatch.frame.width >= 800 {
             tapElement(app.buttons["history-open"], pause: 0.4)
         } else {
-            dismissModalIfPresent(app)
+            dismissModalToMainScreen(app)
         }
 
         tapElement(app.buttons["key-AC"])
@@ -140,14 +213,14 @@ final class VisualBaselineUITests: XCTestCase {
         openToolsCatalog(app)
         let graphOpen = app.buttons["open-graph-demo-button"]
         scrollToolsTo(graphOpen, in: app)
-        tapElement(graphOpen, pause: 0.8)
+        tapElement(graphOpen, pause: 0.85)
         XCTAssertTrue(app.buttons["close-graph-demo-button"].waitForExistence(timeout: 5))
         saveBaselineShot("08-graph-fullscreen.png")
         tapElement(app.buttons["close-graph-demo-button"], pause: 0.5)
 
         tapElement(app.buttons["settings-open"], pause: 0.55)
         saveBaselineShot("09-settings.png")
-        dismissModalIfPresent(app)
+        dismissModalToMainScreen(app)
     }
 
     @MainActor
@@ -266,11 +339,8 @@ final class VisualBaselineUITests: XCTestCase {
         let matrixOpen = app.buttons["matrix-open"]
         scrollToolsTo(matrixOpen, in: app)
         tapElement(matrixOpen, pause: 0.8)
-        let matrixCalculate = app.buttons["matrix-calculate"]
-        if matrixCalculate.waitForExistence(timeout: 5) {
-            tapElement(matrixCalculate, pause: 1.5)
-        }
-        dismissModalIfPresent(app, pause: 0.8)
+        computeSampleMatrix(app, pause: 1.6)
+        dismissModalToMainScreen(app, pause: 0.8)
 
         tapElement(app.buttons["key-AC"], pause: 0.4)
         tapElement(app.buttons["tab-变量"], pause: 0.35)
@@ -292,14 +362,14 @@ final class VisualBaselineUITests: XCTestCase {
         }
         tapElement(app.buttons["close-graph-demo-button"], pause: 0.8)
 
-        tapElement(app.buttons["history-open"], pause: 1.2)
+        tapElement(app.buttons["history-open"], pause: 1.5)
         let searchField = app.searchFields.firstMatch
         if searchField.waitForExistence(timeout: 3) && searchField.isHittable {
             searchField.tap()
             searchField.typeText("1/3")
-            Thread.sleep(forTimeInterval: 1.2)
+            Thread.sleep(forTimeInterval: 1.3)
         }
-        dismissModalIfPresent(app, pause: 0.8)
+        dismissModalToMainScreen(app, pause: 0.8)
 
         tapElement(app.buttons["settings-open"], pause: 1.0)
         let appearancePicker = app.segmentedControls["settings-appearance"]
@@ -307,6 +377,6 @@ final class VisualBaselineUITests: XCTestCase {
             appearancePicker.buttons["深色"].tap()
             Thread.sleep(forTimeInterval: 1.2)
         }
-        dismissModalIfPresent(app, pause: 2.0)
+        dismissModalToMainScreen(app, pause: 2.2)
     }
 }

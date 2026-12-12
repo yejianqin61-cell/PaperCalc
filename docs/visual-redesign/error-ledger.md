@@ -2,7 +2,7 @@
 
 规则：出现过的错误都记在这里，并写进命令行门禁和 CI。「待补」指还没有自动检查。
 
-**共 34 条。已固化 26 条，待补 8 条（均为云端账单、平台限制或旧 Windows 环境事项）。**
+**共 38 条。已固化 28 条，待补 10 条。**
 
 最近一次全量门禁通过：1411 个 Swift 测试 0 失败，162 个门禁测试 0 失败，规则 0 问题，类型检查通过。
 
@@ -88,3 +88,12 @@
 | E-32 | 新装 Ubuntu 没有 Docker，门禁 `container.py` 原先只认 `docker`。 | 阶段 6 在原生 Linux 跑门禁时。 | `container.py` 在无 Docker 且 PATH 有原生 Linux `swift`/`swiftc` 时自动走本机执行。 | `SwiftStageTests.test_native_linux_runner_is_used_when_docker_is_absent_and_swift_is_present` |
 | E-33 | 原生 Linux 门禁每次用随机临时目录跑 `swift build`，第二次构建报 PCH 模块缓存路径不一致。 | 连续跑两次 `gate.py` 时。 | 固定工作目录路径为 `~/.cache/papercalc-gate/work`，保留 `.build` 软链增量缓存。 | 连续冷/热两轮 `gate.py` 实测通过 |
 | E-34 | Linux `swift-corelibs-xctest` 自动发现测试时，带 `@MainActor` 的同步测试方法编译报错。 | 写 `PresentationLaunchOptionsTests` 时。 | Linux 上 `@MainActor` 测试方法统一标为 `async`，测试类标 `@unchecked Sendable`。 | 门禁 `swift` 阶段编译全部测试目标 |
+
+## 云端 Mac 首次真实编译与录屏暴露的界面问题
+
+| 编号 | 错误现象 | 在哪一步发现 | 修法 | 自动检查 |
+|---|---|---|---|---|
+| E-35 | 最近历史、历史列表和部分预览公式显示成“乱码”残片（`sin(30)` 断成两行并上下裁掉一半，`1/3+1/6` 只剩 `3` 和 `1`，`3+1` 只剩两个墨点）。 | 云端 Mac run `48917711319` 产出的截图和录屏。 | `MTMathUILabel` 默认 `preferredMaxLayoutWidth=0`，`@2x`/`@3x` 像素对齐使 `bounds.width` 比 `intrinsicContentSize.width` 小不到 `0.33pt` 时触发内部自动换行，并在单行高度框里被 `clipsToBounds` 上下拦腰裁切。已在 `MathFormula` 设 `preferredMaxLayoutWidth = 100_000`、`ceil` 向上取整尺寸与 `2pt` 上下内边距，历史公式直接传 `MTMathList`。 | 门禁 `single_line_formula_problems` |
+| E-36 | 导航栏左上角 `DEG`/`RAD` 按钮在 iOS 26 模拟器上变成 `...` 省略号。 | 云端 Mac run `48917711319` 全部机型主屏截图。 | iOS 26 玻璃工具栏给带 `.buttonStyle(.plain)` 的按钮只分配 36pt 圆形图标槽。去掉 `.buttonStyle(.plain)` 与内层方框，给文字加 `.lineLimit(1).fixedSize()`，由系统直接渲染成原生胶囊按钮。 | 门禁 `single_line_formula_problems` |
+| E-37 | 点工具栏打开「历史」面板时首屏显示“暂无历史记录”，输入搜索词后记录才出现。 | 云端 Mac 录屏 `07:14`–`07:27`。 | 同一同步回调里同时改 `historyEntries` 和 `isShowingHistory = true` 时，半屏面板初次渲染读到了弹窗前的空数组。在历史面板 `List` 上加 `.onAppear` 主动加载。 | 待补（需模拟器 UI 测试验证） |
+| E-38 | 截图基线测试在 `06-tool-matrix.png` 失败（退出码 65）：矩阵页默认展开 A、B 两个矩阵，`matrix-calculate` 在首屏下方未实例化。 | 云端 Mac run `48917711319` 日志。 | `VisualBaselineUITests` 填入 2×2 矩阵数据后先向上滑动表单使「计算」按钮进入屏幕再点击，并在历史搜索后先收起搜索态再关面板。 | 云端 `visual-demo.yml` 实跑校验 |

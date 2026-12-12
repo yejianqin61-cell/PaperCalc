@@ -825,6 +825,28 @@ def settings_precision_problems(repo, base):
     return problems
 
 
+def single_line_formula_problems(repo, base):
+    problems = []
+    formula_file = repo / "Sources/PaperCalcUI/Components/MathFormula.swift"
+    if formula_file.is_file():
+        text = formula_file.read_text(encoding="utf-8", errors="replace")
+        if "preferredMaxLayoutWidth =" not in text:
+            problems.append("Sources/PaperCalcUI/Components/MathFormula.swift: MathFormula must set preferredMaxLayoutWidth so single-line formulas never wrap on sub-pixel bounds")
+        if "ceil(" not in text:
+            problems.append("Sources/PaperCalcUI/Components/MathFormula.swift: MathFormula sizeThatFits must round up with ceil so UIKit never clips wrapped lines")
+    keyboard_file = repo / "Sources/PaperCalcUI/Keyboard/KeyboardView.swift"
+    if keyboard_file.is_file():
+        text = keyboard_file.read_text(encoding="utf-8", errors="replace")
+        marker = "public struct AngleUnitButton"
+        if marker in text:
+            tail = text.split(marker, 1)[1]
+            if ".fixedSize(" not in tail:
+                problems.append("Sources/PaperCalcUI/Keyboard/KeyboardView.swift: AngleUnitButton must use .fixedSize so toolbar DEG/RAD never truncates to ...")
+            if ".buttonStyle(.plain)" in tail:
+                problems.append("Sources/PaperCalcUI/Keyboard/KeyboardView.swift: AngleUnitButton must not use .buttonStyle(.plain) inside navigation toolbar")
+    return problems
+
+
 def brand_asset_problems(repo, base):
     if not (repo / BRAND_SCRIPT).is_file():
         return []
@@ -850,6 +872,7 @@ CHECKS = (
     tool_formula_preview_problems,
     formula_overflow_problems,
     settings_precision_problems,
+    single_line_formula_problems,
 )
 
 

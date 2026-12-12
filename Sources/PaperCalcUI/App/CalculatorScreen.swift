@@ -197,7 +197,14 @@ public struct CalculatorScreen: View {
                 }
                 .navigationTitle("历史")
                 .searchable(text: $historyQuery, prompt: "搜索公式或结果")
-                .onChange(of: historyQuery) { query in historyEntries = model.historySearch(query) }
+                .onAppear {
+                    historyEntries = model.historySearch(historyQuery)
+                    loadedHistoryRevision = model.historyRevision
+                }
+                .onChange(of: historyQuery) { _, query in
+                    historyEntries = model.historySearch(query)
+                    loadedHistoryRevision = model.historyRevision
+                }
                 .toolbar { Button("完成") { isShowingHistory = false } }
             }
             .presentationDetents([.medium, .large])

@@ -8,7 +8,7 @@ struct RecentHistoryList: View {
 
     var body: some View {
         if !entries.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("最近 · 点一下插回")
                     .font(.caption)
                     .foregroundStyle(SemanticColors.inkSecondary)
@@ -39,14 +39,14 @@ private struct RecentHistoryRow: View {
             }
             .font(.subheadline)
             .foregroundStyle(SemanticColors.ink)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 12)
             TruncateIfTooWide(plainText: entry.result) {
                 ResultValue(text: entry.result, fontSize: 18, colorName: "inkSecondary")
             }
             .font(.callout)
             .foregroundStyle(SemanticColors.inkSecondary)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
         }
+        .padding(.vertical, 2)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }

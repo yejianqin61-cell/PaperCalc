@@ -9,7 +9,7 @@ struct HistoryFormula: View {
     var body: some View {
         if FormulaValidator.isWithinComplexityLimits(entry.snapshot) {
             MathFormula(
-                latex: MTMathListBuilder.mathListToString(SnapshotToMathList.convert(entry.snapshot).mathList),
+                mathList: SnapshotToMathList.convert(entry.snapshot).mathList,
                 fontSize: 18
             )
         } else {
@@ -25,7 +25,7 @@ struct HistoryEntryRow: View {
     let entry: CalculationHistoryEntry
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             TruncateIfTooWide(plainText: HistoryEntryText.formula(for: entry)) {
                 HistoryFormula(entry: entry)
             }
@@ -39,6 +39,7 @@ struct HistoryEntryRow: View {
             .foregroundStyle(SemanticColors.inkSecondary)
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
         }
+        .padding(.vertical, 2)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }

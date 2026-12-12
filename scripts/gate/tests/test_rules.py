@@ -605,6 +605,8 @@ class FormulaOverflowAndToolPreviewGuardTests(unittest.TestCase):
         self.assertIn(rules.tool_formula_preview_problems, rules.CHECKS)
         self.assertIn(rules.formula_overflow_problems, rules.CHECKS)
         self.assertIn(rules.settings_precision_problems, rules.CHECKS)
+        self.assertEqual(rules.single_line_formula_problems(repo, "HEAD"), [])
+        self.assertIn(rules.single_line_formula_problems, rules.CHECKS)
 
 
 if __name__ == "__main__":

@@ -156,3 +156,16 @@
 - **原因**：关掉过渡动画只会让缩放变成无过渡跳变，并没有取消几何缩放。
 - **以后怎么做**：条件直接写进变形本身：`.scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)`。
 
+## 27. `MTMathUILabel` 单行公式必须显式给足 `preferredMaxLayoutWidth` 并对尺寸 `ceil`
+
+- **现象**：云端 Mac 跑出的真模拟器画面里，`sin(30)`、`1/3+1/6`、`3+1` 在最近历史、历史面板和预览区断成两行并被上下裁成残片，看起来像乱码；而 `√8` 和 `x²−5x+6=0` 却正常。
+- **原因**：`MTMathUILabel` 在 `preferredMaxLayoutWidth == 0` 时，测量尺寸传 `maxWidth = 0`（不换行），但 `layoutSubviews` 排版时改传 `maxWidth = bounds.size.width`。SwiftUI 把浮点宽度交给 UIKit 按 `@3x` 像素网格对齐时，只要向下舍入 `0.01pt`，`MTLineFitter` 就会在 `+`、`(`、`=` 处把公式折成两行，再在单行高度的 `clipsToBounds` 框里垂直居中，把上下两行各削掉一半。
+- **以后怎么做**：凡是单行排版组件（外层自己管横向滚动或截断），必须给 `MTMathUILabel` 设足够大的 `preferredMaxLayoutWidth`（如 `100_000`），并在 `sizeThatFits` 里用 `ceil` 向上取整。
+
+## 28. iOS 26 工具栏文字按钮不要加 `.buttonStyle(.plain)`
+
+- **现象**：导航栏左上角的 `DEG` 按钮在 iOS 26 模拟器上全部缩成 `...`。
+- **原因**：iOS 26 的导航栏玻璃容器对 `.buttonStyle(.plain)` 自定义按钮按 36pt 图标槽分配宽度；不加 `.plain` 且给文字加 `.fixedSize()` 时，系统才会像右上角「完成」按钮一样自动拉宽成文字胶囊。
+- **以后怎么做**：`ToolbarItem` 里的短文字按钮直接用默认按钮样式配 `.lineLimit(1).fixedSize()`。
+
+

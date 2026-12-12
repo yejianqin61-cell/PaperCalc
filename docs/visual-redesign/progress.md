@@ -1,10 +1,8 @@
 # 视觉改版进度（2026-12-12）
 
-- **做到哪了**：《视觉改版执行计划》全部阶段（阶段 0 → 2 → 3 → 4 → 5 → 6 → 1A）的代码、门禁规则与云端截图录屏工作流均已完成。全量本机门禁通过（1411 个 Swift 测试 0 失败、162 个门禁单测 0 失败、12 个脚本单测 0 失败），并且本机原生 Linux 已完整跑通 CI 里的 30+ 组数值/CAS 对照题库、`libbf` 原生 C 桥接（50 项测试）与 `SymEngine` 原生 C++ 集成（69 项测试）。
-- **要你起床后做的两件事**：
-  1. 在新装的 Ubuntu 终端执行 `gh auth login && gh auth setup-git` 登录 GitHub，随后在 `PaperCalc` 目录执行 `git push -u origin feat/visual-redesign` 推送本分支（当前新系统尚未配置私有仓库凭据）。
-  2. 到 GitHub 的 Billing & plans 页面恢复 GitHub Actions，然后运行 `python scripts/fetch-cloud-demo.py --output-dir .build/cloud-demo` 触发云端 Mac 真实 Xcode 编译、UI 测试并下载全套基线截图和演示 mp4。
-- **踩过的坑**：累计记录 34 条，其中 26 条已固化为自动检查（含本轮补齐的 E-7、E-21、E-28、E-29、E-30、固定字号、语义色与 ≥4.5:1 对比度、375pt 最窄屏 44×44pt 键宽检查，以及原生 Linux 工具链迁移中的新发现）。见 [错误台账](error-ledger.md) 和 [工程经验](engineering-notes.md)。
+- **做到哪了**：《视觉改版执行计划》全部阶段已合入 `main` 并完成首轮云端 Mac 真实 Xcode 26 / iOS 26 编译与真机模拟器走查（run `48917711319`），针对实机画面暴露的 4 项问题（E-35 最近区/历史公式亚像素折行裁切「乱码」、E-36 iOS 26 顶部角度胶囊被压缩为 `...`、E-37 历史页首次弹出瞬时空白、E-38 矩阵页截图滚动与走查收起）已完成修复并通过全量本机三关门禁。
+- **下一步**：运行 `python scripts/fetch-cloud-demo.py --ref main --output-dir .build/cloud-demo` 重新拉取修复后的全套 9×8 基线截图和完整演示 `visual-redesign-demo.mp4`。
+- **踩过的坑**：累计记录 38 条，其中 27 条已固化为自动检查（新增 E-35 单行 `MathFormula` 禁止无界折行的静态门禁）。见 [错误台账](error-ledger.md) 和 [工程经验](engineering-notes.md)。
 
 ## 各阶段状态
 

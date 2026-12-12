@@ -337,16 +337,11 @@ public struct AngleUnitButton: View {
     public var body: some View {
         Button(action: onToggle) {
             Text(angleUnit.visibleText)
-                .font(.footnote.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(SemanticColors.accent)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(SemanticColors.cellActiveBg)
-                )
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: true)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel("角度单位")
         .accessibilityValue(angleUnit == .deg ? "角度" : "弧度")
         .accessibilityHint("轻点切换角度单位")
