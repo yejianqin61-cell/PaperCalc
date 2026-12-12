@@ -222,8 +222,7 @@ public enum SnapshotToMathList {
             list.add(invisibleInner(buildChild(bodyNodes, slot: .body)))
 
         case let .function(name, argumentNodes, closeState):
-            let inverseNames = ["asin": "arcsin", "acos": "arccos", "atan": "arctan"]
-            let fnAtom = MTMathAtomFactory.operatorWithName(inverseNames[name] ?? name, limits: false)
+            let fnAtom = MTMathAtomFactory.operatorWithName(LatexOperatorName.forFunction(name), limits: false)
             list.add(fnAtom)
 
             let argPath = path + [CursorPath(atom: nodeIndex, slot: .argument)]

@@ -4,7 +4,7 @@ import Foundation
 import Charts
 import MathEditorCore
 
-public struct GraphDemoSheet: View {
+public struct GraphSheet: View {
     private let onDismiss: () -> Void
     private let snapshot: EditorSnapshot?
     private let displaySnapshot: EditorSnapshot?
@@ -12,6 +12,7 @@ public struct GraphDemoSheet: View {
     private let comparison: PolynomialGraph?
     private let comparisonFormula: String?
     private let onPin: ((PolynomialGraph, String) -> Void)?
+    @State private var isShowingExamples = false
 
     public init(snapshot: EditorSnapshot? = nil, displaySnapshot: EditorSnapshot? = nil, degrees: Bool = true, comparison: PolynomialGraph? = nil, comparisonFormula: String? = nil, onPin: ((PolynomialGraph, String) -> Void)? = nil, onDismiss: @escaping () -> Void) {
         self.snapshot = snapshot
@@ -24,8 +25,10 @@ public struct GraphDemoSheet: View {
     }
 
     public var body: some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
-            GraphDemoContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: degrees, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
+        if GraphSource(snapshot: snapshot, degrees: degrees) == .unsupported && !isShowingExamples {
+            GraphUnsupportedView(onShowExamples: { isShowingExamples = true }, onDismiss: onDismiss)
+        } else if #available(iOS 18.0, macOS 15.0, *) {
+            GraphContentView(snapshot: snapshot, displaySnapshot: displaySnapshot, degrees: degrees, comparison: comparison, comparisonFormula: comparisonFormula, onPin: onPin, onDismiss: onDismiss)
         } else {
             GraphUnavailableFallbackView(onDismiss: onDismiss)
         }
@@ -33,12 +36,11 @@ public struct GraphDemoSheet: View {
 }
 
 @available(iOS 18.0, macOS 15.0, *)
-private struct GraphDemoContentView: View {
+private struct GraphContentView: View {
     let onDismiss: () -> Void
 
-    @State private var model: GraphDemoModel
+    @State private var model: GraphModel
     private let editorFormula: String?
-    private let editorUnsupported: Bool
     private let angleLabel: String
     private let comparisonFormula: String?
     private let onPin: ((PolynomialGraph, String) -> Void)?
@@ -51,65 +53,67 @@ private struct GraphDemoContentView: View {
         self.onPin = onPin
         self.angleLabel = degrees ? "DEG" : "RAD"
         self.comparisonFormula = comparisonFormula
-        let polynomial = snapshot.flatMap { try? PolynomialGraph(snapshot: $0) }
-        let trigonometric = snapshot.flatMap { TrigonometricGraph(snapshot: $0, degrees: degrees) }
-        var initial = GraphDemoModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil || trigonometric != nil, editorTrigonometric: trigonometric)
+        var polynomial: PolynomialGraph?
+        var trigonometric: TrigonometricGraph?
+        if case let .plottable(foundPolynomial, foundTrigonometric) = GraphSource(snapshot: snapshot, degrees: degrees) {
+            polynomial = foundPolynomial
+            trigonometric = foundTrigonometric
+        }
+        var initial = GraphModel(editorPolynomial: polynomial, showingEditorPolynomial: polynomial != nil || trigonometric != nil, editorTrigonometric: trigonometric)
         initial.historyComparison = comparison
         self._model = State(initialValue: initial)
         self.editorFormula = polynomial == nil && trigonometric == nil ? nil : displaySnapshot.map { AbsorbTransition.plainText(for: $0.expression) }
-        self.editorUnsupported = snapshot != nil && polynomial == nil && trigonometric == nil
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 0) {
             headerBar
 
             functionSelector
-
-            formulaBanner
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
 
             chartCard
+                .overlay(alignment: .topLeading) { formulaChip }
+                .overlay(alignment: .bottomTrailing) { floatingControls }
 
-            viewportControlBar
+            if model.showingEditorPolynomial {
+                comparisonBar
+            }
 
-            footnoteBar
+            if PresentationLaunchOptions(arguments: ProcessInfo.processInfo.arguments).showsUIDiagnostics {
+                diagnosticLine
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(SemanticColors.screenBg.ignoresSafeArea())
     }
 
     private var headerBar: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("函数图像")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(SemanticColors.ink)
-                Text(editorUnsupported ? "当前算式暂不支持绘图，可选择示例" : "支持多项式、sin、cos 和有界有理常数或线性参数的 tan")
-                    .font(.system(size: 12))
-                    .foregroundStyle(SemanticColors.inkSecondary)
-            }
+        ZStack {
+            Text("函数图像")
+                .font(.headline)
+                .foregroundStyle(SemanticColors.ink)
 
-            Spacer()
+            HStack {
+                Button("完成", action: onDismiss)
+                    .accessibilityIdentifier("close-graph-demo-button")
 
-            Button {
-                onDismiss()
-            } label: {
-                Text("返回")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(SemanticColors.accent)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(SemanticColors.cellActiveBg)
-                    )
+                Spacer()
+
+                if model.showingEditorPolynomial, let polynomial = model.editorPolynomial, let onPin {
+                    Button(pinnedMessage ? "已固定" : "固定") {
+                        onPin(polynomial, editorFormula ?? "")
+                        pinnedMessage = true
+                    }
+                    .accessibilityLabel(pinnedMessage ? "已固定当前曲线" : "固定当前曲线")
+                    .accessibilityIdentifier("graph-pin-current")
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("close-graph-demo-button")
         }
+        .foregroundStyle(SemanticColors.accent)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     private var functionSelector: some View {
@@ -123,7 +127,7 @@ private struct GraphDemoContentView: View {
                 .accessibilityAddTraits(model.showingEditorPolynomial ? .isSelected : [])
                 .accessibilityIdentifier("func-editor-polynomial")
             }
-            ForEach(DemoFunction.allCases) { fn in
+            ForEach(ReferenceCurve.allCases) { fn in
                 let isSelected = !model.showingEditorPolynomial && (model.selectedFunction == fn)
                 Button {
                     dragBaseViewport = nil
@@ -132,7 +136,7 @@ private struct GraphDemoContentView: View {
                     model.showingEditorPolynomial = false
                 } label: {
                     Text(fn.displayFormula)
-                        .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
+                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
                         .foregroundStyle(isSelected ? SemanticColors.accent : SemanticColors.ink)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -155,79 +159,86 @@ private struct GraphDemoContentView: View {
         }
     }
 
-    private var formulaBanner: some View {
+    private var formulaChip: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(model.showingEditorPolynomial ? "y = \(editorFormula ?? "")" : model.selectedFunction.subtitle)
-                .font(.system(size: 13, weight: .medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(SemanticColors.ink)
                 .accessibilityIdentifier("graph-function-subtitle")
 
-            if model.showingEditorPolynomial && model.editorTrigonometric != nil {
-                Text(model.editorTrigonometric?.isUndefinedConstantTangent == true ? "角度模式：\(angleLabel)；正切参数未定义或过近极点，无法绘制。" : model.editorTrigonometric?.isTangent == true ? "角度模式：\(angleLabel)；极点过密或范围过大时不绘制，根可能不全。" : model.editorTrigonometric?.hasNonlinearArgument == true ? "角度模式：\(angleLabel)；非线性参数仅标记部分可验证特征。" : "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。")
+            ForEach(notes, id: \.self) { note in
+                Text(note)
                     .font(.caption2)
                     .foregroundStyle(SemanticColors.inkSecondary)
             }
 
-            if model.showingEditorPolynomial && model.editorPolynomial != nil {
-                if model.editorPolynomial?.hasHighDegree == true {
-                    Text("高次式可能有其他根或极值未标记。")
-                        .font(.caption2)
-                        .foregroundStyle(SemanticColors.inkSecondary)
-                }
-                if let polynomial = model.editorPolynomial, let onPin {
-                    Button("固定当前曲线") {
-                        onPin(polynomial, editorFormula ?? "")
-                        pinnedMessage = true
-                    }
-                    .accessibilityIdentifier("graph-pin-current")
-                    if pinnedMessage {
-                        Text("已固定；返回编辑下一条算式后再次打开图像。")
-                            .font(.caption2)
-                            .foregroundStyle(SemanticColors.inkSecondary)
-                    }
-                }
-            }
-            if model.showingEditorPolynomial {
-                Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
-                    model.showingQuadraticComparison.toggle()
-                    model.showingHistoryComparison = false
-                }
-                .accessibilityIdentifier("graph-compare-quadratic")
-                if model.historyComparison != nil {
-                    Button(model.showingHistoryComparison ? "隐藏对照曲线" : "叠加对照曲线") {
-                        model.showingHistoryComparison.toggle()
-                        model.showingQuadraticComparison = false
-                    }
-                    .accessibilityIdentifier("graph-compare-history")
-                }
-                if model.showingHistoryComparison {
-                    Text("对照曲线：\(comparisonFormula ?? "")")
-                        .font(.caption2)
-                        .foregroundStyle(SemanticColors.inkSecondary)
-                }
-                if model.showingQuadraticComparison || model.showingHistoryComparison {
-                    Text(model.editorTrigonometric != nil ? "三角曲线仅标记部分近似交点；相切或密集交点可能遗漏。" : "高次差式仅标记部分可验证交点；重合、超出范围或无法确认时不标记。")
-                        .font(.caption2)
-                        .foregroundStyle(SemanticColors.inkSecondary)
-                }
-            }
-
             Text(model.viewport.formattedSummary)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.caption2.monospacedDigit())
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .accessibilityIdentifier("graph-viewport-summary")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(SemanticColors.editorBg)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
-        )
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 10).fill(SemanticColors.editorBg.opacity(0.92)))
+        .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+        .frame(maxWidth: 300, alignment: .leading)
+        .padding(10)
+        .allowsHitTesting(false)
+    }
+
+    private var notes: [String] {
+        guard model.showingEditorPolynomial else { return [] }
+        var lines: [String] = []
+        if let trigonometric = model.editorTrigonometric {
+            lines.append(trigonometricNote(trigonometric))
+        }
+        if model.editorPolynomial?.hasHighDegree == true {
+            lines.append("高次式可能有其他根或极值未标记。")
+        }
+        if model.showingHistoryComparison {
+            lines.append("对照曲线：\(comparisonFormula ?? "")")
+        }
+        if model.showingQuadraticComparison || model.showingHistoryComparison {
+            lines.append(model.editorTrigonometric != nil ? "三角曲线仅标记部分近似交点；相切或密集交点可能遗漏。" : "高次差式仅标记部分可验证交点；重合、超出范围或无法确认时不标记。")
+        }
+        if pinnedMessage {
+            lines.append("已固定；返回编辑下一条算式后再次打开图像。")
+        }
+        return lines
+    }
+
+    private func trigonometricNote(_ graph: TrigonometricGraph) -> String {
+        if graph.isUndefinedConstantTangent {
+            return "角度模式：\(angleLabel)；正切参数未定义或过近极点，无法绘制。"
+        }
+        if graph.isTangent {
+            return "角度模式：\(angleLabel)；极点过密或范围过大时不绘制，根可能不全。"
+        }
+        if graph.hasNonlinearArgument {
+            return "角度模式：\(angleLabel)；非线性参数仅标记部分可验证特征。"
+        }
+        return "角度模式：\(angleLabel)；密集或超出范围的根和极值可能不标记。"
+    }
+
+    private var comparisonBar: some View {
+        HStack(spacing: 20) {
+            Button(model.showingQuadraticComparison ? "隐藏对照 x²−1" : "叠加对照 x²−1") {
+                model.showingQuadraticComparison.toggle()
+                model.showingHistoryComparison = false
+            }
+            .accessibilityIdentifier("graph-compare-quadratic")
+            if model.historyComparison != nil {
+                Button(model.showingHistoryComparison ? "隐藏对照曲线" : "叠加对照曲线") {
+                    model.showingHistoryComparison.toggle()
+                    model.showingQuadraticComparison = false
+                }
+                .accessibilityIdentifier("graph-compare-history")
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(SemanticColors.accent)
+        .padding(.vertical, 10)
     }
 
     private var chartCard: some View {
@@ -249,7 +260,7 @@ private struct GraphDemoContentView: View {
 
             if model.showingEditorPolynomial && model.showingQuadraticComparison {
                 LinePlot(x: "x", y: "comparison", domain: vp.xDomain) { x in
-                    DemoFunction.quadratic.value(at: x)
+                    ReferenceCurve.quadratic.value(at: x)
                 }
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
@@ -330,6 +341,7 @@ private struct GraphDemoContentView: View {
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("函数图像交互画布")
+                .accessibilityHint("单指拖动平移，双指捏合缩放")
                 .accessibilityIdentifier("graph-gesture-surface")
                 .gesture(
                     DragGesture(minimumDistance: 2)
@@ -369,79 +381,103 @@ private struct GraphDemoContentView: View {
                         }
                 )
         }
-        .padding(12)
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(SemanticColors.editorBg)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(SemanticColors.keyBorder.opacity(0.55), lineWidth: 0.8)
-        )
+        .background(SemanticColors.editorBg)
     }
 
-    private var viewportControlBar: some View {
-        HStack(spacing: 10) {
-            Button {
+    private var floatingControls: some View {
+        VStack(spacing: 0) {
+            floatingButton("plus", label: "放大") {
                 model.zoomByFactor(1.5)
-            } label: {
-                controlLabel("放大 +")
             }
-            .buttonStyle(.plain)
             .accessibilityIdentifier("graph-zoom-in-button")
-
-            Button {
+            Divider()
+            floatingButton("minus", label: "缩小") {
                 model.zoomByFactor(1.0 / 1.5)
-            } label: {
-                controlLabel("缩小 −")
             }
-            .buttonStyle(.plain)
             .accessibilityIdentifier("graph-zoom-out-button")
-
-            Button {
+            Divider()
+            floatingButton("arrow.counterclockwise", label: "复位") {
                 dragBaseViewport = nil
                 magnifyBaseViewport = nil
                 model.resetViewport()
-            } label: {
-                controlLabel("重置 [-2, 2]")
             }
-            .buttonStyle(.plain)
             .accessibilityIdentifier("graph-reset-button")
         }
+        .frame(width: 44)
+        .background(RoundedRectangle(cornerRadius: 12).fill(SemanticColors.editorBg))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        .padding(14)
     }
 
-    private func controlLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(SemanticColors.ink)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(SemanticColors.keyFnBg)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(SemanticColors.keyBorder.opacity(0.6), lineWidth: 0.8)
-            )
-    }
-
-    private var footnoteBar: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("单指拖动平移视口 · 双指捏合或按钮缩放视口")
-                .font(.system(size: 12))
-                .foregroundStyle(SemanticColors.inkSecondary)
-
-            if ProcessInfo.processInfo.arguments.contains("--ui-diagnostics") {
-                Text(model.diagnosticSummary)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityIdentifier("graph-diagnostic")
-            }
+    private func floatingButton(_ symbolName: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbolName)
+                .font(.body.weight(.medium))
+                .foregroundStyle(SemanticColors.accent)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var diagnosticLine: some View {
+        Text(model.diagnosticSummary)
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.vertical, 4)
+            .accessibilityIdentifier("graph-diagnostic")
+    }
+}
+
+private struct GraphUnsupportedView: View {
+    let onShowExamples: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Button("完成", action: onDismiss)
+                    .foregroundStyle(SemanticColors.accent)
+                    .accessibilityIdentifier("close-graph-demo-button")
+                Spacer()
+            }
+
+            Spacer()
+
+            Image(systemName: "chart.xyaxis.line")
+                .font(.largeTitle)
+                .foregroundStyle(SemanticColors.inkSecondary)
+                .accessibilityHidden(true)
+
+            Text("这个算式暂时画不出图像")
+                .font(.headline)
+                .foregroundStyle(SemanticColors.ink)
+                .accessibilityIdentifier("graph-unsupported")
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("现在能画：")
+                ForEach(GraphSource.supportedKinds, id: \.self) { kind in
+                    Label(kind, systemImage: "checkmark")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(SemanticColors.inkSecondary)
+
+            Button("看示例曲线", action: onShowExamples)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("graph-show-examples")
+
+            Spacer()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(SemanticColors.screenBg.ignoresSafeArea())
     }
 }
 
@@ -451,11 +487,11 @@ private struct GraphUnavailableFallbackView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("当前系统版本不支持函数图像")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.headline)
                 .foregroundStyle(SemanticColors.ink)
 
             Text("请使用 iOS 18、macOS 15 或更高版本。")
-                .font(.system(size: 13))
+                .font(.footnote)
                 .foregroundStyle(SemanticColors.inkSecondary)
                 .multilineTextAlignment(.center)
 
@@ -463,7 +499,7 @@ private struct GraphUnavailableFallbackView: View {
                 onDismiss()
             } label: {
                 Text("返回")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(SemanticColors.accent)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

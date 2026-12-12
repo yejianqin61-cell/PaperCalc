@@ -1,0 +1,146 @@
+name: Visual Redesign Evidence
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: papercalc-visual-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-evidence:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build libbf XCFramework
+        run: bash scripts/build-libbf-xcframework.sh
+
+      - name: Build SymEngine XCFramework
+        run: bash scripts/build-symengine-xcframework.sh
+
+      - name: Generate Xcode project and build for testing
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          fi
+          xcodegen generate --spec ios/project.yml --project ios
+          mkdir -p /tmp/papercalc-visual/screenshots
+          xcodebuild build-for-testing \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/papercalc-derived \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Record walkthrough video on iPhone Pro Simulator
+        id: walkthrough
+        run: |
+          mkdir -p /tmp/papercalc-visual
+          SIM_INFO=$(python3 scripts/select_ios_simulator.py --preset iphone-pro)
+          WALK_UDID="${SIM_INFO%%|*}"
+          echo "Walkthrough simulator: $SIM_INFO" | tee -a /tmp/papercalc-visual/simulator-env.txt
+          xcrun simctl boot "$WALK_UDID" || true
+          xcrun simctl bootstatus "$WALK_UDID" -b
+          xcrun simctl status_bar "$WALK_UDID" override \
+            --time 9:41 \
+            --dataNetwork wifi \
+            --wifiMode active \
+            --wifiBars 3 \
+            --cellularMode active \
+            --cellularBars 4 \
+            --batteryState charged \
+            --batteryLevel 100 || true
+
+          xcrun simctl io "$WALK_UDID" recordVideo --codec=h264 /tmp/papercalc-visual/visual-redesign-demo.mp4 </dev/null >/tmp/papercalc-visual/recordVideo.log 2>&1 &
+          REC_PID=$!
+          sleep 1
+          set +e
+          xcodebuild test-without-building \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -derivedDataPath /tmp/papercalc-derived \
+            -destination "platform=iOS Simulator,id=$WALK_UDID" \
+            -only-testing:PaperCalcAppUITests/VisualBaselineUITests/testVisualWalkthroughRecording \
+            -resultBundlePath /tmp/papercalc-visual/walkthrough.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+          WALK_EXIT=$?
+          set -e
+          kill -INT "$REC_PID" 2>/dev/null || true
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            kill -0 "$REC_PID" 2>/dev/null || break
+            sleep 1
+          done
+          xcrun simctl status_bar "$WALK_UDID" clear || true
+          xcrun simctl shutdown "$WALK_UDID" || true
+          echo "exit_code=$WALK_EXIT" >> "$GITHUB_OUTPUT"
+
+      - name: Capture baseline screenshots across four devices and two appearances
+        id: screenshots
+        if: always()
+        run: |
+          MATRIX_EXIT=0
+          for preset in iphone-se iphone-16 iphone-pro-max ipad; do
+            SIM_INFO=$(python3 scripts/select_ios_simulator.py --preset "$preset")
+            UDID="${SIM_INFO%%|*}"
+            echo "Screenshot simulator ($preset): $SIM_INFO" | tee -a /tmp/papercalc-visual/simulator-env.txt
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl status_bar "$UDID" override \
+              --time 9:41 \
+              --dataNetwork wifi \
+              --wifiMode active \
+              --wifiBars 3 \
+              --cellularMode active \
+              --cellularBars 4 \
+              --batteryState charged \
+              --batteryLevel 100 || true
+
+            for appearance in light dark; do
+              OUT_DIR="/tmp/papercalc-visual/screenshots/${preset}-${appearance}"
+              rm -rf /tmp/papercalc-artifacts/visual-baseline
+              mkdir -p "$OUT_DIR" /tmp/papercalc-artifacts/visual-baseline
+              set +e
+              TEST_RUNNER_PAPERCALC_SHOT_DIR="$OUT_DIR" \
+              TEST_RUNNER_PAPERCALC_APPEARANCE="$appearance" \
+              xcodebuild test-without-building \
+                -project ios/PaperCalcApp.xcodeproj \
+                -scheme PaperCalcApp \
+                -derivedDataPath /tmp/papercalc-derived \
+                -destination "platform=iOS Simulator,id=$UDID" \
+                -only-testing:PaperCalcAppUITests/VisualBaselineUITests/testVisualBaselineScreenshots \
+                CODE_SIGNING_ALLOWED=NO
+              RUN_EXIT=$?
+              set -e
+              if [ "$RUN_EXIT" -ne 0 ]; then
+                MATRIX_EXIT="$RUN_EXIT"
+              fi
+              cp /tmp/papercalc-artifacts/visual-baseline/*.png "$OUT_DIR/" 2>/dev/null || true
+              find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data" -path "*/papercalc-shots/*.png" -exec cp {} "$OUT_DIR/" \; 2>/dev/null || true
+            done
+
+            xcrun simctl status_bar "$UDID" clear || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+          echo "exit_code=$MATRIX_EXIT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload screenshots and walkthrough video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-redesign-evidence
+          path: |
+            /tmp/papercalc-visual/visual-redesign-demo.mp4
+            /tmp/papercalc-visual/screenshots/**/*.png
+            /tmp/papercalc-visual/simulator-env.txt
+            /tmp/papercalc-visual/recordVideo.log
+            /tmp/papercalc-visual/walkthrough.xcresult
+          if-no-files-found: warn
+
+      - name: Report final verification status
+        if: always()
+        run: |
+          WALK_EXIT="${{ steps.walkthrough.outputs.exit_code }}"
+          SHOT_EXIT="${{ steps.screenshots.outputs.exit_code }}"
+          test "${WALK_EXIT:-1}" = "0"
+          test "${SHOT_EXIT:-1}" = "0"

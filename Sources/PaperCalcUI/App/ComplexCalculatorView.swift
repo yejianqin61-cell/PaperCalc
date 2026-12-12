@@ -22,6 +22,7 @@ struct ComplexCalculatorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.complex)
                 Section("运算") {
                     Picker("操作", selection: Binding(get: { model.operation }, set: { cancelCalculation(); model.setOperation($0) })) {
                         ForEach(ComplexCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -38,16 +39,16 @@ struct ComplexCalculatorView: View {
                     Section("复数 B") { field(.realB, label: "B 的实部"); field(.imaginaryB, label: "B 的虚部") }
                 }
                 Section {
-                    Button("计算") { calculate() }.accessibilityIdentifier("complex-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("complex-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("complex-cancel")
                     }
-                    if timedOut { Text("计算超时，请简化数值").foregroundStyle(.red).accessibilityIdentifier("complex-timeout") }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("complex-error") }
+                    if timedOut { Text("计算超时，请简化数值").foregroundStyle(SemanticColors.error).accessibilityIdentifier("complex-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("complex-error") }
                 }
                 if let result = model.result {
-                    Section("精确结果") { Text(result).textSelection(.enabled).accessibilityIdentifier("complex-result") }
+                    Section("精确结果") { ToolResultView(result).accessibilityIdentifier("complex-result") }
                 }
             }.navigationTitle("复数").toolbar { Button("完成") { dismiss() } }
             .onAppear {
@@ -67,7 +68,7 @@ struct ComplexCalculatorView: View {
         VStack(alignment: .leading) {
             TextField(label, text: Binding(get: { model.value(field) }, set: { cancelCalculation(); model.setValue($0, field: field) }))
                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("complex-\(field.rawValue)")
-            if model.invalidField == field { Text("请检查此项").font(.caption).foregroundStyle(.red) }
+            if model.invalidField == field { Text("请检查此项").font(.caption).foregroundStyle(SemanticColors.error) }
         }
     }
 }

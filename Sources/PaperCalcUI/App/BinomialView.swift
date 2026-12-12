@@ -24,6 +24,7 @@ struct BinomialView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.binomial)
                 Section("二项分布") {
                     Text("独立重复试验，计算恰好、至多或至少成功 k 次的概率。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -36,18 +37,19 @@ struct BinomialView: View {
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("binomial-successes")
                     TextField("单次成功概率 p（0 至 1）", text: Binding(get: { model.probability }, set: { cancelCalculation(); model.setProbability($0) }))
                         .textFieldStyle(.roundedBorder).accessibilityIdentifier("binomial-probability")
-                    Button("计算") { calculate() }.accessibilityIdentifier("binomial-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("binomial-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("binomial-cancel")
                     }
-                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(.red).accessibilityIdentifier("binomial-timeout") }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("binomial-error") }
+                    if timedOut { Text("计算超时，请简化参数").foregroundStyle(SemanticColors.error).accessibilityIdentifier("binomial-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("binomial-error") }
                 }
                 if let result = model.result {
                     Section(model.isShowingDecimal ? "小数结果" : "精确结果") {
-                        Text("P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k) \(model.isShowingDecimal ? "" : "= ")\(result)")
-                            .textSelection(.enabled).accessibilityIdentifier("binomial-result")
+                        let event = "P(X \(model.mode == .point ? "=" : model.mode == .cumulative ? "≤" : "≥") k)"
+                        ToolResultView(result, spoken: "\(event) \(model.isShowingDecimal ? "" : "= ")\(result)", label: event)
+                            .accessibilityIdentifier("binomial-result")
                         if model.canToggleFormat {
                             Button(model.isShowingDecimal ? "精确值" : "小数") { model.toggleFormat() }.accessibilityIdentifier("binomial-format-toggle")
                             Picker("小数有效数字", selection: Binding(get: { model.displayPrecision }, set: {
@@ -60,8 +62,14 @@ struct BinomialView: View {
                 }
                 if model.result != nil || model.expectedValue != nil || model.variance != nil {
                     Section("分布特征") {
-                        Text("期望 E(X)（精确）= \(model.expectedValue ?? "超出支持范围")").textSelection(.enabled)
-                        Text("方差 Var(X)（精确）= \(model.variance ?? "超出支持范围")").textSelection(.enabled)
+                        ToolResultRow(
+                            LabeledResult(label: "期望 E(X)（精确）", value: model.expectedValue ?? "超出支持范围"),
+                            spoken: "期望 E(X)（精确）= \(model.expectedValue ?? "超出支持范围")"
+                        )
+                        ToolResultRow(
+                            LabeledResult(label: "方差 Var(X)（精确）", value: model.variance ?? "超出支持范围"),
+                            spoken: "方差 Var(X)（精确）= \(model.variance ?? "超出支持范围")"
+                        )
                     }
                 }
             }.navigationTitle("二项分布").toolbar { Button("完成") { dismiss() } }

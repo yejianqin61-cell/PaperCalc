@@ -1,6 +1,36 @@
 import XCTest
 import UIKit
 
+@MainActor
+private func choosePrecision(_ app: XCUIApplication, menuPath: [String]) {
+    let settings = app.buttons["settings-open"]
+    XCTAssertTrue(settings.waitForExistence(timeout: 15))
+    settings.tap()
+    let precision = app.buttons["calculation-precision"]
+    XCTAssertTrue(precision.waitForExistence(timeout: 5))
+    precision.tap()
+    for title in menuPath {
+        app.buttons[title].tap()
+    }
+    app.buttons["完成"].tap()
+}
+
+@MainActor
+private func openTools(_ app: XCUIApplication) {
+    let tools = app.buttons["advanced-tools-open"]
+    XCTAssertTrue(tools.waitForExistence(timeout: 15), "Tools button should appear on main screen")
+    tools.tap()
+    XCTAssertTrue(app.buttons["linear-system-open"].waitForExistence(timeout: 5), "Tools page should open")
+}
+
+@MainActor
+private func scrollToTool(_ tool: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<6 where !(tool.exists && tool.isHittable) {
+        app.scrollViews["tools-scroll"].swipeUp()
+    }
+    XCTAssertTrue(tool.waitForExistence(timeout: 5))
+}
+
 final class PaperCalcAppUITests: XCTestCase {
 
     @MainActor
@@ -8,11 +38,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
-        let tools = app.buttons["advanced-tools-open"]
-        XCTAssertTrue(tools.waitForExistence(timeout: 15))
-        tools.tap()
+        openTools(app)
         let open = app.buttons["geometric-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        scrollToTool(open, in: app)
         open.tap()
         let trials = app.textFields["geometric-trials"]
         let probability = app.textFields["geometric-probability"]
@@ -65,12 +93,16 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(diagnostic.waitForExistence(timeout: 5))
         let tooComplex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "算式过于复杂"), object: diagnostic)
         XCTAssertEqual(XCTWaiter.wait(for: [tooComplex], timeout: 10), .completed)
-        XCTAssertFalse(app.buttons["open-graph-demo-button"].isEnabled)
-        app.buttons["advanced-tools-open"].tap()
+        openTools(app)
         let factorization = app.buttons["factorization-open"]
-        XCTAssertTrue(factorization.waitForExistence(timeout: 5))
+        scrollToTool(factorization, in: app)
         XCTAssertFalse(factorization.isEnabled)
-        XCTAssertTrue(app.buttons["matrix-open"].isEnabled)
+        let matrix = app.buttons["matrix-open"]
+        scrollToTool(matrix, in: app)
+        XCTAssertTrue(matrix.isEnabled)
+        let graph = app.buttons["open-graph-demo-button"]
+        scrollToTool(graph, in: app)
+        XCTAssertFalse(graph.isEnabled)
     }
 
     @MainActor
@@ -183,8 +215,9 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("123+456")
-        let formula = app.staticTexts["123+456"].firstMatch
+        let formula = app.buttons["history-row"].firstMatch
         XCTAssertTrue(formula.waitForExistence(timeout: 5))
+        XCTAssertEqual(formula.label, "123+456 等于 579")
         formula.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(preview.label, "579")
@@ -228,11 +261,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
-        let tools = app.buttons["advanced-tools-open"]
-        XCTAssertTrue(tools.waitForExistence(timeout: 15))
-        tools.tap()
+        openTools(app)
         let open = app.buttons["vector-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        scrollToTool(open, in: app)
         open.tap()
         func reveal(_ element: XCUIElement) {
             for _ in 0..<8 where !element.isHittable { app.collectionViews.firstMatch.swipeUp() }
@@ -283,11 +314,11 @@ final class PaperCalcAppUITests: XCTestCase {
         lower.tap(); lower.typeText("1")
         upper.tap(); upper.typeText("4")
         let solve = app.buttons["numeric-equation-solve"]
-        if !solve.isHittable { app.swipeUp() }
+        for _ in 0..<5 where !solve.isHittable { app.swipeUp() }
         XCTAssertTrue(solve.isHittable)
         solve.tap()
         let result = app.staticTexts["numeric-equation-result"]
-        if !result.isHittable { app.swipeUp() }
+        for _ in 0..<5 where !result.isHittable { app.swipeUp() }
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertTrue(result.label.hasPrefix("x ≈ "))
         if let value = Double(result.label.dropFirst(4)) {
@@ -300,12 +331,9 @@ final class PaperCalcAppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PaperCalc.displayPrecision", "10"]
         app.launch()
-        let precision = app.buttons["calculation-precision"]
-        XCTAssertTrue(precision.waitForExistence(timeout: 15))
-        precision.tap()
-        app.buttons["15 位"].tap()
+        choosePrecision(app, menuPath: ["15 位"])
+        openTools(app)
         let open = app.buttons["linear-system-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
 
         func reveal(_ element: XCUIElement) {
@@ -332,9 +360,8 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertEqual(result.label, "x ≈ 0.333333333333333，y ≈ 0.166666666666667")
 
         app.buttons["完成"].tap()
-        precision.tap()
-        app.buttons["21–30 位"].tap()
-        app.buttons["30 位"].tap()
+        choosePrecision(app, menuPath: ["21–30 位", "30 位"])
+        openTools(app)
         open.tap()
         reveal(result)
         XCTAssertEqual(result.label, "x ≈ 0.333333333333333333333333333333，y ≈ 0.166666666666666666666666666667")
@@ -588,7 +615,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(preview.label, "√(2/3)")
         app.buttons["key-="].tap()
-        app.buttons["calculation-format-toggle"].tap()
+        app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(app.staticTexts["calculation-result"].label, "0.8164965809")
     }
 
@@ -605,7 +632,7 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertEqual(preview.label, "√2")
         app.buttons["key-="].tap()
         XCTAssertEqual(app.staticTexts["calculation-result"].label, "√2")
-        app.buttons["calculation-format-toggle"].tap()
+        app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(app.staticTexts["calculation-result"].label, "1.414213562")
     }
 
@@ -629,14 +656,11 @@ final class PaperCalcAppUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertEqual(result.label, "5/6")
 
-        let format = app.buttons["calculation-format-toggle"]
-        format.tap()
+        app.segmentedControls.buttons["小数"].tap()
         XCTAssertEqual(result.label, "0.8333333333")
-        app.buttons["calculation-precision"].tap()
-        app.buttons["21–30 位"].tap()
-        app.buttons["30 位"].tap()
+        choosePrecision(app, menuPath: ["21–30 位", "30 位"])
         XCTAssertEqual(result.label, "0.833333333333333333333333333333")
-        format.tap()
+        app.segmentedControls.buttons["精确值"].tap()
         XCTAssertEqual(result.label, "5/6")
 
         app.buttons["key-AC"].tap()
@@ -784,7 +808,7 @@ private func runScenario(darkMode: Bool) throws -> [(String, Data)] {
     // Verify rendered LaTeX and cursor via diagnostic summary
     let preview = app.staticTexts["formula-preview"]
     XCTAssertTrue(preview.waitForExistence(timeout: 3))
-    XCTAssertEqual(preview.label, #"\frac{3}{x+1}"#)
+    XCTAssertEqual(preview.label, "3/(x+1)")
 
     let diagnostic = app.staticTexts["formula-diagnostic"]
     if diagnostic.exists {
@@ -818,8 +842,9 @@ private func runGraphFeasibilityScenario(darkMode: Bool) throws -> [(String, Dat
         captured.append((name, png))
     }
 
+    openTools(app)
     let openBtn = app.buttons["open-graph-demo-button"]
-    XCTAssertTrue(openBtn.waitForExistence(timeout: 15), "Open graph demo button should appear on main screen")
+    scrollToTool(openBtn, in: app)
     openBtn.tap()
 
     let diag = app.staticTexts["graph-diagnostic"]
@@ -987,11 +1012,10 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     Thread.sleep(forTimeInterval: 0.2)
     XCTAssertEqual(angleBtn.value as? String, "角度")
 
-    // 2. P3-04 Cases 1 & 2: Five tabs, locked 矩阵·统计 disabled, persistent row, and swipe skip across locked page
-    for tabTitle in ["基础", "函数", "微积分", "矩阵·统计", "变量"] {
+    for tabTitle in ["基础", "函数", "微积分", "变量"] {
         XCTAssertTrue(app.buttons["tab-\(tabTitle)"].exists, "Tab \(tabTitle) must be visible")
     }
-    XCTAssertFalse(app.buttons["tab-矩阵·统计"].isEnabled, "矩阵·统计 tab must be disabled in M1")
+    XCTAssertFalse(app.buttons["tab-矩阵·统计"].exists, "矩阵·统计 tab must be gone")
 
     let persistentIds = ["key-←", "key-→", "key-ANS", "key-⌫", "key-AC", "key-="]
     for id in persistentIds {
@@ -1009,12 +1033,6 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
         XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 微积分 page")
     }
 
-    // Tapping disabled 矩阵·统计 tab keeps keyboard on 微积分
-    app.buttons["tab-矩阵·统计"].tap()
-    Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertTrue(app.buttons["key-∫"].exists, "Tapping locked 矩阵·统计 tab must not leave 微积分")
-
-    // Horizontal swipe across empty row band: 微积分 <-> 变量 skipping 矩阵·统计
     let tabBottom = app.buttons["tab-微积分"].frame.maxY
     let opRowTop = app.buttons["key-("].frame.minY
     let emptyBandY = tabBottom + 0.75 * (opRowTop - tabBottom)
@@ -1022,14 +1040,14 @@ private func runPhase3KeyboardAndStructuredCellsScenario() throws -> [(String, D
     let leftStart = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.82, dy: emptyBandY))
     let leftEnd = rootOrigin.withOffset(CGVector(dx: app.frame.width * 0.18, dy: emptyBandY))
     leftStart.press(forDuration: 0.06, thenDragTo: leftEnd)
-    XCTAssertTrue(app.buttons["key-A"].waitForExistence(timeout: 3), "Swiping left from 微积分 must skip 矩阵·统计 to 变量")
+    XCTAssertTrue(app.buttons["key-A"].waitForExistence(timeout: 3), "Swiping left from 微积分 must reach 变量")
     for id in persistentIds {
         XCTAssertTrue(app.buttons[id].exists, "Persistent key \(id) must exist on 变量 page")
     }
     saveShot("p3-02-swipe-variables-page.png")
 
     leftEnd.press(forDuration: 0.06, thenDragTo: leftStart)
-    XCTAssertTrue(app.buttons["key-∫"].waitForExistence(timeout: 3), "Swiping right from 变量 must skip 矩阵·统计 to 微积分")
+    XCTAssertTrue(app.buttons["key-∫"].waitForExistence(timeout: 3), "Swiping right from 变量 must return to 微积分")
 
     // 3. P3-04 Cases 3 & 4 + P3-01 Case 4: Long-press sin & log variants, select logₐ -> input log₂ 8
     let diag = app.staticTexts["formula-diagnostic"]

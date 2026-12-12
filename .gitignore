@@ -1,2 +1,4 @@
 ﻿.build/
 ios/*.xcodeproj/
+__pycache__/
+*.pyc

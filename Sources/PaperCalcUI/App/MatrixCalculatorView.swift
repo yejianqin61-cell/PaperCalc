@@ -22,6 +22,7 @@ struct MatrixCalculatorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                ToolHeader(.matrix)
                 Section("设置") {
                     Picker("运算", selection: Binding(get: { model.operation }, set: { cancelCalculation(); model.setOperation($0) })) {
                         ForEach(MatrixCalculatorModel.Operation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -44,20 +45,23 @@ struct MatrixCalculatorView: View {
                     }
                 }
                 Section {
-                    Button("计算") { calculate() }.accessibilityIdentifier("matrix-calculate")
+                    ToolPrimaryButton("计算") { calculate() }.accessibilityIdentifier("matrix-calculate")
                     if isCalculating {
                         ProgressView("正在计算")
                         Button("取消计算") { cancelCalculation() }.accessibilityIdentifier("matrix-cancel")
                     }
-                    if let error = model.error { Text(error).foregroundStyle(.red).accessibilityIdentifier("matrix-error") }
-                    if timedOut { Text("计算超时，请简化数值或缩小矩阵").foregroundStyle(.red).accessibilityIdentifier("matrix-timeout") }
+                    if let error = model.error { Text(error).foregroundStyle(SemanticColors.error).accessibilityIdentifier("matrix-error") }
+                    if timedOut { Text("计算超时，请简化数值或缩小矩阵").foregroundStyle(SemanticColors.error).accessibilityIdentifier("matrix-timeout") }
                 }
                 if let result = model.result {
                     Section("精确结果") {
-                        ForEach(result.indices, id: \.self) { row in
-                            Text(result[row].joined(separator: "    ")).textSelection(.enabled)
-                        }
-                    }.accessibilityIdentifier("matrix-result")
+                        ToolResultView(
+                            content: ToolResultFormatter.content(forMatrix: result),
+                            spoken: ToolResultFormatter.spokenMatrix(result),
+                            copyText: result.map { $0.joined(separator: "\t") }.joined(separator: "\n")
+                        )
+                        .accessibilityIdentifier("matrix-result")
+                    }
                 }
             }
             .navigationTitle("矩阵")
@@ -92,7 +96,7 @@ struct MatrixCalculatorView: View {
                         .accessibilityLabel(label)
                         .accessibilityIdentifier("matrix-\(name)-\(row)-\(column)")
                     if model.invalidCell == .init(matrix: matrix, row: row, column: column) {
-                        Text("请检查此项").font(.caption).foregroundStyle(.red)
+                        Text("请检查此项").font(.caption).foregroundStyle(SemanticColors.error)
                     }
                 }
             }

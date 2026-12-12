@@ -2,7 +2,7 @@ import XCTest
 import MathEditorCore
 import PaperCalcUI
 
-final class PrototypeWiringTests: XCTestCase {
+final class AppWiringTests: XCTestCase {
     func testDedicatedNegativeSignKeyboardMapping() async {
         await MainActor.run {
             XCTAssertEqual(KeyMap.editorKey(for: "(−)"), "neg")

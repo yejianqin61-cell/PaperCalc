@@ -1,0 +1,11 @@
+{
+  "shared/missing_return.swift": "missing return",
+  "shared/data_race.swift": "data race",
+  "shared/uninitialized_property.swift": "without initializing all stored properties",
+  "shared/wrong_argument_label.swift": "wide",
+  "shared/loop_in_view_builder.swift": "result builder",
+  "shared/material_in_color_ternary.swift": "thinMaterial",
+  "ios/appkit_color.swift": "cannot find 'NSColor' in scope",
+  "macos/full_screen_cover.swift": "fullScreenCover",
+  "macos/keyboard_type.swift": "keyboardType"
+}

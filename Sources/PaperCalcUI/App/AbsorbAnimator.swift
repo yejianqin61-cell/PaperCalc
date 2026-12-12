@@ -827,12 +827,13 @@ public final class CalculatorScreenModel {
             return
         }
 
-        guard KeyMap.isSupportedByEditorCore(mapped) else {
-            return
-        }
-
         let before = editor.snapshot
-        editor.input(mapped)
+        if uiLabel == "log₂" {
+            insertBinaryLogarithm()
+        } else {
+            guard KeyMap.isSupportedByEditorCore(mapped) else { return }
+            editor.input(mapped)
+        }
         let after = editor.snapshot
         if before.expression != after.expression {
             restoredVariableBindings = nil
@@ -855,6 +856,12 @@ public final class CalculatorScreenModel {
                 }
             }
         }
+    }
+
+    private func insertBinaryLogarithm() {
+        editor.insertOperand(.log(base: [.number("2")], argument: []))
+        let argument = CursorPath(atom: editor.cursor.position - 1, slot: .argument)
+        _ = editor.moveCursor(to: Cursor(path: editor.cursor.path + [argument], position: 0))
     }
 
     private func refreshCalculation(for original: EditorSnapshot) {
@@ -1653,7 +1660,13 @@ public final class CalculatorScreenModel {
     public func historySearch(_ query: String) -> [CalculationHistoryEntry] {
         guard let historyStore else { return [] }
         do {
-            let entries = try historyStore.search(query)
+            var entries = try historyStore.search(query)
+            if !query.allSatisfy(\.isWhitespace) {
+                let stored = Set(entries.map(\.id))
+                entries = try historyStore.search("").filter {
+                    stored.contains($0.id) || HistoryEntryText.shows($0, matching: query)
+                }
+            }
             hasHistorySearchFailure = false
             updateHistoryError(nil)
             return entries
@@ -1662,6 +1675,11 @@ public final class CalculatorScreenModel {
             updateHistoryError("历史读取失败")
             return []
         }
+    }
+
+    public func recentHistory(limit: Int) -> [CalculationHistoryEntry] {
+        guard limit > 0, let historyStore, let entries = try? historyStore.search("") else { return [] }
+        return Array(entries.prefix(limit))
     }
 
     @discardableResult

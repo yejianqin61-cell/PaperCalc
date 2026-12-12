@@ -15,7 +15,7 @@ final class KeyboardTests: XCTestCase {
     }
 
     func testCalculusPageOffersExplicitEquationRelation() {
-        let key = KeyboardPage.calculus.pageRows[2][0]
+        let key = KeyboardPage.calculus.pageRows[1][5]
         XCTAssertEqual(key.label, "方程＝")
         XCTAssertEqual(KeyMap.editorKey(for: key.label), "=")
         var emitted: [String] = []
@@ -34,14 +34,25 @@ final class KeyboardTests: XCTestCase {
         XCTAssertEqual(rows[0].map(\.label), ["▭/▭", "xⁿ", "x²", "7", "8", "9"])
     }
 
-    // Case 2: Every page's 6th row is ← → ANS ⌫ AC =
-    func testCase2_AllPagesPersistentSixthRow() {
-        XCTAssertEqual(KeyboardPage.allCases.count, 5)
+    func testCase2_AllPagesEndWithOperatorAndPersistentRows() {
+        XCTAssertEqual(KeyboardPage.allCases.count, 4)
         for page in KeyboardPage.allCases {
-            let allRows = page.allRows
-            XCTAssertEqual(allRows.count, 6)
-            XCTAssertEqual(allRows[4].map(\.label), ["(", ")", "+", "−", "×", "÷"])
-            XCTAssertEqual(allRows[5].map(\.label), ["←", "→", "ANS", "⌫", "AC", "="])
+            XCTAssertEqual(page.allRows.count, page.pageRows.count + 2)
+            XCTAssertEqual(page.allRows.suffix(2).map { $0.map(\.label) },
+                           [["(", ")", "+", "−", "×", "÷"], ["←", "→", "ANS", "⌫", "AC", "="]])
+        }
+    }
+
+    func testEveryPageMatchesTheRedesignedLayoutWithoutBlankKeys() {
+        let expected: [String: [String]] = [
+            "基础": ["▭/▭ xⁿ x² 7 8 9", "√ ⁿ√ |x| 4 5 6", "π e % 1 2 3", "×10ⁿ x⁻¹ n! 0 . (−)"],
+            "函数": ["sin cos tan log logₐ eˣ", "10ˣ nPr nCr mod |x| n!", "π e % x⁻¹ ×10ⁿ"],
+            "微积分": ["∫ₐᵇ ∫ Σ d/dx π e", "x y z t θ 方程＝"],
+            "变量": ["A B C D E F", "x y z STO→ RCL Clr"]
+        ]
+        for page in KeyboardPage.allCases {
+            XCTAssertEqual(page.pageRows.map { $0.map(\.label).joined(separator: " ") }, expected[page.title], page.title)
+            XCTAssertFalse(page.allRows.joined().contains { $0.label.isEmpty }, page.title)
         }
     }
 
@@ -90,80 +101,51 @@ final class KeyboardTests: XCTestCase {
         XCTAssertEqual(logKey.variants, ["ln", "logₐ", "log₂"])
     }
 
-    // M1 P3-04 Case 1 (model layer): Five PRD tab titles exist; 矩阵·统计 is locked in M1 and skipped by both tab selection and bidirectional swipes
-    func testP304Case1_LockedMatrixPageCannotBeEnteredByTabOrSwipeAndSwipeSkipsAcross() {
-        let expectedTitles = ["基础", "函数", "微积分", "矩阵·统计", "变量"]
-        XCTAssertEqual(KeyboardPage.allCases.map(\.title), expectedTitles)
-        XCTAssertEqual(KeyboardPage.allCases.filter(\.isLockedInM1), [.matrixStats])
-        XCTAssertEqual(KeyboardInteractionState(selectedPage: .matrixStats).selectedPage, .basic)
+    func testSwipesWalkTheFourPagesAndStopAtBothEnds() {
+        XCTAssertEqual(KeyboardPage.allCases.map(\.title), ["基础", "函数", "微积分", "变量"])
 
-        var state = KeyboardInteractionState()
-        var visitedByTab: [String] = []
-        for page in KeyboardPage.allCases {
-            state.selectTab(page)
-            visitedByTab.append(state.selectedPage.title)
+        var leftward = KeyboardInteractionState()
+        var visitedLeftward: [String] = []
+        for _ in 0..<4 {
+            leftward.handleHorizontalSwipe(translationX: -60)
+            visitedLeftward.append(leftward.selectedPage.title)
         }
-        XCTAssertEqual(visitedByTab, ["基础", "函数", "微积分", "微积分", "变量"])
+        XCTAssertEqual(visitedLeftward, ["函数", "微积分", "变量", "变量"])
 
-        state.selectTab(.matrixStats)
-        XCTAssertEqual(state.selectedPage, .variables)
-
-        var swipeState = KeyboardInteractionState()
-        var visitedBySwipeLeft: [String] = [swipeState.selectedPage.title]
-        for _ in 0..<3 {
-            swipeState.handleHorizontalSwipe(translationX: -60)
-            visitedBySwipeLeft.append(swipeState.selectedPage.title)
+        var rightward = leftward
+        var visitedRightward: [String] = []
+        for _ in 0..<4 {
+            rightward.handleHorizontalSwipe(translationX: 60)
+            visitedRightward.append(rightward.selectedPage.title)
         }
-        XCTAssertEqual(visitedBySwipeLeft, ["基础", "函数", "微积分", "变量"])
-
-        // Swiping past the last unlocked page stays on 变量
-        swipeState.handleHorizontalSwipe(translationX: -60)
-        XCTAssertEqual(swipeState.selectedPage, .variables)
-
-        // Swiping right from 变量 skips 矩阵·统计 directly to 微积分 and returns to 基础
-        var visitedBySwipeRight: [String] = [swipeState.selectedPage.title]
-        for _ in 0..<3 {
-            swipeState.handleHorizontalSwipe(translationX: 60)
-            visitedBySwipeRight.append(swipeState.selectedPage.title)
-        }
-        XCTAssertEqual(visitedBySwipeRight, ["变量", "微积分", "函数", "基础"])
-
-        swipeState.handleHorizontalSwipe(translationX: 60)
-        XCTAssertEqual(swipeState.selectedPage, .basic)
+        XCTAssertEqual(visitedRightward, ["微积分", "函数", "基础", "基础"])
     }
 
-    // M1 P3-04 Case 2 (model layer): Persistent row ← → ANS ⌫ AC = occupies identical slots across pages while 矩阵·统计 remains unreachable
-    func testP304Case2_PersistentRowExistsAtSameSlotPositionsAcrossReachablePages() {
+    func testPersistentRowIsLastOnEveryPageAndKeepsThePageOpen() {
         let expectedPersistentLabels = ["←", "→", "ANS", "⌫", "AC", "="]
-        let unlockedPages: [KeyboardPage] = [.basic, .functions, .calculus, .variables]
         var state = KeyboardInteractionState()
 
-        for page in unlockedPages {
+        for page in KeyboardPage.allCases {
             state.selectTab(page)
             XCTAssertEqual(state.selectedPage, page)
-            XCTAssertEqual(state.visibleRows.count, 6)
-            XCTAssertEqual(state.visibleRows[5].map(\.label), expectedPersistentLabels)
+            let lastRow = state.visibleRows.count - 1
+            XCTAssertEqual(state.visibleRows[lastRow].map(\.label), expectedPersistentLabels)
 
-            for (col, label) in expectedPersistentLabels.enumerated() {
+            for (column, label) in expectedPersistentLabels.enumerated() {
                 XCTAssertEqual(
                     state.slotPosition(forKeyLabel: label),
-                    KeyboardSlotPosition(row: 5, column: col),
-                    "Key \(label) must stay at row 5 col \(col) on page \(page.title)"
+                    KeyboardSlotPosition(row: lastRow, column: column),
+                    "Key \(label) must stay in the last row on page \(page.title)"
                 )
             }
 
             var emitted: [String] = []
-            for key in state.visibleRows[5] {
+            for key in state.visibleRows[lastRow] {
                 state.activateKey(key) { emitted.append($0) }
             }
             XCTAssertEqual(emitted, expectedPersistentLabels)
             XCTAssertEqual(state.selectedPage, page)
         }
-
-        state.selectTab(.calculus)
-        state.selectTab(.matrixStats)
-        XCTAssertEqual(state.selectedPage, .calculus)
-        XCTAssertTrue(KeyboardPage.matrixStats.pageRows[0].allSatisfy { $0.category == .lock })
     }
 
     // M1 P3-04 Case 3 (model layer): sin exposes sin⁻¹, sinh, sinh⁻¹ in KeyboardInteractionState and emits selected variant

@@ -25,7 +25,11 @@ targets:
         product: MathSolverCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.mac
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.app.mac
+        INFOPLIST_KEY_CFBundleDisplayName: PaperCalc
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "6.0"
         CODE_SIGNING_ALLOWED: NO
@@ -40,7 +44,7 @@ targets:
       - target: PaperCalcMac
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.mac.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.app.mac.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: PaperCalcMac
         SWIFT_VERSION: "6.0"
@@ -61,12 +65,16 @@ targets:
         product: MathSolverCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.app
+        INFOPLIST_KEY_CFBundleDisplayName: PaperCalc
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_FILE: Info/PaperCalcApp.plist
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         SWIFT_VERSION: "6.0"
@@ -83,7 +91,7 @@ targets:
       - target: PaperCalcApp
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.prototype.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.papercalc.app.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: PaperCalcApp
         SWIFT_VERSION: "6.0"

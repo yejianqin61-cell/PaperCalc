@@ -5,9 +5,17 @@ import MathSolverCore
 import MathEditorCore
 
 @main
-struct PaperCalcPrototypeApp: App {
-    private let forceDark = CommandLine.arguments.contains("--dark-mode")
-    private let showEngineDemo = CommandLine.arguments.contains("--engine-demo")
+struct PaperCalcApp: App {
+    private let launchOptions: PresentationLaunchOptions
+
+    init() {
+        let options = PresentationLaunchOptions(arguments: CommandLine.arguments)
+        self.launchOptions = options
+        if options.isCleanPresentation {
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            PresentationLaunchOptions.resetCleanState(applicationSupportDirectory: support)
+        }
+    }
 
     private func makeHistoryStore() -> any CalculationHistoryAccess {
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -23,6 +31,7 @@ struct PaperCalcPrototypeApp: App {
     var body: some Scene {
         WindowGroup {
             CalculatorScreen(
+                forcesDarkAppearance: launchOptions.forcesDarkAppearance,
                 asynchronousSquareRoot: { try CalcEngine.squareRoot(numerator: $0, denominator: $1) },
                 asynchronousNthRoot: { try CalcEngine.nthRoot(numerator: $0, denominator: $1, index: $2) },
                 asynchronousRatioDecimal: { try CalcEngine.integerRatioDecimal(numerator: $0, denominator: $1) },
@@ -89,9 +98,8 @@ struct PaperCalcPrototypeApp: App {
                 }
             )
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if showEngineDemo { LibBFCalculationDemoView() }
+                    if launchOptions.showsEngineProbe { EngineProbeView() }
                 }
-                .preferredColorScheme(forceDark ? .dark : nil)
         }
         #if os(macOS)
         .defaultSize(width: 1100, height: 800)

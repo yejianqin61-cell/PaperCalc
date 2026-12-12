@@ -1,5 +1,4 @@
-#if canImport(SwiftUI)
-import SwiftUI
+import Foundation
 
 public struct KeyboardMetrics: Sendable {
     public let keyHeight: CGFloat
@@ -18,9 +17,14 @@ public struct KeyboardMetrics: Sendable {
     }
 }
 
+#if canImport(SwiftUI)
+import SwiftUI
+
 public struct KeyboardView: View {
     @State private var interaction: KeyboardInteractionState
     @State private var suppressSameTouchTap: Bool = false
+    @State private var pressCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var isTrackpadGestureActive: Bool = false
     public let onTrackpad: ((TrackpadEvent) -> Void)?
     public let onKey: (String) -> Void
@@ -121,9 +125,11 @@ public struct KeyboardView: View {
                     }
                 }
             }
+            .sensoryFeedback(.impact(weight: .light), trigger: pressCount)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("keyboard-view")
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(idealHeight: Self.totalHeight(forScreenWidth: 393))
     }
 
@@ -133,7 +139,7 @@ public struct KeyboardView: View {
     }
 
     private func tabBar(metrics: KeyboardMetrics, width: CGFloat) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             ForEach(KeyboardPage.allCases) { page in
                 let isSelected = interaction.selectedPage == page
                 Button {
@@ -150,31 +156,43 @@ public struct KeyboardView: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    .foregroundStyle(tabForeground(for: page, isSelected: isSelected))
+                    .foregroundStyle(SemanticColors.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: metrics.tabHeight - 4)
                     .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(isSelected ? SemanticColors.tabActiveBg : Color.clear)
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(isSelected ? SemanticColors.tabPillBg : Color.clear)
+                            .shadow(color: Color.black.opacity(isSelected ? 0.15 : 0), radius: 1.5, x: 0, y: 1)
                     )
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(page.isLockedInM1)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityValue(isSelected && interaction.isPagePinned ? "已固定" : "")
                 .accessibilityIdentifier("tab-\(page.title)")
             }
         }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: 9)
+                .fill(SemanticColors.tabTrackBg)
+        )
         .frame(height: metrics.tabHeight)
     }
 
     private func keyGrid(metrics: KeyboardMetrics) -> some View {
         let rows = interaction.visibleRows
+        let pageRowCount = interaction.selectedPage.pageRows.count
+        let pageRowHeight = CGFloat(KeyboardLayout.pageRowHeight(
+            rowCount: pageRowCount,
+            keyHeight: Double(metrics.keyHeight),
+            gap: Double(metrics.gap)
+        ))
         return VStack(spacing: metrics.gap) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(spacing: metrics.gap) {
                     ForEach(row) { key in
-                        keyCell(key, height: metrics.keyHeight)
+                        keyCell(key, height: index < pageRowCount ? pageRowHeight : metrics.keyHeight)
                     }
                 }
             }
@@ -183,57 +201,59 @@ public struct KeyboardView: View {
 
     @ViewBuilder
     private func keyCell(_ key: KeyDef, height: CGFloat) -> some View {
-        if key.category == .empty {
-            RoundedRectangle(cornerRadius: 7)
-                .strokeBorder(SemanticColors.keyBorder, style: StrokeStyle(lineWidth: 0.9, dash: [3, 3]))
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .accessibilityHidden(true)
-        } else {
-            let button = Button {
-                guard !interaction.isTrackpadActive && !suppressSameTouchTap else { return }
-                interaction.activateKey(key, onKey: onKey)
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(keyBackground(for: key.category))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.7)
-                        )
-                    Text(key.label)
-                        .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
-                        .foregroundStyle(keyForeground(for: key.category))
+        let button = Button {
+            guard !interaction.isTrackpadActive && !suppressSameTouchTap else { return }
+            pressCount &+= 1
+            interaction.activateKey(key, onKey: onKey)
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(keyBackground(for: key.category))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 7)
+                            .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.7)
+                    )
+                keyFace(key)
+                    .foregroundStyle(keyForeground(for: key.category))
+                    .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if key.hasVariants {
+                    Circle()
+                        .fill(SemanticColors.accent)
                         .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if key.hasVariants {
-                        Circle()
-                            .fill(SemanticColors.accent)
-                            .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
-                            .frame(width: 4.5, height: 4.5)
-                            .padding(5)
-                    }
+                        .frame(width: 4.5, height: 4.5)
+                        .padding(5)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
             }
-            .buttonStyle(.plain)
-            .disabled(key.category == .lock)
-            .accessibilityLabel(key.accessibilityLabel)
-            .accessibilityIdentifier("key-\(key.label)")
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+        }
+        .buttonStyle(KeyPressStyle(reduceMotion: reduceMotion))
+        .accessibilityLabel(key.accessibilityLabel)
+        .accessibilityIdentifier("key-\(key.label)")
 
-            if key.hasVariants {
-                button.contextMenu {
-                    ForEach(key.variants, id: \.self) { variant in
-                        Button(variant) {
-                            interaction.activateVariant(variant, onKey: onKey)
-                        }
-                        .accessibilityIdentifier("variant-\(variant)")
+        if key.hasVariants {
+            button.contextMenu {
+                ForEach(key.variants, id: \.self) { variant in
+                    Button(variant) {
+                        interaction.activateVariant(variant, onKey: onKey)
                     }
+                    .accessibilityIdentifier("variant-\(variant)")
                 }
-            } else {
-                button
             }
+        } else {
+            button
+        }
+    }
+
+    @ViewBuilder
+    private func keyFace(_ key: KeyDef) -> some View {
+        if let symbol = key.symbolName {
+            Image(systemName: symbol)
+                .font(.system(size: 18))
+        } else {
+            Text(key.label)
+                .font(.system(size: fontSize(for: key.label), weight: key.category == .eq ? .semibold : .regular))
         }
     }
 
@@ -276,12 +296,6 @@ public struct KeyboardView: View {
         return 12
     }
 
-    private func tabForeground(for page: KeyboardPage, isSelected: Bool) -> Color {
-        if page.isLockedInM1 { return SemanticColors.keyLockInk }
-        if isSelected { return SemanticColors.accent }
-        return SemanticColors.inkSecondary
-    }
-
     private func keyBackground(for category: KeyCategory) -> Color {
         switch category {
         case .num: return SemanticColors.keyNumBg
@@ -290,17 +304,24 @@ public struct KeyboardView: View {
         case .fn, .variable: return SemanticColors.keyFnBg
         case .ctl: return SemanticColors.keyCtlBg
         case .eq: return SemanticColors.accent
-        case .lock: return SemanticColors.keyLockBg
-        case .empty: return Color.clear
         }
     }
 
     private func keyForeground(for category: KeyCategory) -> Color {
         switch category {
         case .eq: return SemanticColors.keyEqInk
-        case .lock: return SemanticColors.keyLockInk
         default: return SemanticColors.ink
         }
+    }
+}
+
+private struct KeyPressStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }
 
@@ -316,7 +337,7 @@ public struct AngleUnitButton: View {
     public var body: some View {
         Button(action: onToggle) {
             Text(angleUnit.visibleText)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(SemanticColors.accent)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)

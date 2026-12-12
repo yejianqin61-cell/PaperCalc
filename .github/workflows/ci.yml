@@ -10,6 +10,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test the gate itself
+        run: python -m unittest discover -s scripts/gate/tests
+
+      - name: Check rules and type-check the SwiftUI code
+        run: python scripts/gate/gate.py --only rules --only typecheck
+
   linux:
     runs-on: ubuntu-latest
     steps:
@@ -24,7 +42,7 @@ jobs:
           python-version: "3.11"
 
       - name: Check simulator selection logic
-        run: python -m unittest discover -s scripts/tests -p 'test_select_ios_simulator.py'
+        run: python -m unittest discover -s scripts/tests -p 'test_*.py'
 
       - name: Install pinned reference-case dependencies
         run: python -m pip install --disable-pip-version-check sympy==1.14.0 mpmath==1.3.0
@@ -379,7 +397,8 @@ jobs:
             -scheme PaperCalcApp \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testM2A2ChartFeasibilityCases \
-            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testPhase3KeyboardAndStructuredCells
+            -skip-testing:PaperCalcAppUITests/PaperCalcAppUITests/testPhase3KeyboardAndStructuredCells \
+            -skip-testing:PaperCalcAppUITests/VisualBaselineUITests
           TEST_EXIT=$?
           set -e
           kill -INT "$REC_PID" 2>/dev/null || true

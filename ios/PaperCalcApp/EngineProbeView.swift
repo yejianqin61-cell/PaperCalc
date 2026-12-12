@@ -1,16 +1,16 @@
 import SwiftUI
 import MathSolverCore
 
-struct LibBFCalculationDemoView: View {
+struct EngineProbeView: View {
     @State private var result = "Calculating…"
 
     var body: some View {
         HStack {
             Text("libbf · 2^0.5")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
             Spacer(minLength: 8)
             Text(result)
-                .font(.system(size: 13, design: .monospaced))
+                .font(.footnote.monospaced())
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .accessibilityIdentifier("libbf-demo-result")
