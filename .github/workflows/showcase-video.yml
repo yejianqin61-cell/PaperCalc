@@ -1,0 +1,177 @@
+name: Showcase Video
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: papercalc-showcase-video-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  showcase-video:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore cached XCFrameworks
+        id: cache-xcframeworks
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build/LibBF.xcframework
+            .build/SymEngine.xcframework
+          key: xcframeworks-${{ runner.os }}-${{ hashFiles('scripts/build-libbf-xcframework.sh', 'scripts/build-symengine-xcframework.sh', 'Sources/LibBFBridge/**', 'Sources/SymEngineBridge/**') }}
+
+      - name: Build libbf XCFramework
+        if: steps.cache-xcframeworks.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -d .build/LibBF.xcframework ]; then
+            bash scripts/build-libbf-xcframework.sh
+          fi
+
+      - name: Build SymEngine XCFramework
+        if: steps.cache-xcframeworks.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -d .build/SymEngine.xcframework ]; then
+            bash scripts/build-symengine-xcframework.sh
+          fi
+
+      - name: Generate Xcode project and build for testing
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          fi
+          xcodegen generate --spec ios/project.yml --project ios
+          xcodebuild build-for-testing \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/papercalc-derived \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Record clean showcase video on iPhone Pro Simulator
+        id: showcase
+        run: |
+          rm -rf /tmp/papercalc-showcase
+          mkdir -p /tmp/papercalc-showcase/frames
+          SIM_INFO=$(python3 scripts/select_ios_simulator.py --preset iphone-pro)
+          SIM_UDID="${SIM_INFO%%|*}"
+          echo "Showcase simulator: $SIM_INFO" | tee /tmp/papercalc-showcase/simulator-env.txt
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl status_bar "$SIM_UDID" override \
+            --time 9:41 \
+            --dataNetwork wifi \
+            --wifiMode active \
+            --wifiBars 3 \
+            --cellularMode active \
+            --cellularBars 4 \
+            --batteryState charged \
+            --batteryLevel 100 || true
+
+          python3 -c 'import time; print(f"{time.time():.3f}")' > /tmp/papercalc-showcase/rec-start-epoch.txt
+          xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 /tmp/papercalc-showcase/raw-recording.mp4 </dev/null >/tmp/papercalc-showcase/recordVideo.log 2>&1 &
+          REC_PID=$!
+          sleep 0.5
+          set +e
+          TEST_RUNNER_PAPERCALC_SHOWCASE_DIR=/tmp/papercalc-showcase \
+          xcodebuild test-without-building \
+            -project ios/PaperCalcApp.xcodeproj \
+            -scheme PaperCalcApp \
+            -derivedDataPath /tmp/papercalc-derived \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -only-testing:PaperCalcAppUITests/VisualBaselineUITests/testShowcaseRecording \
+            -resultBundlePath /tmp/papercalc-showcase/showcase.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+          SHOWCASE_EXIT=$?
+          set -e
+          kill -INT "$REC_PID" 2>/dev/null || true
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            kill -0 "$REC_PID" 2>/dev/null || break
+            sleep 1
+          done
+          xcrun simctl status_bar "$SIM_UDID" clear || true
+          xcrun simctl shutdown "$SIM_UDID" || true
+          echo "exit_code=$SHOWCASE_EXIT" >> "$GITHUB_OUTPUT"
+
+      - name: Trim and encode clean HD and WeChat MP4 deliverables
+        if: always()
+        run: |
+          if [ ! -f /tmp/papercalc-showcase/raw-recording.mp4 ]; then
+            echo "raw-recording.mp4 not found; skipping encode"
+            exit 0
+          fi
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ffmpeg
+          fi
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          base = Path("/tmp/papercalc-showcase")
+          raw = base / "raw-recording.mp4"
+          hd = base / "papercalc-showcase-hd.mp4"
+          wechat = base / "papercalc-showcase-wechat.mp4"
+
+          def read_float(name):
+              path = base / name
+              if not path.is_file():
+                  return None
+              try:
+                  return float(path.read_text(encoding="utf-8").strip())
+              except ValueError:
+                  return None
+
+          rec_start = read_float("rec-start-epoch.txt")
+          ui_ready = read_float("ui-ready-epoch.txt")
+          ui_end = read_float("ui-end-epoch.txt")
+
+          trim_args = []
+          if rec_start is not None and ui_ready is not None:
+              start_offset = max(0.0, ui_ready - rec_start - 0.2)
+              trim_args += ["-ss", f"{start_offset:.3f}"]
+              if ui_end is not None and ui_end > ui_ready:
+                  duration = max(5.0, (ui_end - ui_ready) + 0.4)
+                  trim_args += ["-t", f"{duration:.3f}"]
+
+          subprocess.run(
+              [
+                  "ffmpeg", "-y", *trim_args, "-i", str(raw),
+                  "-c:v", "libx264", "-preset", "slow", "-crf", "18",
+                  "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
+                  str(hd),
+              ],
+              check=True,
+          )
+          subprocess.run(
+              [
+                  "ffmpeg", "-y", *trim_args, "-i", str(raw),
+                  "-vf", "scale=720:-2:flags=lanczos",
+                  "-c:v", "libx264", "-preset", "slow", "-crf", "23",
+                  "-maxrate", "1200k", "-bufsize", "2400k",
+                  "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
+                  str(wechat),
+              ],
+              check=True,
+          )
+          for label, path in (("hd", hd), ("wechat", wechat)):
+              size_mb = path.stat().st_size / (1024 * 1024)
+              print(f"{label}: {path.name} ({size_mb:.2f} MB)")
+          PY
+
+      - name: Upload clean showcase video and audit frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: papercalc-showcase-video
+          path: |
+            /tmp/papercalc-showcase/papercalc-showcase-hd.mp4
+            /tmp/papercalc-showcase/papercalc-showcase-wechat.mp4
+            /tmp/papercalc-showcase/frames/*.png
+            /tmp/papercalc-showcase/simulator-env.txt
+            /tmp/papercalc-showcase/recordVideo.log
+          if-no-files-found: warn
+
+      - name: Report final showcase status
+        if: always()
+        run: test "${{ steps.showcase.outputs.exit_code }}" = "0"
