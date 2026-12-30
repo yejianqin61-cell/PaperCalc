@@ -69,6 +69,7 @@ jobs:
             --batteryState charged \
             --batteryLevel 100 || true
 
+          sleep 6
           python3 -c 'import time; print(f"{time.time():.3f}")' > /tmp/papercalc-showcase/rec-start-epoch.txt
           xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 /tmp/papercalc-showcase/raw-recording.mp4 </dev/null >/tmp/papercalc-showcase/recordVideo.log 2>&1 &
           REC_PID=$!
@@ -128,10 +129,10 @@ jobs:
 
           trim_args = []
           if rec_start is not None and ui_ready is not None:
-              start_offset = max(0.0, ui_ready - rec_start - 0.2)
+              start_offset = max(0.0, ui_ready - rec_start - 1.2)
               trim_args += ["-ss", f"{start_offset:.3f}"]
               if ui_end is not None and ui_end > ui_ready:
-                  duration = max(5.0, (ui_end - ui_ready) + 0.4)
+                  duration = max(5.0, (ui_end - ui_ready) + 1.4)
                   trim_args += ["-t", f"{duration:.3f}"]
 
           subprocess.run(

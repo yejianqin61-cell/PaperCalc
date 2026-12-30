@@ -501,10 +501,10 @@ final class VisualBaselineUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["key-3"].waitForExistence(timeout: 15))
         recordShowcaseTimestamp("ui-ready-epoch.txt")
-        Thread.sleep(forTimeInterval: 0.7)
+        Thread.sleep(forTimeInterval: 1.0)
 
-        tapElement(app.buttons["key-3"], pause: 0.25)
-        tapElement(app.buttons["key-▭/▭"], pause: 0.35)
+        tapElement(app.buttons["key-3"], pause: 0.3)
+        tapElement(app.buttons["key-▭/▭"], pause: 0.45)
         tapElement(app.buttons["tab-变量"], pause: 0.25)
         tapElement(app.buttons["key-x"], pause: 0.25)
         tapElement(app.buttons["key-+"], pause: 0.25)
@@ -573,6 +573,7 @@ final class VisualBaselineUITests: XCTestCase {
         saveShowcaseFrame("showcase-02-equation-steps.png")
 
         openToolsCatalog(app, pause: 0.7)
+        saveShowcaseFrame("showcase-02b-tools-badges.png")
         let matrixOpen = app.buttons["matrix-open"]
         scrollToolsTo(matrixOpen, in: app)
         tapElement(matrixOpen, pause: 0.5)
