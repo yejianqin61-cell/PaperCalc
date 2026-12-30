@@ -683,12 +683,17 @@ public struct CalculatorScreen: View {
             minimumHeight: height
         )
         .frame(height: height)
-        .background(RoundedRectangle(cornerRadius: 14).fill(SemanticColors.editorBg))
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 14).fill(SemanticColors.editorBg)
+                PaperDotGrid()
+            }
+        )
         .overlay(
             RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
+                .strokeBorder(SemanticColors.accent.opacity(0.24), lineWidth: 1.0)
         )
-        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
+        .shadow(color: Color.black.opacity(0.06), radius: 8, y: 3)
     }
 
     private func focusEditor() {

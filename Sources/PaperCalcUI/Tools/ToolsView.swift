@@ -41,16 +41,33 @@ struct ToolsView: View {
         }
     }
 
+    private func badgeColor(for group: ToolGroup) -> Color {
+        switch group {
+        case .equations: return .indigo
+        case .algebra: return .purple
+        case .calculus: return .blue
+        case .linearAlgebra: return .teal
+        case .statistics: return .orange
+        case .conversion: return .mint
+        case .graphing: return .pink
+        }
+    }
+
     private func cell(_ tool: CalculatorTool) -> some View {
         let isEnabled = tool.isEnabled(formulaTooComplex: isFormulaTooComplex)
+        let color = badgeColor(for: tool.group)
         return Button {
             onSelect(tool)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: tool.symbolName)
-                    .font(.title3)
-                    .foregroundStyle(SemanticColors.accent)
-                    .frame(width: 28)
+                    .font(.headline)
+                    .foregroundStyle(color)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(color.opacity(0.14))
+                    )
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tool.title)
@@ -65,7 +82,12 @@ struct ToolsView: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(SemanticColors.editorBg))
+            .background(RoundedRectangle(cornerRadius: 14).fill(SemanticColors.editorBg))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(SemanticColors.keyBorder.opacity(0.35), lineWidth: 0.7)
+            )
+            .shadow(color: Color.black.opacity(0.04), radius: 5, y: 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

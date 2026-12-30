@@ -40,24 +40,31 @@ struct ResultPanel: View {
     }
 
     private func result(_ value: String) -> some View {
-        VStack(alignment: .trailing, spacing: 3) {
-            HStack {
-                caption("结果")
-                Spacer()
-                if canToggleFormat {
-                    formatPicker
+        HStack(spacing: 10) {
+            Capsule()
+                .fill(SemanticColors.accent)
+                .frame(width: 3.5)
+                .padding(.vertical, 2)
+            VStack(alignment: .trailing, spacing: 3) {
+                HStack {
+                    caption("结果")
+                    Spacer()
+                    if canToggleFormat {
+                        formatPicker
+                    }
                 }
-            }
-            if value.count > Self.scrollingLength {
-                ScrollView(.horizontal) {
-                    resultElement(value)
-                        .fixedSize(horizontal: true, vertical: false)
+                if value.count > Self.scrollingLength {
+                    ScrollView(.horizontal) {
+                        resultElement(value)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .accessibilityIdentifier("calculation-result-scroll")
+                } else {
+                    ScrollIfTooWide { resultElement(value) }
                 }
-                .accessibilityIdentifier("calculation-result-scroll")
-            } else {
-                ScrollIfTooWide { resultElement(value) }
             }
         }
+        .animation(.snappy(duration: 0.22), value: isShowingDecimal)
         .contentShape(Rectangle())
         .contextMenu {
             Button("复制") { Clipboard.copy(value) }

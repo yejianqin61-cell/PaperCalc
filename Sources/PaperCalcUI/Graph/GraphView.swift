@@ -298,9 +298,9 @@ private struct GraphContentView: View {
             }
             ForEach(Array(model.comparisonIntersections.enumerated()), id: \.offset) { _, point in
                 PointMark(x: .value("x", point.x), y: .value("y", point.y))
-                    .foregroundStyle(SemanticColors.inkSecondary)
+                    .foregroundStyle(Color.purple)
                     .annotation(position: .bottom, spacing: 6) {
-                        annotationBadge("交点 ≈ (\(String(format: "%.3g", point.x)), \(String(format: "%.3g", point.y)))")
+                        annotationBadge("交点 ≈ (\(String(format: "%.3g", point.x)), \(String(format: "%.3g", point.y)))", dotColor: .purple)
                     }
             }
 
@@ -308,24 +308,31 @@ private struct GraphContentView: View {
                 PointMark(x: .value("x", 0), y: .value("y", intercept))
                     .foregroundStyle(SemanticColors.accent)
                     .annotation(position: .bottom, spacing: 6) {
-                        annotationBadge("y 轴交点 ≈ (0, \(String(format: "%.3g", intercept)))")
+                        annotationBadge("y 轴交点 ≈ (0, \(String(format: "%.3g", intercept)))", dotColor: SemanticColors.accent)
                     }
             }
 
             ForEach(Array(model.editorFeatureAnnotations.enumerated()), id: \.offset) { _, feature in
                 let placement = GraphAnnotationPlacement.resolve(label: feature.label, x: feature.x, viewport: vp)
+                let color = featureColor(for: feature.label)
                 PointMark(x: .value("x", feature.x), y: .value("y", feature.y))
-                    .foregroundStyle(SemanticColors.accent)
+                    .foregroundStyle(color)
                     .annotation(
                         position: annotationPosition(for: placement),
                         alignment: annotationAlignment(for: placement),
                         spacing: 6
                     ) {
-                        annotationBadge("\(feature.label) ≈ (\(String(format: "%.3g", feature.x)), \(String(format: "%.3g", feature.y)))")
+                        annotationBadge("\(feature.label) ≈ (\(String(format: "%.3g", feature.x)), \(String(format: "%.3g", feature.y)))", dotColor: color)
                     }
             }
 
             ForEach(Array(domains.enumerated()), id: \.offset) { index, domain in
+                LinePlot(x: "x", y: "glow\(index)", domain: domain) { [graphModel] x in
+                    graphModel.evaluate(at: x)
+                }
+                .foregroundStyle(SemanticColors.accent.opacity(0.18))
+                .lineStyle(StrokeStyle(lineWidth: 7.5, lineCap: .round, lineJoin: .round))
+
                 LinePlot(x: "x", y: "y\(index)", domain: domain) { [graphModel] x in
                     graphModel.evaluate(at: x)
                 }
@@ -431,21 +438,33 @@ private struct GraphContentView: View {
         }
     }
 
-    private func annotationBadge(_ text: String) -> some View {
-        Text(text)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(SemanticColors.ink)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(SemanticColors.editorBg.opacity(0.92))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.6)
-            )
-            .fixedSize()
+    private func featureColor(for label: String) -> Color {
+        if label.contains("根") { return .green }
+        if label.contains("极") { return .orange }
+        return SemanticColors.accent
+    }
+
+    private func annotationBadge(_ text: String, dotColor: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(dotColor)
+                .frame(width: 5.5, height: 5.5)
+            Text(text)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(SemanticColors.ink)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2.5)
+        .background(
+            RoundedRectangle(cornerRadius: 7)
+                .fill(SemanticColors.editorBg.opacity(0.92))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(dotColor.opacity(0.35), lineWidth: 0.7)
+        )
+        .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
+        .fixedSize()
     }
 
     private var floatingControls: some View {
@@ -468,8 +487,12 @@ private struct GraphContentView: View {
             .accessibilityIdentifier("graph-reset-button")
         }
         .frame(width: 44)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SemanticColors.editorBg))
-        .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        .background(RoundedRectangle(cornerRadius: 14).fill(.ultraThinMaterial))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.7)
+        )
+        .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
         .padding(14)
     }
 
