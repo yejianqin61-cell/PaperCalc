@@ -40,7 +40,7 @@ struct ResultPanel: View {
     }
 
     private func result(_ value: String) -> some View {
-        VStack(alignment: .trailing, spacing: 6) {
+        VStack(alignment: .trailing, spacing: 3) {
             HStack {
                 caption("结果")
                 Spacer()

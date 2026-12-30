@@ -5,12 +5,13 @@ import MathEditorCore
 
 struct HistoryFormula: View {
     let entry: CalculationHistoryEntry
+    var fontSize: CGFloat = 18
 
     var body: some View {
         if FormulaValidator.isWithinComplexityLimits(entry.snapshot) {
             MathFormula(
                 mathList: SnapshotToMathList.convert(entry.snapshot).mathList,
-                fontSize: 18
+                fontSize: fontSize
             )
         } else {
             Text(entry.formulaText)

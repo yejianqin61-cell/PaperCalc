@@ -8,20 +8,24 @@ struct RecentHistoryList: View {
 
     var body: some View {
         if !entries.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text("最近 · 点一下插回")
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(SemanticColors.inkSecondary)
-                ForEach(entries) { entry in
-                    Button {
-                        onSelect(entry)
-                    } label: {
-                        RecentHistoryRow(entry: entry)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(entries) { entry in
+                            Button {
+                                onSelect(entry)
+                            } label: {
+                                RecentHistoryChip(entry: entry)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(HistoryEntryText.spoken(for: entry))
+                            .accessibilityHint("轻点插回公式")
+                            .accessibilityIdentifier("recent-history-row")
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(HistoryEntryText.spoken(for: entry))
-                    .accessibilityHint("轻点插回公式")
-                    .accessibilityIdentifier("recent-history-row")
                 }
             }
             .card()
@@ -29,25 +33,33 @@ struct RecentHistoryList: View {
     }
 }
 
-private struct RecentHistoryRow: View {
+private struct RecentHistoryChip: View {
     let entry: CalculationHistoryEntry
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 6) {
             TruncateIfTooWide(plainText: HistoryEntryText.formula(for: entry)) {
-                HistoryFormula(entry: entry)
+                HistoryFormula(entry: entry, fontSize: 15)
             }
-            .font(.subheadline)
+            .font(.footnote)
             .foregroundStyle(SemanticColors.ink)
-            Spacer(minLength: 12)
+            Text("=")
+                .font(.caption)
+                .foregroundStyle(SemanticColors.inkSecondary)
             TruncateIfTooWide(plainText: entry.result) {
-                ResultValue(text: entry.result, fontSize: 18, colorName: "inkSecondary")
+                ResultValue(text: entry.result, fontSize: 15, colorName: "accent")
             }
-            .font(.callout)
-            .foregroundStyle(SemanticColors.inkSecondary)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(SemanticColors.accent)
         }
-        .padding(.vertical, 2)
-        .frame(minHeight: 44)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .frame(minHeight: 36)
+        .background(RoundedRectangle(cornerRadius: 10).fill(SemanticColors.screenBg))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.7)
+        )
         .contentShape(Rectangle())
     }
 }

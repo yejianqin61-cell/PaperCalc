@@ -303,12 +303,12 @@ public struct CalculatorScreen: View {
     }
 
     private func calculatorColumn(width: CGFloat, height: CGFloat) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             editorCard(availableHeight: height)
                 .padding(.horizontal, 10)
 
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     if PresentationLaunchOptions(arguments: ProcessInfo.processInfo.arguments).showsUIDiagnostics {
                         uiTestProbes
                     }
@@ -683,10 +683,12 @@ public struct CalculatorScreen: View {
             minimumHeight: height
         )
         .frame(height: height)
+        .background(RoundedRectangle(cornerRadius: 14).fill(SemanticColors.editorBg))
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 14)
                 .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.8)
         )
+        .shadow(color: Color.black.opacity(0.05), radius: 6, y: 2)
     }
 
     private func focusEditor() {

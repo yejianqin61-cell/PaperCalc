@@ -206,12 +206,13 @@ public struct KeyboardView: View {
             interaction.activateKey(key, onKey: onKey)
         } label: {
             ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 7)
+                RoundedRectangle(cornerRadius: 9)
                     .fill(keyBackground(for: key.category))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 7)
-                            .strokeBorder(SemanticColors.keyBorder, lineWidth: 0.7)
+                        RoundedRectangle(cornerRadius: 9)
+                            .strokeBorder(SemanticColors.keyBorder.opacity(key.category == .eq ? 0 : 0.75), lineWidth: 0.7)
                     )
+                    .shadow(color: Color.black.opacity(key.category == .eq ? 0.16 : 0.06), radius: 1, x: 0, y: 1)
                 keyFace(key)
                     .foregroundStyle(keyForeground(for: key.category))
                     .opacity(interaction.isTrackpadActive ? 0.25 : 1.0)
