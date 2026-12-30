@@ -119,12 +119,31 @@ private struct GraphContentView: View {
     private var functionSelector: some View {
         HStack(spacing: 8) {
             if model.editorPolynomial != nil || model.editorTrigonometric != nil {
-                Button("当前算式") {
+                let isSelected = model.showingEditorPolynomial
+                Button {
                     dragBaseViewport = nil
                     magnifyBaseViewport = nil
                     model.showingEditorPolynomial = true
+                } label: {
+                    Text("当前算式")
+                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? SemanticColors.accent : SemanticColors.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(isSelected ? SemanticColors.cellActiveBg : SemanticColors.editorBg)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .strokeBorder(
+                                    isSelected ? SemanticColors.cellActiveLine : SemanticColors.keyBorder.opacity(0.5),
+                                    lineWidth: isSelected ? 1.5 : 0.8
+                                )
+                        )
                 }
-                .accessibilityAddTraits(model.showingEditorPolynomial ? .isSelected : [])
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("func-editor-polynomial")
             }
             ForEach(ReferenceCurve.allCases) { fn in
@@ -141,13 +160,13 @@ private struct GraphContentView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
-                            RoundedRectangle(cornerRadius: 8)
+                            RoundedRectangle(cornerRadius: 10)
                                 .fill(isSelected ? SemanticColors.cellActiveBg : SemanticColors.editorBg)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8)
+                            RoundedRectangle(cornerRadius: 10)
                                 .strokeBorder(
-                                    isSelected ? SemanticColors.cellActiveLine : SemanticColors.keyBorder.opacity(0.6),
+                                    isSelected ? SemanticColors.cellActiveLine : SemanticColors.keyBorder.opacity(0.5),
                                     lineWidth: isSelected ? 1.5 : 0.8
                                 )
                         )
@@ -160,9 +179,10 @@ private struct GraphContentView: View {
     }
 
     private var formulaChip: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(model.showingEditorPolynomial ? "y = \(editorFormula ?? "")" : model.selectedFunction.subtitle)
-                .font(.footnote.weight(.medium))
+        let formattedEditorFormula = GraphFormulaFormatter.pretty(editorFormula ?? "")
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(model.showingEditorPolynomial ? "y = \(formattedEditorFormula)" : model.selectedFunction.subtitle)
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(SemanticColors.ink)
                 .accessibilityIdentifier("graph-function-subtitle")
 
@@ -178,10 +198,14 @@ private struct GraphContentView: View {
                 .accessibilityIdentifier("graph-viewport-summary")
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 10).fill(SemanticColors.editorBg.opacity(0.92)))
-        .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 12).fill(SemanticColors.editorBg.opacity(0.94)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.7)
+        )
+        .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
         .frame(maxWidth: 300, alignment: .leading)
         .padding(10)
         .allowsHitTesting(false)
@@ -275,27 +299,29 @@ private struct GraphContentView: View {
             ForEach(Array(model.comparisonIntersections.enumerated()), id: \.offset) { _, point in
                 PointMark(x: .value("x", point.x), y: .value("y", point.y))
                     .foregroundStyle(SemanticColors.inkSecondary)
-                    .annotation(position: .bottom) {
-                        Text("交点 ≈ (\(point.x, specifier: "%.3g"), \(point.y, specifier: "%.3g"))")
-                            .font(.caption2)
+                    .annotation(position: .bottom, spacing: 6) {
+                        annotationBadge("交点 ≈ (\(String(format: "%.3g", point.x)), \(String(format: "%.3g", point.y)))")
                     }
             }
 
             if let intercept = model.editorYIntercept {
                 PointMark(x: .value("x", 0), y: .value("y", intercept))
                     .foregroundStyle(SemanticColors.accent)
-                    .annotation(position: .bottom) {
-                        Text("y 轴交点 ≈ (0, \(intercept, specifier: "%.3g"))")
-                            .font(.caption2)
+                    .annotation(position: .bottom, spacing: 6) {
+                        annotationBadge("y 轴交点 ≈ (0, \(String(format: "%.3g", intercept)))")
                     }
             }
 
             ForEach(Array(model.editorFeatureAnnotations.enumerated()), id: \.offset) { _, feature in
+                let placement = GraphAnnotationPlacement.resolve(label: feature.label, x: feature.x, viewport: vp)
                 PointMark(x: .value("x", feature.x), y: .value("y", feature.y))
                     .foregroundStyle(SemanticColors.accent)
-                    .annotation(position: .top) {
-                        Text("\(feature.label) ≈ (\(feature.x, specifier: "%.3g"), \(feature.y, specifier: "%.3g"))")
-                            .font(.caption2)
+                    .annotation(
+                        position: annotationPosition(for: placement),
+                        alignment: annotationAlignment(for: placement),
+                        spacing: 6
+                    ) {
+                        annotationBadge("\(feature.label) ≈ (\(String(format: "%.3g", feature.x)), \(String(format: "%.3g", feature.y)))")
                     }
             }
 
@@ -384,6 +410,42 @@ private struct GraphContentView: View {
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(SemanticColors.editorBg)
+    }
+
+    private func annotationPosition(for placement: GraphAnnotationPlacement) -> AnnotationPosition {
+        switch (placement.vertical, placement.horizontal) {
+        case (.above, .leading): return .topTrailing
+        case (.above, .trailing): return .topLeading
+        case (.above, .center): return .top
+        case (.below, .leading): return .bottomTrailing
+        case (.below, .trailing): return .bottomLeading
+        case (.below, .center): return .bottom
+        }
+    }
+
+    private func annotationAlignment(for placement: GraphAnnotationPlacement) -> Alignment {
+        switch placement.horizontal {
+        case .leading: return .leading
+        case .center: return .center
+        case .trailing: return .trailing
+        }
+    }
+
+    private func annotationBadge(_ text: String) -> some View {
+        Text(text)
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(SemanticColors.ink)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(SemanticColors.editorBg.opacity(0.92))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(SemanticColors.keyBorder.opacity(0.45), lineWidth: 0.6)
+            )
+            .fixedSize()
     }
 
     private var floatingControls: some View {
