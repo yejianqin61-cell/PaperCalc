@@ -1,8 +1,8 @@
-# 视觉改版进度（2026-12-12）
+# 视觉改版进度（2026-12-30）
 
-- **做到哪了**：《视觉改版执行计划》全部阶段已合入 `main` 并完成首轮云端 Mac 真实 Xcode 26 / iOS 26 编译与真机模拟器走查（run `48917711319`），针对实机画面暴露的 4 项问题（E-35 最近区/历史公式亚像素折行裁切「乱码」、E-36 iOS 26 顶部角度胶囊被压缩为 `...`、E-37 历史页首次弹出瞬时空白、E-38 矩阵页截图滚动与走查收起）已完成修复并通过全量本机三关门禁。
-- **下一步**：运行 `python scripts/fetch-cloud-demo.py --ref main --output-dir .build/cloud-demo` 重新拉取修复后的全套 9×8 基线截图和完整演示 `visual-redesign-demo.mp4`。
-- **踩过的坑**：累计记录 38 条，其中 27 条已固化为自动检查（新增 E-35 单行 `MathFormula` 禁止无界折行的静态门禁）。见 [错误台账](error-ledger.md) 和 [工程经验](engineering-notes.md)。
+- **做到哪了**：《视觉改版执行计划》全部阶段与《UI 高级感打磨与洁净高光录屏》两阶段均已合入 `main`（`95656c9`），云端 Mac 高光录屏工作流（run `52770829360`）已实跑通过并拉回本地：原画版 `.build/showcase-demo/papercalc-showcase-hd.mp4`（5.5 MB）、微信直发版 `.build/showcase-demo/papercalc-showcase-wechat.mp4`（1.6 MB）及 6 张 Retina 审片关键帧。
+- **下一步**：将洁净高光录屏发给老板评审，按反馈继续迭代或推进 M3 / 真机签名安装。
+- **踩过的坑**：累计记录 42 条，其中 33 条已固化为自动检查。见 [错误台账](error-ledger.md)、[工程经验](engineering-notes.md) 和 [本轮总结](../ui-polish-and-showcase/summary.md)。
 
 ## 各阶段状态
 
