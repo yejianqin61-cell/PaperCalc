@@ -83,25 +83,54 @@ struct MatrixCalculatorView: View {
 
     private func matrixSection(_ matrix: MatrixCalculatorModel.Matrix, name: String) -> some View {
         Section("矩阵 \(name)") {
-            Picker("\(name) 的行数", selection: Binding(get: { model.rowCount(matrix) }, set: { cancelCalculation(); model.setShape(matrix, rows: $0, columns: model.columnCount(matrix)) })) {
-                ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+            HStack(spacing: 12) {
+                Picker("\(name) 的行数", selection: Binding(get: { model.rowCount(matrix) }, set: { cancelCalculation(); model.setShape(matrix, rows: $0, columns: model.columnCount(matrix)) })) {
+                    ForEach(1...6, id: \.self) { Text("\($0) 行").tag($0) }
+                }
+                .labelsHidden()
+                Text("×")
+                    .font(.subheadline)
+                    .foregroundStyle(SemanticColors.inkSecondary)
+                Picker("\(name) 的列数", selection: Binding(get: { model.columnCount(matrix) }, set: { cancelCalculation(); model.setShape(matrix, rows: model.rowCount(matrix), columns: $0) })) {
+                    ForEach(1...6, id: \.self) { Text("\($0) 列").tag($0) }
+                }
+                .labelsHidden()
+                Spacer()
             }
-            Picker("\(name) 的列数", selection: Binding(get: { model.columnCount(matrix) }, set: { cancelCalculation(); model.setShape(matrix, rows: model.rowCount(matrix), columns: $0) })) {
-                ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
-            }
-            ForEach(0..<model.rowCount(matrix), id: \.self) { row in
-                ForEach(0..<model.columnCount(matrix), id: \.self) { column in
-                    let label = "\(name) 第 \(row + 1) 行，第 \(column + 1) 列"
-                    TextField(label, text: Binding(get: { model.value(matrix, row: row, column: column) }, set: { cancelCalculation(); model.setValue($0, matrix: matrix, row: row, column: column) }))
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityLabel(label)
-                        .accessibilityIdentifier("matrix-\(name)-\(row)-\(column)")
-                    if model.invalidCell == .init(matrix: matrix, row: row, column: column) {
-                        Text("请检查此项").font(.caption).foregroundStyle(SemanticColors.error)
+            HStack(spacing: 6) {
+                matrixBracket(leading: true)
+                VStack(spacing: 8) {
+                    ForEach(0..<model.rowCount(matrix), id: \.self) { row in
+                        HStack(spacing: 8) {
+                            ForEach(0..<model.columnCount(matrix), id: \.self) { column in
+                                let label = "\(name) 第 \(row + 1) 行，第 \(column + 1) 列"
+                                VStack(spacing: 2) {
+                                    TextField("0", text: Binding(get: { model.value(matrix, row: row, column: column) }, set: { cancelCalculation(); model.setValue($0, matrix: matrix, row: row, column: column) }))
+                                        .multilineTextAlignment(.center)
+                                        .textFieldStyle(.roundedBorder)
+                                        .accessibilityLabel(label)
+                                        .accessibilityIdentifier("matrix-\(name)-\(row)-\(column)")
+                                    if model.invalidCell == .init(matrix: matrix, row: row, column: column) {
+                                        Text("请检查此项").font(.caption2).foregroundStyle(SemanticColors.error)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
+                matrixBracket(leading: false)
             }
+            .padding(.vertical, 4)
         }
+    }
+
+    private func matrixBracket(leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .trailing, spacing: 0) {
+            Rectangle().frame(width: 7, height: 2)
+            Rectangle().frame(width: 2)
+            Rectangle().frame(width: 7, height: 2)
+        }
+        .foregroundStyle(SemanticColors.inkSecondary.opacity(0.65))
     }
 }
 #endif

@@ -26,22 +26,21 @@ struct HistoryEntryRow: View {
     let entry: CalculationHistoryEntry
 
     var body: some View {
-        VStack(spacing: 6) {
+        HStack(alignment: .center, spacing: 12) {
             TruncateIfTooWide(plainText: HistoryEntryText.formula(for: entry)) {
-                HistoryFormula(entry: entry)
+                HistoryFormula(entry: entry, fontSize: 17)
             }
             .font(.subheadline)
             .foregroundStyle(SemanticColors.ink)
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             TruncateIfTooWide(plainText: entry.result) {
-                ResultValue(text: entry.result, fontSize: 16, colorName: "inkSecondary")
+                ResultValue(text: entry.result, fontSize: 17, colorName: "accent")
             }
-            .font(.callout)
-            .foregroundStyle(SemanticColors.inkSecondary)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
+            .font(.callout.weight(.medium))
+            .foregroundStyle(SemanticColors.accent)
         }
         .padding(.vertical, 2)
-        .frame(minHeight: 44)
+        .frame(minHeight: 40)
         .contentShape(Rectangle())
     }
 }
