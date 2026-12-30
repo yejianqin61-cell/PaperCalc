@@ -44,6 +44,7 @@ final class PaperCalcMacUITests: XCTestCase {
         XCTAssertEqual(search.value as? String, "9+8")
         assertText(preview, equals: "3")
         app.buttons["history-sidebar-close"].click()
+        XCTAssertTrue(search.waitForNonExistence(timeout: 3))
         app.typeText("4")
         assertText(preview, equals: "25")
     }
