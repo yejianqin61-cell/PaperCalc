@@ -474,4 +474,153 @@ final class VisualBaselineUITests: XCTestCase {
         }
         dismissModalToMainScreen(app, pause: 2.2)
     }
+
+    @MainActor
+    private func recordShowcaseTimestamp(_ fileName: String) {
+        let dir = ProcessInfo.processInfo.environment["PAPERCALC_SHOWCASE_DIR"] ?? "/tmp/papercalc-showcase"
+        let url = URL(fileURLWithPath: dir, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let stamp = String(format: "%.3f\n", Date().timeIntervalSince1970)
+        try? stamp.write(to: url.appendingPathComponent(fileName), atomically: true, encoding: .utf8)
+    }
+
+    @MainActor
+    private func saveShowcaseFrame(_ name: String) {
+        let dir = ProcessInfo.processInfo.environment["PAPERCALC_SHOWCASE_DIR"] ?? "/tmp/papercalc-showcase"
+        let framesDir = URL(fileURLWithPath: dir, isDirectory: true).appendingPathComponent("frames", isDirectory: true)
+        try? FileManager.default.createDirectory(at: framesDir, withIntermediateDirectories: true)
+        let data = XCUIScreen.main.screenshot().pngRepresentation
+        try? data.write(to: framesDir.appendingPathComponent(name))
+    }
+
+    @MainActor
+    func testShowcaseRecording() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--clean-demo", "-PaperCalc.displayPrecision", "10"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["key-3"].waitForExistence(timeout: 15))
+        recordShowcaseTimestamp("ui-ready-epoch.txt")
+        Thread.sleep(forTimeInterval: 0.7)
+
+        tapElement(app.buttons["key-3"], pause: 0.25)
+        tapElement(app.buttons["key-▭/▭"], pause: 0.35)
+        tapElement(app.buttons["tab-变量"], pause: 0.25)
+        tapElement(app.buttons["key-x"], pause: 0.25)
+        tapElement(app.buttons["key-+"], pause: 0.25)
+        tapElement(app.buttons["key-1"], pause: 0.9)
+
+        clearEditor(app, pause: 0.3)
+        tapElement(app.buttons["key-1"], pause: 0.2)
+        tapElement(app.buttons["key-▭/▭"], pause: 0.2)
+        tapElement(app.buttons["key-3"], pause: 0.2)
+        tapElement(app.buttons["key-→"], pause: 0.2)
+        tapElement(app.buttons["key-+"], pause: 0.2)
+        tapElement(app.buttons["key-1"], pause: 0.2)
+        tapElement(app.buttons["key-▭/▭"], pause: 0.2)
+        tapElement(app.buttons["key-6"], pause: 0.25)
+        let result = tapEqualsForResult(app, pause: 0.9)
+        XCTAssertEqual(result.label, "1/2")
+        saveShowcaseFrame("showcase-01-home-recent.png")
+
+        let formatPicker = app.segmentedControls["calculation-format-toggle"]
+        if formatPicker.waitForExistence(timeout: 3) {
+            formatPicker.buttons["小数"].tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            XCTAssertEqual(result.label, "0.5")
+            formatPicker.buttons["精确值"].tap()
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+
+        clearEditor(app, pause: 0.3)
+        tapElement(app.buttons["key-√"], pause: 0.25)
+        tapElement(app.buttons["key-8"], pause: 0.25)
+        _ = tapEqualsForResult(app, pause: 0.8)
+        XCTAssertEqual(result.label, "√8")
+        if formatPicker.exists {
+            formatPicker.buttons["小数"].tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            formatPicker.buttons["精确值"].tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+
+        clearEditor(app, pause: 0.3)
+        tapElement(app.buttons["key-3"], pause: 0.25)
+        tapElement(app.buttons["key-+"], pause: 0.85)
+        XCTAssertTrue(app.staticTexts["calculation-diagnostic"].waitForExistence(timeout: 5))
+        tapElement(app.buttons["diagnostic-fill-one"], pause: 0.8)
+        _ = tapEqualsForResult(app, pause: 0.7)
+
+        clearEditor(app, pause: 0.3)
+        tapElement(app.buttons["tab-微积分"], pause: 0.2)
+        tapElement(app.buttons["key-x"], pause: 0.2)
+        tapElement(app.buttons["key-x²"], pause: 0.2)
+        tapElement(app.buttons["key-−"], pause: 0.2)
+        tapElement(app.buttons["key-5"], pause: 0.2)
+        tapElement(app.buttons["tab-微积分"], pause: 0.2)
+        tapElement(app.buttons["key-x"], pause: 0.2)
+        tapElement(app.buttons["key-+"], pause: 0.2)
+        tapElement(app.buttons["key-6"], pause: 0.2)
+        tapElement(app.buttons["tab-微积分"], pause: 0.2)
+        tapElement(app.buttons["key-方程＝"], pause: 0.2)
+        tapElement(app.buttons["key-0"], pause: 0.25)
+        _ = tapEqualsForResult(app, pause: 0.9)
+        let explanation = app.buttons["equation-explanation"]
+        if explanation.waitForExistence(timeout: 3) && explanation.isHittable {
+            explanation.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+        }
+        saveShowcaseFrame("showcase-02-equation-steps.png")
+
+        openToolsCatalog(app, pause: 0.7)
+        let matrixOpen = app.buttons["matrix-open"]
+        scrollToolsTo(matrixOpen, in: app)
+        tapElement(matrixOpen, pause: 0.5)
+        computeSampleMatrix(app, pause: 1.0)
+        saveShowcaseFrame("showcase-03-matrix-grid.png")
+        dismissModalToMainScreen(app, pause: 0.5)
+
+        clearEditor(app, pause: 0.3)
+        tapElement(app.buttons["tab-变量"], pause: 0.2)
+        tapElement(app.buttons["key-x"], pause: 0.2)
+        tapElement(app.buttons["key-xⁿ"], pause: 0.2)
+        tapElement(app.buttons["key-3"], pause: 0.2)
+        tapElement(app.buttons["key-→"], pause: 0.2)
+        tapElement(app.buttons["key-−"], pause: 0.2)
+        tapElement(app.buttons["key-3"], pause: 0.2)
+        tapElement(app.buttons["tab-变量"], pause: 0.2)
+        tapElement(app.buttons["key-x"], pause: 0.35)
+        openToolsCatalog(app, pause: 0.45)
+        let graphOpen = app.buttons["open-graph-demo-button"]
+        scrollToolsTo(graphOpen, in: app)
+        tapElement(graphOpen, pause: 1.1)
+        saveShowcaseFrame("showcase-04-graph-clean.png")
+        if app.buttons["graph-zoom-in-button"].waitForExistence(timeout: 5) {
+            tapElement(app.buttons["graph-zoom-in-button"], pause: 0.8)
+            tapElement(app.buttons["graph-reset-button"], pause: 0.8)
+        }
+        tapElement(app.buttons["close-graph-demo-button"], pause: 0.5)
+
+        tapElement(app.buttons["history-open"], pause: 1.0)
+        XCTAssertTrue(app.buttons["history-row"].firstMatch.waitForExistence(timeout: 5))
+        saveShowcaseFrame("showcase-05-history-compact.png")
+        dismissModalToMainScreen(app, pause: 0.5)
+
+        let recent = app.buttons["recent-history-row"].firstMatch
+        if recent.waitForExistence(timeout: 3) {
+            recent.tap()
+            Thread.sleep(forTimeInterval: 0.7)
+            _ = tapEqualsForResult(app, pause: 0.7)
+        }
+
+        tapElement(app.buttons["settings-open"], pause: 0.7)
+        let appearancePicker = app.segmentedControls["settings-appearance"]
+        if appearancePicker.waitForExistence(timeout: 5) {
+            appearancePicker.buttons["深色"].tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        dismissModalToMainScreen(app, pause: 1.5)
+        saveShowcaseFrame("showcase-06-home-dark.png")
+        recordShowcaseTimestamp("ui-end-epoch.txt")
+    }
 }
